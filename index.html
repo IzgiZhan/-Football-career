@@ -8561,7 +8561,7 @@ vHome=function(){
   const h=home.apply(this,arguments); if(S.phase==='end')return h;
   const g=G(),r=ros();
   const bar=(label,v,hint)=>'<div class="mgs"><div class="spread"><span>'+label+'</span><b>'+Math.round(v)+'/100</b></div><meter min="0" max="100" low="26" high="60" optimum="100" value="'+Math.round(v)+'"></meter><small class="muted">'+hint+'</small></div>';
-  let c='<div class="card mgc"><b>Manager status</b><div class="mgrow">'+bar('Board confidence',g.board,'You are sacked if it drops to 5')+bar('Team morale',g.mor,'Affects your team strength in matches')+'</div>';
+  let c='<div class="card mgc"><b>Manager status</b><div class="mgrow">'+bar('Board confidence',g.board,'You are sacked if it drops to 5')+bar('Team spirit',g.mor,'High spirit wins matches')+bar('Team stamina',g.sta==null?90:g.sta,'Tired teams lose. Rest before big games')+'</div>';
   if(g.ev){const e=EV.find(v=>v[0]===g.ev.k),name=P(g.ev.pid).name,
     t=e[1].replace('{P}',name).replace('{T}',g.ev.tid!=null?P(g.ev.tid).name:'').replace('{V}',g.ev.tid!=null?money(pValue(g.ev.tid)):'');
     c+='<p><b>Your decision is needed:</b> '+esc(t)+'</p><div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+esc(o[0].replace('{P}',name))+'</button>').join('')+'</div>';
@@ -8833,19 +8833,59 @@ const SCOUT=[['Their centre-backs are slow and play a high line.',0],['Their mid
 const PLAN=['Long balls behind the defence','Press them high','Sit deep and stay compact'];
 const TALK=[['The dressing room looks nervous.',0],['The players look too relaxed.',1],['The team is angry after the last games.',2]];
 const SAY=['"Enjoy it, no pressure"','"Only a win is good enough"','"Stay calm, keep your heads"'];
-let pre=null;
+let pre=null,seen=null;
+const cl=v=>Math.max(0,Math.min(100,v));
+const sta=g=>g.sta==null?(g.sta=90):g.sta;
+const after=afterMatchday;
+afterMatchday=function(md,res){after.apply(this,arguments);const g=G();g.sta=cl(sta(g)+10-16*res.length);};
+/* interviews: [question, answers: [text, spirit if it goes well, spirit if it goes badly, chance it goes well]] */
+const BEFORE=[
+ ['Are you going to win today?',[['"We will win. Write it down."',14,-12,.5],['"We respect them and we are ready."',5,5,1],['"Honestly, they are favourites."',-7,-7,1]]],
+ ['People say your star player is out of form.',[['"I trust him completely."',9,9,1],['"He has to prove himself today."',13,-11,.45],['"No comment."',-4,-4,1]]],
+ ['Is there pressure on you this week?',[['"The pressure is mine, not the players\'."',9,9,1],['"Big players love pressure."',11,-8,.55],['"The board expects too much."',-9,-9,1]]]
+];
+const AFTER={
+ W:['Great win! What made the difference?',[['"The players. All of them."',9,9,1],['"My tactics."',-6,-6,1],['"We can win everything now."',13,-9,.5]]],
+ D:['A draw. Are you satisfied?',[['"We fought to the end."',6,6,1],['"No. We should have won."',11,-9,.5],['"The referee cost us."',5,-10,.4]]],
+ L:['A painful defeat. What happened?',[['"Blame me, not the players."',11,11,1],['"Some players did not try."',8,-18,.25],['"We will answer in the next match."',7,-4,.65]]]
+};
+function interview(title,q,done){
+  const g=G();
+  ask(title+' | Spirit '+Math.round(g.mor)+', stamina '+Math.round(sta(g)),q[0],q[1].map(a=>a[0]),i=>{
+    const a=q[1][i],d=Math.random()<a[3]?a[1]:a[2];g.mor=cl(g.mor+d);saveCareer(false);
+    toast('Team spirit '+(d>0?'+':'')+d);done();
+  });
+}
+const TRAIN=[['Hard training: stronger today, stamina -12',2.5,-12],['Normal training',0,0],['Rest day: stamina +18, a bit rusty',-1,18]];
 const side=clubSide;
-clubSide=function(cid,user){const s=side.apply(this,arguments);if(user&&pre){s.p.att+=pre.att;s.p.def+=pre.def;}return s;};
+clubSide=function(cid,user){const s=side.apply(this,arguments);if(user&&pre){s.p.att+=pre.att;s.p.def+=pre.def;}
+  if(user){const g=G(),b=(g.mor-60)/8+(sta(g)-75)/6;s.p.att+=b;s.p.def+=b*.8;}return s;};
 const run=runMatchdays;
 runMatchdays=function(n,live){
   if(!live||!S||S.phase==='end')return run.apply(this,arguments);
+  if(n>1)return (async()=>{ /* one round at a time: the next one is calculated after this one is watched */
+    for(let i=0;i<n&&S&&S.phase!=='end'&&!S.fired;i++){
+      await runMatchdays(1,live);
+      await new Promise(ok=>setTimeout(ok,450));
+      while(document.getElementById('sit'))await new Promise(ok=>setTimeout(ok,200));
+    }
+  })();
   const self=this,args=arguments,sc=rnd(SCOUT),tk=rnd(TALK);
-  return new Promise(done=>ask('Scout report',sc[0]+' Your game plan?',PLAN,p=>ask('Team talk',tk[0]+' What do you say?',SAY,t=>{
-    const v=(p===sc[1]?3.5:-2.5)+(t===tk[1]?2:-1.5);
-    pre={att:v,def:v*.7};
+  return new Promise(done=>interview('Press before the match',rnd(BEFORE),()=>ask('Training | stamina '+Math.round(sta(G())),'How do you prepare?',TRAIN.map(x=>x[0]),w=>ask('Scout report',sc[0]+' Your game plan?',PLAN,p=>ask('Team talk',tk[0]+' What do you say?',SAY,t=>{
+    const g=G();g.sta=cl(sta(g)+TRAIN[w][2]-(p===1?8:0));
+    const v=(p===sc[1]?3.5:-2.5)+(t===tk[1]?2:-1.5)+TRAIN[w][1];
+    pre={att:v,def:v*.7};seen=null;
     const res=run.apply(self,args); /* the tactic window opens here */
-    Promise.resolve(res).then(()=>{pre=null;done();});
-  })));
+    Promise.resolve(res).then(()=>{
+      pre=null;
+      setTimeout(function wait(){
+        if(document.getElementById('sit'))return setTimeout(wait,200);
+        if(!seen)return done();
+        const r=seen.res,u=r.H.user?0:1;let d=r.sc[u]-r.sc[1-u];if(!d&&r.pens)d=r.pens[u]-r.pens[1-u];
+        interview('Press after the match',AFTER[d>0?'W':d<0?'L':'D'],()=>{render();done();});
+      },450);
+    });
+  })))));
 };
 /* keep the animation in step with the result after a change */
 function sync(){
@@ -8899,6 +8939,7 @@ function recalc(it){
 const finish=liveFinish;
 liveFinish=function(){
   const it=LIVE&&LIVE.items[LIVE.i];
+  if(it&&it.res&&(it.res.H.user||it.res.A.user))seen=it;
   if(it&&it.dirty){it.dirty=false;recalc(it);CACHE.v++;saveCareer(false);}
   return finish.apply(this,arguments);
 };
@@ -8948,14 +8989,15 @@ function plan(it){
 setInterval(()=>{
   if(typeof LIVE==='undefined'||!LIVE||!MTS||!MTS.go||LIVE.sub||LIVE.paused||document.getElementById('sit'))return;
   const it=LIVE.items[LIVE.i],s=liveMine();
-  if(s<0||!it.sk||MTS.r!==it.res||(it.ck!=='league'&&it.md!==S.md))return;
+  if(s<0||!it.sk||MTS.r!==it.res)return;
   it.plan=it.plan||plan(it);
   const M=it.plan[0];if(!M||MTS.min<M.m)return;
   it.plan.shift();if(MTS.min>M.m+6)return;
   LIVE.paused=true;
   ask(Math.floor(MTS.min)+"' "+LIVE.score[s]+'-'+LIVE.score[1-s],M.text,M.opts.map(o=>o[0]),i=>{
     if(!LIVE||!MTS)return;
-    const o=M.opts[i],x=Math.random();
+    const g=G(),k=Math.max(.5,Math.min(1.5,1+(g.mor-60)/100+(sta(g)-75)/120));
+    const o=[M.opts[i][0],M.opts[i][1]*k,M.opts[i][2]/k],x=Math.random();
     if(x<o[1]){addGoal(it,s,s);toast('Great call!');}
     else if(x<o[1]+o[2]){addGoal(it,1-s,s);toast('That decision cost you.');}
     else toast('Nothing came of it.');
