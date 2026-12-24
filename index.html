@@ -6924,7 +6924,7 @@ function idb(mode, fn){
 }
 async function boot(){
   applyTheme();
-  if (!HAS_GAS && !UI.demoOk) { UI.screen = 'local'; render(); return; }
+  if (!HAS_GAS) UI.demoOk = true; // без Apps Script сразу запускаем локальный режим
   UI.screen = 'boot'; UI.bootMsg = 'Loading squads 2026/27…'; render();
   const cached = HAS_GAS ? await idb('readonly', s => s.get('data')) : null;
   const dataP = api('getData').then(str => {
