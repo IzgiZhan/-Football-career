@@ -8563,7 +8563,12 @@ vHome=function(){
 const look=lookOf;
 lookOf=function(id){const L=look.apply(this,arguments),p=typeof id==='number'?P(id):null;
   const n=p?String(p.full||p.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase():'';
-  return /lamine yamal|alex baena|johnny cardoso/.test(n)?Object.assign({},L,{hc:'#0e0c0c'}):L;};
+  const o=Object.assign({},L);
+  /* ручные правки внешности: кожа 4 = тёмная; цвет волос */
+  if(/moises caicedo|mohammed kudus/.test(n)){o.skI=4;o.sk=SKIN_HEX[4];o.hc=HCOL.k;}
+  if(/lamine yamal|alex baena|johnny cardoso|sandro tonali/.test(n))o.hc='#0e0c0c';
+  if(/dusan vlahovic|rodrigo de paul|adrien rabiot/.test(n))o.hc=HCOL.d;
+  return o;};
 })();
 </script>
 <script id="live-tactics-wages">
