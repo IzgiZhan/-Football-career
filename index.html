@@ -8809,5 +8809,160 @@ h2Players=function(key,title,n){if(n)return top.apply(this,arguments);
  return h.replace(/>0\.000(1|2)</g,'>0<');};
 })();
 </script>
+<style id="h2-equal">
+html body .h2 .h2grid{align-items:stretch!important}
+html body .h2 .h2grid>.card.h2c{align-self:stretch!important}
+html body .h2 .h2grid>.h2c>.spread{min-height:38px;align-items:center}
+html body .h2 .h2grid>.h2c>.tbl thead tr{height:30px!important}
+html body .h2 .h2grid>.h2c>.tbl tbody tr{height:44px!important}
+html body .h2 .h2grid>.h2c>.tbl td{padding-top:3px!important;padding-bottom:3px!important}
+</style>
+<script id="decisions">
+(function(){
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const G=()=>S.mg||(S.mg={board:60,mor:60,rep:50,seen:[],ev:null,boost:0,n:0,tac:'bal',pk:'',fk:'',ck:'',log:''});
+function ask(title,text,opts,done){
+  const d=document.createElement('div');d.id='sit';
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div class="card" style="width:100%;max-width:400px;max-height:100%;overflow:auto;display:grid;gap:10px;text-align:center"><h3 style="margin:0">'+esc(title)+'</h3><p style="margin:0">'+esc(text)+'</p>'+opts.map(o=>'<button type="button" class="btn" style="min-height:48px;white-space:normal">'+esc(o)+'</button>').join('')+'</div>';
+  document.body.appendChild(d);
+  d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{d.remove();done(i);});
+}
+/* before the match: scout report + 2 decisions. [report, best plan] */
+const SCOUT=[['Their centre-backs are slow and play a high line.',0],['Their midfield is tired after a hard week.',1],['Their forwards are deadly on the counter-attack.',2]];
+const PLAN=['Long balls behind the defence','Press them high','Sit deep and stay compact'];
+const TALK=[['The dressing room looks nervous.',0],['The players look too relaxed.',1],['The team is angry after the last games.',2]];
+const SAY=['"Enjoy it, no pressure"','"Only a win is good enough"','"Stay calm, keep your heads"'];
+let pre=null;
+const side=clubSide;
+clubSide=function(cid,user){const s=side.apply(this,arguments);if(user&&pre){s.p.att+=pre.att;s.p.def+=pre.def;}return s;};
+const run=runMatchdays;
+runMatchdays=function(n,live){
+  if(!live||!S||S.phase==='end')return run.apply(this,arguments);
+  const self=this,args=arguments,sc=rnd(SCOUT),tk=rnd(TALK);
+  return new Promise(done=>ask('Scout report',sc[0]+' Your game plan?',PLAN,p=>ask('Team talk',tk[0]+' What do you say?',SAY,t=>{
+    const v=(p===sc[1]?3.5:-2.5)+(t===tk[1]?2:-1.5);
+    pre={att:v,def:v*.7};
+    const res=run.apply(self,args); /* the tactic window opens here */
+    Promise.resolve(res).then(()=>{pre=null;done();});
+  })));
+};
+/* keep the animation in step with the result after a change */
+function sync(){
+  if(!MTS)return;const done=MTS.evs.slice(0,MTS.evI);
+  const next=MTS.r.ev.filter(e=>/^(goal|chance|penmiss|y|r|r2|inj|sub)$/.test(e.t)&&!done.includes(e)).sort((a,b)=>a.m-b.m);
+  MTS.evs.length=MTS.evI;MTS.evs.push(...next);
+}
+const tac=window.mgLive;
+if(tac)window.mgLive=function(k){tac(k);sync();};
+/* cups: remember how a round was calculated so it can be replayed with the final score */
+const ko=koPlay;
+koPlay=function(C,playFn){
+  if(!S||![S.cup,S.euro,S.uel,S.uecl].includes(C))return ko(C,playFn);
+  const snap=JSON.stringify(C),before=(S.news||[]).slice(),calls=[];
+  ko(C,function(){const x=playFn.apply(this,arguments);calls.push(x);return x;});
+  const k={C,snap,calls,winner:C.winner,news:(S.news||[]).filter(n=>!before.includes(n))};
+  calls.forEach(x=>{if(x.it)x.it.kc=k;});
+};
+const KEY={C:'cup',E:'euro',F:'uel',G:'uecl'};
+function recalc(it){
+  const r=it.res,C=S[KEY[it.sk]],k=it.kc,opp=cname(r.H.user?r.A.key:r.H.key);
+  S.news=S.news.filter(n=>!String(n).includes(' vs '+opp+' ('+it.comp+')'));
+  const word=r.sc[0]===r.sc[1]?'Draw':(r.sc[0]>r.sc[1])===!!r.H.user?'Win':'Loss';
+  addNews(word+' '+r.sc[r.H.user?0:1]+'-'+r.sc[r.H.user?1:0]+' vs '+opp+' ('+it.comp+').');
+  if(k){
+    const c=k.calls.find(x=>x.it===it);
+    c.hg=r.sc[0];c.ag=r.sc[1];c.pens=r.pens;if(c.w!=null)c.w=winnerOf(r,r.H.key,r.A.key);
+    Object.keys(k.C).forEach(p=>delete k.C[p]);Object.assign(k.C,JSON.parse(k.snap));
+    S.news=S.news.filter(n=>!k.news.includes(n));
+    let i=0;ko(k.C,()=>k.calls[i++]);
+    const old=k.winner,now=k.C.winner;
+    if(old!==now){
+      const name=k.C.name,key=KEY[it.sk];
+      S.news=S.news.filter(n=>n!==name+': '+cname(old)+' win the trophy!');
+      addNews(name+': '+cname(now)+' win the trophy!');
+      S.trophies=S.trophies.filter(t=>!(t.y===S.year&&t.name===name));
+      if(now===S.club)S.trophies.push({y:S.year,name});
+      (S.eurHist||[]).forEach(h=>{if(h.y===S.year&&h.key===key)h.winner=now;});
+      if(S.phase==='end'&&S.season){
+        const d=((now===S.club?1:0)-(old===S.club?1:0))*(key==='cup'?8:55);
+        S.season[key]=now;S.season.prize=Math.round((S.season.prize+d)*10)/10;S.budget=Math.round((S.budget+d)*10)/10;
+        if(now===S.club)S.fired=false;
+      }
+    }
+  }else if(C&&C.lpfx){
+    const f=C.lpfx.find(x=>x[1]===r.H.key&&x[2]===r.A.key&&C.lpSched[x[0]-1]===it.md);if(!f)return;
+    f[3]=r.sc[0];f[4]=r.sc[1];
+    if(C.stage==='ko'&&!C.rounds.length){S.news=S.news.filter(n=>!String(n).startsWith('Champions League league phase is over'));uclFinishLP(C);}
+  }
+}
+const finish=liveFinish;
+liveFinish=function(){
+  const it=LIVE&&LIVE.items[LIVE.i];
+  if(it&&it.dirty){it.dirty=false;recalc(it);CACHE.v++;saveCareer(false);}
+  return finish.apply(this,arguments);
+};
+function addGoal(it,team,s){
+  const r=it.res,on=liveState(team).on.filter(id=>grp(id)!=='GK');if(!on.length)return;
+  const att=on.filter(id=>grp(id)==='ATT'),pid=rnd(att.length&&Math.random()<.65?att:on),others=on.filter(id=>id!==pid);
+  const e={m:Math.min((r.et?120:90)-1,Math.floor(MTS.min)+2),t:'goal',s:team,pid,aid:others.length?rnd(others):null};
+  const res=()=>Math.sign(r.sc[s]-r.sc[1-s]),old=res();
+  r.ev.push(e);r.ev.sort((a,b)=>a.m-b.m);r.sc[team]++;
+  if(it.ck==='league'){const f=S.fx.find(x=>x[0]===it.md&&x[1]===r.H.key&&x[2]===r.A.key);if(f){f[3]=r.sc[0];f[4]=r.sc[1];}}
+  else{
+    it.dirty=true;
+    const c=it.kc&&it.kc.calls.find(x=>x.it===it);
+    if(c&&c.w!=null){ /* one-off knockout: a winner is required */
+      if(r.sc[0]!==r.sc[1]){r.pens=null;r.pk=null;}
+      else{const h=Math.random()<.5;r.pens=h?[5,4]:[4,5];r.pk=h?[[1,1,1,1,1],[1,1,1,1,0]]:[[1,1,1,1,0],[1,1,1,1,1]];}
+    }
+  }
+  const st=S.st[it.sk]||{};if(st[pid])st[pid][1]++;if(e.aid!=null&&st[e.aid])st[e.aid][2]++;
+  const g=G(),dif=res()-old;g.mor=Math.max(0,Math.min(100,g.mor+dif*3));g.board=Math.max(0,Math.min(100,g.board+dif*2));
+  sync();liveFixRes(team);CACHE.v++;saveCareer(false);
+}
+/* situation: [text, options: [label, chance you score, chance they score]] */
+const MOM=[
+ ['Their goalkeeper keeps playing short passes.',[['Send everyone to press him',.3,.15],['Press with one forward',.12,.04],['Drop back',0,.02]]],
+ ['Free kick for you, 22 metres out.',[['Shoot directly',.18,0],['Cross into the box',.14,.03],['Play it short',.05,0]]],
+ ['Their winger keeps beating your full-back.',[['Double up on him',0,.05],['Attack the space behind him',.25,.22],['Change nothing',.04,.18]]],
+ ['Counter-attack: three of yours against two.',[['Shoot early',.18,0],['Pass to the free man',.34,.05],['Hold the ball',.03,0]]],
+ ['Corner for you.',[['Send the big defenders up',.22,.14],['Short corner',.1,.04],['Keep possession',.02,.01]]],
+ ['Corner for them.',[['Everyone back',0,.06],['Leave two up front',.14,.16],['Zonal marking',.03,.1]]],
+ ['Your striker says he can beat their last defender.',[['Feed him long balls',.24,.1],['Build up through midfield',.14,.05],['Tell him to hold the ball up',.07,.03]]],
+ ['Their captain is losing his temper.',[['Provoke him',.14,.1],['Play through his side',.2,.08],['Ignore it',.07,.07]]],
+ ['It starts pouring with rain.',[['Shoot from distance',.22,.06],['Short passes as before',.1,.14],['Clear it long',.08,.07]]],
+ ['The crowd is roaring and your team is on top.',[['All-out attack',.34,.26],['Keep the pressure calm',.18,.07],['Slow the game down',.02,.03]]],
+ ['Your midfield is out of breath.',[['Keep pressing',.14,.24],['Close up the middle',.06,.07],['Use the wings',.18,.11]]],
+ ['Their defence steps up for offside.',[['Time a run through the middle',.27,.07],['Switch the play wide',.17,.06],['Wait and pass back',.02,.04]]],
+ ['One on one with the goalkeeper!',[['Chip him',.3,.02],['Low to the corner',.45,.02],['Go around him',.36,.05]]],
+ ['A dangerous attack is coming at you.',[['Tactical foul',0,.08],['Stay on your feet',0,.16],['Dive into the tackle',.08,.28]]]
+];
+function plan(it){
+  const g=G(),used=g.used||[];
+  let pool=MOM.map((m,i)=>i).filter(i=>!used.includes(i));
+  const ids=shuffle(pool).slice(0,5);g.used=ids;
+  const from=it.res.et?91:8,step=it.res.et?5:16;
+  return ids.map((id,n)=>({m:from+n*step+Math.floor(Math.random()*(it.res.et?3:9)),text:MOM[id][0],opts:shuffle(MOM[id][1].slice())}));
+}
+setInterval(()=>{
+  if(typeof LIVE==='undefined'||!LIVE||!MTS||!MTS.go||LIVE.sub||LIVE.paused||document.getElementById('sit'))return;
+  const it=LIVE.items[LIVE.i],s=liveMine();
+  if(s<0||!it.sk||MTS.r!==it.res||(it.ck!=='league'&&it.md!==S.md))return;
+  it.plan=it.plan||plan(it);
+  const M=it.plan[0];if(!M||MTS.min<M.m)return;
+  it.plan.shift();if(MTS.min>M.m+6)return;
+  LIVE.paused=true;
+  ask(Math.floor(MTS.min)+"' "+LIVE.score[s]+'-'+LIVE.score[1-s],M.text,M.opts.map(o=>o[0]),i=>{
+    if(!LIVE||!MTS)return;
+    const o=M.opts[i],x=Math.random();
+    if(x<o[1]){addGoal(it,s,s);toast('Great call!');}
+    else if(x<o[1]+o[2]){addGoal(it,1-s,s);toast('That decision cost you.');}
+    else toast('Nothing came of it.');
+    LIVE.paused=false;
+  });
+},400);
+})();
+</script>
 </body>
 </html>
