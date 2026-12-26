@@ -3433,10 +3433,13 @@ function simMatch(H, A, o){
       : [['solo', 34], ['rebound', 28], ['long', 18], ['curl', 12], ['fk', 8]];
     e.how = wpick(list, x => x[1])[0];
   }
-  /* penalties: the manager's chosen taker; otherwise the highest-rated player on the pitch takes about 9 in 10 */
+  /* penalties: the manager's chosen taker; otherwise the team leader among forwards and midfielders takes about 9 in 10, never a defender */
   function penMan(s){
     const set = (s ? A : H).user && S.mg && on[s].find(x => String(x.id) === String(S.mg.pk)); if (set) return set;
-    const out = on[s].filter(x => x.g !== 'GK').sort((a, b) => pOvr(b.id) - pOvr(a.id));
+    const lead = x => pOvr(x.id) + (grp(x.id) === 'ATT' ? 2 : 0);
+    let out = on[s].filter(x => (grp(x.id) === 'ATT' || grp(x.id) === 'MID') && x.g !== 'GK');
+    if (!out.length) out = on[s].filter(x => x.g !== 'GK');
+    out.sort((a, b) => lead(b) - lead(a));
     return out.length > 1 && R() < 0.1 ? out[1] : out[0];
   }
   function goalPick(s, m){
@@ -10257,11 +10260,16 @@ liveInfo=function(s,id){
 const row=sqRow;
 sqRow=function(s,id){const i=liveInfo(s,id);return row.apply(this,arguments).replace(/<\/button>$/,(arguments[2]==='in'?'<span></span>':'<span class="srt" title="Match rating" style="background:'+rc(+i.r,arguments[1]===leader())+'">'+i.r+'</span>')+'</button>');};
 let last='';
+/* кто сейчас на поле плюс удалённые */
+const lrtIds=s=>{const on=liveState(s).on.filter(id=>P(id));MTS.evs.slice(0,MTS.evI).forEach(e=>{if(e.s===s&&(e.t==='r'||e.t==='r2')&&P(e.pid)&&on.indexOf(e.pid)<0)on.push(e.pid);});return on;};
 setInterval(()=>{
   const feed=document.querySelector('.sqfeed');if(!feed||!MTS||!MTS.r){last='';return;}
   let el=feed.querySelector('#lvRt');if(!el){el=document.createElement('div');el.id='lvRt';feed.appendChild(el);last='';}
   const r=MTS.r,top=leader(),html=[0,1].map(s=>{const key=s?r.A.key:r.H.key;
-    return '<div><h4>'+clubCrest(key,'sm')+'<span>'+esc(cname(key))+'</span></h4>'+liveState(s).on.filter(id=>P(id)).sort((a,b)=>GORD[grp(a)]-GORD[grp(b)]).map(id=>{const i=liveInfo(s,id);
+    return '<div><h4>'+clubCrest(key,'sm')+'<span>'+esc(cname(key))+'</span></h4>'+lrtIds(s).sort((a,b)=>GORD[grp(a)]-GORD[grp(b)]).map(id=>{const i=liveInfo(s,id);
+      /* удалённый остаётся в списке серым: в обеих колонках поровну строк */
+      const p=MTS.pl[s].find(q=>q.id===id),off=i.red&&(!p||p.sent||p.state==='gone'||(p.card&&p.card.k==='r'));
+      if(off)return '<div class="lrt off" title="Sent off"><span>'+esc(pShort(id))+(i.g?' \u26BD'+(i.g>1?i.g:''):'')+ogMark(i)+(i.a?' \uD83C\uDD70\uFE0F'+(i.a>1?i.a:''):'')+'</span><i class="rcard"></i><b>'+i.r+'</b></div>';
       return '<div class="lrt"><span>'+esc(pShort(id))+(i.g?' \u26BD'+(i.g>1?i.g:''):'')+ogMark(i)+(i.a?' \uD83C\uDD70\uFE0F'+(i.a>1?i.a:''):'')+(i.y?'<i class="ycard" title="Yellow card"></i>':'')+'</span><b style="background:'+rc(+i.r,id===top)+'">'+i.r+'</b></div>';}).join('')+'</div>';}).join('');
   if(html!==last){last=html;el.innerHTML=html;}
 },500);
@@ -12056,7 +12064,11 @@ html body .mt-tick .tk.club{opacity:1!important;background:color-mix(in srgb,var
 .mt-tick .tk.club .tc>*{width:20px!important;height:20px!important}
 .mt-tick .tk.club .kn{flex:none;min-width:22px;height:22px;padding:0 3px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;background:var(--k1);color:var(--kt);border:2px solid var(--k2);box-shadow:0 0 0 1px rgba(127,127,127,.55)}
 .evside[style] .ev1{padding:5px 9px;border-radius:10px;background:color-mix(in srgb,var(--cc) 20%,transparent);border-left:5px solid var(--cc)}
-.evside.r[style] .ev1{border-left:0;border-right:5px solid var(--cc)}
+.evside.r[style] .ev1{border-left:0;border-right:5px solid var(--cc);border-radius:10px 3px 3px 10px}
+.evside:not(.r)[style] .ev1{border-radius:3px 10px 10px 3px}
+.lrt.off span{opacity:.45;filter:grayscale(1)}
+.lrt .rcard{flex:none;margin-left:auto;width:8px;height:11px;border-radius:2px;background:#e5173f}
+html body .lrt.off b{background:#64748b!important;color:#fff;min-width:24px;font-size:9.5px;padding:0 3px}
 .lrt .ycard{display:inline-block;width:9px;height:13px;margin-left:5px;border-radius:2px;background:#ffd60a;vertical-align:-2px}
 </style>
 <script id="club-events-js">
