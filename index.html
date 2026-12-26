@@ -6048,6 +6048,7 @@ function mtBenchSub(mt, e){
   l.insertAdjacentHTML('beforeend', mtChip(e.out, mt.kits[e.s], 'off').replace('<i>', '<b class="ar">\u25BC</b><i>'));
 }
 function mtTick(mt, e){
+  if (e.t !== 'goal') mtCoachEvent(mt, e);
   if (e.t === 'goal') { const pm = mt.pm || (mt.pm = {}), m = pm[e.og || e.pid] || (pm[e.og || e.pid] = {g:0, og:0}); if (e.og) m.og++; else m.g++; }
   const el = $('#lvTick'); if (!el) return;
   const nm = id => esc(pShort(id) || ''), club = cname(e.s === 0 ? mt.r.H.key : mt.r.A.key); let ic, tx;
@@ -6138,7 +6139,30 @@ function mtComeback(mt){
   [0.25, 0.5, 0.75].forEach(x => mtConfetti(mt, MT_W * x, MT_L / 2, cols)); mtSfx('goal');
   return true;
 }
-function mtScore(mt, s){ mtSfx('goal'); LIVE.score[s]++; mtCheckComeback(mt, s); const sc = $('#lvScore'); if (sc) { sc.textContent = LIVE.score[0] + '-' + LIVE.score[1]; sc.classList.remove('flash'); void sc.offsetWidth; sc.classList.add('flash'); } }
+/* реакции тренеров: кто что сделал и как это меняет счёт */
+function mtCoach(mt, s, e, mode){ (mt.cre || (mt.cre = []))[s] = {e, mode, t:mt.t}; }
+function mtCoachGoal(mt, s){
+  const d = LIVE.score[s] - LIVE.score[1 - s];
+  mtCoach(mt, s, d === 0 ? '🤩' : d === 1 ? '🥳' : d >= 3 ? '😎' : d > 1 ? '😁' : '👏', 'jump');
+  mtCoach(mt, 1 - s, d === 0 ? '😤' : d === 1 ? '😡' : d >= 3 ? '😭' : d > 1 ? '🤦' : '😬', 'shake');
+}
+function mtCoachEvent(mt, e){
+  const s = e.s;
+  if (e.t === 'chance' || e.t === 'penmiss') { mtCoach(mt, s, e.t === 'penmiss' ? '😱' : '🤦', 'shake'); mtCoach(mt, 1 - s, '😮‍💨', ''); }
+  else if (e.t === 'y') mtCoach(mt, s, '😠', 'shake');
+  else if (e.t === 'r' || e.t === 'r2') { mtCoach(mt, s, '🤬', 'shake'); mtCoach(mt, 1 - s, '👏', ''); }
+  else if (e.t === 'inj') mtCoach(mt, s, '😟', '');
+  else if (e.t === 'sub') mtCoach(mt, s, '👏', '');
+}
+/* между эпизодами настроение зависит от счёта и минуты */
+function mtCoachMood(mt, i){
+  const d = LIVE.score[i] - LIVE.score[1 - i];
+  if (mt.min >= mt.end) return d > 0 ? '🎉' : d < 0 ? '😞' : '🤝';
+  if (d > 0) return mt.min >= 75 ? '⏱️' : '🙂';
+  if (d < 0) return mt.min >= 75 ? '📢' : '😒';
+  return mt.min >= 75 ? '😬' : '🤔';
+}
+function mtScore(mt, s){ mtSfx('goal'); LIVE.score[s]++; mtCoachGoal(mt, s); mtCheckComeback(mt, s); const sc = $('#lvScore'); if (sc) { sc.textContent = LIVE.score[0] + '-' + LIVE.score[1]; sc.classList.remove('flash'); void sc.offsetWidth; sc.classList.add('flash'); } }
 function mtKick(mt, s){
   const mid = MT_L / 2, cx = MT_W / 2, own = t => t === 0 ? 1 : -1;
   const fw = mtOn(mt, s).filter(p => !p.gk).sort((a, b) => (s === 0 ? a.hv - b.hv : b.hv - a.hv) || Math.abs(a.hx - cx) - Math.abs(b.hx - cx));
@@ -6607,14 +6631,17 @@ function* mtGInj(mt, e){
   mt.stop = true;
   p.state = 'hurt'; p.hurt = 1; mtBanner(mt, ICO.inj + ' ' + esc(pShort(e.pid)) + ' \u00B7 ' + injName(e), 'red');
   mtEvCard(mt, {kind:'inj', diag:injName(e), games:e.n, c:'#e5334b', ink:'#fff', title:'\uD83E\uDD15', pid:e.pid, m:e.m, s:e.s, line:injName(e) + (e.n ? ' \u00B7 out ' + s_(e.n, 'game') : '')});
-  const sx = p.x < MT_W / 2 ? -3.5 : MT_W + 3.5;
-  mt.medics = [{x:sx, y:p.y - 6, tx:p.x - 3, ty:p.y - 0.6, off:-3}, {x:sx, y:p.y + 6, tx:p.x + 3, ty:p.y + 0.6, off:3}, {x:sx, y:p.y, tx:p.x, ty:p.y + 3, st:1, off:0}];
-  yield 3.4; mtGoalCardOff(mt);
-  const x0 = p.x, steps = 32;
-  for (let i = 1; i <= steps; i++) { /* the stretcher and both medics move together */
-    const x = x0 + (sx - x0) * i / steps; p.x = x;
-    mt.medics.forEach(m => { m.x = m.tx = x + m.off; m.y = m.ty = p.y; });
-    yield 0.1;
+  /* вынос: два медика подбегают с носилками, кладут игрока, поднимают и идут в ногу к бровке */
+  const sx = p.x < MT_W / 2 ? -3.5 : MT_W + 3.5, way = sx < p.x ? -1 : 1, gap = 3.6;
+  mt.medics = [1, -1].map((end, i) => ({x:sx - way * i * 2, y:p.y, tx:p.x + way * end * gap, ty:p.y, off:way * end * gap}));
+  yield 2.2; mtGoalCardOff(mt);
+  p.ph = mt.land ? Math.PI / 2 : 0; p.stretch = true; /* уложили на носилки */
+  yield 0.9;
+  const x0 = p.x, steps = Math.max(20, Math.ceil(Math.abs(sx - x0) / 6 / 0.05));
+  for (let i = 1; i <= steps; i++) {
+    p.x = x0 + (sx - x0) * i / steps;
+    mt.medics.forEach(m => { m.x = m.tx = p.x + m.off; m.walk = 1; });
+    yield 0.05;
   }
   p.state = 'gone'; mt.medics = null; mtFree(mt); mt.pt = 0.4;
   if (liveMine() === e.s) mt.injAsk = e;
@@ -6946,20 +6973,30 @@ function mtDraw(mt){
     let L = null; try { L = lookOf('coach ' + mt.coach[i]); } catch (e) {}
     c.y = MT_L * (i ? 0.38 : 0.62) + walk * 4;
     g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; box('strokeRect', X(MT_W + 0.6), Y(MT_L * (i ? 0.38 : 0.62) - 7), 3.4 * sc, 14 * sc); g.setLineDash([]);
-    const [kx, ky] = V(X(c.x), Y(c.y)); mtPerson(g, kx, ky, rad, {head:mtHead(mt.coach[i]), shirt:'#1c2430', legs:'#111722', skin:(L && L.sk) || '#e9bd95', hair:L && L.st === 3 ? null : (L && L.hc) || '#3a2a1c', tie:k.c1, step:Math.cos(mt.t * 0.6 + i * 2) * Math.sin(mt.t * 7)});
+    const [kx, ky0] = V(X(c.x), Y(c.y));
+    const re = mt.cre && mt.cre[i], on = re && mt.t - re.t < 3.5;
+    const ky = ky0 - (on && re.mode === 'jump' ? Math.abs(Math.sin(mt.t * 9)) * rad * 0.9 : 0);
+    const dx = on && re.mode === 'shake' ? Math.sin(mt.t * 28) * rad * 0.22 : 0;
+    mtPerson(g, kx + dx, ky, rad, {head:mtHead(mt.coach[i]), shirt:'#1c2430', legs:'#111722', skin:(L && L.sk) || '#e9bd95', hair:L && L.st === 3 ? null : (L && L.hc) || '#3a2a1c', tie:k.c1, step:Math.cos(mt.t * 0.6 + i * 2) * Math.sin(mt.t * 7)});
     const nm = (mt.coach[i] || '').split(' ').slice(-1)[0] || '', fs = Math.max(9, Math.round(sc * 1.8));
     g.font = '700 ' + fs + 'px sans-serif'; g.textAlign = mt.land ? 'center' : 'right'; g.lineWidth = 3; g.strokeStyle = 'rgba(8,16,12,.85)'; const tx = mt.land ? kx : X(MT_W + MT_PAD) - 3; g.strokeText(nm, tx, ky - rad * 1.75); g.fillStyle = '#fff'; g.fillText(nm, tx, ky - rad * 1.75); g.textAlign = 'center';
+    const es = Math.max(12, rad * (on ? 2 : 1.3)), ex = Math.min(cv.width - es, Math.max(es, kx)), ey = Math.max(es, ky - rad * 1.75 - fs / 2 - es * 0.75);
+    g.fillStyle = on ? '#fff' : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(ex, ey, es * 0.7, 0, 7); g.fill();
+    g.font = Math.round(es) + 'px sans-serif'; g.fillStyle = '#000'; g.fillText(on ? re.e : mtCoachMood(mt, i), ex, ey + es * 0.05);
   });
   // medics + stretcher
-  if (mt.medics) mt.medics.forEach(m => {
-    const [mx, my] = V(FX(m.x), FY(m.y));
-    if (m.st) {
-      g.fillStyle = '#8a97a8'; g.fillRect(mx - rad * 3, my - rad * 0.75, rad * 6, rad * 0.18); g.fillRect(mx - rad * 3, my + rad * 0.57, rad * 6, rad * 0.18);
-      g.fillStyle = '#ff7a1a'; g.fillRect(mx - rad * 2, my - rad * 0.85, rad * 4, rad * 1.7);
-      g.fillStyle = '#fff'; g.fillRect(mx - rad * 1.8, my - rad * 0.6, rad * 0.7, rad * 1.2); return; }
-    mtPerson(g, mx, my, rad * 0.9, {shirt:'#f4f6f8', legs:'#c81e3a', skin:'#e2ae86', hair:'#2a1b12', step:Math.hypot(m.tx - m.x, m.ty - m.y) > 0.3 ? Math.sin(mt.t * 13 + m.off) : 0});
-    const q = rad * 0.9; g.fillStyle = '#e5334b'; g.fillRect(mx - q * 0.32, my - q * 0.18, q * 0.64, q * 0.22); g.fillRect(mx - q * 0.11, my - q * 0.39, q * 0.22, q * 0.64);
-  });
+  if (mt.medics) {
+    const at = mt.medics.map(m => V(FX(m.x), FY(m.y))), [a, b] = at;
+    /* носилки всегда лежат от одного медика до другого */
+    const line = (color, w, shift) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ox = -dy / l * shift, oy = dx / l * shift;
+      g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(a[0] + ox, a[1] + oy); g.lineTo(b[0] + ox, b[1] + oy); g.stroke(); };
+    g.lineCap = 'round'; line('#ff7a1a', rad * 1.7, 0); line('#cfd6df', rad * 0.22, rad * 0.85); line('#cfd6df', rad * 0.22, -rad * 0.85); g.lineCap = 'butt';
+    mt.medics.forEach((m, i) => {
+      const [mx, my] = at[i], moving = m.walk || Math.abs(m.tx - m.x) > 0.3;
+      mtPerson(g, mx, my, rad * 0.9, {shirt:'#f4f6f8', legs:'#c81e3a', skin:'#e2ae86', hair:'#2a1b12', step:moving ? Math.sin(mt.t * 11) : 0});
+      const q = rad * 0.9; g.fillStyle = '#e5334b'; g.fillRect(mx - q * 0.32, my - q * 0.18, q * 0.64, q * 0.22); g.fillRect(mx - q * 0.11, my - q * 0.39, q * 0.22, q * 0.64);
+    });
+  }
   // referee
   mtPerson(g, ...V(FX(mt.ref.x), FY(mt.ref.y)), rad * 0.95, {shirt:'#ffd400', legs:'#15151a', skin:'#d9a677', hair:'#2a1b12', step:Math.hypot(mt.ref.vx || 0, mt.ref.vy || 0) > 1 ? Math.sin(mt.t * 12) : 0});
   { const off = mt.pl[0].concat(mt.pl[1]).find(p => p.card && p.state !== 'gone');
@@ -6978,7 +7015,7 @@ function mtDraw(mt){
     if (mt.cel && mt.cel.p === p) { const pu = 1 + 0.25 * Math.sin(mt.t * 10); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(px, py, rad * 1.5 * pu, 0, 7); g.stroke(); }
     if (mt.pkTaker === p) { g.strokeStyle = '#ffe066'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(px, py, rad * 1.45, 0, 7); g.stroke(); }
     if (SQ.inn != null && p.s === liveMine() && p.state === 'on' && (grp(p.id) === 'GK') === (grp(SQ.inn) === 'GK')) { g.strokeStyle = SQ.out === p.id ? '#ff0046' : '#ffd23f'; g.lineWidth = Math.max(2.5, (SQ.out === p.id ? 0.9 : 0.5) * sc); g.beginPath(); g.arc(px, py, rad * 1.5, 0, 7); g.stroke(); }
-    if (p.state === 'hurt' || (p.card && p.card.k === 'r') || p.sent) {
+    if ((p.state === 'hurt' && !p.stretch) || (p.card && p.card.k === 'r') || p.sent) {
       for (let q = 0; q < 2; q++) { const ph = (mt.t * 0.9 + q * 0.5) % 1; g.strokeStyle = 'rgba(255,31,61,' + (1 - ph) + ')'; g.lineWidth = Math.max(2, 0.45 * sc); g.beginPath(); g.arc(px, py, rad * (1.15 + ph * 1.9), 0, 7); g.stroke(); }
     }
     g.fillStyle = col; g.beginPath(); if (p.lie) g.ellipse(px, py + rad * 0.25, rad * 1.3, rad * 0.72, p.ph % 3.14, 0, 7); else g.arc(px, py, rad, 0, 7); g.fill();
