@@ -4095,6 +4095,11 @@ function seasonAwards(){
   if (sc.length) { const tot = sc.reduce((a, id) => a + st[id][1], 0); let r = Math.random() * tot, pk = sc[0]; for (const id of sc) { r -= st[id][1]; if (r <= 0) { pk = id; break; } } out.push(['Puskas Award', pk, 'goal of the season']); }
   return out;
 }
+/* клубы, которые зовут тренера: близкие по силе, список никогда не пустой */
+function jobPool(good){
+  const me=clubStr(S.club),gap=id=>Math.abs(clubStr(id)-me-(good?2:-3));
+  return Object.values(DB.clubs).filter(c=>DB.L[c.league]&&c.id!==S.club).map(c=>c.id).sort((a,b)=>gap(a)-gap(b)).slice(0,10);
+}
 function endSeason(){
   const tbl = leagueTable(), pos = tbl.findIndex(r => r.id === S.club) + 1, n = tbl.length, champ = tbl[0].id;
   if (champ === S.club) S.trophies.push({y:S.year, name:lname()});
@@ -4115,7 +4120,7 @@ function endSeason(){
   const all = Object.values(DB.clubs).filter(c => DB.L[c.league] && c.id !== S.club).map(c => c.id);
   let pool = [];
   if (S.fired) { pool = all.filter(id => clubStr(id) < myStr - 1 && clubStr(id) > myStr - 9); if (pool.length < 3) pool = all.sort((a, b) => clubStr(a) - clubStr(b)).slice(0, 12); }
-  else if (met) pool = all.filter(id => clubStr(id) >= myStr && clubStr(id) <= myStr + 5);
+  else pool = jobPool(met);
   S.jobOffers = shuffle(pool).slice(0, 3);
   addNews('Season ' + seasonLabel(S.year) + ' is over. You finished ' + ord(pos) + '. ' + (met ? 'The board is happy!' : S.fired ? 'The board has sacked you.' : 'The board is not happy, but gives you one more season.'));
 }
@@ -5434,6 +5439,7 @@ function vSeasonEnd(){
   const mv = (ico, ids, cls) => '<div class="sem ' + cls + '"><span class="sei">' + ico + '</span><div class="semc">' + ids.map(id => '<span title="' + esc(cname(id)) + '">' + clubCrest(id, 'md') + '<small>' + esc(cname(id)) + '</small></span>').join('') + '</div></div>';
   const move = m ? '<div class="card seside1">' + mv('\u2B07\uFE0F', m.rel, 'down') + mv('\u2B06\uFE0F', m.prom, 'up') +
     (m.rel.indexOf(S.club) >= 0 ? '<div class="sem"><span class="sei">\uD83D\uDCC9</span><b>Division 2</b></div>' : '') + (m.prom.indexOf(S.club) >= 0 ? '<div class="sem"><span class="sei">\uD83D\uDCC8</span><b>Promoted!</b></div>' : '') + '</div>' : '';
+  if (S.jobOffers && !S.jobOffers.length) S.jobOffers = shuffle(jobPool(true)).slice(0, 3);
   const offers = (S.jobOffers || []).map(id => '<div class="seof">' + clubCrest(id, 'md') + '<div style="flex:1;min-width:0"><b>' + esc(cname(id)) + '</b><div class="small muted">' + esc((DB.L[DB.clubs[id].league] || {}).name || '') + '</div></div><button class="btn sm" data-a="acceptJob" data-id="' + id + '">\u2705</button></div>').join('');
   const offCard = offers ? '<div class="card seside1"><div class="small muted" style="margin-bottom:6px">' + (S.fired ? 'Clubs that want you' : 'Other clubs want you') + '</div>' + offers + '</div>' : '';
   return '<div class="se">' + head + wins + '<div class="seaws">' + awards + '</div><div class="seside">' + move + offCard + '</div></div>';
@@ -8502,7 +8508,7 @@ function aiOffers(){
     if (R() < 0.2) makeSaleOffer(pid);
   });
   const mine = ROSTER[S.club] || [];
-  if (mine.length && R() < 0.12) {
+  if (mine.length && (!S.offers.length || R() < 0.35)) { /* пока окно открыто, хотя бы одно предложение есть всегда */
     const pid = wpick(mine, id => Math.pow(pOvr(id) - 55, 2));
     if (pid != null && !S.offers.some(o => o.pid === pid)) makeSaleOffer(pid);
   }
@@ -9141,6 +9147,7 @@ function vSeasonEnd(){
   const mv = (ico, ids, cls) => '<div class="sem ' + cls + '"><span class="sei">' + ico + '</span><div class="semc">' + ids.map(id => '<span title="' + esc(cname(id)) + '">' + clubCrest(id, 'md') + '<small>' + esc(cname(id)) + '</small></span>').join('') + '</div></div>';
   const move = m ? '<div class="card seside1">' + mv('\u2B07\uFE0F', m.rel, 'down') + mv('\u2B06\uFE0F', m.prom, 'up') +
     (m.rel.indexOf(S.club) >= 0 ? '<div class="sem"><span class="sei">\uD83D\uDCC9</span><b>Division 2</b></div>' : '') + (m.prom.indexOf(S.club) >= 0 ? '<div class="sem"><span class="sei">\uD83D\uDCC8</span><b>Promoted!</b></div>' : '') + '</div>' : '';
+  if (S.jobOffers && !S.jobOffers.length) S.jobOffers = shuffle(jobPool(true)).slice(0, 3);
   const offers = (S.jobOffers || []).map(id => '<div class="seof">' + clubCrest(id, 'md') + '<div style="flex:1;min-width:0"><b>' + esc(cname(id)) + '</b><div class="small muted">' + esc((DB.L[DB.clubs[id].league] || {}).name || '') + '</div></div><button class="btn sm" data-a="acceptJob" data-id="' + id + '">\u2705</button></div>').join('');
   const offCard = offers ? '<div class="card seside1"><div class="small muted" style="margin-bottom:6px">' + (S.fired ? 'Clubs that want you' : 'Other clubs want you') + '</div>' + offers + '</div>' : '';
   return '<div class="se">' + head + sec('\uD83C\uDFDF\uFE0F', 'Clubs', 'Trophies and club awards of the season' + (s.prize ? ' \u00B7 your prize money ' + money(s.prize) : '')) + wins +
@@ -10533,16 +10540,24 @@ seasonAwards=function(){
   Object.keys(nat).forEach(q=>{seen[q]=1;});
   const W={L:8,UEL:4,UECL:2,C:2};
   let best=null,bv=-1e9,big=null,bgv=-1e9;
+  const BIG5=['PL','PD','SA','BL1','FL1'],cands=[];
   Object.keys(seen).map(Number).filter(id=>P(id)).forEach(id=>{
     const t=seasonTot(id),games=t[0],g=grp(id),ga=t[1]+t[2],avg=games?t[3]/games/10:0,mine=places[pClub(id)]||[];
     const ucl=mine.some(x=>x.k==='UCL'&&x.p===1),wc=(nat[id]||[]).some(n=>n.key==='WC'),cont=(nat[id]||[]).some(n=>n.key!=='WC');
     if(games<10)return;
-    const good=g==='ATT'?(ga>=20||(ga>=14&&avg>=7.2)):g==='MID'?(ga>=15||(ga>=10&&avg>=7.2)):avg>=7.6;
+        const good=g==='ATT'?(ga>=20||(ga>=14&&avg>=7.2)):g==='MID'?(ga>=15||(ga>=10&&avg>=7.2)):avg>=7.6;
     let v=t[1]+t[2]*.7+(avg-6.5)*10+(pOvr(id)-75)*.4+mine.reduce((s,x)=>s+(x.p===1?(W[x.k]||0):0),0)+(good?(ucl?20:0)+(wc?22:0)+(cont?9:0):0);
     if(v>bv){bv=v;best=id;}
+    if(DB.clubs[pClub(id)]&&BIG5.indexOf(DB.clubs[pClub(id)].league)>=0)cands.push({id,ga,v,champ:ucl||wc});
     if((ucl||wc)&&good&&v>bgv){bgv=v;big=id;}
   });
-  const id=big!=null?big:best;
+  /* по очереди: чемпион ЛЧ/ЧМ с 45+, любой с 45+, чемпион с 25+, лучший из топ-5 */
+  const pickTop=(f,key)=>{const l=cands.filter(f).sort((a,b)=>b[key]-a[key]);return l.length?l[0].id:null;};
+  let id=pickTop(c=>c.champ&&c.ga>=45,'ga');
+  if(id==null)id=pickTop(c=>c.ga>=45,'ga');
+  if(id==null)id=pickTop(c=>c.champ&&c.ga>=25,'ga');
+  if(id==null)id=pickTop(c=>true,'v');
+  if(id==null)id=big!=null?big:best;
   if(id!=null){const t=seasonTot(id),tro=(places[pClub(id)]||[]).slice(),row=["Ballon d'Or",id,t[1]+'G + '+t[2]+'A',tro];
     const i=out.findIndex(a=>a[0]==="Ballon d'Or");if(i>=0)out[i]=row;else out.unshift(row);}
   return out;
