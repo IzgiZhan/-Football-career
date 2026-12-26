@@ -5537,7 +5537,30 @@ function lgPick(){
   const cur = UI.viewLg || S.league;
   return '<div class="lgtabs lgpick">' + DB.leagues.map(l => '<button class="' + (l.code === cur ? 'on' : '') + '" data-a="viewLg" data-code="' + l.code + '" title="' + esc(l.name) + '">' + crest(l.emblem, l.name, 'sm') + '<span>' + esc(l.name) + '</span></button>').join('') + '</div>';
 }
+/* clubs that came with no squad get invented players, kept in the save */
+const KZ_FIRST = ['Нурлан','Даурен','Алихан','Ерлан','Бауыржан','Санжар','Тимур','Арман','Мади','Ислам','Руслан','Асхат'], KZ_LAST = ['Ахметов','Сейткали','Жумабеков','Омаров','Касымов','Нурпеисов','Абдрахманов','Тулегенов','Искаков','Ермеков','Байжанов','Садыков'];
+function fillSquads(code){
+  if (!S || !S.regens) return;
+  /* drop invented players where real squads have since been loaded */
+  const real = {}; Object.values(DB.players).forEach(p => { if (p.id >= 6.1e8 && p.id < 6.2e8) real[p.club] = 1; });
+  let gone = false; Object.keys(S.regens).forEach(k => { const p = S.regens[k]; if (real[p.club] && p.regen && p.pot === p.ovr && String(p.dob).endsWith('-03-15')) { delete S.regens[k]; delete DB.players[k]; gone = true; } });
+  if (gone) rebuildRosters();
+  const have = {}; Object.values(DB.players).forEach(p => { if (p.club > 0 && p.pos !== 'GK' && p.ovr > 0) have[p.club] = (have[p.club] || 0) + 1; });
+  let added = false;
+  leagueClubs(code).forEach(id => {
+    const c = DB.clubs[id]; if (!c || c.synth || id === S.club || (have[id] || 0) >= 5) return;
+    const str = c.str || 60, nat = (DB.L[code] || {}).country || '';
+    ['GK','CB','CB','LB','RB','CDM','CM','CM','CAM','LW','RW','ST','ST'].forEach((pos, k) => {
+      const age = randi(19, 33), pid = S.nextRegen++, ovr = Math.round(clamp(str - 3 + rand(-6, 6), 45, 80));
+      const nm = code === 'KPL' ? pick(KZ_FIRST) + ' ' + pick(KZ_LAST) : pick(FIRST) + ' ' + pick(LAST);
+      S.regens[pid] = DB.players[pid] = {id:pid, name:nm, pos, dob:(S.year - age) + '-03-15', nat, club:id, ovr, pot:ovr, shirt:k + 1, regen:1};
+    });
+    added = true;
+  });
+  if (added) rebuildRosters();
+}
 function worldScorers(code, limit){
+  fillSquads(code);
   const W = worldLeague(code); if (!W || W.teams.length < 4) return [];
   const r = rngSeed('SC' + worldKey(code) + '|' + worldMd(W)), byClub = {};
   Object.values(DB.players).forEach(p => { if (p.club > 0 && p.pos !== 'GK') (byClub[p.club] = byClub[p.club] || []).push(p); });
@@ -5559,8 +5582,8 @@ function worldScorersHtml(code){
 function vWorldTable(code){
   const W = worldLeague(code); if (W.teams.length < 4) return '<p class="muted">No data for this league.</p>';
   const tbl = worldTable(W, worldMd(W)), n = tbl.length;
-  return '<div class="card tscroll"><div class="spread"><h2 style="margin:0">' + esc(DB.L[code] ? DB.L[code].name : code) + '</h2><span class="small muted">' + ic('calendar') + worldMd(W) + '/' + W.total + '</span></div><table class="tbl"><thead><tr><th>#</th><th>Club</th><th class="r">P</th><th class="r">W</th><th class="r">D</th><th class="r">L</th><th class="r" title="Goals">\u26BD</th><th class="r">GD</th><th class="r">Pts</th></tr></thead><tbody>' +
-    tbl.map((r, i) => '<tr><td class="num" style="box-shadow:inset 3px 0 0 ' + (i < 4 ? 'var(--mint)' : i >= n - 3 ? 'var(--coral)' : 'transparent') + '">' + (i + 1) + '</td><td>' + clubCell(r.id, 'md') + '</td><td class="r num">' + r.p + '</td><td class="r num">' + r.w + '</td><td class="r num">' + r.d + '</td><td class="r num">' + r.l + '</td><td class="r num">' + r.gf + '-' + r.ga + '</td><td class="r num">' + (r.gf - r.ga > 0 ? '+' : '') + (r.gf - r.ga) + '</td><td class="r num"><b>' + r.pts + '</b></td></tr>').join('') + '</tbody></table></div>';
+  return '<div class="card tscroll"><div class="spread"><h2 style="margin:0">' + esc(DB.L[code] ? DB.L[code].name : code) + '</h2><span class="small muted">' + ic('calendar') + worldMd(W) + '/' + W.total + '</span></div><table class="tbl"><thead><tr><th>#</th><th>Club</th><th class="r">P</th><th class="r">W</th><th class="r">D</th><th class="r">L</th><th class="r">GD</th><th class="r">Pts</th></tr></thead><tbody>' +
+    tbl.map((r, i) => '<tr><td class="num" style="box-shadow:inset 3px 0 0 ' + (i < 4 ? 'var(--mint)' : i >= n - 3 ? 'var(--coral)' : 'transparent') + '">' + (i + 1) + '</td><td>' + clubCell(r.id, 'md') + '</td><td class="r num">' + r.p + '</td><td class="r num">' + r.w + '</td><td class="r num">' + r.d + '</td><td class="r num">' + r.l + '</td><td class="r num">' + (r.gf - r.ga > 0 ? '+' : '') + (r.gf - r.ga) + '</td><td class="r num"><b>' + r.pts + '</b></td></tr>').join('') + '</tbody></table></div>';
 }
 function vWorldMatches(code){
   const W = worldLeague(code), cm = worldMd(W), md = clamp(UI.wmd || Math.max(1, cm), 1, W.total);
@@ -5630,9 +5653,9 @@ function vMatches(){
 function vTable(){
   const tbl = leagueTable(), n = tbl.length;
   const rows = tbl.map((r, i) => '<tr class="' + (r.id === S.club ? 'me' : '') + '"><td class="num" style="box-shadow:inset 3px 0 0 ' + (i < 4 ? 'var(--mint)' : i >= n - 3 ? 'var(--coral)' : 'transparent') + '">' + (i + 1) + '</td><td>' + clubCell(r.id, 'md') + '</td>' +
-    '<td class="r num">' + r.p + '</td><td class="r num">' + r.w + '</td><td class="r num">' + r.d + '</td><td class="r num">' + r.l + '</td><td class="r num">' + r.gf + '-' + r.ga + '</td><td class="r num">' + (r.gf - r.ga > 0 ? '+' : '') + (r.gf - r.ga) + '</td><td class="r num"><b>' + r.pts + '</b></td>' +
+    '<td class="r num">' + r.p + '</td><td class="r num">' + r.w + '</td><td class="r num">' + r.d + '</td><td class="r num">' + r.l + '</td><td class="r num">' + (r.gf - r.ga > 0 ? '+' : '') + (r.gf - r.ga) + '</td><td class="r num"><b>' + r.pts + '</b></td>' +
     '<td><div class="row" style="gap:4px">' + r.form.slice(-5).map(k => '<span class="res ' + k + '">' + k + '</span>').join('') + '</div></td></tr>').join('');
-  return '<div class="card tscroll"><div class="spread"><h2 style="margin:0">' + esc(lname()) + '</h2></div><table class="tbl"><thead><tr><th>#</th><th>Club</th><th class="r">P</th><th class="r">W</th><th class="r">D</th><th class="r">L</th><th class="r" title="Goals">\u26BD</th><th class="r">GD</th><th class="r">Pts</th><th>Form</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  return '<div class="card tscroll"><div class="spread"><h2 style="margin:0">' + esc(lname()) + '</h2></div><table class="tbl"><thead><tr><th>#</th><th>Club</th><th class="r">P</th><th class="r">W</th><th class="r">D</th><th class="r">L</th><th class="r">GD</th><th class="r">Pts</th><th>Form</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 
 function vMarket(){
@@ -10091,10 +10114,13 @@ const SIT = (function(){
       shrug:['M-14 -72L-30 -60L-34 -74','M14 -72L30 -60L34 -74']}[o.a || 'down'];
     let b = '<ellipse cx="0" cy="1" rx="24" ry="5" fill="#000" opacity=".28"/>';
     const lx = o.walk ? -18 : -10, rx = o.walk ? 17 : 10, dk = 'rgba(0,0,0,.28)';
+    const suit = !!o.coach, trs = o.pants || '#232b3d';
     [[-7, lx], [7, rx]].forEach(q => { const h = q[0], f = q[1], kx = (h + f) / 2;
-      b += L('M'+h+' -36L'+kx+' -22', sk, 9) + L('M'+kx+' -22L'+f+' -6', '#f4f6fa', 8) + L('M'+((kx+f)/2)+' -15l0 .1', sh, 8.5);
-      b += P_('M'+(f-6)+' -8Q'+f+' -11 '+(f+5)+' -7L'+(f+(f<0?-9:9))+' -2Q'+(f+(f<0?-9:9))+' 1 '+f+' 1L'+(f-6)+' 0Z', '#15181f') + L('M'+(f-3)+' -5l6 0', '#fff', 1.4); });
-    b += P_('M-15 -43L15 -43L17 -25L3 -25L0 -34L-3 -25L-17 -25Z', pa, 'stroke="'+dk+'"');
+      if (suit) b += L('M'+h+' -40L'+kx+' -23L'+f+' -5', trs, 11) + L('M'+h+' -34L'+f+' -8', 'rgba(255,255,255,.12)', 1);
+      else b += L('M'+h+' -36L'+kx+' -22', sk, 8.5) + L('M'+kx+' -22L'+f+' -6', sh, 8) + L('M'+(kx-3.5)+' -20l7 0', '#fff', 2);
+      const d = f < 0 ? -1 : 1;
+      b += P_('M'+(f-5*d)+' -8Q'+(f+2*d)+' -9 '+(f+10*d)+' -3Q'+(f+12*d)+' 1 '+(f+6*d)+' 1L'+(f-5*d)+' 1Z', '#14161c') + L('M'+(f-4*d)+' 1L'+(f+9*d)+' 1', suit ? '#05060a' : '#fff', 1.2); });
+    b += suit ? P_('M-14 -45L14 -45L13 -34L0 -37L-13 -34Z', trs) : P_('M-15 -43L15 -43L17 -25L3 -25L0 -34L-3 -25L-17 -25Z', pa, 'stroke="'+dk+'"');
     b += P_('M-6 -86L6 -86L6 -76L-6 -76Z', sk) + P_('M-7 -82Q-19 -81 -20 -72L-15 -56L-13 -41Q0 -37 13 -41L15 -56L20 -72Q19 -81 7 -82Q0 -74 -7 -82Z', torso, 'stroke="'+dk+'"');
     b += P_('M-15 -56L-13 -41Q-7 -39 -5 -40L-9 -72Z', '#000', 'opacity=".13"');
     arms.forEach(d => { const pt = d.slice(1).split('L').map(q => q.trim().split(' ').map(Number)), end = pt[pt.length - 1], el = pt.length > 2 ? pt[1] : [(pt[0][0] + end[0]) / 2 + (end[0] < 0 ? -3 : 3), (pt[0][1] + end[1]) / 2];
@@ -10103,8 +10129,8 @@ const SIT = (function(){
     else b += L('M-7 -82Q0 -74 7 -82', '#fff', 2);
     if (o.num) b += T(0,-52,o.num,15, kit ? inkOn(kit.c1) : '#fff', 'stroke="' + (kit && lum(kit.c1) > 0.55 ? '#fff' : '#000') + '" stroke-width="2.5" paint-order="stroke"');
     if (o.band) b += R_(-25,-70,11,7,'#ffd400',2);
-    const brows = o.m === 'sad' ? L('M-9 -100L-3 -103M9 -100L3 -103', '#2a1a12', 1.6) : '';
-    if (face != null) b += '<g transform="translate(-44.8 -124) scale(1.4)">' + headPart(face) + '</g>' + brows;
+    const brows = o.m === 'sad' && face == null ? L('M-9 -100L-3 -103M9 -100L3 -103', '#2a1a12', 1.6) : '';
+    if (face != null) b += '<g transform="translate(-36.8 -116) scale(1.15)">' + headPart(face) + '</g>' + brows;
     else {
       b += C(-14,-96,3.4,sk) + C(14,-96,3.4,sk) + P_('M-14 -100Q-14 -114 0 -114Q14 -114 14 -100Q14 -84 0 -80Q-14 -84 -14 -100Z', sk);
       if (!(coach && coach.bald)) b += P_('M-15 -98Q-17 -118 2 -116Q18 -115 15 -97Q13 -108 5 -107Q-6 -104 -11 -108Q-14 -104 -15 -98Z', hair);
