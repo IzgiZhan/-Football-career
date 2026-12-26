@@ -11846,6 +11846,7 @@ lookOf = function(id){
   if (!p) return L;
   const n = String(p.full || p.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (/virgil.*van dijk/.test(n)) return Object.assign({}, L, {st:5, hc:HCOL.k, beard:4});
+  if (/conor.*bradley/.test(n)) return Object.assign({}, L, {skI:1, sk:SKIN_HEX[1], st:16, hc:'#80603e', beard:1, brow:HCOL.b, known:true});
   if (/kerkez/.test(n)) return Object.assign({}, L, {st:14, hc:HCOL.b, beard:4});
   if (/alexis.*mac ?allister/.test(n)) return Object.assign({}, L, {st:7, hc:HCOL.m, beard:2});
   if (/szoboszlai/.test(n)) return Object.assign({}, L, {hc:'#1d1512', beard:2, st:22});
