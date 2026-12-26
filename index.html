@@ -3332,6 +3332,12 @@ function simMatch(H, A, o){
     const f = o.lvl > 0 ? [0.95, 1.05] : [1.04, 0.96], u = H.user ? 0 : 1;
     lam[u] *= f[0]; /* difficulty touches only the user's own side */
   }
+  /* upsets: 8% when one side is stronger, 30% when the stronger side's coach is doing badly (poor run, or your low morale) */
+  if (Math.abs(edge[0]) >= 5) {
+    const i = edge[0] > 0 ? 0 : 1, T = i ? A : H;
+    const badCoach = !!(S && S.cf && (S.cf[T.key] || 0) <= -1) || !!(T.user && S && S.mg && S.mg.mor < 40);
+    if (Math.random() < (badCoach ? 0.3 : 0.08)) { lam[i] *= 0.55; lam[1 - i] = Math.min(3.4, lam[1 - i] * 1.8); }
+  }
   const sides = [H, A], sc = [0, 0], red = [0, 0], ev = [], yel = {};
   const on = sides.map(s => s.xi.map((id, i) => id == null ? null : {id, g:s.groups[i]}).filter(Boolean));
   const bench = sides.map(s => (s.bench || []).slice()), subsLeft = [5, 5], played = sides.map(s => s.xi.filter(x => x != null)), inMin = {}, outMin = {};
@@ -3370,6 +3376,7 @@ function simMatch(H, A, o){
   const penInfo = () => ({foul:wpick([{k:'trip', w:55}, {k:'push', w:15}, {k:'hand', w:20}, {k:'keeper', w:10}], x => x.w).k,
     kick:wpick([{k:'low', w:55}, {k:'top', w:22}, {k:'mid', w:15}, {k:'panenka', w:4}], x => x.w).k});
   function goal(s, m){
+    if (tooMany(ev, s, m, edge[s])) return;
     const n0 = ev.length; goalPick(s, m);
     const e = ev[n0]; if (!e || e.t !== 'goal') return;
     if (e.pen) { Object.assign(e, penInfo()); return; }
@@ -9655,11 +9662,16 @@ liveFinish=function(){
 /* first minute in [from, to] with no other goal in it or right next to it */
 const goalFree=(ev,m)=>!ev.some(e=>e.t==='goal'&&Math.abs(e.m-m)<2);
 function goalMinute(ev,from,to){for(let m=from;m<=to;m++)if(goalFree(ev,m))return m;return null;}
+/* realistic scoring: the biggest winning margin depends on the rating gap; 5+ minutes between a team's goals */
+const maxLead=edge=>Math.abs(edge)<5?1:edge<0?2:edge<10?3:edge<20?5:7;
+function tooMany(ev,s,m,edge){const g=ev.filter(e=>e.t==='goal'&&e.s===s),lead=g.length-ev.filter(e=>e.t==='goal'&&e.s!==s).length;return g.length>=(Math.abs(edge)<5?3:8)||lead>=maxLead(edge)||g.some(e=>Math.abs(e.m-m)<5);}
+const edgeOf=(r,s)=>{const a=s?r.A:r.H,b=s?r.H:r.A;return ((a.p&&a.p.ovr)||75)-((b.p&&b.p.ovr)||75);};
 function addGoal(it,team,s,opt){
   const r=it.res,on=liveState(team).on.filter(id=>grp(id)!=='GK');if(!on.length)return;
   const att=on.filter(id=>grp(id)==='ATT'),pid=opt?opt.pid:rnd(att.length&&Math.random()<.65?att:on),others=on.filter(id=>id!==pid);
   const end=r.et?120:90,at=goalMinute(r.ev,Math.floor(MTS.min)+2,end);
   const e={m:opt?opt.m:at!=null?at:end,t:'goal',s:team,pid,aid:!opt&&others.length?rnd(others):null};if(opt)e.now=1;
+  if(tooMany(r.ev,team,e.m,edgeOf(r,team)))return;
   const res=()=>Math.sign(r.sc[s]-r.sc[1-s]),old=res();
   r.ev.push(e);r.ev.sort((a,b)=>a.m-b.m);r.sc[team]++;
   if(it.ck==='league'){const f=S.fx.find(x=>x[0]===it.md&&x[1]===r.H.key&&x[2]===r.A.key);if(f){f[3]=r.sc[0];f[4]=r.sc[1];}}
@@ -9699,7 +9711,7 @@ function breakaway(mt,h){
   if(m-mt.brk.at[s]<8)return false; /* one roll per breakaway */
   const free=goalFree(r.ev.filter(e=>e!==later&&e.t==='goal'),m)&&Math.random()<finishChance(mt,h);
   let e=null;
-  if(free&&later){ /* the team's next goal happens now: the result stays the same */
+  if(free&&later&&later.m-m<=10&&!tooMany(r.ev.filter(e=>e!==later),s,m,edgeOf(r,s))){ /* the team's next goal happens now: the result stays the same */
     add(later.pid,1,-1);add(later.aid,2,-1);add(h.id,1,1);
     later.pid=h.id;later.aid=null;later.m=m;delete later.x;e=later;
   }else if(free&&it.sk&&!mt.brk.extra[s]){
