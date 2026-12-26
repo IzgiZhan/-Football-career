@@ -4041,7 +4041,7 @@ function playMatchday(){
 }
 function afterMatchday(md, userRes){
   recoverAll();
-  Object.keys(S.out).forEach(id => { const o = S.out[id]; if (o.since < md) { o.n--; if (o.n <= 0) delete S.out[id]; } });
+  Object.keys(S.out).forEach(id => { const o = S.out[id]; if (o.why === 'banned' && !userRes.length && pClub(+id) === S.club) return; if (o.since < md) { o.n--; if (o.n <= 0) delete S.out[id]; } });
   userRes.forEach(u => {
     const r = u.res, home = r.H.key === S.club, gf = r.sc[home ? 0 : 1], ga = r.sc[home ? 1 : 0], opp = home ? r.A.key : r.H.key;
     let word = gf > ga ? 'Win' : gf < ga ? 'Loss' : 'Draw';
@@ -8482,7 +8482,24 @@ function liveState(s, keep){
 }
 function liveRemapFuture(s, from, to, skip){
   const mt = MTS; for (let i = mt.evI; i < mt.evs.length; i++) { const e = mt.evs[i]; if (e.s !== s || e === skip) continue;
-    if (e.pid === from) e.pid = to; if (e.out === from) e.out = to; if (e.aid === from) e.aid = to; }
+    if (e.pid === from) { if (e.t !== 'sub') liveMoveRec(e, from, to); e.pid = to; }
+    if (e.out === from) e.out = to;
+    if (e.aid === from) { if (e.t === 'goal') liveMoveStat(from, to, 2); e.aid = to; } }
+}
+function liveMoveStat(from, to, k){
+  const it = LIVE && LIVE.items[LIVE.i], st = it && S.st && S.st[it.sk]; if (!st || !st[from] || !st[from][k]) return;
+  const a = st[to] || (st[to] = [0, 0, 0, 0, 0, 0]); while (a.length < 6) a.push(0);
+  st[from][k]--; a[k]++;
+}
+function liveMoveRec(e, from, to){
+  if (e.t === 'goal' && !e.og) liveMoveStat(from, to, 1);
+  if (e.t === 'y') liveMoveStat(from, to, 4);
+  if (e.t === 'r' || e.t === 'r2') liveMoveStat(from, to, 5);
+  if (e.t === 'r' || e.t === 'r2' || e.t === 'inj') {
+    const why = e.t === 'inj' ? 'injured' : 'banned', o = S.out[from];
+    if (o && o.why === why && o.since === S.md) { delete S.out[from]; setOut(to, o.n, why, S.md); }
+  }
+  CACHE.v++; saveCareer(false);
 }
 function liveDropEv(e){ const mt = MTS, r = mt.r; let k = mt.evs.indexOf(e); if (k >= 0) mt.evs.splice(k, 1); k = r.ev.indexOf(e); if (k >= 0) r.ev.splice(k, 1); }
 function liveFixRes(s){
