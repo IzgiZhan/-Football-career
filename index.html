@@ -8756,6 +8756,7 @@ const me=l=>JSON.stringify({login:l,token:'sb'});
 const user=async()=>{const s=ok(await db.auth.getSession()).session;if(!s)throw new Error('Please sign in again.');return s.user;};
 const demo=LOCAL.getData;
 const mail=l=>{l=String(l||'').trim().toLowerCase();return l.includes('@')?l:clean(l)+'@fc-game.app';};
+const num=s=>+String(s).replace(/\D/g,'');
 Object.assign(LOCAL,{
   async getData(){try{const r=await fetch('data.json',{cache:'no-cache'});if(r.ok)return await r.text();}catch(e){}return demo();},
   async register(l,p,e){e=String(e||'').trim().toLowerCase();if(!e.includes('@'))throw new Error('Enter your real email.');const m=mail(e);l=m.split('@')[0];const d=ok(await db.auth.signUp({email:m,password:p}));if(!d.session)throw new Error('Turn off "Confirm email" in Supabase.');return me(l);},
@@ -8763,10 +8764,10 @@ Object.assign(LOCAL,{
   async session(){const u=await user();return JSON.stringify({login:u.email.split('@')[0],name:(u.user_metadata||{}).nick});},
   async setNick(t,v){await user();v=String(v||'').trim().slice(0,20);if(!v)throw new Error('Enter a name.');ok(await db.auth.updateUser({data:{nick:v}}));return JSON.stringify({name:v});},
   async changePassword(t,o,n){const u=await user();ok(await db.auth.signInWithPassword({email:u.email,password:o}));ok(await db.auth.updateUser({password:n}));return JSON.stringify({token:'sb'});},
-  async listSaves(){await user();return JSON.stringify(ok(await db.from('saves').select('slot,info,ts')).map(r=>({slot:r.slot,info:r.info,ts:r.ts,updated:new Date(r.ts).toLocaleString()})));},
-  async saveGame(t,slot,info,json){const u=await user();ok(await db.from('saves').upsert({user_id:u.id,slot:+slot,info,data:json,ts:Date.now()}));return 'ok';},
-  async loadGame(t,slot){await user();const r=ok(await db.from('saves').select('data').eq('slot',+slot).maybeSingle());return r?r.data:'';},
-  async deleteSave(t,slot){await user();ok(await db.from('saves').delete().eq('slot',+slot));return 'ok';}
+  async listSaves(){await user();return JSON.stringify(ok(await db.from('saves').select('slot,info,ts')).filter(r=>num(r.slot)>0).map(r=>({slot:'Career '+num(r.slot),info:r.info,ts:r.ts,updated:new Date(r.ts).toLocaleString()})));},
+  async saveGame(t,slot,info,json){const u=await user();ok(await db.from('saves').upsert({user_id:u.id,slot:num(slot),info,data:json,ts:Date.now()}));return 'ok';},
+  async loadGame(t,slot){await user();const r=ok(await db.from('saves').select('data').eq('slot',num(slot)).maybeSingle());return r?r.data:'';},
+  async deleteSave(t,slot){await user();ok(await db.from('saves').delete().eq('slot',num(slot)));return 'ok';}
 });
 const out=clearAuth;clearAuth=function(){db.auth.signOut();return out.apply(this,arguments);};
 const st=document.createElement('style');st.textContent='[data-v="forgot"],[data-a="forgot"]{display:none!important}';document.head.appendChild(st);
@@ -10254,15 +10255,15 @@ const orig=api;
 api=function(fn){
   const a=Array.prototype.slice.call(arguments,1),call=()=>orig.apply(null,[fn].concat(a));
   if(fn==='saveGame'){
-    const rec={login:who(),slot:+a[1],info:a[2],json:a[3],ts:Date.now(),synced:false},k=key(a[1]);
+    const rec={login:who(),slot:a[1],info:a[2],json:a[3],ts:Date.now(),synced:false},k=key(a[1]);
     const put=()=>run('readwrite',o=>o.put(rec,k));
     return put().then(()=>true,()=>false).then(kept=>call().then(r=>{rec.synced=true;put().catch(()=>{});return r;},e=>{throw new Error(e.message+(kept?' (A copy is kept on this device.)':''));}));
   }
   if(fn==='loadGame')return get(a[1]).then(b=>b&&!b.synced?b.json:call().then(j=>j||(b?b.json:''),e=>{if(b)return b.json;throw e;}));
   if(fn==='deleteSave')return call().then(r=>run('readwrite',o=>o.delete(key(a[1]))).catch(()=>{}).then(()=>r));
   if(fn==='listSaves')return run('readonly',o=>o.getAll()).catch(()=>[]).then(all=>{
-    const mine=all.filter(b=>b.login===who());
-    const merge=list=>{mine.filter(b=>!b.synced).forEach(b=>{list=list.filter(x=>+x.slot!==b.slot);list.push({slot:b.slot,info:b.info,ts:b.ts,updated:new Date(b.ts).toLocaleString()});});return JSON.stringify(list.sort((x,y)=>(y.ts||0)-(x.ts||0)));};
+    const mine=all.filter(b=>b.login===who()&&typeof b.slot==='string');
+    const merge=list=>{mine.filter(b=>!b.synced).forEach(b=>{list=list.filter(x=>x.slot!==b.slot);list.push({slot:b.slot,info:b.info,ts:b.ts,updated:new Date(b.ts).toLocaleString()});});return JSON.stringify(list.sort((x,y)=>(y.ts||0)-(x.ts||0)));};
     return call().then(j=>merge(JSON.parse(j)),e=>{if(!mine.length)throw e;mine.forEach(b=>b.synced=false);return merge([]);});
   });
   return call();
