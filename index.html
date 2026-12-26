@@ -11925,6 +11925,94 @@ mtTick=function(mt,e){
 };
 })();
 </script>
+<style id="cup-path">
+.cp{display:grid;grid-template-columns:52px 1fr 30px;align-items:center;gap:8px;padding:8px;margin-top:6px;border-radius:14px;border:1px solid var(--stroke)}
+.cp.now{border:2px solid #22d3a6;background:color-mix(in srgb,#22d3a6 14%,transparent)}
+.cp.later{opacity:.55}
+.cp-r{font-size:18px;font-weight:900;text-align:center}
+.cp-m{display:flex;align-items:center;justify-content:center;gap:14px;min-width:0}
+.cp-m>b{min-width:52px;text-align:center;font-size:18px;line-height:1.1}
+.cp-m>b small{display:block;font-size:11px;font-weight:600;opacity:.7;white-space:nowrap}
+.cp-t{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.cp-t>*{width:44px!important;height:44px!important}
+.cp-t.q{border-radius:50%;border:2px dashed var(--stroke);font-size:22px;font-weight:900}
+.cp-s{font-size:20px;font-weight:900;text-align:center}
+</style>
+<script id="cup-path-js">
+(function(){
+/* путь в кубке: эмблемы вместо текста */
+h2Stages=function(C){
+  const me=S.club,played=C.rounds||[],alive=C.winner==null&&((C.next||[]).indexOf(me)>=0||(C.byes||[]).indexOf(me)>=0);
+  const byeNow=alive&&(C.next||[]).indexOf(me)<0,total=Math.max(C.total||0,played.length);
+  const short=i=>(C.prelim&&i===0)?'Q':({1:'\uD83C\uDFC6',2:'1/2',3:'1/4',4:'1/8',5:'1/16',6:'1/32'}[total-i]||String(i+1));
+  const team=id=>id==null?'<span class="cp-t q">?</span>':'<span class="cp-t" title="'+esc(cname(id))+'">'+clubCrest(id,'lg')+'</span>';
+  let out='';
+  for(let i=0;i<total;i++){
+    const rd=played[i],now=!rd&&i===played.length&&C.winner==null&&alive;
+    const date=C.sched&&C.sched[i]?'<small>'+esc(mdDateText(C.sched[i]))+'</small>':'';
+    let opp=null,mid='vs',st='',skip=false;
+    if(rd){const t=(rd.ties||[]).find(x=>x[0]===me||x[1]===me);
+      if(t){const h=t[0]===me,won=t[5]===me;opp=h?t[1]:t[0];mid=h?t[2]+'-'+t[3]:t[3]+'-'+t[2];st=won?'<span style="color:#22d3a6">\u2713</span>':'<span style="color:#ff5c6c">\u2715</span>';}
+      else skip=true;
+    }else{if(now&&!byeNow)opp=koOpponent(C);if(now&&byeNow)skip=true;if(now)st='\u25B6';}
+    out+='<div class="cp'+(now?' now':rd?'':' later')+'"><span class="cp-r">'+short(i)+'</span><div class="cp-m">'+team(me)+'<b>'+(skip?'\u23ED':mid)+date+'</b>'+(skip?'<span class="cp-t"></span>':team(opp))+'</div><span class="cp-s">'+st+'</span></div>';
+  }
+  return out;
+};
+})();
+</script>
+<script id="fair-ratings">
+(function(){
+/* голы и передачи всегда поднимают оценку: 1 гол не ниже 7.5, дубль 8.6, 1 пас 7.1, два паса 7.9 */
+const floor=(g,a)=>g||a?Math.min(10,6.4+1.1*g+0.7*a+(g>=3?0.1:0)):0;
+function fair(r){
+  if(!r||!r.ratings||!r.played||r.fairDone)return;
+  if(window.fixMvp)fixMvp(r);r.fairDone=true;
+  let best=null,bv=-1e9;
+  [0,1].forEach(s=>{const gf=r.sc[s],ga=r.sc[1-s],won=gf>ga||(gf===ga&&r.pens&&r.pens[s]>r.pens[1-s]);
+    (r.played[s]||[]).forEach(id=>{if(!P(id)||r.ratings[id]==null)return;
+      const g=r.ev.filter(e=>e.s===s&&e.t==='goal'&&!e.og&&e.pid===id).length,a=r.ev.filter(e=>e.s===s&&e.t==='goal'&&e.aid===id).length;
+      const red=r.ev.some(e=>e.pid===id&&(e.t==='r'||e.t==='r2'));
+      if(!red)r.ratings[id]=Math.round(Math.max(r.ratings[id],floor(g,a))*10)/10;
+      /* лучший: оценка плюс вклад в голы, победителям небольшой бонус */
+      const v=r.ratings[id]+g*0.8+a*0.4+(won?0.5:0)-(red?100:0);
+      if(v>bv){bv=v;best=id;}});});
+  if(best==null)return;
+  r.motm=best;
+  const top=Math.max(0,...Object.keys(r.ratings).filter(k=>+k!==best).map(k=>r.ratings[k]));
+  if(r.ratings[best]<=top)r.ratings[best]=Math.round(Math.min(10,top+0.1)*10)/10;
+}
+const fin=liveFinish;
+liveFinish=function(){const it=LIVE&&LIVE.items[LIVE.i];if(it)fair(it.res);return fin.apply(this,arguments);};
+/* то же самое прямо во время матча */
+const info=liveInfo;
+liveInfo=function(s,id){const i=info.apply(this,arguments);
+  if(!i.red)i.r=Math.max(+i.r,floor(i.g,i.a)).toFixed(1);return i;};
+window.fairRatings=fair;
+})();
+</script>
+<script id="corner-space">
+(function(){
+/* пока мяч у углового флажка, соперники не подходят к подающему ближе 9 метров */
+const upd=mtUpdate;
+mtUpdate=function(mt,dg){
+  upd.apply(this,arguments);
+  const b=mt&&mt.ball;if(!b)return;
+  const nearX=b.x<4||b.x>MT_W-4,nearY=b.y<4||b.y>MT_L-4;
+  if(!nearX||!nearY)return;
+  const cx=b.x<MT_W/2?1.2:MT_W-1.2,cy=b.y<MT_L/2?0.6:MT_L-0.6,s=mt.poss;
+  mt.pl[1-s].forEach(p=>{
+    if(p.gk||p.exit)return;
+    const dx=p.x-cx,dy=p.y-cy,d=Math.hypot(dx,dy);if(d>=9.5)return;
+    /* отходим в сторону поля */
+    const ix=cx<MT_W/2?1:-1,iy=cy<MT_L/2?1:-1;
+    const ux=d>0.1&&dx*ix>=0?dx/d:ix*0.7,uy=d>0.1&&dy*iy>=0?dy/d:iy*0.7,n=Math.hypot(ux,uy);
+    p.x=cx+ux/n*9.5;p.y=cy+uy/n*9.5;
+    if(p.go&&Math.hypot(p.go.x-cx,p.go.y-cy)<9.5)p.go={...p.go,x:p.x,y:p.y};
+  });
+};
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
