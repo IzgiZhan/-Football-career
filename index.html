@@ -4866,7 +4866,7 @@ function jerseySvg(id){
 function avatar(id, cls){ const p = P(id), f = p ? flag(p.nat) : ''; return '<span class="av j ' + (cls || '') + '">' + jerseySvg(id) + (f ? '<span class="b">' + f + '</span>' : '') + '</span>'; }
 /* Coach faces: drawn in the same cartoon style as the players (same head parts, skin and hair rules),
    in a jacket and shirt, inside a round badge. The face depends only on the coach's name. */
-function coachFace(cid){ return ''; }
+function coachFace(cid){ return window.SIT ? window.SIT.coach(cid) : ''; }
 const ISO = {'england':'gb-eng','scotland':'gb-sct','wales':'gb-wls','northern ireland':'gb-nir','united kingdom':'gb','spain':'es','france':'fr','germany':'de','italy':'it','portugal':'pt','netherlands':'nl','belgium':'be','brazil':'br','argentina':'ar','uruguay':'uy','colombia':'co','chile':'cl','peru':'pe','ecuador':'ec','paraguay':'py','venezuela':'ve','bolivia':'bo','mexico':'mx','united states':'us','usa':'us','canada':'ca','costa rica':'cr','jamaica':'jm','croatia':'hr','serbia':'rs','bosnia-herzegovina':'ba','bosnia and herzegovina':'ba','slovenia':'si','slovakia':'sk','czech republic':'cz','czechia':'cz','poland':'pl','hungary':'hu','austria':'at','switzerland':'ch','denmark':'dk','sweden':'se','norway':'no','finland':'fi','iceland':'is','ireland':'ie','republic of ireland':'ie','greece':'gr','turkey':'tr','türkiye':'tr','ukraine':'ua','russia':'ru','romania':'ro','bulgaria':'bg','albania':'al','kosovo':'xk','north macedonia':'mk','montenegro':'me','georgia':'ge','armenia':'am','azerbaijan':'az','kazakhstan':'kz','uzbekistan':'uz','israel':'il','morocco':'ma','algeria':'dz','tunisia':'tn','egypt':'eg','senegal':'sn','nigeria':'ng','ghana':'gh','cameroon':'cm','ivory coast':'ci',"côte d'ivoire":'ci',"cote d'ivoire":'ci','mali':'ml','guinea':'gn','dr congo':'cd','congo dr':'cd','congo':'cg','gabon':'ga','south africa':'za','cape verde':'cv','cape verde islands':'cv','burkina faso':'bf','togo':'tg','benin':'bj','angola':'ao','zambia':'zm','zimbabwe':'zw','kenya':'ke','japan':'jp','south korea':'kr','korea republic':'kr','china':'cn','china pr':'cn','australia':'au','new zealand':'nz','saudi arabia':'sa','iran':'ir','iraq':'iq','qatar':'qa','uae':'ae','luxembourg':'lu','cyprus':'cy','malta':'mt','estonia':'ee','latvia':'lv','lithuania':'lt','belarus':'by','moldova':'md','faroe islands':'fo','curaçao':'cw','curacao':'cw','suriname':'sr','haiti':'ht','panama':'pa','honduras':'hn','guatemala':'gt','dominican republic':'do','gambia':'gm','sierra leone':'sl','liberia':'lr','mozambique':'mz','tanzania':'tz','uganda':'ug','ethiopia':'et','sudan':'sd','libya':'ly','syria':'sy','lebanon':'lb','jordan':'jo','thailand':'th','vietnam':'vn','indonesia':'id','india':'in','pakistan':'pk','philippines':'ph'};
 function flag(nat){
   if (!nat) return '';
@@ -6496,6 +6496,7 @@ function mtPitchLayer(mt){
     g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, 0.45 * sc); g.beginPath(); g.moveTo(X(MT_W / 2 - 3.66), Y(v0)); g.lineTo(X(MT_W / 2 - 3.66), Y(gy + (t ? 2.4 : 0))); g.lineTo(X(MT_W / 2 + 3.66), Y(gy + (t ? 2.4 : 0))); g.lineTo(X(MT_W / 2 + 3.66), Y(v0)); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.88)'; g.lineWidth = Math.max(1.4, 0.34 * sc); g.fillStyle = '#fff';
   });
+  [[0, 0, 0], [MT_W, 0, 1], [MT_W, MT_L, 2], [0, MT_L, 3]].forEach(q => { g.beginPath(); g.arc(X(q[0]), Y(q[1]), 1.4 * sc, q[2] * Math.PI / 2, (q[2] + 1) * Math.PI / 2); g.stroke(); });
   if (mt.land) { const t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; const h = t.getContext('2d'); h.translate(cv.width, 0); h.rotate(Math.PI / 2); h.drawImage(c, 0, 0); mt.pitch = t; return; }
   mt.pitch = c;
 }
@@ -6526,6 +6527,12 @@ function mtDraw(mt){
     else if (f.k === 'hit') { g.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 1 - f.t / 0.9) + ')'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(...V(FX(f.x), FY(f.y)), (1 + f.t * 8) * sc, 0, 7); g.stroke(); g.fillStyle = 'rgba(240,230,200,' + Math.max(0, 0.5 - f.t) + ')'; g.beginPath(); g.arc(...V(FX(f.x), FY(f.y)), (0.8 + f.t * 4) * sc, 0, 7); g.fill(); }
     else if (f.k === 'kick') { g.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 1 - f.t / 0.5) + ')'; g.lineWidth = Math.max(1.5, 0.35 * sc); g.beginPath(); g.arc(...V(FX(f.x), FY(f.y)), (0.9 + f.t * 5) * sc, 0, 7); g.stroke(); }
     else if (f.k === 'post') { g.strokeStyle = 'rgba(255,255,255,' + a + ')'; g.lineWidth = 2; g.beginPath(); g.arc(...V(FX(f.x), FY(mtGoalV(f.s))), (1 + f.t * 6) * sc, 0, 7); g.stroke(); }
+  });
+  // corner flags
+  [[0, 0], [MT_W, 0], [0, MT_L], [MT_W, MT_L]].forEach(q => {
+    const [fx, fy] = V(X(q[0]), Y(q[1])), h = 3.4 * sc, d = fx > cv.width / 2 ? -1 : 1, w = Math.sin(mt.t * 4 + fx) * 0.25 * sc;
+    g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.5, 0.28 * sc); g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - h); g.stroke();
+    g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(fx, fy - h); g.lineTo(fx + d * 1.9 * sc, fy - h + 0.7 * sc + w); g.lineTo(fx, fy - h + 1.5 * sc); g.fill();
   });
   // coaches on the touchline
   mt.cx.forEach((c, i) => {
@@ -8181,24 +8188,47 @@ function liveSubList(U, st, benchOk){
   const rank = g => g === og ? 0 : og && g === 'GK' ? 2 : 1; const order = SUB_GRP.slice().sort((a, b) => rank(a[0]) - rank(b[0]));
   const order2 = ids => ids.slice().sort((x, y) => GORD[grp(x)] - GORD[grp(y)]);
   const on = U.forced && st.on.indexOf(U.out) < 0 ? st.on.concat(U.out) : st.on;
-  const left = '<div class="pitch">' + [['ATT', 14], ['MID', 39], ['DEF', 64], ['GK', 87]].map(r => '<div class="prow" style="top:' + r[1] + '%">' +
-    on.filter(id => grp(id) === r[0]).map(id => liveSubChip(id, U.out === id, U.forced || !st.canSwap)).join('') + '</div>').join('') + '</div>';
+  const left = '<div class="pitch">' + on.map(id => {
+    const p = MTS.pl[U.s].find(q => q.id === id && q.state !== 'gone'); if (!p) return '';
+    const x = (U.s ? MT_W - p.hx : p.hx) / MT_W, y = (U.s ? MT_L - p.hv : p.hv) / MT_L, keeper = p.gk;
+    const off = U.forced;
+    return '<span class="sxat" style="left:' + clamp(x * 100, 10, 90) + '%;top:' + (keeper ? 89 : clamp(y * 100, 9, 69)) + '%">' + liveSubChip(id, U.out === id || U.swap === id, off) + '</span>';
+  }).join('') + '</div>';
   const right = order.map(g => st.bench.filter(id => grp(id) === g[0]).sort((a, b) => score(b) - score(a)).map(id => liveSubRow(id, 'in', U.inn === id, !benchOk(id), id === best)).join('')).join('');
   return {left, right};
+}
+function liveSubCard(id, title, cls){
+  if (id == null) return '<div class="sxpick ' + cls + ' none"><span class="small muted">' + title + '</span><span class="sxq">?</span></div>';
+  const i = liveInfo(LIVE.sub.s, id), p = P(id);
+  return '<div class="sxpick ' + cls + '"><span class="small muted">' + title + '</span>' + avatar(id) + '<b>' + esc(pShort(id)) + '</b><span class="small">' + p.pos + ' \u00B7 ' + pOvr(id) + ' \u00B7 ' + i.st + '%</span></div>';
 }
 function liveSubRender(){
   const U = LIVE.sub, el = document.getElementById('lvSubs'); if (!U || !el) return;
   const st = liveState(U.s, U.forced ? U.auto : 0), needGK = U.out != null && grp(U.out) === 'GK';
   const benchOk = id => U.out == null || (grp(id) === 'GK') === needGK;
-  const ok = U.out != null && U.inn != null && benchOk(U.inn);
+  const swap = U.swap != null && U.out != null;
+  const ok = swap || (U.out != null && U.inn != null && benchOk(U.inn) && st.left > 0);
   const gone = MTS.evs.slice(0, MTS.evI).filter(e => e.s === U.s && /^(r|r2|inj|sub)$/.test(e.t)).map(e => e.t === 'sub' ? e.out : e.pid).filter((id, k, a) => a.indexOf(id) === k && st.on.indexOf(id) < 0);
   const tops = [...el.querySelectorAll('.sxlist,.sxcols')].map(x => x.scrollTop);
-  const list = liveSubList(U, st, benchOk);
-  el.innerHTML = '<div class="sxw"><div class="sxbox"><div class="sxhead"><b>' + (U.forced ? '\uD83E\uDD15 ' + esc(pShort(U.out)) + ' is injured' : 'Substitutions') + '</b><span>' + st.left + ' subs left</span>' + (U.forced ? '' : '<button class="btn sm" data-ic="1" data-a="subClose">\u2715</button>') + '</div>' +
-    '<div class="sxcols"><div class="sxcol"><h4>Going off</h4><div class="sxlist">' + list.left + (gone.length ? '<h4>Out of the match</h4>' + gone.map(id => liveSubRow(id, 'out', false, true)).join('') : '') + '</div></div>' +
+  const list = liveSubList(U, st, benchOk), key = MTS.r[U.s ? 'A' : 'H'].key, home = MTS.r.H.key;
+  const stadium = venueOf(home);
+  const club = '<div class="sxclub">' + clubCrest(key, 'md') + kitShirt(kitOf(key, KITSIDE[key]), 52) + '<span>' + coachFace(key) + esc(coachOf(key)) + '</span>' +
+    (stadium ? '<span class="sxstad">' + esc(stadium) + '</span>' : '') + '</div>';
+  el.innerHTML = '<div class="sxw"><div class="sxbox"><div class="sxhead"><b>' + (U.forced ? '\uD83E\uDD15 ' + esc(pShort(U.out)) + ' is injured' : 'Substitutions') + '</b><span>' + st.left + ' subs left</span>' + (U.forced ? '' : '<button class="btn sm" data-ic="1" data-a="subClose">\u2715</button>') + '</div>' + club +
+    '<div class="sxmain">' + liveSubCard(U.out, swap ? 'Swap' : 'Going off', 'l') +
+    '<div class="sxcols"><div class="sxcol"><h4>On the pitch</h4>' + list.left + (gone.length ? '<h4>Out of the match</h4>' + gone.map(id => liveSubRow(id, 'out', false, true)).join('') : '') + '</div>' +
     '<div class="sxcol"><h4>Coming on</h4><div class="sxlist">' + list.right + '</div></div></div>' +
-    '<div class="sxfoot"><span><b class="off">\u25BC</b> ' + (U.out != null ? esc(pShort(U.out)) : '\u2014') + ' &nbsp; <b class="on">\u25B2</b> ' + (U.inn != null ? esc(pShort(U.inn)) : '\u2014') + '</span><button class="btn primary" data-ic="1" data-a="subOk"' + (ok && st.left > 0 ? '' : ' disabled') + '>Confirm</button></div></div></div>';
+    liveSubCard(swap ? U.swap : U.inn, swap ? 'Swap with' : 'Coming on', 'r') + '</div>' +
+    '<div class="sxfoot"><span class="small muted">Tap two starters to swap positions, or a starter and a substitute</span><button class="btn primary" data-ic="1" data-a="subOk"' + (ok ? '' : ' disabled') + '>' + (swap ? 'Swap positions' : 'Confirm') + '</button></div></div></div>';
   el.querySelectorAll('.sxlist,.sxcols').forEach((x, i) => x.scrollTop = tops[i] || 0);
+}
+/* two players who are already on the pitch exchange their places */
+function liveSwapPos(s, a, b){
+  const mt = MTS, f = id => mt.pl[s].find(p => p.id === id && p.state !== 'gone'), x = f(a), y = f(b);
+  if (!x || !y || x.gk !== y.gk) return false;
+  ['slot', 'pos', 'hx', 'hv'].forEach(k => { const t = x[k]; x[k] = y[k]; y[k] = t; });
+  x.tx = x.hx; x.ty = x.hv; y.tx = y.hx; y.ty = y.hv;
+  return true;
 }
 let SQ = {out:null, inn:null, was:false, timer:0, html:{}};
 function sqPause(on){
@@ -8378,11 +8408,17 @@ function liveSubClose(){
 Object.assign(ACT, {
   liveSubs(){ if (LIVE && !LIVE.sub) liveSubOpen(null); },
   subClose(){ if (LIVE && LIVE.sub && !LIVE.sub.forced) liveSubClose(); },
-  subPick(d){ const U = LIVE && LIVE.sub; if (!U) return; const id = +d.id;
-    if (d.k === 'out') { if (U.forced) return; U.out = U.out === id ? null : id; if (U.out != null && U.inn != null && (grp(U.out) === 'GK') !== (grp(U.inn) === 'GK')) U.inn = null; }
-    else { U.inn = U.inn === id ? null : id; }
+  subPick(d){ const U = LIVE && LIVE.sub; if (!U) return; const id = +d.id, gk = x => grp(x) === 'GK';
+    if (d.k === 'out') { if (U.forced) return;
+      if (U.out === id) { U.out = U.swap != null ? U.swap : null; U.swap = null; }
+      else if (U.swap === id) U.swap = null;
+      else if (U.out != null && U.inn == null && !gk(U.out) && !gk(id)) U.swap = id;
+      else { U.out = id; U.swap = null; if (U.inn != null && gk(id) !== gk(U.inn)) U.inn = null; } }
+    else { U.inn = U.inn === id ? null : id; U.swap = null; }
     liveSubRender(); },
-  subOk(){ const U = LIVE && LIVE.sub; if (!U || U.out == null || U.inn == null) return;
+  subOk(){ const U = LIVE && LIVE.sub; if (!U || U.out == null) return;
+    if (U.swap != null) { if (liveSwapPos(U.s, U.out, U.swap)) toast('Positions swapped.'); U.out = U.swap = null; liveSubRender(); return; }
+    if (U.inn == null) return;
     const done = liveApplySub(U.s, U.out, U.inn, U.forced); liveSubClose();
     if (done && !U.forced) { const b = document.querySelector('[data-a="livePause"]'); if (b) b.innerHTML = sqIc(LIVE.paused ? 'play' : 'pause'); } }
 });
@@ -8876,7 +8912,27 @@ const EV=[
 ['ref','You lost your temper with a referee.',[['Apologise',{p:4}],['Stay silent',{r:-2}],['Attack him publicly',{m:6,b:-1,p:-8}]]],
 ['agent','The agent of {P} wants a new contract or a transfer.',[['Pay him more (4 M)',{b:-4,m:6}],['Put him up for sale',{sell:1.1,m:-6}],['Refuse',{g:[.5,{r:3},{m:-8,f:-1}]}]]],
 ['late','Deadline day: a rich club offers a huge fee for {P}.',[['Take the money',{sell:1.8,m:-9,p:-3}],['Let the player decide',{g:[.5,{m:6},{sell:1.5,m:-5}]}],['He is not for sale',{m:5,r:-4}]]],
-['cap','Two leaders are fighting over the captaincy.',[['Back {P}',{g:[.5,{m:7},{m:-8}]}],['Team vote',{m:3}],['Decide later',{m:-5,r:-3}]]]
+['cap','Two leaders are fighting over the captaincy.',[['Back {P}',{g:[.5,{m:7},{m:-8}]}],['Team vote',{m:3}],['Decide later',{m:-5,r:-3}]]],
+["sick", "{P} has caught the flu.", [["Let him rest", {"out": 1, "s": 15, "m": 3}], ["Play him anyway", {"s": -12, "g": [0.3, {"f": 1}, {"out": 2, "m": -5}]}]]],
+["dad", "{P} has just become a father.", [["Give him a few days with the baby", {"out": 1, "s": 15, "m": 8}], ["Ask him to play", {"s": -12, "g": [0.5, {"f": 2, "m": 3}, {"m": -7}]}]]],
+["grief", "The father of {P} has passed away.", [["Send him home to his family", {"out": 2, "m": 7, "p": 3}], ["Let him decide himself", {"g": [0.5, {"m": 9}, {"s": -12, "m": -4}]}], ["Ask him to play", {"s": -12, "m": -10, "p": -5}]]],
+["tired", "News: {P} looks exhausted after many games.", [["Rest and recover", {"out": 1, "s": 15}], ["Keep playing", {"s": -12, "g": [0.6, {"f": 1}, {"out": 3, "m": -4}]}]]],
+["wed", "{P} is getting married this week.", [["Give him the weekend off", {"out": 1, "s": 15, "m": 6}], ["The match comes first", {"m": -6, "r": 2}]]],
+["mum", "The mother of {P} is in hospital.", [["Let him visit her", {"out": 1, "s": 15, "m": 6}], ["He stays with the team", {"s": -12, "m": -7}]]],
+["sleep", "{P} cannot sleep because of the newborn.", [["A day of rest", {"out": 1, "s": 15}], ["Coffee and training", {"s": -12}]]],
+["tooth", "{P} has a terrible toothache.", [["See a dentist and rest", {"out": 1, "s": 15}], ["Take a pill and play", {"s": -12, "g": [0.6, {"m": 2}, {"out": 2}]}]]],
+["virus", "A virus is spreading in the dressing room.", [["Everyone rests", {"s": 20, "f": -1}], ["Train as usual", {"s": -15, "g": [0.4, {"f": 1}, {"m": -8}]}]]],
+["crash", "{P} had a minor car accident.", [["Medical check and rest", {"out": 1, "s": 15}], ["He says he is fine, play him", {"g": [0.6, {"m": 3}, {"out": 3, "s": -8}]}]]],
+["home", "{P} misses home.", [["Fly his family in (1 M)", {"b": -1, "m": 8}], ["Talk to him", {"g": [0.6, {"m": 5}, {"m": -5}]}], ["Ignore it", {"m": -8}]]],
+["flood", "A flood hit the home town of {P}.", [["Club donates 2 M", {"b": -2, "m": 10, "p": 6}], ["Let him go home", {"out": 1, "m": 5}], ["Focus on football", {"m": -8, "p": -4}]]],
+["gform", "{P} is in the form of his life.", [["Build the attack around him", {"f": 2, "m": 3}], ["Keep him fresh", {"s": 10, "m": 2}]]],
+["gback", "{P} is fully fit again and hungry to play.", [["Put him straight in", {"f": 2, "m": 4}], ["Ease him back", {"s": 8, "m": 2}]]],
+["gaward", "{P} has been named player of the month.", [["Celebrate with the team", {"m": 10, "p": 4}], ["Stay focused", {"f": 1, "r": 3}]]],
+["gspon", "A big sponsor wants to support the club.", [["Sign for money (15 M)", {"b": 15, "r": 5}], ["Ask for a new recovery centre", {"s": 20, "m": 5}]]],
+["gfans", "The fans have prepared a huge show of support.", [["Thank them at an open training", {"m": 8, "p": 6}], ["Use it to fire up the team", {"f": 2}]]],
+["gyouth", "A youth coach says the academy had a brilliant season.", [["Invite the youngsters to train", {"m": 5, "s": 8}], ["Tell the press about it", {"p": 6, "r": 3}]]],
+["gboard", "The board is delighted with your work.", [["Ask for extra budget (8 M)", {"b": 8}], ["Ask for a team holiday", {"s": 18, "m": 8}]]],
+["gcharity", "{P} wants to visit a children’s hospital.", [["The whole team goes", {"m": 8, "p": 8}], ["Let him go on his own", {"m": 3, "p": 4}]]]
 ];
 function newEvent(only){
   const g=G(),r=ros(); if(!r.length)return;
@@ -8889,6 +8945,7 @@ function newEvent(only){
   const tg=Object.keys(DB.players).map(Number).filter(i=>pClub(i)>0&&pClub(i)!==S.club&&Math.abs(pOvr(i)-pOvr(r[2]||r[0]))<=3&&pValue(i)<=S.budget);
   if(e[0]==='buy'&&!tg.length)return;
   g.seen.push(e[0]); g.ev={k:e[0],pid,tid:e[0]==='buy'?pick(tg):null};
+  if(window.lifeNews)window.lifeNews(e,pid);
   bid(g.ev);
 }
 /* a bid always has a named club and a fixed price (also filled in for older saves) */
@@ -8925,6 +8982,7 @@ function apply(x){
   if(x.sign&&ev.tid!=null&&pClub(ev.tid)!==S.club){const id=ev.tid,from=pClub(id);logTransfer(id,from,S.club,-x.b,'buy');movePlayer(id,S.club);note.push(P(id).name+' signed for '+money(-x.b)+'.');}
   g.mor=cl(g.mor+(x.m||0)); g.board=cl(g.board+(x.r||0)); g.rep=cl(g.rep+(x.p||0));
   if(x.f)g.boost=Math.max(-3,Math.min(3,g.boost+x.f));
+  if(x.s){g.sta=cl((g.sta==null?90:g.sta)+x.s);note.push(x.s>0?'Stamina restored.':'Stamina dropped.');}
   if(x.out)S.out[ev.pid]={n:x.out,why:'unavailable',since:S.md};
   if(x.sell&&windowOpen()){const id=x.low?ros().slice(-1)[0]:ev.pid;
     if(ros().length>16&&pClub(id)===S.club){const known=!x.low&&ev.to!=null,fee=known&&x.sell===BID[ev.k]?ev.fee:nice(pValue(id)*x.sell),to=known?ev.to:buyerFor(id);S.budget=Math.round((S.budget+fee)*10)/10;logTransfer(id,S.club,to,fee,'sell');movePlayer(id,to);note.push(P(id).name+' sold to '+cname(to)+' for '+money(fee)+'.');}
@@ -8990,7 +9048,7 @@ vHome=function(){
     badge('board','Board trust',g.board)+badge('mor','Team spirit',g.mor)+badge('sta','Fitness',g.sta==null?90:g.sta)+'</div>';
   if(g.ev){const e=EV.find(v=>v[0]===g.ev.k),
     t=evTitle(e,g.ev);
-    c+=window.SIT.banner(g.ev.k,window.sitWho(g.ev))+'<p><b>Your decision is needed:</b> '+esc(t)+'</p>'+(g.ev.to!=null?'<div class="bidline">'+clubCrest(g.ev.to,'lg')+'<b>'+esc(cname(g.ev.to))+'</b><span>'+money(g.ev.fee)+'</span></div>':'')+(/\{[PT]\}/.test(e[1])||g.ev.k==='risk'?window.pcard(g.ev.tid!=null?g.ev.tid:g.ev.pid):'')+'<div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+window.SIT.emo(g.ev.k,i)+'<span>'+esc(evOpt(o,g.ev))+'</span></button>').join('')+'</div>';
+    c+='<div class="sit-split">'+window.SIT.banner(g.ev.k,window.sitWho(g.ev))+'<div class="sit-side"><p><b>Your decision is needed:</b> '+esc(t)+'</p>'+(g.ev.to!=null?'<div class="bidline">'+clubCrest(g.ev.to,'lg')+'<b>'+esc(cname(g.ev.to))+'</b><span>'+money(g.ev.fee)+'</span></div>':'')+(/\{[PT]\}/.test(e[1])||g.ev.k==='risk'?window.pcard(g.ev.tid!=null?g.ev.tid:g.ev.pid):'')+'<div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+window.SIT.emo(g.ev.k,i)+'<span>'+esc(evOpt(o,g.ev))+'</span></button>').join('')+'</div></div></div>';
   }
   return c+'</div>'+h;
 };
@@ -9542,22 +9600,46 @@ const SIT = (function(){
   const L = (d,c,w) => '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+(w||6)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   const T = (x,y,t,s,f,ex) => '<text x="'+x+'" y="'+y+'" font-size="'+s+'" font-weight="900" font-family="system-ui,sans-serif" text-anchor="middle" fill="'+f+'" '+(ex||'')+'>'+t+'</text>';
   const G = (x,y,s,body,rot) => '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+') scale('+s+')">'+body+'</g>';
+  /* ---- the club behind every drawing: same kits, coach look, stadium and crest as the rest of the game ---- */
+  let X = null;
+  const coachLook = cid => { const l = lookOf('coach ' + coachOf(cid)); return {sk:l.sk, hc:l.hc, bald:l.st === 3}; };
+  function context(){
+    const mine = !!S, live = typeof MTS !== 'undefined' && MTS && typeof LIVE !== 'undefined' && LIVE && liveMine() >= 0 ? MTS : null;
+    const club = mine ? S.club : null, side = live ? liveMine() : 0;
+    let home = club, opp = null;
+    if (live) { home = live.r.H.key; opp = live.r[side ? 'H' : 'A'].key; }
+    else if (mine) { const f = S.fx.filter(q => q[0] > S.md && (q[1] === club || q[2] === club)).sort((a, b) => a[0] - b[0])[0]; if (f) { home = f[1]; opp = f[1] === club ? f[2] : f[1]; } }
+    const us = live ? live.kits[side] : mine ? kitOf(club) : {c1:'#e5334b', c2:'#ffffff', pat:''};
+    let them = live ? live.kits[1 - side] : opp != null ? kitOf(opp, awayWears(home, opp) && home === club) : {c1:'#2563eb', c2:'#ffffff', pat:''};
+    const c = mine && DB.clubs[club];
+    return {us, them, away: mine ? kitOf(club, true) : {c1:'#e8e8ee', c2:us.c1, pat:''}, coach: mine ? coachLook(club) : null,
+      stadium: (home != null && venueOf(home)) || (c ? c.short : ''), name: c ? c.short : '', crest: c ? c.crest : ''};
+  }
+  const stops = (c1, c2, at) => { let h = '', on = 0, last = 0; at.concat(1).forEach(p => { const c = on ? c2 : c1; h += '<stop offset="' + last + '" stop-color="' + c + '"/><stop offset="' + p + '" stop-color="' + c + '"/>'; last = p; on = 1 - on; }); return h; };
+  const PAT = {s:[.2, .4, .6, .8], z:[.2, .4, .6, .8], h:[.5], c:[.35, .65]};
+  const kitDef = (id, k) => PAT[k.pat] ? '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (k.pat === 'z' ? 0 : 1) + '" y2="' + (k.pat === 'z' ? 1 : 0) + '">' + stops(k.c1, k.c2, PAT[k.pat]) + '</linearGradient>' : '';
+  const fill = (id, k) => PAT[k.pat] ? 'url(#' + id + ')' : k.c1;
+  const inkOn = c => lum(c) > 0.55 ? '#111' : '#fff';
+  const badge = (x, y, w) => X.crest ? '<image href="' + esc(X.crest) + '" x="' + (x - w / 2) + '" y="' + (y - w / 2) + '" width="' + w + '" height="' + w + '" onerror="this.remove()"/>' : C(x, y, w / 2, X.us.c1, 'stroke="' + X.us.c2 + '" stroke-width="2"');
+  const hoarding = y => R_(0, y, 400, 15, X.us.c1) + R_(0, y, 400, 2, X.us.c2) + T(200, y + 12, esc(X.stadium), 11, inkOn(X.us.c1), 'stroke="' + (lum(X.us.c1) > 0.55 ? '#fff' : '#000') + '" stroke-width="2.5" paint-order="stroke"') + badge(14, y + 8, 14) + badge(386, y + 8, 14);
   /* a person standing with feet at (0,0), 110 tall. a: arm pose, m: face */
   function man(x,y,o){
-    o = o || {}; const s = o.s || 1, sk = o.sk || '#e8b58c', sh = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = o.hair || '#3a281c';
+    o = o || {}; const coach = o.coach && X.coach, s = o.s || 1, sk = coach ? coach.sk : o.sk || '#e8b58c', base = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = coach ? coach.hc : o.hair || '#3a281c';
+    const kit = base === '#e5334b' ? X.us : base === '#2563eb' ? X.them : null, kid = base === '#e5334b' ? 'sg_ku' : 'sg_kt';
+    const sh = kit ? kit.sl || kit.c1 : base, torso = kit ? fill(kid, kit) : base, tie = o.tie && (coach ? X.us.c1 : o.tie);
     const arms = {down:['M-14 -72L-24 -44','M14 -72L24 -44'], up:['M-14 -72L-30 -102','M14 -72L30 -102'], cross:['M-15 -72L-8 -52L12 -58','M15 -72L8 -52L-12 -58'],
       point:['M-14 -72L-24 -46','M14 -72L42 -80'], head:['M-14 -70L-28 -84L-10 -98','M14 -70L28 -84L10 -98'], give:['M-14 -72L-24 -46','M14 -70L34 -60'], reach:['M-14 -70L-34 -60','M14 -72L24 -46'],
       shrug:['M-14 -72L-30 -60L-34 -74','M14 -72L30 -60L34 -74']}[o.a || 'down'];
     let b = '<ellipse cx="0" cy="1" rx="24" ry="5" fill="#000" opacity=".28"/>';
     b += L('M-7 -40L'+(o.walk?-18:-9)+' -4', pa, 11) + L('M7 -40L'+(o.walk?16:9)+' -4', pa, 11);
     b += R_(o.walk?-27:-17,-7,15,8,'#fff',4) + R_(o.walk?10:3,-7,15,8,'#fff',4);
-    b += P_('M-17 -78Q0 -86 17 -78L14 -38L-14 -38Z', sh);
+    b += P_('M-17 -78Q0 -86 17 -78L14 -38L-14 -38Z', torso, 'stroke="rgba(0,0,0,.3)"');
     b += L(arms[0], sh, 9) + L(arms[1], sh, 9);
     arms.forEach(d => { const p = d.split('L').pop().trim().split(' '); b += C(p[0], p[1], 5, sk); });
-    if (o.tie) b += P_('M-8 -81L0 -68L8 -81Z','#fff') + P_('M-3 -76L3 -76L5 -52L0 -46L-5 -52Z', o.tie);
-    if (o.num) b += T(0,-52,o.num,17,'#fff');
+    if (tie) b += P_('M-8 -81L0 -68L8 -81Z','#fff') + P_('M-3 -76L3 -76L5 -52L0 -46L-5 -52Z', tie);
+    if (o.num) b += T(0,-52,o.num,17, kit ? inkOn(kit.c1) : '#fff', 'stroke="' + (kit && lum(kit.c1) > 0.55 ? '#fff' : '#000') + '" stroke-width="2.5" paint-order="stroke"');
     if (o.band) b += R_(-27,-70,11,7,'#ffd400',2);
-    b += C(0,-97,15,sk) + P_('M-15 -99Q-14 -117 2 -113Q17 -112 15 -97Q8 -108 -15 -99Z', hair);
+    b += C(0,-97,15,sk) + (coach && coach.bald ? '' : P_('M-15 -99Q-14 -117 2 -113Q17 -112 15 -97Q8 -108 -15 -99Z', hair));
     b += C(-5,-97,1.9,'#1b1b1b') + C(5,-97,1.9,'#1b1b1b');
     const m = {sad:'M-6 -87Q0 -92 6 -87', happy:'M-6 -90Q0 -83 6 -90', angry:'M-6 -88L6 -88', flat:'M-5 -89L5 -89'}[o.m || 'flat'];
     b += L(m,'#5b2a22',2);
@@ -9574,34 +9656,34 @@ const SIT = (function(){
   /* backgrounds */
   const sky = (a,b,id) => '<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs>' + R_(0,0,400,200,'url(#'+id+')');
   const BG = {
-    office: () => sky('#33476b','#1c2740','sg_of') + R_(26,18,96,78,'#9fd0ff',4) + L('M74 18V96M26 57H122','#dbe9ff',3) + [34,52,70,92].map((x,i)=>R_(x,96-[30,48,22,40][i],14,[30,48,22,40][i],'#5b7aa8')).join('') + R_(300,26,70,48,'#c7a34a',3) + T(335,58,'🏆',28,'#000') + R_(0,166,400,34,'#5a3d28'),
-    dress: () => sky('#3b2f4f','#221b30','sg_dr') + [8,86,164,242,320].map((x,i)=>R_(x,14,72,128,'#4d4066',4)+P_('M'+(x+22)+' 46l10 -8h8l10 8l-6 8l-3 -3v30h-22v-30l-3 3z',['#e5334b','#e8e8ee','#e5334b','#e8e8ee','#e5334b'][i])).join('') + R_(0,142,400,12,'#b98a56') + R_(0,166,400,34,'#2f2840'),
-    pitch: () => sky('#4aa3e8','#bfe3ff','sg_pi') + R_(0,62,400,44,'#2b3550') + Array.from({length:70},(_,i)=>C(8+(i%24)*17+(i%3)*4, 70+((i*7)%4)*9, 4, ['#ffd34d','#ff5c7a','#fff','#22d3ee'][i%4])).join('') + R_(0,106,400,94,'#2f8a46') + [0,2,4,6].map(i=>R_(i*57,106,57,94,'#35994f')).join('') + L('M0 134H400','#e8ffe8',3),
+    office: () => sky('#33476b','#1c2740','sg_of') + R_(26,18,96,78,'#9fd0ff',4) + P_('M30 62Q74 42 118 62V76H30Z','#8b95a8') + R_(34,64,80,10,X.us.c1) + R_(30,76,88,20,'#2f8a46') + L('M36 62V30M112 62V30','#5b6680',3) + R_(29,26,14,7,'#fff8c4') + R_(105,26,14,7,'#fff8c4') + T(74,13,esc(X.stadium),10,'#fff') + badge(74,40,22) + R_(300,26,70,48,'#c7a34a',3) + T(335,58,'🏆',28,'#000') + R_(0,166,400,34,'#5a3d28'),
+    dress: () => sky(shade(X.us.c1,0.62),shade(X.us.c1,0.8),'sg_dr') + R_(0,0,400,8,X.us.c1) + R_(0,8,400,3,X.us.c2) + [8,86,164,242,320].map((x,i)=>R_(x,14,72,128,'#4d4066',4)+P_('M'+(x+22)+' 46l10 -8h8l10 8l-6 8l-3 -3v30h-22v-30l-3 3z',[fill('sg_ku',X.us),fill('sg_ka',X.away),fill('sg_ku',X.us),fill('sg_ka',X.away),fill('sg_ku',X.us)][i], 'stroke="rgba(255,255,255,.5)"')).join('') + R_(0,142,400,12,'#b98a56') + R_(0,166,400,34,'#2f2840'),
+    pitch: () => sky('#4aa3e8','#bfe3ff','sg_pi') + R_(0,62,400,44,'#2b3550') + Array.from({length:70},(_,i)=>C(8+(i%24)*17+(i%3)*4, 70+((i*7)%4)*9, 4, [X.us.c1,X.us.c2,X.us.c1,'#fff'][i%4])).join('') + hoarding(62) + R_(0,106,400,94,'#2f8a46') + [0,2,4,6].map(i=>R_(i*57,106,57,94,'#35994f')).join('') + L('M0 134H400','#e8ffe8',3),
     night: () => sky('#0b1233','#27306b','sg_ni') + C(340,38,22,'#fff1a8') + C(350,31,20,'#0f1740') + Array.from({length:30},(_,i)=>C((i*67)%390+5,(i*29)%80+6,1.4,'#fff')).join('') + [[10,90,60],[76,60,50],[132,104,46],[300,76,54],[356,96,44]].map(b=>R_(b[0],b[1],b[2],170-b[1],'#141a3d')+R_(b[0]+10,b[1]+12,9,12,'#ffcf5c')+R_(b[0]+28,b[1]+34,9,12,'#ffcf5c')).join('') + R_(0,168,400,32,'#20233a'),
-    press: () => sky('#14304f','#0c1a2e','sg_pr') + Array.from({length:18},(_,i)=>R_(10+(i%6)*66,10+Math.floor(i/6)*36,52,22,i%2?'#1f4a78':'#245a8f',4)+T(36+(i%6)*66,26+Math.floor(i/6)*36,i%2?'FC':'⚽',12,'#cfe6ff')).join(''),
+    press: () => sky('#14304f','#0c1a2e','sg_pr') + Array.from({length:18},(_,i)=>R_(10+(i%6)*66,10+Math.floor(i/6)*36,52,22,i%2?X.us.c1:'#eef2f8',4)+(i%2 ? T(36+(i%6)*66,24+Math.floor(i/6)*36,esc(X.name.slice(0,9)),9,inkOn(X.us.c1)) : badge(36+(i%6)*66,21+Math.floor(i/6)*36,18))).join(''),
     street: () => sky('#ffb36b','#ffe2b8','sg_st') + R_(40,44,320,124,'#8b95a8') + P_('M28 46L200 6L372 46Z','#6b7488') + [66,120,262,316].map(x=>R_(x,60,20,100,'#e8ebf2')).join('') + R_(0,166,400,34,'#59606e')
   };
   const desk = (x,w) => R_(x,130,w,12,'#a8703f',3) + R_(x+10,142,w-20,40,'#7c4f2a',3);
   const SCENE = {
-    buy: () => BG.office() + man(92,184,{shirt:'#26334d',tie:'#e5334b',a:'give',m:'happy',s:1.2}) + man(308,184,{shirt:'#2f2f36',tie:'#ffd400',a:'reach',m:'happy',s:1.2,hair:'#777'}) + doc(200,96,-6,1.05,'PLAYER FOR SALE') + bill(162,150,-14) + bill(240,154,12) + bubble(316,32,'Продаю!',92),
-    sell: () => BG.office() + desk(120,160) + bag(166,104,1.25) + bag(228,112,1) + bill(200,60,-18) + bill(262,48,16,.9) + bill(136,52,10,.8) + man(72,184,{shirt:'#26334d',tie:'#22d3a6',a:'point',m:'happy',s:1.15}) + man(336,184,{shirt:'#e5334b',num:'10',a:'shrug',s:1.15}) + bubble(122,32,'ОГО!',94,'#ffd34d'),
+    buy: () => BG.office() + man(92,184,{coach:1,shirt:'#26334d',tie:'#e5334b',a:'give',m:'happy',s:1.2}) + man(308,184,{shirt:'#2f2f36',tie:'#ffd400',a:'reach',m:'happy',s:1.2,hair:'#777'}) + doc(200,96,-6,1.05,'PLAYER FOR SALE') + bill(162,150,-14) + bill(240,154,12) + bubble(316,32,'Продаю!',92),
+    sell: () => BG.office() + desk(120,160) + bag(166,104,1.25) + bag(228,112,1) + bill(200,60,-18) + bill(262,48,16,.9) + bill(136,52,10,.8) + man(72,184,{coach:1,shirt:'#26334d',tie:'#22d3a6',a:'point',m:'happy',s:1.15}) + man(336,184,{shirt:'#e5334b',num:'10',a:'shrug',s:1.15}) + bubble(122,32,'ОГО!',94,'#ffd34d'),
     time: () => BG.pitch() + R_(30,108,190,58,'#16213a',8) + R_(30,108,190,12,'#8fb8e8',6,'opacity=".8"') + G(108,176,.95,L('M-4 -36L28 -36L30 -4','#1c2433',12)+P_('M-20 -76Q-2 -84 14 -76L12 -34L-18 -34Z','#e5334b')+L('M-16 -68L-6 -44L8 -40','#e5334b',9)+C(-2,-93,15,'#e8b58c')+P_('M-17 -95Q-15 -113 2 -109Q15 -108 13 -93Q4 -104 -17 -95Z','#3a281c')+L('M-6 -84Q0 -89 6 -84','#5b2a22',2)+C(-6,-93,2,'#1b1b1b')+C(4,-93,2,'#1b1b1b')) + R_(46,152,160,8,'#c9cfdb',3) + man(318,184,{shirt:'#20262f',a:'cross',m:'flat',s:1.15,hair:'#888'}) + ball(266,170,13) + bubble(160,44,'⏱ 0 минут?',116),
-    loss: () => BG.dress() + man(80,184,{shirt:'#e5334b',num:'4',a:'head',m:'sad'}) + man(146,184,{shirt:'#e5334b',num:'8',a:'cross',m:'sad',sk:'#8d5a3b',hair:'#111'}) + man(232,184,{shirt:'#20262f',a:'point',m:'angry',s:1.2,hair:'#888'}) + G(322,96,1,R_(-44,-38,88,70,'#2f8a46',5,'stroke="#fff" stroke-width="4"')+L('M-28 14l12 -20m-12 0l12 20','#fff',3)+C(14,-14,6,'none','stroke="#ffd34d" stroke-width="3"')+L('M-12 -6Q6 16 26 6','#ffd34d',3)) + bubble(150,36,'😰 …',76),
+    loss: () => BG.dress() + man(80,184,{shirt:'#e5334b',num:'4',a:'head',m:'sad'}) + man(146,184,{shirt:'#e5334b',num:'8',a:'cross',m:'sad',sk:'#8d5a3b',hair:'#111'}) + man(232,184,{coach:1,shirt:'#20262f',a:'point',m:'angry',s:1.2,hair:'#888'}) + G(322,96,1,R_(-44,-38,88,70,'#2f8a46',5,'stroke="#fff" stroke-width="4"')+L('M-28 14l12 -20m-12 0l12 20','#fff',3)+C(14,-14,6,'none','stroke="#ffd34d" stroke-width="3"')+L('M-12 -6Q6 16 26 6','#ffd34d',3)) + bubble(150,36,'😰 …',76),
     inj: () => BG.pitch() + G(172,166,1.15,L('M30 -6L84 -2','#1c2433',13)+L('M28 -10L60 -34L78 -6','#1c2433',13)+P_('M-36 -40Q-10 -52 34 -20L22 6L-30 -8Z','#e5334b')+C(-48,-40,16,'#e8b58c')+P_('M-64 -40Q-64 -60 -46 -56Q-32 -54 -34 -42Q-46 -52 -64 -40Z','#3a281c')+L('M-56 -34Q-50 -40 -42 -34','#5b2a22',2)+L('M-12 -30L40 -30L60 -34','#e5334b',9)+R_(52,-38,18,16,'#fff',4)+C(66,-34,17,'none','stroke="#ff2d55" stroke-width="4" stroke-dasharray="5 5"')) + man(338,184,{shirt:'#fff',pants:'#c8102e',a:'reach',m:'sad'}) + R_(326,118,24,24,'#c8102e',4) + R_(335,122,6,16,'#fff') + R_(330,127,16,6,'#fff') + ball(52,170,13) + bubble(96,42,'Ай!',60,'#ff5c7a','#fff'),
     bonus: () => BG.dress() + man(70,184,{shirt:'#e5334b',num:'9',a:'up',m:'happy'}) + man(130,184,{shirt:'#e5334b',num:'6',a:'give',m:'happy',sk:'#8d5a3b',hair:'#111'}) + man(330,184,{shirt:'#26334d',tie:'#ffd400',a:'shrug',hair:'#999',s:1.15}) + bag(230,128,1.5) + coins(190,176) + coins(276,176) + bill(206,66,-16) + bill(264,56,18) + bubble(122,34,'Бонус?',96),
     camp: () => BG.pitch() + [40,86,132].map(x=>P_('M'+x+' 144l14 34h-28z','#ff8a1f')+R_(x-9,160,18,5,'#fff')).join('') + man(196,180,{shirt:'#ffd400',a:'up',walk:1,m:'happy'}) + ball(236,170,13) + G(318,124,1,P_('M-52 6L40 -4Q60 -4 58 4Q56 10 40 10L-44 16Z','#fff','stroke="#8794a8" stroke-width="2"')+P_('M-6 2L-26 -30L-14 -30L18 0Z','#e5334b')+P_('M0 8L-18 36L-6 36L24 8Z','#e5334b')+P_('M-46 8L-58 -14L-48 -14L-34 8Z','#e5334b'),-8) + C(352,38,22,'#ffd34d') + bubble(106,44,'Выходные?',106),
-    press: () => BG.press() + man(200,170,{shirt:'#20262f',tie:'#e5334b',m:'flat',s:1.2}) + R_(70,130,260,52,'#1b2436',6) + R_(70,130,260,8,'#3f567e',3) + mic(150,112,28,'#e5334b') + mic(182,106,10,'#ffd400') + mic(222,106,-10,'#22d3ee') + mic(254,112,-28,'#22c55e') + T(200,166,'ПРЕСС-КОНФЕРЕНЦИЯ',14,'#fff') + bubble(316,40,'Чемпионы?',108) + C(46,44,20,'#fff','opacity=".85"') + C(46,44,34,'#fff','opacity=".25"'),
+    press: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#e5334b',m:'flat',s:1.2}) + R_(70,130,260,52,'#1b2436',6) + R_(70,130,260,8,'#3f567e',3) + mic(150,112,28,'#e5334b') + mic(182,106,10,'#ffd400') + mic(222,106,-10,'#22d3ee') + mic(254,112,-28,'#22c55e') + T(200,166,'ПРЕСС-КОНФЕРЕНЦИЯ',14,'#fff') + bubble(316,40,'Чемпионы?',108) + C(46,44,20,'#fff','opacity=".85"') + C(46,44,34,'#fff','opacity=".25"'),
     night: () => BG.night() + R_(150,68,120,100,'#3a1457',6) + R_(160,78,100,20,'#ff2d95',5) + T(210,93,'НОЧНОЙ КЛУБ',12,'#fff') + R_(188,112,44,56,'#120a22',20) + man(108,186,{shirt:'#7b3ff2',pants:'#111',a:'up',walk:1,m:'happy'}) + G(322,126,1,C(0,0,30,'#fff','stroke="#e5334b" stroke-width="6"')+L('M0 -16V0L13 8','#1c2433',5)) + T(322,182,'03:00',20,'#ffd34d') + T(66,62,'♪ ♫',26,'#ff9be0'),
-    spon: () => BG.office() + desk(110,180) + doc(200,104,4,1,'SPONSOR DEAL') + man(70,184,{shirt:'#0ea5a0',tie:'#fff',a:'give',m:'happy',s:1.15}) + man(332,184,{shirt:'#e5334b',num:'7',a:'shrug',m:'sad',s:1.15}) + R_(246,148,34,28,'#7a4f17',4) + L('M255 148v-7h16v7','#7a4f17',4) + bill(146,116,-12) + G(150,44,1,P_('M-40 4L32 -3Q46 -3 44 3L-34 12Z','#fff')+P_('M-4 2L-20 -22L-10 -22L14 0Z','#fff'),-10) + bubble(284,32,'€€€ + тур',104),
+    spon: () => BG.office() + desk(110,180) + doc(200,104,4,1,'SPONSOR DEAL') + man(70,184,{coach:1,shirt:'#0ea5a0',tie:'#fff',a:'give',m:'happy',s:1.15}) + man(332,184,{shirt:'#e5334b',num:'7',a:'shrug',m:'sad',s:1.15}) + R_(246,148,34,28,'#7a4f17',4) + L('M255 148v-7h16v7','#7a4f17',4) + bill(146,116,-12) + G(150,44,1,P_('M-40 4L32 -3Q46 -3 44 3L-34 12Z','#fff')+P_('M-4 2L-20 -22L-10 -22L14 0Z','#fff'),-10) + bubble(284,32,'€€€ + тур',104),
     board: () => BG.office() + [90,200,310].map((x,i)=>man(x,160,{shirt:['#26334d','#2f2f36','#3b2f4f'][i],tie:'#e5334b',a:'cross',m:'angry',hair:['#999','#3a281c','#ccc'][i]})).join('') + desk(30,340) + G(200,100,1,'') + G(128,152,.62,doc(0,0,-10,1,'BUDGET')) + G(276,154,1,L('M-14 -14L14 8M-14 8L14 -14','#e8ebf2',5)+C(-18,-17,7,'none','stroke="#e8ebf2" stroke-width="4"')+C(-18,11,7,'none','stroke="#e8ebf2" stroke-width="4"')) + bubble(200,28,'ЭКОНОМИТЬ!',130,'#ff5c7a','#fff'),
     risk: () => BG.pitch() + man(92,184,{shirt:'#3b2f4f',tie:'#ffd400',a:'point',m:'happy',s:1.15,hair:'#111'}) + man(248,182,{shirt:'#ffd400',num:'17',a:'up',m:'happy',s:.82}) + ball(286,170,12) + T(206,62,'⭐',26,'#000') + T(250,44,'🌟',38,'#000') + T(292,64,'⭐',24,'#000') + bubble(92,40,'Всего €8 млн!',128) + G(356,120,1,C(0,0,24,'#ffffff55','stroke="#1c2433" stroke-width="7"')+L('M16 18L32 38','#1c2433',10)+T(0,9,'?',28,'#1c2433')),
-    loan: () => BG.street() + R_(140,48,120,24,'#1c2433',4) + T(200,66,'BANK',19,'#ffd34d') + R_(174,108,52,60,'#2a3145',24) + man(96,188,{shirt:'#26334d',tie:'#22d3ee',a:'give',m:'flat'}) + man(304,188,{shirt:'#20262f',a:'reach',m:'sad',s:1.05}) + bag(200,134,1.1) + T(344,96,'📉',36,'#000') + bubble(330,42,'Пусто 💸',92),
+    loan: () => BG.street() + R_(140,48,120,24,'#1c2433',4) + T(200,66,'BANK',19,'#ffd34d') + R_(174,108,52,60,'#2a3145',24) + man(96,188,{coach:1,shirt:'#26334d',tie:'#22d3ee',a:'give',m:'flat'}) + man(304,188,{shirt:'#20262f',a:'reach',m:'sad',s:1.05}) + bag(200,134,1.1) + T(344,96,'📉',36,'#000') + bubble(330,42,'Пусто 💸',92),
     fans: () => BG.pitch() + [44,100,156,244,300,356].map((x,i)=>man(x,188,{shirt:['#e5334b','#fff','#e5334b','#e5334b','#fff','#e5334b'][i],a:'up',m:'angry',s:.82+(i%2)*.1,sk:i%3===1?'#8d5a3b':'#e8b58c'})).join('') + [[86,46,'ЦЕНЫ ВНИЗ!',132,-6],[292,38,'СЛИШКОМ ДОРОГО',150,5]].map(b=>G(b[0],b[1],1,L('M0 14V60','#7a4f17',5)+R_(-b[3]/2,-18,b[3],34,'#fff',4,'stroke="#c8102e" stroke-width="3"')+T(0,5,b[2],14,'#c8102e'),b[4])).join('') + T(198,76,'📢',40,'#000'),
     ref: () => BG.pitch() + man(132,186,{shirt:'#ffd400',pants:'#111',a:'up',m:'angry',s:1.25,hair:'#111'}) + R_(88,30,20,28,'#e5334b',3,'transform="rotate(-10 98 44)"') + man(276,186,{shirt:'#20262f',tie:'#e5334b',a:'point',m:'angry',s:1.2,flip:1,hair:'#888'}) + bubble(312,36,'#@!%&',92,'#ff5c7a','#fff') + T(346,116,'💢',32,'#000') + ball(206,174,12),
     agent: () => BG.office() + man(130,186,{shirt:'#111722',tie:'#ffd400',a:'give',m:'flat',s:1.3,hair:'#111'}) + G(130,96,1,R_(-15,-7,13,9,'#111',3)+R_(2,-7,13,9,'#111',3)+L('M-2 -4H2','#111',2)) + man(312,186,{shirt:'#e5334b',num:'11',a:'cross',m:'sad',s:1.1}) + doc(220,112,8,.95,'NEW DEAL?') + G(52,110,1,R_(-13,-24,26,46,'#111',5)+R_(-10,-19,20,34,'#7fd0ff',2)) + bubble(68,42,'Больше денег!',130,'#ffd34d'),
     late: () => BG.night() + G(78,82,1,C(0,0,50,'#fff','stroke="#e5334b" stroke-width="8"')+L('M0 -30V0L-4 -34','#1c2433',5)+L('M0 0L18 -18','#e5334b',4)) + T(78,158,'23:59',24,'#ffd34d') + R_(146,32,128,26,'#e5334b',5) + T(210,50,'ДЕДЛАЙН',15,'#fff') + bag(214,136,1.6) + bill(168,92,-20) + bill(268,88,14) + man(334,188,{shirt:'#e5334b',num:'10',a:'shrug',walk:1,s:1.1}),
     cap: () => BG.dress() + man(118,186,{shirt:'#e5334b',num:'5',a:'point',m:'angry',s:1.2}) + man(282,186,{shirt:'#e5334b',num:'8',a:'point',m:'angry',s:1.2,flip:1,sk:'#8d5a3b',hair:'#111'}) + G(200,58,1,R_(-34,-22,68,44,'#ffd400',8,'stroke="#8a6a00" stroke-width="3"')+T(0,11,'C',32,'#1c2433')) + T(200,126,'⚡',42,'#000'),
-    talk: () => BG.office() + desk(104,192) + man(70,184,{shirt:'#26334d',tie:'#22d3a6',a:'give',m:'happy',s:1.15}) + man(330,184,{shirt:'#2f2f36',tie:'#e5334b',a:'reach',m:'flat',s:1.15,hair:'#999'}) + doc(200,108,0,.9,'OFFER') + bill(146,118,-10,.9) + bill(256,118,12,.9) + T(200,48,'🤝',48,'#000'),
+    talk: () => BG.office() + desk(104,192) + man(70,184,{coach:1,shirt:'#26334d',tie:'#22d3a6',a:'give',m:'happy',s:1.15}) + man(330,184,{shirt:'#2f2f36',tie:'#e5334b',a:'reach',m:'flat',s:1.15,hair:'#999'}) + doc(200,108,0,.9,'OFFER') + bill(146,118,-10,.9) + bill(256,118,12,.9) + T(200,48,'🤝',48,'#000'),
     swap: () => BG.pitch() + man(96,184,{shirt:'#e5334b',num:'9',walk:1,s:1.2}) + man(304,184,{shirt:'#2563eb',num:'11',walk:1,s:1.2,flip:1,sk:'#8d5a3b',hair:'#111'}) + L('M150 70Q200 34 250 70m-4 -20l5 21l-22 1','#fff',8) + L('M250 124Q200 160 150 124m4 20l-5 -21l22 -1','#ffd34d',8)
   };
   const HEAD = {buy:['Трансфер','Вам предлагают игрока'], sell:['Крупное предложение','Хотят вашу звезду'], time:['Игровое время','Игрок недоволен'], loss:['Раздевалка','Команда нервничает'], inj:['Медпункт','Травма перед важным матчем'],
@@ -9628,21 +9710,21 @@ const SIT = (function(){
     cornerthem: () => BG.pitch() + goalNet(10,60,110,100) + flag(372,180) + them(336,188,{a:'give',num:'8',flip:1}) + ball(362,172,10) + gk(64,160,{s:.85}) + us(130,184,{a:'up',num:'4'}) + them(170,184,{a:'up'}) + us(212,186,{a:'up',num:'6'}) + arrow('M352 156Q260 20 150 72','#ff5c7a'),
     striker: () => BG.pitch() + us(92,188,{num:'9',a:'point',m:'happy',s:1.25}) + them(266,184,{a:'shrug',m:'sad'}) + them(336,184,{a:'cross'}) + ball(146,176,12) + arrow('M160 164Q270 40 376 130') + bubble(172,44,'💪 9!',86,'#ffd34d'),
     captain: () => BG.pitch() + them(200,190,{band:1,a:'up',m:'angry',s:1.4}) + us(84,188,{a:'shrug'}) + man(324,188,{shirt:'#ffd400',pants:'#111',a:'give',flip:1}) + T(138,58,'💢',34,'#000') + bubble(286,40,'#@!%',80,'#ff5c7a','#fff'),
-    rain: () => BG.night() + R_(0,120,400,80,'#2c7a45') + us(100,184,{walk:1,num:'7'}) + them(210,188,{walk:1,a:'shrug',m:'sad'}) + us(310,184,{a:'head',m:'sad'}) + ball(156,174,11) + '<ellipse cx="250" cy="188" rx="46" ry="7" fill="#8fc8ff77"/>' + rain() + T(66,56,'🌧️',48,'#000'),
-    snow: () => BG.night() + R_(0,120,400,80,'#dfeaf5') + us(100,184,{walk:1,num:'7'}) + them(210,188,{walk:1,a:'cross'}) + us(310,184,{a:'shrug',m:'sad'}) + ball(156,174,11) + flakes() + T(66,56,'❄️',46,'#000'),
-    crowd: () => BG.night() + Array.from({length:64},(_,i)=>{const x=14+(i%16)*25,y=52+Math.floor(i/16)*22;return L('M'+(x-7)+' '+(y-6)+'l5 10M'+(x+7)+' '+(y-6)+'l-5 10','#e8b58c',3)+C(x,y,6,'#e8b58c')+R_(x-8,y+6,16,14,i%3?'#e5334b':'#fff',4);}).join('') + R_(0,142,400,58,'#2f8a46') + us(140,192,{a:'up',m:'happy',num:'9'}) + us(262,192,{a:'up',m:'happy',num:'10'}) + T(56,42,'📣',36,'#000') + T(344,42,'🔥',36,'#000'),
+    rain: () => BG.night() + R_(0,120,400,80,'#2c7a45') + hoarding(105) + us(100,184,{walk:1,num:'7'}) + them(210,188,{walk:1,a:'shrug',m:'sad'}) + us(310,184,{a:'head',m:'sad'}) + ball(156,174,11) + '<ellipse cx="250" cy="188" rx="46" ry="7" fill="#8fc8ff77"/>' + rain() + T(66,56,'🌧️',48,'#000'),
+    snow: () => BG.night() + R_(0,120,400,80,'#dfeaf5') + hoarding(105) + us(100,184,{walk:1,num:'7'}) + them(210,188,{walk:1,a:'cross'}) + us(310,184,{a:'shrug',m:'sad'}) + ball(156,174,11) + flakes() + T(66,56,'❄️',46,'#000'),
+    crowd: () => BG.night() + Array.from({length:64},(_,i)=>{const x=14+(i%16)*25,y=52+Math.floor(i/16)*22;return L('M'+(x-7)+' '+(y-6)+'l5 10M'+(x+7)+' '+(y-6)+'l-5 10','#e8b58c',3)+C(x,y,6,'#e8b58c')+R_(x-8,y+6,16,14,i%3?X.us.c1:X.us.c2,4);}).join('') + R_(0,142,400,58,'#2f8a46') + us(140,192,{a:'up',m:'happy',num:'9'}) + us(262,192,{a:'up',m:'happy',num:'10'}) + T(56,42,'📣',36,'#000') + T(344,42,'🔥',36,'#000'),
     breath: () => BG.pitch() + us(100,188,{a:'head',m:'sad',num:'6'}) + us(200,188,{a:'cross',m:'sad',num:'8',sk:'#8d5a3b'}) + us(300,188,{a:'head',m:'sad',num:'16'}) + R_(150,30,100,42,'#fff',8) + R_(250,42,8,18,'#fff',2) + R_(158,38,20,26,'#ef4444',4) + T(218,60,'12%',19,'#ef4444') + T(128,86,'💦',24,'#000') + T(330,86,'💦',24,'#000'),
     offside: () => BG.pitch() + [220,234,246].map((x,i)=>them(x,[150,172,194][i],{a:'up',s:.85})).join('') + L('M270 108L292 200','#ffd400',5) + us(120,186,{walk:1,num:'9'}) + ball(156,176,10) + arrow('M130 120Q220 56 360 120') + man(356,176,{shirt:'#ffd400',pants:'#111',a:'point',flip:1,s:.85}) + L('M322 108V74','#fff',3) + R_(294,72,28,20,'#ff7a1a'),
     oneonone: () => BG.pitch() + goalNet(190,42,190,122) + gk(284,170,{a:'up',s:1.35,m:'angry'}) + us(92,192,{num:'9',walk:1,s:1.25}) + ball(148,178,13) + arrow('M160 166Q250 150 360 66') + T(92,48,'1 v 1',30,'#fff'),
     danger: () => BG.pitch() + goalNet(12,58,116,104) + gk(70,164,{s:.9,m:'sad'}) + them(286,184,{walk:1,num:'9',flip:1,s:1.15,m:'happy'}) + ball(244,176,11) + G(176,170,.9,L('M16 -12L54 -2','#1c2433',13)+L('M6 -10L40 -30','#1c2433',13)+P_('M-30 -44Q-4 -46 22 -20L6 -4L-32 -20Z','#e5334b')+C(-38,-50,15,'#e8b58c')+P_('M-52 -54Q-48 -72 -32 -64Q-24 -58 -24 -48Q-36 -62 -52 -54Z','#3a281c')) + arrow('M250 118Q190 90 130 112','#ff5c7a') + T(330,52,'⚠️',40,'#000'),
     tired: () => BG.pitch() + us(130,190,{a:'head',m:'sad',s:1.25,num:'6'}) + T(176,76,'💦',26,'#000') + us(300,190,{walk:1,a:'up',m:'happy',s:1.1,num:'14',sk:'#8d5a3b'}) + R_(186,104,62,74,'#111722',8) + T(217,132,'▼ 6',20,'#ff5468') + T(217,164,'▲ 14',20,'#35d07f') + man(52,190,{shirt:'#ffd400',pants:'#111',a:'point',s:.9}),
-    training: () => BG.pitch() + [150,190,230,270].map(x=>P_('M'+x+' 150l12 30h-24z','#ff8a1f')+R_(x-8,164,16,5,'#fff')).join('') + us(92,188,{walk:1,a:'up',num:'7',shirt:'#ffd400'}) + us(318,188,{walk:1,num:'11',shirt:'#ffd400',sk:'#8d5a3b'}) + man(46,184,{shirt:'#20262f',a:'point',hair:'#888'}) + ball(128,178,11) + T(210,70,'⏱️',40,'#000'),
+    training: () => BG.pitch() + [150,190,230,270].map(x=>P_('M'+x+' 150l12 30h-24z','#ff8a1f')+R_(x-8,164,16,5,'#fff')).join('') + us(92,188,{walk:1,a:'up',num:'7',shirt:'#ffd400'}) + us(318,188,{walk:1,num:'11',shirt:'#ffd400',sk:'#8d5a3b'}) + man(46,184,{coach:1,shirt:'#20262f',a:'point',hair:'#888'}) + ball(128,178,11) + T(210,70,'⏱️',40,'#000'),
     scout: () => BG.office() + R_(108,26,184,112,'#2f8a46',8,'stroke="#fff" stroke-width="5"') + L('M200 30V134','#ffffff88',2) + C(200,82,22,'none','stroke="#ffffff88" stroke-width="2"') + [[140,56],[150,104],[176,80]].map(p=>L('M'+(p[0]-6)+' '+(p[1]-6)+'l12 12m0 -12l-12 12','#fff',3)).join('') + [[240,54],[258,108],[228,86]].map(p=>C(p[0],p[1],7,'none','stroke="#ffd34d" stroke-width="3"')).join('') + arrow('M172 66Q214 20 262 62') + man(62,188,{shirt:'#20262f',a:'give',s:1.15,hair:'#888'}) + man(344,188,{shirt:'#26334d',tie:'#22d3ee',a:'reach',s:1.1}) + G(322,56,1,C(0,0,17,'#ffffff44','stroke="#fff" stroke-width="5"')+L('M11 13L24 28','#fff',7)),
-    teamtalk: () => BG.dress() + man(200,190,{shirt:'#20262f',tie:'#e5334b',a:'up',m:'angry',s:1.3,hair:'#888'}) + [48,108,292,352].map((x,i)=>us(x,192,{a:'down',num:['4','8','9','10'][i],s:.85,sk:i%2?'#8d5a3b':'#e8b58c'})).join('') + bubble(286,40,'Вперёд!',100,'#ffd34d'),
-    won: () => BG.press() + man(200,170,{shirt:'#20262f',tie:'#22c55e',m:'happy',s:1.2,a:'up'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'🎉',42,'#000') + T(330,96,'🏆',42,'#000'),
-    lost: () => BG.press() + man(200,170,{shirt:'#20262f',tie:'#64748b',m:'sad',s:1.2,a:'head'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'💔',42,'#000') + T(330,96,'📉',42,'#000'),
-    drew: () => BG.press() + man(200,170,{shirt:'#20262f',tie:'#ffd400',m:'flat',s:1.2,a:'shrug'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'🤝',42,'#000') + T(330,96,'😐',42,'#000'),
-    salary: () => BG.office() + desk(104,192) + man(70,184,{shirt:'#e5334b',num:'7',a:'give',m:'happy',s:1.15}) + man(330,184,{shirt:'#26334d',tie:'#22d3a6',a:'reach',s:1.15,hair:'#999'}) + doc(200,104,3,1,'CONTRACT') + coins(142,128) + coins(262,128) + bubble(96,32,'€ в год?',100,'#ffd34d')
+    teamtalk: () => BG.dress() + man(200,190,{coach:1,shirt:'#20262f',tie:'#e5334b',a:'up',m:'angry',s:1.3,hair:'#888'}) + [48,108,292,352].map((x,i)=>us(x,192,{a:'down',num:['4','8','9','10'][i],s:.85,sk:i%2?'#8d5a3b':'#e8b58c'})).join('') + bubble(286,40,'Вперёд!',100,'#ffd34d'),
+    won: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#22c55e',m:'happy',s:1.2,a:'up'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'🎉',42,'#000') + T(330,96,'🏆',42,'#000'),
+    lost: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#64748b',m:'sad',s:1.2,a:'head'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'💔',42,'#000') + T(330,96,'📉',42,'#000'),
+    drew: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#ffd400',m:'flat',s:1.2,a:'shrug'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'🤝',42,'#000') + T(330,96,'😐',42,'#000'),
+    salary: () => BG.office() + desk(104,192) + man(70,184,{shirt:'#e5334b',num:'7',a:'give',m:'happy',s:1.15}) + man(330,184,{coach:1,shirt:'#26334d',tie:'#22d3a6',a:'reach',s:1.15,hair:'#999'}) + doc(200,104,3,1,'CONTRACT') + coins(142,128) + coins(262,128) + bubble(96,32,'€ в год?',100,'#ffd34d')
   });
   Object.assign(HEAD, {gkpass:['Ошибка в пасах?','Их вратарь играет коротко'], freekick:['Штрафной удар','22 метра до ворот'], winger:['Быстрый вингер','Обыгрывает вашего защитника'], counter:['Контратака','Трое против двоих'], cornerus:['Угловой у вас','Момент для стандарта'], cornerthem:['Угловой у соперника','Защищаем штрафную'],
     striker:['Нападающий просит мяч','Он готов обыграть защитника'], captain:['Капитан на взводе','Соперник теряет самообладание'], rain:['Ливень','Поле стало тяжёлым'], snow:['Снегопад','Поле замело'], crowd:['Стадион ревёт','Ваша команда давит'], breath:['Нет сил','Полузащита выдохлась'],
@@ -9667,11 +9749,13 @@ const SIT = (function(){
     return 'press';
   }
   const uid = {n:0};
-  function art(k){ const f = SCENE[k]; if (!f) return ''; const n = ++uid.n; return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + (HEAD[k] ? HEAD[k][0] : k) + '">' + f().replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg>'; }
+  function art(k){ const f = SCENE[k]; if (!f) return ''; const n = ++uid.n; X = context(); const defs = '<defs>' + kitDef('sg_ku', X.us) + kitDef('sg_kt', X.them) + kitDef('sg_ka', X.away) + '</defs>'; return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + (HEAD[k] ? HEAD[k][0] : k) + '">' + (defs + f()).replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg>'; }
+  function coach(cid){ if (!coachOf(cid)) return ''; const l = coachLook(cid), k = kitOf(cid);
+    return '<span class="av coach"><svg viewBox="0 0 40 40" aria-hidden="true">' + C(20,16,9,l.sk) + (l.bald ? '' : P_('M10 16Q10 4 22 6Q31 8 30 15Q24 8 10 16Z', l.hc)) + C(17,16,1.2,'#1b1b1b') + C(23,16,1.2,'#1b1b1b') + P_('M4 40Q6 26 20 26Q34 26 36 40Z','#1c2430') + P_('M15 27L20 34L25 27Z','#fff') + P_('M19 29h2l1 9l-2 2l-2 -2z', k.c1) + '</svg></span>'; }
   function banner(k, pid){ const h = HEAD[k] || ['', '']; let who = ''; try { if (pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
     return '<figure class="sit-pic">' + art(k) + who + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
   const emo = (k, i) => '<span class="emo sit-emo">' + ((OPT[k] || [])[i] || '⚽') + '</span>';
-  return {art, banner, emo, byWords, keyFor, keys:Object.keys(SCENE)};
+  return {art, banner, emo, byWords, keyFor, coach, keys:Object.keys(SCENE)};
 })();
 /* whose face belongs on the picture */
 const sitWho = ev => (ev.k === 'buy' || ev.k === 'risk') ? ev.tid : ['sell','time','inj','night','agent','late','cap'].indexOf(ev.k) >= 0 ? ev.pid : null;
@@ -10224,6 +10308,9 @@ Coach|Тренер
 New coach|Новый тренер
 Shirt|Номер
 Shirt number|Игровой номер
+Tap two starters to swap positions, or a starter and a substitute|Два игрока старта меняются местами; игрок старта и запасной: замена
+Swap with|Меняется с
+Swap positions|Поменять местами
 Number changed.|Номер изменён.
 Current number|Текущий номер
 Free|Свободен
@@ -10532,6 +10619,58 @@ Not enough money for the deal.|Не хватает денег на сделку.
 Bankruptcy! The club cannot pay its debts and you are dismissed.|Банкротство! Клуб не может платить долги, вы уволены.
 The board has lost all trust. You are sacked.|Руководство полностью потеряло доверие. Вы уволены.
 Your decision|Ваше решение
+Stamina restored.|Силы восстановлены.
+Stamina dropped.|Энергия упала.
+Let him rest|Пусть отдыхает и восстановит силы
+Play him anyway|Пусть играет больным
+Give him a few days with the baby|Дать несколько дней с малышом
+Ask him to play|Попросить сыграть
+Send him home to his family|Отпустить домой к семье
+Let him decide himself|Пусть решит сам
+Ask him to play|Попросить сыграть
+Rest and recover|Отдых и восстановление
+Keep playing|Продолжать играть
+Give him the weekend off|Дать выходные
+The match comes first|Матч важнее
+Let him visit her|Отпустить к маме
+He stays with the team|Оставить с командой
+A day of rest|День отдыха
+Coffee and training|Кофе и на тренировку
+See a dentist and rest|К стоматологу и отдыхать
+Take a pill and play|Выпить таблетку и играть
+Everyone rests|Всем отдыхать
+Train as usual|Тренироваться как обычно
+A virus is spreading in the dressing room.|В раздевалке гуляет вирус.
+Medical check and rest|Обследование и отдых
+He says he is fine, play him|Говорит, всё нормально — пусть играет
+Fly his family in (1 M)|Привезти семью (1 M)
+Talk to him|Поговорить с ним
+Ignore it|Не обращать внимания
+Club donates 2 M|Клуб жертвует 2 M
+Let him go home|Отпустить домой
+Focus on football|Думать о футболе
+Latest news|Последние новости
+No news yet.|Новостей пока нет.
+Build the attack around him|Строить атаку вокруг него
+Keep him fresh|Поберечь его силы
+Put him straight in|Сразу в состав
+Ease him back|Вводить постепенно
+Celebrate with the team|Отпраздновать всей командой
+Stay focused|Не расслабляться
+Sign for money (15 M)|Взять деньги (15 M)
+Ask for a new recovery centre|Попросить новый центр восстановления
+A big sponsor wants to support the club.|Крупный спонсор хочет поддержать клуб.
+Thank them at an open training|Поблагодарить на открытой тренировке
+Use it to fire up the team|Зарядить этим команду
+The fans have prepared a huge show of support.|Болельщики устроили команде огромную поддержку.
+Invite the youngsters to train|Позвать молодых на тренировку
+Tell the press about it|Рассказать прессе
+A youth coach says the academy had a brilliant season.|Тренер молодёжи говорит, что академия провела блестящий сезон.
+Ask for extra budget (8 M)|Попросить добавку к бюджету (8 M)
+Ask for a team holiday|Попросить отдых для команды
+The board is delighted with your work.|Руководство в восторге от вашей работы.
+The whole team goes|Поехать всей командой
+Let him go on his own|Отпустить его одного
 Your decision is needed:|Нужно ваше решение:
 Manager status|Положение тренера
 Board confidence|Доверие руководства
@@ -10787,6 +10926,21 @@ r(/^(.+?) What do you say\?$/,(m,a)=>T(a)+' Что скажете?');
 r(/^A club offers to sell you (.+) \(price about (.+)\)\.$/,(m,a,b)=>'Клуб предлагает вам купить игрока '+a+' (цена около '+b+').');
 r(/^A big bid arrives for your star (.+)\.$/,(m,a)=>'Крупное предложение по вашей звезде: '+a+'.');
 r(/^(.+) is unhappy with his playing time\.$/,(m,a)=>a+' недоволен игровым временем.');
+r(/^(.+?) has caught the flu\.$/,(m,a)=>a+" заболел гриппом.");
+r(/^(.+?) has just become a father\.$/,(m,a)=>a+" стал отцом!");
+r(/^The father of (.+?) has passed away\.$/,(m,a)=>a+": умер отец.");
+r(/^News: (.+?) looks exhausted after many games\.$/,(m,a)=>a+" вымотался после множества матчей.");
+r(/^(.+?) is getting married this week\.$/,(m,a)=>a+" женится на этой неделе.");
+r(/^The mother of (.+?) is in hospital\.$/,(m,a)=>a+": мама попала в больницу.");
+r(/^(.+?) cannot sleep because of the newborn\.$/,(m,a)=>a+" не высыпается из-за новорождённого.");
+r(/^(.+?) has a terrible toothache\.$/,(m,a)=>a+": сильно болит зуб.");
+r(/^(.+?) had a minor car accident\.$/,(m,a)=>a+" попал в небольшую аварию.");
+r(/^(.+?) misses home\.$/,(m,a)=>a+" скучает по дому.");
+r(/^A flood hit the home town of (.+?)\.$/,(m,a)=>a+": наводнение в родном городе.");
+r(/^(.+?) is in the form of his life\.$/,(m,a)=>a+" в лучшей форме в своей карьере!");
+r(/^(.+?) is fully fit again and hungry to play\.$/,(m,a)=>a+" полностью восстановился и рвётся в бой!");
+r(/^(.+?) has been named player of the month\.$/,(m,a)=>a+" признан игроком месяца!");
+r(/^(.+?) wants to visit a children’s hospital\.$/,(m,a)=>a+" хочет навестить детскую больницу.");
 r(/^(.+) picked up a knock before a big match\.$/,(m,a)=>a+' получил ушиб перед важным матчем.');
 r(/^(.+) was seen out late before a match\.$/,(m,a)=>a+' замечен поздно вечером накануне матча.');
 r(/^The agent of (.+) wants a new contract or a transfer\.$/,(m,a)=>'Агент игрока '+a+' требует новый контракт или трансфер.');
@@ -10862,6 +11016,7 @@ r(/^(.+?) is injured$/,(m,a)=>a+' травмирован');
 r(/^([▼▲] .*)$/,(m,a)=>a);
 r(/^Taken by (.+)$/,(m,a)=>'Занят: '+a);
 r(/^Numbers swapped with (.+)\.$/,(m,a)=>'Игроки обменялись номерами: '+a+'.');
+r(/^Positions swapped\.$/,()=>'Игроки поменялись местами.');
 r(/^(.+) cannot play: (.+)$/,(m,a,b)=>a+' не может играть: '+T(b));
 r(/^(Injured|Suspended), (\d+) games? left$/,(m,a,n)=>T(a)+', пропустит матчей: '+n);
 r(/^(.+), fitness (.+)$/,(m,a,b)=>T(a)+', форма '+b);
@@ -11020,18 +11175,42 @@ function setNumber(id,n){
 }); }
 </script>
 <style id="subs-two-columns">
-html body #lvSubs .sxw{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;align-items:flex-start;background:rgba(3,14,10,.97);padding:12px;pointer-events:auto}
-html body #lvSubs .sxbox{width:100%;max-width:980px;max-height:100%;display:flex;flex-direction:column;gap:10px;min-height:0;color:var(--text)}
+html body #lvSubs .sxw{position:fixed;inset:0;z-index:9999;display:flex;background:#06140f;padding:10px;pointer-events:auto}
+html body #lvSubs .sxbox{width:100%;height:100%;display:flex;flex-direction:column;gap:8px;min-height:0;color:var(--text)}
 html body #lvSubs .sxhead,html body #lvSubs .sxfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
-html body #lvSubs .sxfoot{background:var(--surface);border-radius:12px;padding:10px 14px}
-html body #lvSubs .sxfoot b.off{color:#ff5468}html body #lvSubs .sxfoot b.on{color:#35d07f}
-html body #lvSubs .sxcols{min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
-html body #lvSubs h4{margin:0 0 6px;font-size:14px}
-html body #lvSubs .pitch{height:clamp(480px,calc(100vh - 190px),640px);max-height:none;max-width:none;width:100%;aspect-ratio:auto;margin:0}
+html body #lvSubs .sxfoot{background:var(--surface);border-radius:12px;padding:8px 12px}
+html body #lvSubs .sxclub{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px;flex:none}
+html body #lvSubs .sxclub span{display:inline-flex;align-items:center;gap:6px}
+html body #lvSubs .sxclub svg{margin:0!important}
+html body #lvSubs .sxmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr) minmax(150px,200px);gap:10px}
+html body #lvSubs .sxpick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;text-align:center;background:var(--surface);border:2px solid transparent;border-radius:14px;padding:8px}
+html body #lvSubs .sxpick.l:not(.none){border-color:#ff5468}html body #lvSubs .sxpick.r:not(.none){border-color:#35d07f}
+html body #lvSubs .sxpick .av.j{width:130px!important;height:146px!important}
+html body #lvSubs .sxq{font:800 60px/1 var(--body);opacity:.3}
+html body #lvSubs .sxcols{min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px}
+html body #lvSubs .sxcol{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+html body #lvSubs h4{margin:0 0 6px;font-size:14px;flex:none}
+html body #lvSubs .pitch{flex:1 0 420px;height:auto;max-height:none;max-width:none;width:100%;aspect-ratio:auto;margin:0}
+html body #lvSubs .sxat{position:absolute;transform:translate(-50%,-50%)}
+html body #lvSubs .pitch .chip .av.j{width:52px!important;height:58px!important}
+html body #lvSubs .sxlist{flex:1;min-height:0;overflow-y:auto}
 html body #lvSubs .chip:disabled,html body #lvSubs .srow:disabled{opacity:.55;cursor:default}
 html body #lvSubs .srow{width:100%}
 html body #lvSubs .srow.best .sn{color:#facc15}
-@media(max-width:760px){html body #lvSubs .sxw{padding:8px}html body #lvSubs .sxcols{grid-template-columns:minmax(0,1fr)}html body #lvSubs .pitch{height:520px}html body #lvSubs .chip{width:64px}}
+@media(max-width:999px){
+html body #lvSubs .sxmain{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto}
+html body #lvSubs .sxcols{grid-column:1/-1;grid-row:1;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow-y:auto}
+html body #lvSubs .sxcol,html body #lvSubs .sxlist{overflow:visible}
+html body #lvSubs .pitch{flex:none;height:460px}
+html body #lvSubs .sxpick{flex-direction:row;justify-content:flex-start;gap:8px;text-align:left}
+html body #lvSubs .sxpick>span.muted{display:none}
+html body #lvSubs .sxpick .av.j{width:48px!important;height:54px!important;flex:none}
+html body #lvSubs .sxpick b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+html body #lvSubs .sxpick>span.small:last-child{display:none}
+html body #lvSubs .sxq{font-size:32px;margin:auto}
+html body #lvSubs .chip{width:60px}
+html body #lvSubs .pitch .chip .av.j{width:44px!important;height:49px!important}
+}
 </style>
 <script id="sit-popups">
 (function(){
@@ -11046,6 +11225,51 @@ window.gAsk=function(title,text,opts,done){
     el.className='sit-i';el.innerHTML=ev?SIT.emo(k,i):'<span class="emo sit-emo">'+(e||'⚽')+'</span>';});
   box.scrollTop=0;
 };
+})();
+</script>
+<style id="life-css">
+.sit-split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.sit-split>.sit-pic{flex:1 1 230px;margin:0!important;max-width:none!important}
+.sit-split>.sit-side{flex:1.3 1 240px;min-width:0;display:grid;gap:10px}
+.sit-split .sit-side>p{margin:0}
+#sit .gbox.split{width:100%;max-width:760px}
+#sit .gbox.split>.sit-split{margin:0}
+</style>
+<script id="life-events">
+(function(){
+const M={"sick": {"e": "🤒", "c": "#1f6f8b", "t": "Болезнь", "o": ["🛌", "⚽"]}, "dad": {"e": "👶", "c": "#b5477a", "t": "Пополнение в семье", "o": ["🏠", "⚽"]}, "grief": {"e": "🕊️", "c": "#3d4a66", "t": "Горе в семье", "o": ["🏠", "🤝", "⚽"]}, "tired": {"e": "😮‍💨", "c": "#6b5b95", "t": "Новости: усталость", "o": ["🛌", "⚽"]}, "wed": {"e": "💍", "c": "#a06a2c", "t": "Свадьба", "o": ["🎉", "⚽"]}, "mum": {"e": "🏥", "c": "#2e7d6b", "t": "Тревожная новость", "o": ["🚗", "⚽"]}, "sleep": {"e": "😴", "c": "#2b3a67", "t": "Бессонные ночи", "o": ["🛌", "☕"]}, "tooth": {"e": "🦷", "c": "#3a7ca5", "t": "Зубная боль", "o": ["🩺", "💊"]}, "virus": {"e": "🦠", "c": "#4f772d", "t": "Вирус в команде", "o": ["🛌", "🏋️"]}, "crash": {"e": "🚗", "c": "#8a3b3b", "t": "Происшествие", "o": ["🩺", "⚽"]}, "home": {"e": "🏡", "c": "#7a6a3a", "t": "Тоска по дому", "o": ["✈️", "🗣️", "🙈"]}, "flood": {"e": "🌊", "c": "#1d5c7d", "t": "Беда дома", "o": ["💰", "🏠", "⚽"]}};
+Object.assign(M,{"gform": {"e": "🔥", "c": "#c2561f", "t": "Отличная форма", "o": ["⭐", "🛌"]}, "gback": {"e": "💪", "c": "#1f8a5b", "t": "Возвращение", "o": ["⚽", "🏃"]}, "gaward": {"e": "🏆", "c": "#a8841a", "t": "Награда", "o": ["🎉", "🎯"]}, "gspon": {"e": "💎", "c": "#2563a8", "t": "Щедрый спонсор", "o": ["💰", "🏋️"]}, "gfans": {"e": "🥳", "c": "#8b3fb0", "t": "Болельщики с нами", "o": ["👏", "🔥"]}, "gyouth": {"e": "🌱", "c": "#3f7d20", "t": "Успех академии", "o": ["🤝", "📣"]}, "gboard": {"e": "👔", "c": "#0f6e78", "t": "Доверие растёт", "o": ["💵", "🎁"]}, "gcharity": {"e": "❤️", "c": "#b83a4b", "t": "Доброе дело", "o": ["🚌", "🙂"]}});
+const banner=SIT.banner, emo=SIT.emo;
+SIT.banner=function(k,pid){const m=M[k];if(!m)return banner(k,pid);
+  const ev=S&&S.mg&&S.mg.ev;if(pid==null&&ev&&ev.k===k)pid=ev.pid;
+  let who='';try{if(P(pid))who='<div class="sit-who">'+avatar(pid,'xl')+'<span>'+esc(pShort(pid))+'</span></div>';}catch(e){}
+  return '<figure class="sit-pic"><svg viewBox="0 0 320 220" style="aspect-ratio:320/220" aria-hidden="true"><rect width="320" height="220" fill="'+m.c+'"/><circle cx="150" cy="105" r="78" fill="#fff" opacity=".14"/><path d="M0 180Q160 145 320 180V220H0Z" fill="#000" opacity=".25"/><text x="150" y="140" font-size="100" text-anchor="middle">'+m.e+'</text></svg>'+who+'<figcaption><b>'+m.t+'</b></figcaption></figure>';};
+SIT.emo=(k,i)=>M[k]?'<span class="emo sit-emo">'+M[k].o[i]+'</span>':emo(k,i);
+function split(){document.querySelectorAll('#sit .gbox:not(.split)').forEach(box=>{
+  const pic=box.querySelector(':scope>.sit-pic');if(!pic)return;box.classList.add('split');
+  const wrap=document.createElement('div'),side=document.createElement('div');wrap.className='sit-split';side.className='sit-side';
+  [...box.children].forEach(n=>{if(n!==pic&&n.tagName!=='H3')side.appendChild(n);});
+  wrap.append(pic,side);box.appendChild(wrap);});}
+new MutationObserver(split).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style id="news-css">
+.newsbox{margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--stroke);background:var(--surface);color:var(--text);text-align:left}
+.newsbox h3{margin:0 0 6px;font-size:16px}
+.newsbox ul{list-style:none;margin:0;padding:0;max-height:168px;overflow:auto}
+.newsbox li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--stroke);font-size:13.5px;line-height:1.35}
+</style>
+<script id="news-feed">
+(function(){
+const keys={sick:'🤒',dad:'👶',grief:'🕊️',tired:'😮‍💨',wed:'💍',mum:'🏥',sleep:'😴',tooth:'🦷',virus:'🦠',crash:'🚗',home:'🏡',flood:'🌊',gform:'🔥',gback:'💪',gaward:'🏆',gspon:'💎',gfans:'🥳',gyouth:'🌱',gboard:'👔',gcharity:'❤️'};
+window.lifeNews=(e,pid)=>{if(keys[e[0]])addNews(e[1].replace('{P}',P(pid).name));};
+const ICON=[[/form of his life/i,'🔥'],[/fit again/i,'💪'],[/player of the month/i,'🏆'],[/sponsor/i,'💎'],[/fans/i,'🥳'],[/academy/i,'🌱'],[/delighted/i,'👔'],[/children/i,'❤️'],[/flu|virus/i,'🤒'],[/become a father|newborn/i,'👶'],[/passed away/i,'🕊️'],[/exhausted/i,'😮‍💨'],[/married/i,'💍'],[/hospital|Injury/i,'🏥'],[/tooth/i,'🦷'],[/accident/i,'🚗'],[/home/i,'🏡'],[/^Decision/,'✅'],[/trophy|champion/i,'🏆'],[/Sold|offer|Transfer|player|talent/i,'💰']];
+const icon=t=>(ICON.find(x=>x[0].test(t))||[0,'📰'])[1];
+const home=vHome;
+vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news)return h;
+  const list=S.news.slice(0,8).map(n=>'<li><span>'+icon(n.text)+'</span><span>'+esc(n.text)+'</span></li>').join('');
+  const box='<section class="newsbox"><h3>Latest news</h3>'+(list?'<ul>'+list+'</ul>':'<p>No news yet.</p>')+'</section>';
+  return h.includes('<div class="h2">')?h.replace('<div class="h2">',()=>box+'<div class="h2">'):box+h;};
 })();
 </script>
 </body>
