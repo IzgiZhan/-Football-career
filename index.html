@@ -11971,6 +11971,19 @@ vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.
 <style id="sit-size-css">
 html body .sit-pic:has(.sit-nat),html body .mgc .sit-split>.sit-pic{max-width:560px!important;margin-left:auto!important;margin-right:auto!important}
 </style>
+<style id="bid-under-pic-css">
+html body .sit-split>.sit-pic,html body .mgc .sit-split>.sit-pic{align-self:start!important;height:auto!important;min-height:0!important}
+html body .sit-pic>.bidline{margin:0!important;border-radius:0;justify-content:center;flex-wrap:wrap;width:100%;box-sizing:border-box}
+</style>
+<script id="bid-under-pic">
+(function(){
+  const move=()=>document.querySelectorAll('.sit-split').forEach(box=>{
+    const pic=box.querySelector(':scope>.sit-pic'),bid=box.querySelector(':scope>.sit-side>.bidline');
+    if(pic&&bid)pic.appendChild(bid);});
+  new MutationObserver(move).observe(document.documentElement,{childList:true,subtree:true});
+  move();
+})();
+</script>
 <style id="gala-css">
 .gala{position:fixed;inset:0;z-index:999;overflow:auto;display:flex;background:radial-gradient(circle at 50% 30%,#1d3568,#050b18 72%);color:#fff;text-align:center;padding:24px 16px}
 .gala-in{margin:auto;width:100%;max-width:560px;display:grid;gap:14px;justify-items:center;position:relative;z-index:2}
