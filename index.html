@@ -11372,6 +11372,10 @@ html body .rt svg{width:15px;height:15px;flex:none}
 .numgrid button{height:36px;border-radius:8px;border:1px solid var(--stroke-2);background:transparent;color:inherit;font:700 14px var(--body);cursor:pointer}
 .numgrid button.taken{background:#d7263d;border-color:#d7263d;color:#fff}
 .numgrid button.cur{outline:3px solid var(--amber,#f5b942);outline-offset:-3px}
+.numwheel{width:110px;height:80px;margin:10px auto;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;border:2px solid var(--stroke-2);border-radius:14px;background:var(--surface-2);cursor:ns-resize}
+.numwheel div{height:100%;display:grid;place-items:center;scroll-snap-align:start;font-size:44px;font-weight:900;font-variant-numeric:tabular-nums}
+.numwheel div.taken{background:#d7263d;color:#fff}
+.numbox .numok{display:block;margin:0 auto;min-width:110px}
 </style>
 <script id="change-number">
 (function(){
@@ -11386,13 +11390,12 @@ function numberPanel(id,keepOpen){
   const owner={};(ROSTER[S.club]||[]).forEach(x=>{owner[shirtNo(x)]=x;});
   const mine=shirtNo(id),box=document.createElement('details');
   box.className='numbox';box.open=keepOpen;
-  let h='<summary>Shirt number: <b>'+mine+'</b></summary><div class="numgrid">';
-  for(let n=1;n<=99;n++){
-    const o=owner[n],tip=o==null?'Free':o===id?'Current number':'Taken by '+P(o).name;
-    h+='<button type="button" data-ic="1" data-n="'+n+'" class="'+(o===id?'cur':o!=null?'taken':'')+'" title="'+esc(tip)+'" aria-label="'+n+': '+esc(tip)+'">'+n+'</button>';
-  }
-  box.innerHTML=h+'</div><div class="small muted">Red numbers are taken. Picking one swaps the two players.</div>';
-  box.querySelector('.numgrid').onclick=e=>{const b=e.target.closest('button');if(b)setNumber(id,+b.dataset.n);};
+  let h='<summary>Shirt number: <b>'+mine+'</b></summary><div class="numwheel" tabindex="0">';
+  for(let n=1;n<=99;n++){const o=owner[n];h+='<div class="'+(o!=null&&o!==id?'taken':'')+'">'+n+'</div>';}
+  box.innerHTML=h+'</div><button type="button" class="btn sm numok" data-ic="1">✓</button>';
+  const w=box.querySelector('.numwheel'),go=()=>{if(w.clientHeight)w.scrollTop=(mine-1)*w.clientHeight;};
+  box.addEventListener('toggle',go);requestAnimationFrame(go);
+  box.querySelector('.numok').onclick=()=>{if(w.clientHeight)setNumber(id,Math.round(w.scrollTop/w.clientHeight)+1);};
   if(old)old.replaceWith(box);else body.append(box);
 }
 function setNumber(id,n){
