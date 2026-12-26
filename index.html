@@ -3187,6 +3187,11 @@ function effOvr(id, sg, dp){
   if (g === 'GK' || sg === 'GK') return o - 30;
   return o - 7 * Math.abs(GORD[g] - GORD[sg]);
 }
+function posCost(id, slot){
+  const own = P(id).pos; if (own === slot || (P(id).alt && P(id).alt.indexOf(slot) >= 0)) return 0;
+  const g = /^(CB|LB|RB|LWB|RWB)$/.test(slot) ? 'DEF' : /^(ST|CF|LW|RW)$/.test(slot) ? 'ATT' : slot === 'GK' ? 'GK' : 'MID';
+  return dpen(own, slot) + 10 * Math.abs(GORD[grp(id)] - GORD[g]);
+}
 function bestXI(ids, form, fresh){
   const fx = id => fresh ? tire(id) : 0;
   const groups = formGroups(form);
@@ -3263,7 +3268,7 @@ function userXI(){
     xi = xi.map((id, si) => {
       if (id != null) return id;
       let best = null, bv = -999;
-      roster.forEach(c => { if (used.has(c) || isOut(c)) return; const e = effOvr(c, groups[si]); if (e > bv) { bv = e; best = c; } });
+      roster.forEach(c => { if (used.has(c) || isOut(c)) return; const e = pOvr(c) - tire(c) - 2 * posCost(c, formPos(S.form)[si]); if (e > bv) { bv = e; best = c; } });
       if (best != null) used.add(best);
       return best;
     });
@@ -6259,6 +6264,10 @@ function* mtGSub(mt, e){
   if (out && out.state !== 'gone') { out.go = {x:lx, y:MT_L / 2 + (e.s ? -7 : 7)}; out.exit = 1; }
   const np = mtMk(mt, e.pid, e.s, out ? out.slot : 0, out ? out.pos : 'CM', out ? out.hx : MT_W / 2, out ? out.hv : MT_L / 2);
   if (grp(e.pid) === 'GK') { np.gk = true; np.pos = 'GK'; np.hx = MT_W / 2; np.hv = e.s === 0 ? MT_L - 1.6 : 1.6; }
+  if (!np.gk) { let best = null, gain = 3;
+    side.forEach(q => { if (q === np || q === out || q.gk || q.state !== 'on') return;
+      const g = posCost(np.id, np.pos) + posCost(q.id, q.pos) - posCost(np.id, q.pos) - posCost(q.id, np.pos); if (g > gain) { gain = g; best = q; } });
+    if (best) { ['slot', 'pos', 'hx', 'hv'].forEach(k => { const t = np[k]; np[k] = best[k]; best[k] = t; }); } }
   np.x = lx; np.y = MT_L / 2 + (e.s ? -7 : 7); np.alpha = 0.1; np.tx = np.x; np.ty = np.y; side.push(np);
   yield 0.9; np.go = {x:np.hx, y:np.hv}; np.fade = 1; yield 1.9; mtGoalCardOff(mt); np.go = null; if (out) out.state = 'gone'; mtFree(mt); mt.pt = 0.4;
 }
@@ -8160,6 +8169,8 @@ function liveSubOpen(inj){
   LIVE.paused = true; try { if (MTA.ctx) MTA.ctx.suspend(); } catch (e) {}
   const el = document.getElementById('lvSubs') || document.body.appendChild(Object.assign(document.createElement('div'), {id:'lvSubs'}));
   if (el.parentNode !== document.getElementById('live')) document.getElementById('live').appendChild(el);
+  if (inj) { const o = P(inj.pid), sc = id => (P(id).pos === o.pos ? 100 : 0) + pOvr(id) + liveInfo(s, id).st / 20;
+    const fit = st.bench.filter(id => grp(id) === grp(inj.pid)).sort((a, b) => sc(b) - sc(a))[0]; if (fit != null) LIVE.sub.inn = fit; }
   liveSubRender(); return true;
 }
 /* live numbers built only from what has already happened (no spoilers) */
@@ -9096,8 +9107,9 @@ function onPitch(r,s,m){let on=(s?r.A:r.H).xi.filter(x=>x!=null);
   r.ev.forEach(e=>{if(e.s!==s||e.m>m)return;if(e.t==='sub')on=on.filter(x=>x!==e.out).concat(e.pid);if(e.t==='r'||e.t==='r2')on=on.filter(x=>x!==e.pid);});return on;}
 function stat(e,d){const k=(LIVE&&LIVE.items[LIVE.i].sk)||'L',st=S.st[k]||(S.st[k]={});[[e.og?null:e.pid,1],[e.aid,2]].forEach(a=>{if(a[0]!=null&&st[a[0]])st[a[0]][a[1]]=Math.max(0,st[a[0]][a[1]]+d);});}
 window.mgLive=tac=>{
-  const it=LIVE.items[LIVE.i],r=it.res,m=LIVE.min,c=m+3;
-  if(!m||m>=85||it.tac===tac||(it.changes||0)>=3)return;
+  const it=LIVE.items[LIVE.i],r=it.res,m=MTS?Math.floor(MTS.min):0,c=m+3;
+  if((it.tac||'bal')===tac)return;
+  if(m<1||m>=85||(it.changes||0)>=3){toast(m<1?'Тактику можно менять после начала матча':m>=85?'После 85-й минуты менять поздно':'Уже было 3 смены тактики');return;}
   const lg=it.ck==='league',f=lg?S.fx.find(x=>x[0]===it.md&&x[1]===r.H.key&&x[2]===r.A.key):null; if(lg&&!f)return;
   it.tac=tac;it.changes=(it.changes||0)+1;
   const u=r.H.user?0:1,old=r.sc.slice();
@@ -9126,7 +9138,7 @@ liveStart=function(){
   start.apply(this,arguments);
   const it=LIVE.items[LIVE.i],r=it.res,box=$('#lvCtl');
   if(!box||!(r.H.user||r.A.user)||S.phase==='end')return;
-  Object.keys(TAC).forEach(k=>{const b=document.createElement('button');b.className='btn sm';b.textContent={att:'⚔️ Атака',bal:'⚖️ Баланс',def:'🛡️ Защита'}[k];b.dataset.tac=k;b.setAttribute('aria-pressed',(it.tac||'bal')===k);b.onclick=()=>{mgLive(k);box.querySelectorAll('[data-tac]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tac===(it.tac||'bal')));};box.appendChild(b);});
+  Object.keys(TAC).forEach(k=>{const b=document.createElement('button');b.className='btn sm';b.textContent={att:'Атака',bal:'Баланс',def:'Защита'}[k];b.dataset.ic='1';b.dataset.tac=k;b.setAttribute('aria-pressed',(it.tac||'bal')===k);b.onclick=()=>{mgLive(k);box.querySelectorAll('[data-tac]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tac===(it.tac||'bal')));};box.appendChild(b);});
 };
 /* salary talks: a signing is final only after the wage is agreed */
 function talks(id,from,fee){
@@ -9538,6 +9550,8 @@ setInterval(()=>{
   it.plan.shift();if(MTS.min>M.m+6)return;
   if(/pouring with rain/i.test(M.text)){if(MTS.snow)M.text='The snow is getting heavier.';else MTS.rain=true;}
   if(/crowd is roaring/i.test(M.text)&&LIVE.score[s]<LIVE.score[1-s])M.text='The crowd is whistling: your team is behind.';
+  if(/^Free kick/.test(M.text)){const d=17+Math.floor(Math.random()*14),f=(23.5-d)/6.5*.45+1;
+    M.text='Free kick for you, '+d+' metres out.';M.opts=M.opts.map(o=>/^Shoot/.test(o[0])?[o[0],o[1]*f,o[2]]:o);}
   LIVE.paused=true;
   ask(Math.floor(MTS.min)+"' "+LIVE.score[s]+'-'+LIVE.score[1-s],M.text,M.opts.map(o=>o[0]),i=>{
     if(!LIVE||!MTS)return;
@@ -9748,7 +9762,7 @@ const SIT = (function(){
     drew: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#ffd400',m:'flat',s:1.2,a:'shrug'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'🤝',42,'#000') + T(330,96,'😐',42,'#000'),
     salary: () => BG.office() + desk(104,192) + man(70,184,{shirt:'#e5334b',num:'7',a:'give',m:'happy',s:1.15}) + man(330,184,{coach:1,shirt:'#26334d',tie:'#22d3a6',a:'reach',s:1.15,hair:'#999'}) + doc(200,104,3,1,'CONTRACT') + coins(142,128) + coins(262,128) + bubble(96,32,'€ в год?',100,'#ffd34d')
   });
-  Object.assign(HEAD, {gkpass:['Ошибка в пасах?','Их вратарь играет коротко'], freekick:['Штрафной удар','22 метра до ворот'], winger:['Быстрый вингер','Обыгрывает вашего защитника'], counter:['Контратака','Трое против двоих'], cornerus:['Угловой у вас','Момент для стандарта'], cornerthem:['Угловой у соперника','Защищаем штрафную'],
+  Object.assign(HEAD, {gkpass:['Ошибка в пасах?','Их вратарь играет коротко'], freekick:['Штрафной удар','Опасная позиция'], winger:['Быстрый вингер','Обыгрывает вашего защитника'], counter:['Контратака','Трое против двоих'], cornerus:['Угловой у вас','Момент для стандарта'], cornerthem:['Угловой у соперника','Защищаем штрафную'],
     striker:['Нападающий просит мяч','Он готов обыграть защитника'], captain:['Капитан на взводе','Соперник теряет самообладание'], rain:['Ливень','Поле стало тяжёлым'], snow:['Снегопад','Поле замело'], crowd:['Стадион ревёт','Ваша команда давит'], breath:['Нет сил','Полузащита выдохлась'],
     offside:['Искусственный офсайд','Их защита выходит вперёд'], oneonone:['Один на один','Только вы и вратарь'], danger:['Опасная атака','Соперник несётся на ворота'], tired:['Замена','Игрок устал'], training:['Тренировка','Как готовимся'], scout:['Отчёт скаута','План на игру'],
     teamtalk:['Раздевалка','Слово тренера'], won:['Интервью','После победы'], lost:['Интервью','После поражения'], drew:['Интервью','После ничьей'], salary:['Переговоры о зарплате','Сколько он будет получать']});
@@ -11006,6 +11020,7 @@ r(/^(.+?) has caught the flu\.$/,(m,a)=>a+" заболел гриппом.");
 r(/^(.+?) has just become a father\.$/,(m,a)=>a+" стал отцом!");
 r(/^The father of (.+?) has passed away\.$/,(m,a)=>a+": умер отец.");
 r(/^News: (.+?) looks exhausted after many games\.$/,(m,a)=>a+" вымотался после множества матчей.");
+r(/^Free kick for you, (\d+) metres out\.$/,(m,d)=>'Ваш штрафной, расстояние до ворот: '+d+' м.');
 r(/^(.+?) is getting married this week\.$/,(m,a)=>a+" женится на этой неделе.");
 r(/^The mother of (.+?) is in hospital\.$/,(m,a)=>a+": мама попала в больницу.");
 r(/^(.+?) cannot sleep because of the newborn\.$/,(m,a)=>a+" не высыпается из-за новорождённого.");
@@ -11453,6 +11468,11 @@ vSeasonEnd=function(){const h=end.apply(this,arguments);
 html body .av.j .b{aspect-ratio:3/2!important;height:auto!important;right:-4px!important;bottom:0!important;animation:none!important;transition:none!important;transform:none!important}
 html body .av.j .b img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover}
 #lvCtl [data-tac][aria-pressed="true"]{background:#facc15;color:#1a1a1a}
+</style>
+<style id="tac-text">
+html body #lvCtl,html body .sqwrap .mt-ctl{flex-wrap:wrap!important}
+html body #lvCtl .btn[data-tac],html body .sqwrap .mt-ctl .btn[data-tac]{flex:1 0 auto!important;width:auto!important;min-width:84px!important;max-width:none!important;padding:0 12px!important;overflow:visible!important;font-size:14px!important}
+html body #lvCtl .btn[data-tac][aria-pressed="true"]{background:#facc15!important;color:#1a1a1a!important}
 </style>
 <style id="choice-align">
 .mgc .sit-split{display:grid!important;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;align-items:start;max-width:1120px}
