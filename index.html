@@ -11870,6 +11870,39 @@ new MutationObserver(move).observe(document.body,{childList:true,subtree:true});
 <style>
 html body .mgc .sit-side>.mgrow.evrow{grid-template-columns:1fr!important;grid-auto-rows:auto;max-width:520px!important;margin:0!important}
 </style>
+<script id="best-auto-pick">
+(function(){
+/* автоподбор: из всех вариантов берём 11 с самым большим суммарным рейтингом с учётом позиции */
+function strongest(){
+  const groups=formGroups(S.form),dps=formPos(S.form),FULL=(1<<11)-1;
+  const ids=(ROSTER[S.club]||[]).filter(id=>P(id)&&!isOut(id));
+  let best=new Array(FULL+1).fill(null);best[0]={v:0,xi:[]};
+  ids.forEach(id=>{
+    /* усталость учитывается только наполовину */
+    /* чужая позиция штрафуется втройне: игроки стоят на своих местах, без -3 */
+    const score=groups.map((g,si)=>{const e=effOvr(id,g,dps[si]),off=Math.max(0,pOvr(id)-tire(id)-e);return 1000+e+tire(id)*0.5-off*2;});
+    const next=best.slice();
+    for(let m=0;m<=FULL;m++){const b=best[m];if(!b)continue;
+      for(let si=0;si<11;si++){if(m&(1<<si))continue;const n=m|(1<<si),v=b.v+score[si];
+        if(!next[n]||v>next[n].v){const xi=b.xi.slice();xi[si]=id;next[n]={v:v,xi:xi};}}}
+    best=next;
+  });
+  let top=null,cnt=-1;
+  best.forEach((b,m)=>{if(!b)return;const c=b.xi.filter(x=>x!=null).length;if(c>cnt||c===cnt&&b.v>top.v){top=b;cnt=c;}});
+  return Array.from({length:11},(_,i)=>top.xi[i]!=null?top.xi[i]:null);
+}
+const prev=userXI;
+userXI=function(){return S.lineup?prev.apply(this,arguments):strongest();};
+})();
+</script>
+<style id="buttons-wide">
+@media(min-width:761px){
+html body .mgc .sit-split:has(.evrow){max-width:none!important;align-items:stretch!important}
+html body .mgc .sit-split>.sit-side:has(>.evrow){display:flex!important;flex-direction:column;align-self:stretch!important}
+html body .mgc .sit-side>.mgrow.evrow{flex:1;max-width:none!important;width:100%;grid-auto-rows:1fr}
+html body .mgc .sit-side>.mgrow.evrow>.btn{height:100%;font-size:18px!important}
+}
+</style>
 </body>
 </html>
 <style id="evrow-css">
