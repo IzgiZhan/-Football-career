@@ -3314,6 +3314,10 @@ const INJ_TYPES = [
 ];
 const injName = e => { const t = INJ_TYPES.find(x => x.k === e.k); return t ? t.name : 'Injury'; };
 const PREST_K = 0.28;
+/* realistic scoring: the biggest winning margin depends on the rating gap; 5+ minutes between a team's goals */
+const maxLead=edge=>Math.abs(edge)<5?1:edge<0?2:edge<10?3:edge<20?5:7;
+function tooMany(ev,s,m,edge){const g=ev.filter(e=>e.t==='goal'&&e.s===s),lead=g.length-ev.filter(e=>e.t==='goal'&&e.s!==s).length;return g.length>=(Math.abs(edge)<5?3:8)||lead>=maxLead(edge)||g.some(e=>Math.abs(e.m-m)<5);}
+const edgeOf=(r,s)=>{const a=s?r.A:r.H,b=s?r.H:r.A;return ((a.p&&a.p.ovr)||75)-((b.p&&b.p.ovr)||75);};
 function simMatch(H, A, o){
   o = o || {};
   // Day form: a little luck in every match. Shocks come only from the game itself and are rare.
@@ -9672,10 +9676,6 @@ liveFinish=function(){
 /* first minute in [from, to] with no other goal in it or right next to it */
 const goalFree=(ev,m)=>!ev.some(e=>e.t==='goal'&&Math.abs(e.m-m)<2);
 function goalMinute(ev,from,to){for(let m=from;m<=to;m++)if(goalFree(ev,m))return m;return null;}
-/* realistic scoring: the biggest winning margin depends on the rating gap; 5+ minutes between a team's goals */
-const maxLead=edge=>Math.abs(edge)<5?1:edge<0?2:edge<10?3:edge<20?5:7;
-function tooMany(ev,s,m,edge){const g=ev.filter(e=>e.t==='goal'&&e.s===s),lead=g.length-ev.filter(e=>e.t==='goal'&&e.s!==s).length;return g.length>=(Math.abs(edge)<5?3:8)||lead>=maxLead(edge)||g.some(e=>Math.abs(e.m-m)<5);}
-const edgeOf=(r,s)=>{const a=s?r.A:r.H,b=s?r.H:r.A;return ((a.p&&a.p.ovr)||75)-((b.p&&b.p.ovr)||75);};
 function addGoal(it,team,s,opt){
   const r=it.res,on=liveState(team).on.filter(id=>grp(id)!=='GK');if(!on.length)return;
   const att=on.filter(id=>grp(id)==='ATT'),pid=opt?opt.pid:rnd(att.length&&Math.random()<.65?att:on),others=on.filter(id=>id!==pid);
@@ -11834,6 +11834,27 @@ html body .subpill.none .dots i{border-color:#e5334b}
 html body .subpill.none b{background:#e5334b;color:#fff}
 html body .sqh .subpill small{display:none}html body .sqh .subpill{padding-left:9px}
 </style>
+<script id="match-start-fix">
+(function(){
+/* 1. ошибка на поле не должна отменять матч: тогда показываем сразу результат */
+const start=liveStart;
+liveStart=function(){try{start.apply(this,arguments);}catch(e){console.error(e);mtStop();liveStartPlain();}};
+let intro=null,since=0,min=-1,moved=0;
+setInterval(()=>{
+  if(!LIVE||!MTS||document.hidden||document.getElementById('sit')){since=moved=Date.now();return;}
+  const now=Date.now();
+  /* 2. матч начинается сам через 2 секунды, без кнопки Kick off */
+  if(!MTS.go&&!MTS.over&&document.querySelector('.mt-intro')){
+    if(intro!==MTS){intro=MTS;since=now;}
+    else if(now-since>2000){ACT.liveGo();moved=now;}
+    return;
+  }
+  /* 3. если игра зависла на 25 секунд, доводим матч до результата */
+  if(MTS.min!==min||LIVE.paused||!MTS.go){min=MTS.min;moved=now;}
+  else if(now-moved>25000){moved=now;mtFinishNow();}
+},300);
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
