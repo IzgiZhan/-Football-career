@@ -10261,7 +10261,12 @@ const SIT = (function(){
   const desk = (x,w) => R_(x,130,w,12,'#a8703f',3) + R_(x+10,142,w-20,40,'#7c4f2a',3);
   const SCENE = {
     buy: () => BG.office() + man(92,184,{coach:1,shirt:'#26334d',tie:'#e5334b',a:'give',m:'happy',s:1.2}) + man(308,184,{shirt:'#2f2f36',tie:'#ffd400',a:'reach',m:'happy',s:1.2,hair:'#777'}) + doc(200,96,-6,1.05,'PLAYER FOR SALE') + bill(162,150,-14) + bill(240,154,12) + bubble(316,32,'Продаю!',92),
-    sell: () => BG.office() + desk(120,160) + bag(166,104,1.25) + bag(228,112,1) + bill(200,60,-18) + bill(262,48,16,.9) + bill(136,52,10,.8) + man(72,184,{coach:1,shirt:'#26334d',tie:'#22d3a6',a:'point',m:'happy',s:1.15}) + man(336,184,{shirt:'#e5334b',num:'10',a:'shrug',s:1.15}) + bubble(122,32,'ОГО!',94,'#ffd34d'),
+    sell: () => sky('#2b4270','#16213c','sg_se') + P_('M150 0H250L330 166H70Z','#fff','opacity=".06"') + R_(0,166,400,34,'#4a3122') + R_(0,166,400,3,'#6b4a33') +
+      badge(200,30,36) + T(200,62,esc(X.stadium),10,'#c9d6f2') +
+      R_(154,124,92,8,'#8a5a32',3) + R_(164,132,8,48,'#6b4426') + R_(228,132,8,48,'#6b4426') +
+      R_(160,76,80,36,'#232a38',6,'stroke="#11151e" stroke-width="2"') + R_(166,82,68,24,'#3a4356',3) + R_(160,108,80,16,'#2f3848',4,'stroke="#11151e" stroke-width="2"') +
+      [0,1,2].map(i => R_(167+i*23,99,20,10,'#35b56a',1,'stroke="#0f6b37"') + T(177+i*23,108,'€',10,'#eafff2')).join('') +
+      man(70,186,{shirt:'#e5334b',num:'10',a:'cross',m:'flat',s:1.12}) + man(326,186,{coach:1,shirt:'#26334d',tie:'#22d3a6',a:'give',m:'happy',s:1.12,flip:1}) + bubble(322,30,'Берём!',78,'#ffd34d'),
     time: () => BG.pitch() + R_(30,108,190,58,'#16213a',8) + R_(30,108,190,12,'#8fb8e8',6,'opacity=".8"') + G(108,176,.95,L('M-4 -36L28 -36L30 -4','#1c2433',12)+P_('M-20 -76Q-2 -84 14 -76L12 -34L-18 -34Z','#e5334b')+L('M-16 -68L-6 -44L8 -40','#e5334b',9)+C(-2,-93,15,'#e8b58c')+P_('M-17 -95Q-15 -113 2 -109Q15 -108 13 -93Q4 -104 -17 -95Z','#3a281c')+L('M-6 -84Q0 -89 6 -84','#5b2a22',2)+C(-6,-93,2,'#1b1b1b')+C(4,-93,2,'#1b1b1b')) + R_(46,152,160,8,'#c9cfdb',3) + man(318,184,{shirt:'#20262f',a:'cross',m:'flat',s:1.15,hair:'#888'}) + ball(266,170,13) + bubble(160,44,'⏱ 0 минут?',116),
     loss: () => BG.dress() + man(80,184,{shirt:'#e5334b',num:'4',a:'head',m:'sad'}) + man(146,184,{shirt:'#e5334b',num:'8',a:'cross',m:'sad',sk:'#8d5a3b',hair:'#111'}) + man(232,184,{coach:1,shirt:'#20262f',a:'point',m:'angry',s:1.2,hair:'#888'}) + G(322,96,1,R_(-44,-38,88,70,'#2f8a46',5,'stroke="#fff" stroke-width="4"')+L('M-28 14l12 -20m-12 0l12 20','#fff',3)+C(14,-14,6,'none','stroke="#ffd34d" stroke-width="3"')+L('M-12 -6Q6 16 26 6','#ffd34d',3)) + bubble(150,36,'😰 …',76),
     inj: () => BG.pitch() + G(172,166,1.15,L('M30 -6L84 -2','#1c2433',13)+L('M28 -10L60 -34L78 -6','#1c2433',13)+P_('M-36 -40Q-10 -52 34 -20L22 6L-30 -8Z','#e5334b')+C(-48,-40,16,'#e8b58c')+P_('M-64 -40Q-64 -60 -46 -56Q-32 -54 -34 -42Q-46 -52 -64 -40Z','#3a281c')+L('M-56 -34Q-50 -40 -42 -34','#5b2a22',2)+L('M-12 -30L40 -30L60 -34','#e5334b',9)+R_(52,-38,18,16,'#fff',4)+C(66,-34,17,'none','stroke="#ff2d55" stroke-width="4" stroke-dasharray="5 5"')) + man(338,184,{shirt:'#fff',pants:'#c8102e',a:'reach',m:'sad'}) + R_(326,118,24,24,'#c8102e',4) + R_(335,122,6,16,'#fff') + R_(330,127,16,6,'#fff') + ball(52,170,13) + bubble(96,42,'Ай!',60,'#ff5c7a','#fff'),
@@ -11678,7 +11683,7 @@ r(/^(.+) made an offer\.$/,(m,a)=>a+' сделал предложение.');
 r(/^Offers for (.+)$/,(m,a)=>'Предложения по игроку '+a);
 r(/^You take charge of (.+?)\.?$/,(m,a)=>'Вы возглавили клуб '+a+'.');
 r(/^Season (.+) is over\. You finished (.+)$/,(m,a,b)=>'Сезон '+a+' окончен. Ваше место: '+b);
-r(/^Season (.+) starts\. Your goal: (.+?)\.?$/,(m,a,b)=>'Сезон '+a+' начался. Цель: '+T(b)+'.');
+r(/^Season (.+) starts\. Your goal: (.+?)\.?$/,(m,a,b)=>'Сезон '+a+' начался. Цель: '+T(b.charAt(0).toUpperCase()+b.slice(1)).toLowerCase()+'.');
 r(/^Champions League league phase is over\. You finished (\d+)\S* of 36 (.+)$/,(m,n,x)=>'Этап лиги ЛЧ окончен. Вы '+n+'-е из 36 '+(/straight/.test(x)?'и выходите сразу в 1/8 финала!':/play-off/.test(x)?'и идёте в стыки.':'и вылетаете.'));
 r(/^You qualified for the (.+?)([.!])$/,(m,a,p)=>'Вы квалифицировались: '+T(a)+p);
 r(/^You did not qualify for the Champions League\.$/,()=>'Вы не попали в Лигу чемпионов.');
@@ -12086,6 +12091,11 @@ function card(n){
       '<div class="tour-win">'+(team?crest(team.crest,team.name,'xl'):'')+'<small>Победитель турнира</small><b>'+esc(ru(nt[3]))+'</b></div>'+
       (nt[4]?'<div class="tour-top">'+(q?avatar(pid,'xl'):'')+'<div><small>Лучший бомбардир всего турнира</small><b>'+esc(nt[4])+'</b><span>'+(q&&q.nat?'Сборная: '+esc(ru(q.nat))+'. ':'')+'Голов: '+nt[5]+'</span></div></div>':'')+'</article>';
   }
+  const ss=n.text.match(/^Season (.+?) starts\. Your goal: (.+?)\.?$/);
+  if(ss){
+    const G={'win the league':'Выиграть лигу','finish in the top 4':'Попасть в топ-4','finish in the top 7':'Попасть в топ-7','finish in the top half':'Финишировать в верхней половине','stay in the league':'Остаться в лиге','get promoted (top 3)':'Выйти в высший дивизион (топ-3)'};
+    return '<article class="newscard nx sc season"><div class="nx-tag">Новый сезон</div><div class="ss-body">'+clubCrest(S.club,'xl')+'<b>'+esc(ss[1])+'</b><small>Ваша цель</small><strong>'+esc(G[ss[2].toLowerCase()]||ss[2])+'</strong></div></article>';
+  }
   let text=n.text,art,color;
   const m=text.match(/^(Win on penalties|Loss on penalties|Win|Draw|Loss) (\d+)-(\d+) vs (.+?) \((.+)\)\.$/);
   if(m){const opp=clubBy(m[4]),r=RU[m[1]];color=r[1];
@@ -12119,6 +12129,14 @@ function card(n){
     const main=art.replace(/<span class="nemo">[\s\S]*?<\/span>/,'');
     const sum=/^Sponsor /.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
     const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+t[4]+'</svg>';
+    /* трансфер: откуда → игрок → куда, цена один раз */
+    if(tp!=null&&P(tp)){
+      const x=n.text.match(/ joins from (.+) for [^ ]+\.$/),y=n.text.match(/ goes to (.+) for [^ ]+\.$/),z=n.text.match(/ moves from (.+) to (.+) for [^ ]+\.$/);
+      const own=cname(S.club),from=x?x[1]:y?own:z?z[1]:null,to=x?own:y?y[1]:z?z[2]:null;
+      const side=(nm,lab)=>{const c=clubBy(nm);return '<div class="tr-club">'+(c?clubCrest(c.id,'xl'):'<span class="tag">—</span>')+'<small>'+lab+'</small><b>'+esc(nm==='Free agent'?'Свободный агент':nm)+'</b></div>';};
+      if(from&&to)return '<article class="newscard nx sc trf" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="nx-tag">'+svg+(x?'Новый игрок':y?'Игрок продан':'Трансфер')+'</div>'+
+        '<div class="tr-who">'+avatar(tp,'xl')+'<b>'+esc(P(tp).name)+'</b></div><div class="tr-way">'+side(from,'Откуда')+'<i>→</i>'+side(to,'Куда')+'</div>'+(fee?'<div class="tr-fee">'+fee+'</div>':'')+stats+'</article>';
+    }
     const sc=scene(n);
     if(sc)return '<article class="newscard nx sc" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="nx-tag">'+svg+esc(t[1])+'</div>'+sc.pic+'<p>'+esc(text)+'</p><div class="sc-foot">'+sc.foot+'</div></article>';
     return '<article class="newscard nx" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="npic"><span class="nx-wm">'+svg+'</span><span class="nx-tag">'+svg+esc(t[1])+'</span><div class="nx-art">'+(/<(img|svg)|class="[^"]*(av|crest)/.test(main)?main:clubCrest(S.club,'xl'))+'</div>'+(sum?'<b class="nfee">+'+sum+'</b>':(fee?'<b class="nfee">'+fee+'</b>':''))+'</div>'+stats+(text?'<p>'+esc(text.replace('He rejected your salary offers.','Он отклонил ваши предложения по зарплате.'))+'</p>':'')+'</article>';
@@ -12776,6 +12794,23 @@ html body .newsbox .newscard.nx.sc.tie p{flex:0 0 auto;text-align:center;font-si
 .newscard.tour .tour-top{display:flex;align-items:center;gap:14px;margin:auto 14px 14px;padding:12px;border-radius:14px;background:#ffffff14}
 .newscard.tour .tour-top b{display:block;font-size:19px;font-weight:900}
 html body .newscard.tour .tour-top .av{flex:none;width:62px!important;height:70px!important;--s:62px}
+.newscard.trf .tr-who{display:grid;justify-items:center;gap:6px;padding:16px 12px 8px;background:linear-gradient(180deg,#17a57a55,transparent)}
+.newscard.trf .tr-who>b{font-size:24px;font-weight:900}
+html body .newscard.trf .tr-who .av{width:104px!important;height:118px!important;--s:104px}
+.newscard.trf .tr-way{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 12px;text-align:center}
+.newscard.trf .tr-club{display:grid;justify-items:center;gap:3px}
+.newscard.trf .tr-club small{font-size:12px;opacity:.65}
+.newscard.trf .tr-club b{font-size:14px;line-height:1.2}
+.newscard.trf .tr-way>i{font-style:normal;font-size:30px;font-weight:900;color:#3ee0ad}
+html body .newscard.trf .tr-club .crest{width:52px!important;height:52px!important}
+.newscard.trf .tr-fee{align-self:center;margin:8px 0;padding:5px 20px;border-radius:999px;background:#ffd34d;color:#10222f;font-size:22px;font-weight:900}
+.newscard.trf .nstats{margin-top:auto}
+.newscard.season{--a:#3d6fb5}
+.newscard.season .ss-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px 16px;text-align:center;background:linear-gradient(180deg,#3d6fb555,transparent)}
+.newscard.season .ss-body>b{font-size:38px;font-weight:900;margin-bottom:12px}
+.newscard.season small{opacity:.65}
+.newscard.season strong{font-size:24px;line-height:1.2}
+html body .newscard.season .ss-body .crest{width:110px!important;height:110px!important}
 .newscard.sc .sc-foot{display:flex;align-items:center;gap:10px;padding:0 16px 12px;font-weight:800}
 .newscard.sc .sc-foot b{padding:3px 12px;border-radius:999px;background:#ffd34d;color:#10222f;margin-right:auto}
 html body .newscard.sc .sc-foot .av{width:34px!important;height:38px!important;--s:34px}
