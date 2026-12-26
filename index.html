@@ -6040,6 +6040,11 @@ function* mtGAttack(mt, s, shooter, assister, pref){
   const mid = mtNear(others.filter(p => p !== starter && mtBand(p.pos) >= 2 && mtBand(p.pos) <= 4), mtG(MT_W / 2, goalV))[0] || starter;
   if (mid && mid !== starter && style !== 'counter') { mtBallTo(mt, mid.x, mid.y, 0.45, 0.4, mid); yield 0.55; }
   const spare = others.filter(p => p !== mid && p !== starter);
+  /* the credited assister has to play the last pass: he moves up and gets the ball first (crosses and corners already go through him) */
+  if (assister && assister !== shooter && style !== 'cross' && style !== 'corner') {
+    assister.go = mtG(mtCX(assister.x), goalV - dir * 28); yield 0.7;
+    mtBallTo(mt, assister.go.x, assister.go.y, 0.5, 0.4, assister); yield 0.7;
+  }
   // 2) the pattern
   if (style === 'cross') {
     const w = assister || mtNear(others.filter(p => Math.abs(p.x - MT_W / 2) > 14), ball)[0] || mid || shooter, sx = w.x < MT_W / 2 ? 5.5 : MT_W - 5.5;
@@ -6064,7 +6069,18 @@ function* mtGAttack(mt, s, shooter, assister, pref){
     yield 0.3; mtBallTo(mt, shooter.go.x, goalV - dir * 22, 1.1, 4, shooter); yield 1.5;
   } else { // corner
     const tk = [assister, mid].concat(spare).find(p => p && p !== shooter) || shooter, cx = R() < 0.5 ? 1.2 : MT_W - 1.2;
-    mtBanner(mt, '\uD83D\uDEA9', 'sub'); tk.go = mtG(cx, goalV - dir * 1.2); mtBallTo(mt, cx, goalV - dir * 0.6, 0.9, 0.2, null);
+    /* first win the corner: an attack down that side, a defender blocks it behind the goal line */
+    const side = cx < MT_W / 2 ? -1 : 1;
+    const wing = [mid].concat(spare).find(p => p && p !== tk && p !== shooter) || shooter;
+    wing.go = mtG(MT_W / 2 + side * 19, goalV - dir * 17); yield 0.6;
+    mtBallTo(mt, wing.go.x, wing.go.y, 0.5, 0.4, wing); yield 0.8;
+    const blk = mtNear(mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie), wing)[0];
+    const hit = mtG(MT_W / 2 + side * 15, goalV - dir * 9); if (blk) blk.go = hit;
+    yield 0.6; mtFx(mt, 'kick', wing.x, wing.y); mtBallTo(mt, hit.x, hit.y, 0.3, 0.4, null); yield 0.3;
+    mtFx(mt, 'hit', hit.x, hit.y); mtBallTo(mt, MT_W / 2 + side * 22, goalV + dir * 2.5, 0.55, 1.6, null); yield 0.7;
+    mtSfx('whistle'); mtBanner(mt, '\uD83D\uDEA9 CORNER', 'warn');
+    tk.go = mtG(cx, goalV - dir * 1.2); yield 0.8;
+    mtBallTo(mt, cx, goalV - dir * 0.6, 0.6, 0.2, null);
     const box = mtG(MT_W / 2 + (R() - 0.5) * 5, goalV - dir * 8); shooter.go = box;
     const att = spare.slice(0, 3), def = mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie).slice(0, 5);
     att.forEach((p, i) => { p.go = mtG(MT_W / 2 + (i - 1) * 6, goalV - dir * (11 + (i % 2) * 3)); });
@@ -9181,7 +9197,7 @@ window.mgChoose=i=>{const g=G();if(!g.ev)return;const e=EV.find(v=>v[0]===g.ev.k
   if(deal&&deal!==before&&!S.fired)openModal(xferModal(deal));};
 window.mgPopup=ask=>{const g=G();if(!g.ev||S.fired||S.phase==='end')return;const e=EV.find(v=>v[0]===g.ev.k),
     t=evTitle(e,g.ev);
-  ask('Your decision',t,e[2].map(o=>evOpt(o,g.ev)),i=>{mgChoose(i);toast(g.log);});};
+  ask('Your decision',t,e[2].map(o=>evOpt(o,g.ev)),i=>{mgChoose(i);});};
 window.mgSet=(k,v)=>{G()[k]=v;saveCareer(false);};
 const after=afterMatchday;
 afterMatchday=function(md,res){
@@ -9485,7 +9501,7 @@ function interview(title,q,done){
   const g=G();
   ask(title+' | Spirit '+Math.round(g.mor)+', stamina '+Math.round(sta(g)),q[0],q[1].map(a=>a[0]),i=>{
     const a=q[1][i],d=Math.random()<a[3]?a[1]:a[2];g.mor=cl(g.mor+d);saveCareer(false);
-    toast('Team spirit '+(d>0?'+':'')+d);done();
+    done();
   });
 }
 const TRAIN=[['Hard training: stronger today, stamina -12',2.5,-12],['Normal training',0,0],['Rest day: stamina +18, a bit rusty',-1,18]];
@@ -9695,8 +9711,8 @@ setInterval(()=>{
     if(!LIVE||!MTS)return;
     const g=G(),k=Math.max(.5,Math.min(1.5,1+(g.mor-60)/100+(sta(g)-75)/120));
     const o=[M.opts[i][0],M.opts[i][1]*k,M.opts[i][2]/k],x=Math.random();
-    if(x<o[1]){addGoal(it,s,s);toast('Great call!');}
-    else if(x<o[1]+o[2]){addGoal(it,1-s,s);toast('That decision cost you.');}
+    if(x<o[1]){addGoal(it,s,s);}
+    else if(x<o[1]+o[2]){addGoal(it,1-s,s);}
     LIVE.paused=false;
   });
 },400);
@@ -11006,8 +11022,6 @@ A dangerous attack is coming at you.|Опасная атака на ваши в�
 Tactical foul|Тактический фол
 Stay on your feet|Не падать, держаться
 Dive into the tackle|Идти в подкат
-Great call!|Отличное решение!
-That decision cost you.|Это решение дорого стоило.
 Nothing came of it.|Ничего не вышло.
 England|Англия
 France|Франция
