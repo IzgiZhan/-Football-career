@@ -3380,16 +3380,21 @@ function simMatch(H, A, o){
       : [['solo', 34], ['rebound', 28], ['long', 18], ['curl', 12], ['fk', 8]];
     e.how = wpick(list, x => x[1])[0];
   }
+  /* penalties: the manager's chosen taker; otherwise the highest-rated player on the pitch takes about 9 in 10 */
+  function penMan(s){
+    const set = (s ? A : H).user && S.mg && on[s].find(x => String(x.id) === String(S.mg.pk)); if (set) return set;
+    const out = on[s].filter(x => x.g !== 'GK').sort((a, b) => pOvr(b.id) - pOvr(a.id));
+    return out.length > 1 && R() < 0.1 ? out[1] : out[0];
+  }
   function goalPick(s, m){
     const pen = R() < 0.08 / 1.5;
     const sc0 = wpick(on[s], x => (pen ? (x.g === 'ATT' ? 6 : x.g === 'MID' ? 4 : x.g === 'DEF' ? 0.04 : 0) * Math.pow(q(x.id), 2.5) : GW[x.g] * (x.g === 'ATT' ? (o.lvl < 0 ? 1.3 : 0.8) : 1) * Math.pow(q(x.id), 1.1))); if (!sc0) return;
     sc[s]++;
     let aid = null;
     const tk = k => (s ? A : H).user && S.mg && on[s].find(x => String(x.id) === String(S.mg[k]));
-    if (pen && tk('pk')) { ev.push({m, t:'goal', s, pid:tk('pk').id, aid:null, pen:1}); return; }
+    if (pen) { ev.push({m, t:'goal', s, pid:(penMan(s) || sc0).id, aid:null, pen:1}); return; }
     if (!pen && R() < 0.06 && tk('fk')) { ev.push({m, t:'goal', s, pid:tk('fk').id, aid:null, how:'fk'}); return; }
     if (!pen && R() < 0.15 && tk('ck') && tk('ck').id !== sc0.id) { ev.push({m, t:'goal', s, pid:sc0.id, aid:tk('ck').id, how:'corner'}); return; }
-    if (pen) { ev.push({m, t:'goal', s, pid:sc0.id, aid:null, pen:1}); return; }
     if (R() < 0.62) { // assists: 50% midfielders, 30% forwards, 20% defenders
       const pool = on[s].filter(x => x.id !== sc0.id), r0 = R(), gname = r0 < 0.5 ? 'MID' : r0 < 0.8 ? 'ATT' : 'DEF';
       let cand = pool.filter(x => x.g === gname); if (!cand.length) cand = pool.filter(x => x.g !== 'GK');
@@ -3432,7 +3437,7 @@ function simMatch(H, A, o){
       if (R() < lam[s] / 90 * f && gapOk(m, x)) { const g0 = sc[0] + sc[1]; goal(s, m); if (sc[0] + sc[1] > g0) lastGoal = mmin(m, x); }
       else if (R() < lam[s] / 90 * f * 1.3) chance(s, m);
       if (R() < 0.3 / 90) card(s, m);
-      if (R() < 0.07 / 2.5 / 90) { const x = wpick(on[s], x => (x.g === 'ATT' ? 6 : x.g === 'MID' ? 4 : x.g === 'DEF' ? 0.04 : 0) * Math.pow(q(x.id), 2.5)); if (x) ev.push(Object.assign({m, t:'penmiss', s, pid:x.id, how:pick(['save', 'save', 'post', 'wide'])}, penInfo())); }
+      if (R() < 0.07 / 2.5 / 90) { const x = penMan(s); if (x) ev.push(Object.assign({m, t:'penmiss', s, pid:x.id, how:pick(['save', 'save', 'post', 'wide'])}, penInfo())); }
       if (R() < 0.045 / 2 / 90) redCard(s, m);
       if (R() < 0.10 / 90) injury(s, m);
       if (!x && m <= 90 && subAt[s].indexOf(m) >= 0) plannedSub(s, m);
@@ -6750,7 +6755,6 @@ function mtDraw(mt){
     if (p.state === 'hurt') { g.fillStyle = '#e5334b'; g.fillRect(px - rad * 0.55, py - rad * 0.15, rad * 1.1, rad * 0.3); g.fillRect(px - rad * 0.15, py - rad * 0.55, rad * 0.3, rad * 1.1); }
     else { g.fillStyle = p.gk ? '#fff' : mtInk(col); g.font = '800 ' + numFs + 'px sans-serif'; g.fillText(String(p.num), px, py + sc * 0.12); }
     if (p.name) mtLabel(g, p.name, px, py + rad + nameFs * 0.85, nameFs);
-    if (mt.pm && mt.pm[p.id]) { const tb = g.textBaseline, ta = g.textAlign; mtBalls(g, mt.pm[p.id], px, py - rad * 1.7, Math.max(11, rad * 1.25)); g.textBaseline = tb; g.textAlign = ta; }
     if (p.card) { const t = Math.min(1, p.card.t / 0.35), cw = rad * 1.1, ch = rad * 1.5, cy = py - rad * 1.7 - (1 - t) * rad * 2; g.save(); g.translate(px, cy); g.rotate(-0.15 + Math.sin(p.card.t * 6) * 0.05); g.fillStyle = p.card.k === 'y' ? '#ffd400' : '#e5334b'; g.fillRect(-cw / 2, -ch / 2, cw, ch); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1; g.strokeRect(-cw / 2, -ch / 2, cw, ch); g.restore(); }
     g.globalAlpha = 1;
   });
