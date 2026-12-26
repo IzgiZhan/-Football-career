@@ -7888,7 +7888,7 @@ function vMenu(){
   const heroHtml = (attr, cid, m) => {
     const hl = (m && DB.L[m.lg]) || {}, place = m && m.cp > 0 ? '#' + m.cp : '\u2014', lpn = m && m.ln ? m.ln : 0, prog = lpn ? Math.round(m.lp / lpn * 100) : 0;
     return '<button class="mhero" ' + attr + ' style="--tc:' + keyColor(cid) + '"><span class="hc">' + clubCrest(cid, 'xl') + '</span><span class="ht"><b>' + esc(cname(cid)) + '</b>' +
-      '<span class="hrow"><span class="hl">' + (hl.emblem ? crest(hl.emblem, hl.name || '', 'sm') : ic('trophy')) + esc(hl.name || '') + '</span></span></span>' +
+      '<span class="hrow"><span class="hl">' + (hl.emblem ? crest(hl.emblem, hl.name || '', 'sm') : ic('trophy')) + esc(hl.name || '') + '</span>' + (m && m.y ? '<span class="hl" style="margin-left:14px">\u00B7 ' + seasonLabel(m.y) + '</span>' : '') + '</span></span>' +
       '<span class="hside"><span class="hrow2"><span class="hpl">' + place + (m && m.n ? '<small>/' + m.n + '</small>' : '') + '</span>' + (lpn ? '<span class="hmd">League ' + m.lp + '/' + lpn + '</span>' : '') + '</span>' +
       '<span class="hprog"><i style="width:' + prog + '%"></i></span></span><span class="hplay">' + ic('play') + '</span></button>';
   };
@@ -9910,6 +9910,16 @@ function settle(it){
   CACHE.v++;saveCareer(false);
 }
 window.settleET=settle;
+/* два матча подряд: перед ответным берём итоговый счёт первого и заново решаем, нужен ли экстра-тайм */
+const legStart=liveStart;
+liveStart=function(){
+  const it=LIVE&&LIVE.items[LIVE.i],r=it&&it.res,calls=it&&it.kc&&it.kc.calls;
+  if(r&&r.koInfo&&calls){
+    const first=calls[calls.findIndex(x=>x.it===it)-1],f=first&&first.it&&first.it.res;
+    if(f&&f.H.key===r.A.key&&f.A.key===r.H.key){r.koInfo.agg=[first.ag,first.hg];settle(it);}
+  }
+  return legStart.apply(this,arguments);
+};
 const tac=window.mgLive;
 if(tac)window.mgLive=function(k){tac(k);settle(LIVE.items[LIVE.i]);sync();};
 /* cups: remember how a round was calculated so it can be replayed with the final score */
@@ -10216,14 +10226,14 @@ const SIT = (function(){
   let WHO = null;
   function man(x,y,o){
     o = o || {}; const star = WHO && !o.coach && o.num && !WHO.used, face = star ? WHO.pid : null; if (star) { WHO.used = 1; o = Object.assign({}, o, {num:String(shirtNo(WHO.pid))}); } if (star) o = Object.assign({}, o, {sk:WHO.sk, hair:WHO.st === 3 ? WHO.sk : WHO.hc}); const coach = o.coach && X.coach, s = o.s || 1, sk = coach ? coach.sk : o.sk || '#e8b58c', base = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = coach ? coach.hc : o.hair || '#3a281c';
-    const kit = base === '#e5334b' ? X.us : base === '#2563eb' ? X.them : null, kid = base === '#e5334b' ? 'sg_ku' : 'sg_kt';
+    const cas = o.casual; const kit = base === '#e5334b' ? X.us : base === '#2563eb' ? X.them : null, kid = base === '#e5334b' ? 'sg_ku' : 'sg_kt';
     const sh = kit ? kit.sl || kit.c1 : base, torso = kit ? fill(kid, kit) : base, tie = o.tie && (coach ? X.us.c1 : o.tie);
     const arms = {down:['M-14 -72L-24 -44','M14 -72L24 -44'], up:['M-14 -72L-30 -102','M14 -72L30 -102'], cross:['M-15 -72L-8 -52L12 -58','M15 -72L8 -52L-12 -58'],
       point:['M-14 -72L-24 -46','M14 -72L42 -80'], head:['M-14 -70L-28 -84L-10 -98','M14 -70L28 -84L10 -98'], give:['M-14 -72L-24 -46','M14 -70L34 -60'], reach:['M-14 -70L-34 -60','M14 -72L24 -46'],
       shrug:['M-14 -72L-30 -60L-34 -74','M14 -72L30 -60L34 -74']}[o.a || 'down'];
     let b = '<ellipse cx="0" cy="1" rx="24" ry="5" fill="#000" opacity=".28"/>';
     const lx = o.walk ? -18 : -10, rx = o.walk ? 17 : 10, dk = 'rgba(0,0,0,.28)';
-    const suit = !!o.coach, trs = o.pants || '#232b3d';
+    const suit = !!o.coach || !!cas, trs = o.pants || (cas ? '#3b5b85' : '#232b3d');
     [[-7, lx], [7, rx]].forEach(q => { const h = q[0], f = q[1], kx = (h + f) / 2;
       if (suit) b += L('M'+h+' -40L'+kx+' -23L'+f+' -5', trs, 11) + L('M'+h+' -34L'+f+' -8', 'rgba(255,255,255,.12)', 1);
       else b += L('M'+h+' -36L'+kx+' -22', sk, 8.5) + L('M'+kx+' -22L'+f+' -6', sh, 8) + L('M'+(kx-3.5)+' -20l7 0', '#fff', 2);
@@ -10233,10 +10243,11 @@ const SIT = (function(){
     b += P_('M-6 -86L6 -86L6 -76L-6 -76Z', sk) + P_('M-7 -82Q-19 -81 -20 -72L-15 -56L-13 -41Q0 -37 13 -41L15 -56L20 -72Q19 -81 7 -82Q0 -74 -7 -82Z', torso, 'stroke="'+dk+'"');
     b += P_('M-15 -56L-13 -41Q-7 -39 -5 -40L-9 -72Z', '#000', 'opacity=".13"');
     arms.forEach(d => { const pt = d.slice(1).split('L').map(q => q.trim().split(' ').map(Number)), end = pt[pt.length - 1], el = pt.length > 2 ? pt[1] : [(pt[0][0] + end[0]) / 2 + (end[0] < 0 ? -3 : 3), (pt[0][1] + end[1]) / 2];
-      b += L('M'+pt[0]+'L'+el+'L'+end, sk, 6.5) + L('M'+pt[0]+'L'+el, sh, 9.5) + C(end[0], end[1], 4, sk) + C(end[0] + (end[0] < 0 ? 3 : -3), end[1] - 2, 1.8, sk); });
+      b += L('M'+pt[0]+'L'+el+'L'+end, cas ? sh : sk, cas ? 8.5 : 6.5) + L('M'+pt[0]+'L'+el, sh, 9.5) + C(end[0], end[1], 4, sk) + C(end[0] + (end[0] < 0 ? 3 : -3), end[1] - 2, 1.8, sk); });
     if (tie) b += P_('M-8 -81L0 -68L8 -81Z','#fff') + P_('M-3 -76L3 -76L5 -52L0 -46L-5 -52Z', tie);
     else b += L('M-7 -82Q0 -74 7 -82', '#fff', 2);
-    if (o.num) b += T(0,o.a === 'cross' ? -63 : -52,o.num,o.a === 'cross' ? 13 : 15, kit ? inkOn(kit.c1) : '#fff', 'stroke="' + (kit && lum(kit.c1) > 0.55 ? '#fff' : '#000') + '" stroke-width="2.5" paint-order="stroke"');
+    if (cas) b += L('M-10 -52L-7 -61L7 -61L10 -52', dk, 1.8) + L('M-3 -79L-4 -68M3 -79L4 -68', '#fff', 1.3);
+    if (o.num && !cas) b += T(0,o.a === 'cross' ? -63 : -52,o.num,o.a === 'cross' ? 13 : 15, kit ? inkOn(kit.c1) : '#fff', 'stroke="' + (kit && lum(kit.c1) > 0.55 ? '#fff' : '#000') + '" stroke-width="2.5" paint-order="stroke"');
     if (o.band) b += R_(-25,-70,11,7,'#ffd400',2);
     const brows = o.m === 'sad' && face == null ? L('M-9 -100L-3 -103M9 -100L3 -103', '#2a1a12', 1.6) : '';
     if (face != null) b += '<g transform="translate(-36.8 -116) scale(1.15)">' + headPart(face) + '</g>' + brows;
@@ -10389,28 +10400,28 @@ const SIT = (function(){
     return '<span class="av coach" title="' + esc(n) + '"><svg viewBox="8 2 48 48" aria-hidden="true"><path d="M26.6 28 L37.4 28 L38.2 41 C36 45 28 45 25.8 41Z" fill="' + shade(l.sk, 0.1) + '"/><path d="M9 60 C10 45 17 41 26 39.5 L32 48 L38 39.5 C47 41 54 45 55 60Z" fill="#1c2430"/><path d="M26 39.5 L32 50 L38 39.5 C35 43 29 43 26 39.5Z" fill="#fff"/><path d="M30.8 42.4h2.4l1 7l-2.2 2.4l-2.2 -2.4z" fill="' + k.c1 + '"/><g transform="translate(0 3)">' + headPart(id) + coachExtra(n, id, l) + glasses + '</g></svg></span>'; }
   SCENE.sick = () => BG.night() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(320,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'give',m:'sad'}) + T(96,108,'🤒',34,'#000') + T(180,120,'💊',30,'#000') + bubble(200,30,'Апчхи!',82);
   HEAD.sick = ["Болезнь", "Нужен покой"]; OPT.sick = ["🛌", "⚽"];
-  SCENE.dad = () => BG.office() + man(120,184,{shirt:'#e5334b',num:'10',a:'up',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + T(204,140,'👶',52,'#000') + T(230,70,'🎈',40,'#000') + T(175,60,'🎉',28,'#000') + bubble(200,30,'Я папа!',91);
+  SCENE.dad = () => BG.office() + man(120,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'up',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + T(204,140,'👶',52,'#000') + T(230,70,'🎈',40,'#000') + T(175,60,'🎉',28,'#000') + bubble(200,30,'Я папа!',91);
   HEAD.dad = ["Пополнение в семье", "Счастливый день"]; OPT.dad = ["🏠", "⚽"];
-  SCENE.grief = () => BG.night() + man(150,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + man(240,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'sad'}) + T(70,160,'🕯️',44,'#000') + T(330,160,'💐',44,'#000');
+  SCENE.grief = () => BG.night() + man(150,184,{casual:1,shirt:'#3a3f4b',num:'10',a:'head',m:'sad'}) + man(240,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'sad'}) + T(70,160,'🕯️',44,'#000') + T(330,160,'💐',44,'#000');
   HEAD.grief = ["Горе в семье", "Команда рядом"]; OPT.grief = ["🏠", "🤝", "⚽"];
   SCENE.tired = () => BG.pitch() + man(200,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad',s:1.05}) + T(258,80,'💦',30,'#000') + T(100,166,'🥤',34,'#000') + R_(290,120,64,28,'none',5,'stroke="#fff" stroke-width="4"')+R_(295,125,12,18,'#ef4444',2) + bubble(200,30,'Нет сил…',100);
   HEAD.tired = ["Новости: усталость", "Пора восстановиться"]; OPT.tired = ["🛌", "⚽"];
   SCENE.wed = () => BG.office() + man(150,184,{shirt:'#e5334b',num:'10',a:'give',m:'happy'}) + man(244,184,{shirt:'#ffffff',pants:'#ffffff',hair:'#5b3a22',m:'happy',a:'reach'}) + T(197,70,'💍',36,'#000') + T(70,110,'💐',42,'#000') + T(330,80,'🎊',34,'#000') + bubble(200,30,'Горько!',91);
   HEAD.wed = ["Свадьба", "Большой праздник"]; OPT.wed = ["🎉", "⚽"];
-  SCENE.mum = () => BG.office() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(300,184,{shirt:'#e5334b',num:'10',a:'give',m:'sad'}) + R_(176,30,48,48,'#fff',8)+R_(194,38,12,32,'#ef4444')+R_(184,48,32,12,'#ef4444') + T(246,140,'💐',34,'#000');
+  SCENE.mum = () => BG.office() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(300,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'give',m:'sad'}) + R_(176,30,48,48,'#fff',8)+R_(194,38,12,32,'#ef4444')+R_(184,48,32,12,'#ef4444') + T(246,140,'💐',34,'#000');
   { const base = SCENE.mum; SCENE.mum = () => base() + P_('M60 124Q58 98 80 100Q104 100 100 134L93 134Q96 108 80 110Q68 110 68 126Z', '#5b3a22'); }
   HEAD.mum = ["Тревожная новость", "Нужен близкий человек"]; OPT.mum = ["🚗", "⚽"];
-  SCENE.sleep = () => BG.night() + man(200,184,{shirt:'#e5334b',num:'10',a:'head',m:'flat',s:1.05}) + T(90,160,'👶',44,'#000') + T(125,100,'📢',30,'#000') + T(310,160,'☕',44,'#000') + T(290,60,'💤',36,'#000') + bubble(200,30,'Уа-а!',73);
+  SCENE.sleep = () => BG.night() + man(200,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'head',m:'flat',s:1.05}) + T(90,160,'👶',44,'#000') + T(125,100,'📢',30,'#000') + T(310,160,'☕',44,'#000') + T(290,60,'💤',36,'#000') + bubble(200,30,'Уа-а!',73);
   HEAD.sleep = ["Бессонные ночи", "Ночь без сна"]; OPT.sleep = ["🛌", "☕"];
-  SCENE.tooth = () => BG.office() + man(120,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + man(290,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'flat',shirt:'#ffffff'}) + T(205,110,'🦷',52,'#000') + T(345,120,'🪥',30,'#000') + bubble(200,30,'Ой-ой!',82);
+  SCENE.tooth = () => BG.office() + man(120,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'head',m:'sad'}) + man(290,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'flat',shirt:'#ffffff'}) + T(205,110,'🦷',52,'#000') + T(345,120,'🪥',30,'#000') + bubble(200,30,'Ой-ой!',82);
   HEAD.tooth = ["Зубная боль", "Срочно к врачу"]; OPT.tooth = ["🩺", "💊"];
   SCENE.virus = () => BG.dress() + man(100,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + man(200,184,{shirt:'#e5334b',num:'10',a:'cross',m:'sad',sk:'#8d5a3b'}) + man(310,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'shrug',m:'flat'}) + T(56,60,'🦠',40,'#000') + T(250,70,'🦠',30,'#000') + T(160,46,'🦠',24,'#000');
   HEAD.virus = ["Вирус в команде", "Берегите состав"]; OPT.virus = ["🛌", "🏋️"];
-  SCENE.crash = () => BG.pitch() + man(290,184,{shirt:'#e5334b',num:'10',a:'shrug',m:'flat'}) + R_(50,120,150,42,'#e5334b',14)+R_(80,94,86,34,'#e5334b',14)+R_(92,102,30,22,'#bfe3ff',4)+R_(128,102,28,22,'#bfe3ff',4)+C(86,164,17,'#111827')+C(168,164,17,'#111827') + T(212,112,'💥',44,'#000') + bubble(200,30,'Я цел!',82);
+  SCENE.crash = () => BG.pitch() + man(290,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'shrug',m:'flat'}) + R_(50,120,150,42,'#e5334b',14)+R_(80,94,86,34,'#e5334b',14)+R_(92,102,30,22,'#bfe3ff',4)+R_(128,102,28,22,'#bfe3ff',4)+C(86,164,17,'#111827')+C(168,164,17,'#111827') + T(212,112,'💥',44,'#000') + bubble(200,30,'Я цел!',82);
   HEAD.crash = ["Происшествие", "Нужен осмотр"]; OPT.crash = ["🩺", "⚽"];
-  SCENE.home = () => BG.night() + man(250,184,{shirt:'#e5334b',num:'10',a:'cross',m:'sad',s:1.05}) + R_(48,96,110,76,'#f4d9a6',4)+P_('M38 100L103 52L168 100Z','#b5473a')+R_(90,130,26,42,'#7c4f2a',3)+R_(60,112,22,20,'#ffd34d',3) + T(302,118,'✈️',38,'#000') + bubble(200,30,'Домой бы…',109);
+  SCENE.home = () => BG.night() + man(250,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'cross',m:'sad',s:1.05}) + R_(48,96,110,76,'#f4d9a6',4)+P_('M38 100L103 52L168 100Z','#b5473a')+R_(90,130,26,42,'#7c4f2a',3)+R_(60,112,22,20,'#ffd34d',3) + T(302,118,'✈️',38,'#000') + bubble(200,30,'Домой бы…',109);
   HEAD.home = ["Тоска по дому", "Поддержите его"]; OPT.home = ["✈️", "🗣️", "🙈"];
-  SCENE.flood = () => BG.night() + man(270,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + P_('M46 96L111 50L176 96Z','#b5473a')+R_(56,94,110,70,'#f4d9a6',4) + P_('M0 140Q50 122 100 140T200 140T300 140T400 140V200H0Z','#2f7fc1') + T(330,70,'🌧️',42,'#000');
+  SCENE.flood = () => BG.night() + man(270,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'head',m:'sad'}) + P_('M46 96L111 50L176 96Z','#b5473a')+R_(56,94,110,70,'#f4d9a6',4) + P_('M0 140Q50 122 100 140T200 140T300 140T400 140V200H0Z','#2f7fc1') + T(330,70,'🌧️',42,'#000');
   HEAD.flood = ["Беда дома", "Беда в родном городе"]; OPT.flood = ["💰", "🏠", "⚽"];
   SCENE.gform = () => BG.pitch() + man(200,184,{shirt:'#e5334b',num:'10',a:'up',m:'happy',s:1.05}) + T(100,120,'🔥',52,'#000') + T(304,120,'🔥',52,'#000') + ball(260,168,14) + bubble(200,30,'Не остановить!',154);
   HEAD.gform = ["Отличная форма", "Он горит игрой"]; OPT.gform = ["⭐", "🛌"];
@@ -12056,7 +12067,7 @@ function evList(n,lab){
   const x=S.mev&&S.mev.md===n.y+'|'+n.md&&S.mev.m[lab];if(!x)return '';
   const IC={goal:'⚽',y:'🟨',r:'🟥',r2:'🟨🟥',penmiss:'❌',inj:'🚑'};
   const rows=x.ev.filter(e=>IC[e.t]).sort((a,b)=>a.m-b.m).map(e=>{
-    const id=e.og!=null?e.og:e.pid,txt=IC[e.t]+' '+esc(pShort(id)||'')+(e.og!=null?' (авт.)':'')+(e.t==='goal'&&e.pen?' (пен.)':'');
+    const id=e.og!=null?e.og:e.pid,txt=IC[e.t]+' '+esc(pShort(id)||'')+(e.og!=null?' (авт.)':'')+(e.t==='goal'&&e.pen?' (P)':'');
     const mine=e.s===x.me;
     return '<li><span>'+(mine?txt:'')+'</span><b>'+e.m+'′</b><span>'+(mine?'':txt)+'</span></li>';}).join('');
   return rows?'<ul class="nev">'+rows+'</ul>':'';
