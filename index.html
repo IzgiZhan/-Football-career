@@ -6107,8 +6107,30 @@ function* mtGAskCorner(mt, s, question){
   mtBallTo(mt, cx, goalV - dir * 0.6, 0.6, 0.2, null); yield 2;
   if (tk) { tk.x = cx; tk.y = goalV - dir * 1.2; }
   question(); yield 0.3;
-  const to = men[0]; mtFx(mt, 'kick', cx, mt.ball.y); if (to) mtBallTo(mt, to.x, to.y, 0.95, 4, to); yield 1.1;
+  const short = /Short|Keep possession/.test(mt.pick || ''), to = short ? mtNear(att.filter(p => p !== tk), mt.ball)[0] : men[0];
+  mtFx(mt, 'kick', cx, mt.ball.y); if (to) mtBallTo(mt, to.x, to.y, short ? 0.6 : 0.95, short ? 0.2 : 4, to); yield 1.1;
   mtFree(mt); mt.pt = 0.6; mt.cornerBusy = false;
+}
+/* a free kick the manager is asked about: foul, whistle, wall, then the question, then what he chose */
+function* mtGAskFree(mt, s, dist, question){
+  const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, spot = mtG(MT_W / 2 + (R() - 0.5) * 16, goalV - dir * dist);
+  const att = mtOn(mt, s).filter(p => !p.gk && p.state === 'on' && !p.lie), def = mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie);
+  const tk = mtNear(att, spot)[0], foul = mtNear(def, spot)[0], gk = mtOn(mt, 1 - s).find(p => p.gk);
+  mt.pt = 99; mtFree(mt); mt.poss = s;
+  if (tk) { tk.go = spot; mtBallTo(mt, spot.x, spot.y, 0.6, 0.3, tk); }
+  if (foul) foul.go = spot; yield 1.1;
+  mtFx(mt, 'hit', spot.x, spot.y); mtSfx('whistle'); mtBanner(mt, '\uD83C\uDFAF FREE KICK', 'warn');
+  mtBallTo(mt, spot.x, spot.y, 0.3, 0.2, null);
+  const ux = (MT_W / 2 - spot.x) / Math.hypot(MT_W / 2 - spot.x, goalV - spot.y), uy = (goalV - spot.y) / Math.hypot(MT_W / 2 - spot.x, goalV - spot.y);
+  def.slice(0, 4).forEach((p, i) => { p.go = mtG(spot.x + ux * 9.15 + (i - 1.5) * 1.3, spot.y + uy * 9.15); });
+  const men = att.filter(p => p !== tk).slice(0, 4);
+  men.forEach((p, i) => { p.go = mtG(MT_W / 2 + (i - 1.5) * 6, goalV - dir * (9 + (i % 2) * 3)); });
+  if (tk) tk.go = mtG(spot.x, spot.y - dir * 2); yield 2;
+  question(); yield 0.3;
+  mtFx(mt, 'kick', spot.x, spot.y);
+  if (/Shoot/.test(mt.pick || '') && gk) mtBallTo(mt, gk.x, gk.y, 0.6, 2.5, gk);
+  else { const to = /short/i.test(mt.pick || '') ? mtNear(att.filter(p => p !== tk), spot)[0] : men[0]; if (to) mtBallTo(mt, to.x, to.y, 0.8, /short/i.test(mt.pick || '') ? 0.2 : 4, to); }
+  yield 1.1; mtFree(mt); mt.pt = 0.6; mt.cornerBusy = false;
 }
 /* the finish: goal / save / miss / post / block */
 function* mtGShot(mt, s, shooter, how, opt){
@@ -9310,6 +9332,7 @@ liveStart=function(){
   start.apply(this,arguments);
   const it=LIVE.items[LIVE.i],r=it.res,box=$('#lvCtl');
   if(!box||!(r.H.user||r.A.user)||S.phase==='end')return;
+  it.tac=it.tac||(S.mg&&S.mg.tac)||'bal';
   Object.keys(TAC).forEach(k=>{const b=document.createElement('button');b.className='btn sm';b.textContent={att:'Атака',bal:'Баланс',def:'Защита'}[k];b.dataset.ic='1';b.dataset.tac=k;b.setAttribute('aria-pressed',(it.tac||'bal')===k);b.onclick=()=>{mgLive(k);box.querySelectorAll('[data-tac]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tac===(it.tac||'bal')));};box.appendChild(b);});
 };
 /* salary talks: a signing is final only after the wage is agreed */
@@ -9720,7 +9743,7 @@ setInterval(()=>{
   it.plan=it.plan||plan(it);
   const M=it.plan[0];if(!M||MTS.min<M.m)return;
   const corn=/^Corner (for|from)? ?/.test(M.text);
-  if(MTS.cornerBusy||(corn&&(MTS.act||MTS.hold>0||MTS.koff>0)))return;
+  if(MTS.cornerBusy||((corn||/^Free kick/.test(M.text))&&(MTS.act||MTS.hold>0||MTS.koff>0)))return;
   it.plan.shift();if(MTS.min>M.m+6)return;
   if(/pouring with rain/i.test(M.text)){if(MTS.snow)M.text='The snow is getting heavier.';else MTS.rain=true;}
   if(/crowd is roaring/i.test(M.text)&&LIVE.score[s]<LIVE.score[1-s])M.text='The crowd is whistling: your team is behind.';
@@ -9729,14 +9752,16 @@ setInterval(()=>{
   const mt0=MTS,question=()=>{LIVE.paused=true;
   ask(Math.floor(MTS.min)+"' "+LIVE.score[s]+'-'+LIVE.score[1-s],M.text,M.opts.map(o=>o[0]),i=>{
     if(!LIVE||!MTS)return;
+    mt0.pick=M.opts[i][0];
     const g=G(),k=Math.max(.5,Math.min(1.5,1+(g.mor-60)/100+(sta(g)-75)/120));
     const o=[M.opts[i][0],M.opts[i][1]*k,M.opts[i][2]/k],x=Math.random();
     if(x<o[1]){addGoal(it,s,s);}
     else if(x<o[1]+o[2]){addGoal(it,1-s,s);}
     LIVE.paused=false;
   });};
-  if(!corn){question();return;}
-  mt0.cornerBusy=true;mtRun(mt0,mtGAskCorner(mt0,/them/i.test(M.text)?1-s:s,question));
+  const fk=M.text.match(/^Free kick for you, (\d+)/);
+  if(!corn&&!fk){question();return;}
+  mt0.cornerBusy=true;mt0.pick='';mtRun(mt0,corn?mtGAskCorner(mt0,/them/i.test(M.text)?1-s:s,question):mtGAskFree(mt0,s,+fk[1],question));
 },400);
 })();
 </script>
