@@ -6092,6 +6092,24 @@ function* mtGAttack(mt, s, shooter, assister, pref){
   }
   if (mt.ball.hold !== shooter) mtHold(mt, shooter);
 }
+/* a corner the manager is asked about: the ball goes out, players take their places, then the question, then the delivery */
+function* mtGAskCorner(mt, s, question){
+  const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, side = R() < 0.5 ? -1 : 1, cx = side < 0 ? 1.2 : MT_W - 1.2;
+  const att = mtOn(mt, s).filter(p => !p.gk && p.state === 'on' && !p.lie), def = mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie);
+  const tk = mtNear(att, mtG(cx, goalV))[0];
+  mt.pt = 99; mtFree(mt); mt.poss = s;
+  mtBallTo(mt, MT_W / 2 + side * 22, goalV + dir * 2.5, 0.7, 1.6, null); yield 0.75;
+  mtSfx('whistle'); mtBanner(mt, '\uD83D\uDEA9 CORNER', 'warn');
+  const men = att.filter(p => p !== tk).slice(0, 5);
+  men.forEach((p, i) => { p.go = mtG(MT_W / 2 + (i - 2) * 5, goalV - dir * (9 + (i % 2) * 4)); });
+  def.slice(0, 6).forEach((p, i) => { p.go = mtG(MT_W / 2 + (i - 2.5) * 4.2, goalV - dir * (6 + (i % 2) * 3)); });
+  if (tk) tk.go = mtG(cx, goalV - dir * 1.2);
+  mtBallTo(mt, cx, goalV - dir * 0.6, 0.6, 0.2, null); yield 2;
+  if (tk) { tk.x = cx; tk.y = goalV - dir * 1.2; }
+  question(); yield 0.3;
+  const to = men[0]; mtFx(mt, 'kick', cx, mt.ball.y); if (to) mtBallTo(mt, to.x, to.y, 0.95, 4, to); yield 1.1;
+  mtFree(mt); mt.pt = 0.6; mt.cornerBusy = false;
+}
 /* the finish: goal / save / miss / post / block */
 function* mtGShot(mt, s, shooter, how, opt){
   opt = opt || {};
@@ -8393,8 +8411,8 @@ function liveSubList(U, st, benchOk){
   const on = U.forced && st.on.indexOf(U.out) < 0 ? st.on.concat(U.out) : st.on;
   const placed = [], pos = {};
   on.map(id => MTS.pl[U.s].find(q => q.id === id && q.state !== 'gone')).filter(p => p && !p.gk)
-    .map(p => ({id:p.id, x:clamp((U.s ? MT_W - p.hx : p.hx) / MT_W * 100, 10, 90), y:clamp((U.s ? MT_L - p.hv : p.hv) / MT_L * 100, 12, 69)}))
-    .sort((a, b) => a.y - b.y).forEach(q => { const r = placed[placed.length - 1]; if (r && q.y - r[r.length - 1].y < 8 && r.length < 5) r.push(q); else placed.push([q]); });
+    .map(p => ({id:p.id, x:clamp((U.s ? MT_W - p.hx : p.hx) / MT_W * 100, 10, 90), y:clamp((U.s ? MT_L - p.hv : p.hv) / MT_L * 100, 12, 69), band:mtBand(p.pos)}))
+    .sort((a, b) => b.band - a.band).forEach(q => { const r = placed[placed.length - 1]; if (r && r[0].band === q.band) r.push(q); else placed.push([q]); });
   placed.forEach((r, k) => r.sort((a, b) => a.x - b.x).forEach((q, i) => { pos[q.id] = {x:(i + 1) / (r.length + 1) * 100, y:placed.length > 1 ? 11 + k * 58 / (placed.length - 1) : 40}; }));
   const left = '<div class="pitch">' + on.map(id => {
     const p = MTS.pl[U.s].find(q => q.id === id && q.state !== 'gone'); if (!p) return '';
@@ -9701,12 +9719,14 @@ setInterval(()=>{
   if(s<0||!it.sk||MTS.r!==it.res)return;
   it.plan=it.plan||plan(it);
   const M=it.plan[0];if(!M||MTS.min<M.m)return;
+  const corn=/^Corner (for|from)? ?/.test(M.text);
+  if(MTS.cornerBusy||(corn&&(MTS.act||MTS.hold>0||MTS.koff>0)))return;
   it.plan.shift();if(MTS.min>M.m+6)return;
   if(/pouring with rain/i.test(M.text)){if(MTS.snow)M.text='The snow is getting heavier.';else MTS.rain=true;}
   if(/crowd is roaring/i.test(M.text)&&LIVE.score[s]<LIVE.score[1-s])M.text='The crowd is whistling: your team is behind.';
   if(/^Free kick/.test(M.text)){const d=17+Math.floor(Math.random()*14),f=(23.5-d)/6.5*.45+1;
     M.text='Free kick for you, '+d+' metres out.';M.opts=M.opts.map(o=>/^Shoot/.test(o[0])?[o[0],o[1]*f,o[2]]:o);}
-  LIVE.paused=true;
+  const mt0=MTS,question=()=>{LIVE.paused=true;
   ask(Math.floor(MTS.min)+"' "+LIVE.score[s]+'-'+LIVE.score[1-s],M.text,M.opts.map(o=>o[0]),i=>{
     if(!LIVE||!MTS)return;
     const g=G(),k=Math.max(.5,Math.min(1.5,1+(g.mor-60)/100+(sta(g)-75)/120));
@@ -9714,7 +9734,9 @@ setInterval(()=>{
     if(x<o[1]){addGoal(it,s,s);}
     else if(x<o[1]+o[2]){addGoal(it,1-s,s);}
     LIVE.paused=false;
-  });
+  });};
+  if(!corn){question();return;}
+  mt0.cornerBusy=true;mtRun(mt0,mtGAskCorner(mt0,/them/i.test(M.text)?1-s:s,question));
 },400);
 })();
 </script>
@@ -11687,7 +11709,7 @@ html body #lvCtl .btn[data-tac][aria-pressed="true"]{background:#facc15!importan
 <script id="face-and-subs">
 (function(){
 /* faces taken from the manager's photos: skin 0-4, hair style, black hair, beard */
-const MY=[['alexander isak',4,1,1],['cody gakpo',3,1,2],['jeremie frimpong',4,14,0],['alisson',1,22,2,'#2a1b12','GK'],['mcconnell',0,6,0,'#4a3019'],['wataru endo',1,17,0]];
+const MY=[['alexander isak',4,1,1],['cody gakpo',3,1,2],['jeremie frimpong',4,14,0],['alisson',1,22,2,'#2a1b12','GK'],['mcconnell',0,6,0,'#4a3019'],['wataru endo',1,17,0],['victor munoz',0,15,0,'#8a4a24']];
 const prev=lookOf;
 lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p)return L;
   const n=((p.full||'')+' '+(p.name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
