@@ -3779,7 +3779,6 @@ const SCUP_NAMES = {PL:'Community Shield', PD:'Supercopa de España', BL1:'Germa
 function addExtraCups(){
   if (!S || !S.fx || !S.total || S.phase === 'end' || S.xc === S.year) return;
   S.xc = S.year; S.lcup = null; S.scup = null;
-  if (S.tier === 2) return;
   const insert = pos => {
     const mv = a => a && a.map(m => m >= pos ? m + 1 : m);
     S.fx = S.fx.map(f => { if (f[0] >= pos) f[0]++; return f; });
@@ -3795,7 +3794,7 @@ function addExtraCups(){
     }
     S.lcup = C;
   }
-  if (SCUP_NAMES[S.league] && S.md === 0) {
+  if (S.tier !== 2 && SCUP_NAMES[S.league] && S.md === 0) {
     const best = S.teams.slice().sort((a, b) => clubStr(b) - clubStr(a)), w = S.lastW || {};
     const one = S.teams.indexOf(w.champ) >= 0 ? w.champ : best[0];
     const two = w.cup !== one && S.teams.indexOf(w.cup) >= 0 ? w.cup : best.find(id => id !== one);
@@ -3816,9 +3815,25 @@ function cupDates(list){
     }
   });
 }
+/* domestic cups: your club plays from the first round; a round left in the past moves to the next matchday */
+function fixCups(){
+  if (!S || S.phase === 'end') return;
+  [S.cup, S.lcup].forEach(C => {
+    if (!C || C.winner != null || !C.prelim || C.rounds.length || !(C.sched[0] > S.md)) return;
+    const b = (C.byes || []).indexOf(S.club); if (b < 0) return;
+    const weak = C.next.slice().sort((x, y) => clubStr(x) - clubStr(y))[0];
+    C.next[C.next.indexOf(weak)] = S.club; C.byes[b] = weak;
+  });
+  [S.cup, S.lcup, S.scup].forEach(C => {
+    if (!C || C.winner != null) return;
+    let prev = S.md;
+    for (let i = C.rounds.length; i < C.total; i++) { if (!(C.sched[i] > prev)) C.sched[i] = prev + 1; prev = C.sched[i]; }
+    if (prev > S.total) S.total = prev;
+  });
+}
 function setupSeason(){
   setupSeasonBase();
-  S.xc = 0; addExtraCups();
+  S.xc = 0; addExtraCups(); fixCups();
 }
 function setupSeasonBase(){
   S.teams = (S.tier === 2 ? S.second : S.top).slice();
@@ -4446,8 +4461,10 @@ function menuStrip(m){ return '';
 }
 const SAVE = {busy:false, again:false, fail:0};
 function setSaveState(text, err){ const el = $('#saveState'); if (el) { el.textContent = text; el.classList.toggle('err', !!err); } UI.saveText = text; UI.saveErr = !!err; }
+/* a match you have not watched to the end is never saved: after a reload you play it again */
+let HOLD = false;
 function saveCareer(manual){
-  if (!S || !AUTH) return Promise.resolve();
+  if (!S || !AUTH || HOLD) return Promise.resolve();
   if (SAVE.busy) { SAVE.again = true; return Promise.resolve(); }
   SAVE.busy = true; setSaveState('Saving…');
   return api('saveGame', AUTH.token, S.slot, saveInfo(), JSON.stringify(S))
@@ -4479,12 +4496,13 @@ function splitMatchdays(){
   S.total = n;
 }
 function loadCareer(slot){
+  HOLD = false;
   return api('loadGame', AUTH.token, slot).then(json => {
     if (!json) throw new Error('Save not found.');
     const st = JSON.parse(json);
     if (!DB.clubs[st.club]) throw new Error('This club is not in the current data.');
     Object.keys(st.regens || {}).forEach(id => DB.players[id] = st.regens[id]);
-    S = st; normState(); rebuildRosters(); if (!S.top) initDivisions(); try { splitMatchdays(); } catch (e) {} try { addExtraCups(); } catch (e) {}
+    S = st; normState(); rebuildRosters(); if (!S.top) initDivisions(); try { splitMatchdays(); } catch (e) {} try { addExtraCups(); } catch (e) {} try { fixCups(); } catch (e) {}
   });
 }
 function freeSlot(){ const used = new Set((UI.saves || []).map(s => s.slot)); for (let i = 1; i <= 5; i++) if (!used.has('Career ' + i)) return 'Career ' + i; return null; }
@@ -7042,9 +7060,12 @@ async function runMatchdays(n, live){
     if (live) shown = shown.concat(ur);
     else { if (ur.length) lastRes = ur[ur.length - 1]; }
   }
-  saveCareer(false);
-  if (shown.length) await showLive(shown);
-  else if (lastRes) { const r = lastRes.res; toast(played + (played === 1 ? ' match' : ' matches') + ' played. Last: ' + cname(r.H.key) + ' ' + r.sc[0] + '-' + r.sc[1] + ' ' + cname(r.A.key)); }
+  if (shown.length) {
+    HOLD = true;
+    try { await showLive(shown); } finally { HOLD = false; }
+    saveCareer(false);
+  } else saveCareer(false);
+  if (!shown.length && lastRes) { const r = lastRes.res; toast(played + (played === 1 ? ' match' : ' matches') + ' played. Last: ' + cname(r.H.key) + ' ' + r.sc[0] + '-' + r.sc[1] + ' ' + cname(r.A.key)); }
   render();
 }
 function pmsg(r){ const el = $('#pmsg'); if (el) el.innerHTML = '<div class="msg ' + (r.ok ? 'ok' : 'bad') + '">' + esc(r.msg) + '</div>'; }
