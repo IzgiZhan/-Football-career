@@ -6163,6 +6163,16 @@ function* mtGGoal(mt, e){
   else yield* mtGFinish(mt, e, sc, as);
   yield* mtGCel(mt, e, sc);
 }
+function* mtGHome(mt){
+  const men = [], mid = MT_L / 2;
+  [0, 1].forEach(s => mt.pl[s].forEach(p => { if (p.state !== 'on' || p.exit || p.lie) return;
+    const depth = s === 0 ? MT_L - p.hv : p.hv, d = p.gk ? 1.8 : Math.min(depth * 0.62, mid - 10);
+    p.go = mtG(p.gk ? MT_W / 2 : p.hx, s === 0 ? MT_L - d : d); men.push(p); }));
+  mt.ball.hold = null; mt.ball.tw = null; mt.ball.x = MT_W / 2; mt.ball.y = mid; mt.pt = 99;
+  for (let i = 0; i < 35 && men.some(p => Math.hypot(p.x - p.go.x, p.y - p.go.y) > 1.5); i++) yield 0.2;
+  men.forEach(p => { p.x = p.go.x; p.y = p.go.y; p.vx = p.vy = 0; });
+  yield 0.4;
+}
 function* mtGCel(mt, e, sc){
   const s = e.s, goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, gk = mtOn(mt, 1 - s).find(p => p.gk), k = mt.kits[s];
   mtBanner(mt, e.og ? ICON_OG : '\u26BD', 'goal');
@@ -6174,7 +6184,7 @@ function* mtGCel(mt, e, sc){
   yield 2.5;
   mtGoalCardOff(mt); mt.cel = null; sc.hop = 0; mtFree(mt); mt.pl[s].forEach(p => { p.hop = 0; });
   if (gk) gk.dive = 0;
-  yield 0.5; mtKick(mt, 1 - s); yield 0.8;
+  yield* mtGHome(mt); mtKick(mt, 1 - s); yield 0.8; mtFree(mt);
 }
 function* mtGChance(mt, e){
   const s = e.s, sh = mtPlayer(mt, s, e.pid);
@@ -6478,6 +6488,13 @@ function mtShapePlay(mt, dg){
     });
   });
 }
+function mtOpen(mt, h, p){
+  let free = 30, lane = 1; const dx = p.x - h.x, dy = p.y - h.y, len = dx * dx + dy * dy || 1;
+  mtOn(mt, 1 - h.s).forEach(q => { free = Math.min(free, mtDist(p, q));
+    const t = ((q.x - h.x) * dx + (q.y - h.y) * dy) / len;
+    if (t > 0.1 && t < 0.95 && Math.hypot(h.x + dx * t - q.x, h.y + dy * t - q.y) < 2.8) lane = 0.15; });
+  return Math.pow(Math.max(1, Math.min(14, free)) / 8, 2.5) * lane;
+}
 function mtIdlePass(mt){
   const b = mt.ball; let h = b.hold;
   if (!h || h.state !== 'on') { const c = mtOn(mt, mt.poss).filter(p => !p.gk && p.state === 'on').sort((p, q) => mtDist(p, b) - mtDist(q, b))[0]; if (c) { mtHold(mt, c); h = c; } mt.pt = 0.5; return; }
@@ -6487,7 +6504,7 @@ function mtIdlePass(mt){
     if (t) { mtBallTo(mt, t.x, t.y, 0.3, 0.3, t); mt.pt = 0.9; return; }
   }
   const dir = h.s === 0 ? -1 : 1, mates = mtOn(mt, h.s).filter(p => p !== h && p.state === 'on');
-  const wts = mates.map(p => Math.exp(-mtDist(p, h) / 16) * (1 + 0.7 * Math.max(-1, Math.min(1, (p.y - h.y) * dir / 25))) * (p.gk ? 0.12 : 1));
+  const wts = mates.map(p => Math.exp(-mtDist(p, h) / 16) * (1 + 0.7 * Math.max(-1, Math.min(1, (p.y - h.y) * dir / 25))) * (p.gk ? 0.12 : 1) * mtOpen(mt, h, p));
   let tot = wts.reduce((x, y) => x + y, 0), x = R() * tot, t = mates[0];
   for (let i = 0; i < mates.length; i++) { x -= wts[i]; if (x <= 0) { t = mates[i]; break; } }
   if (t) { mtBallTo(mt, t.x, t.y, Math.max(0.25, Math.min(0.8, mtDist(t, h) / 26)), mtDist(t, h) > 24 ? 1.2 : 0.3, t); }
@@ -8175,12 +8192,12 @@ function liveSubOpen(inj){
 }
 /* live numbers built only from what has already happened (no spoilers) */
 function liveInfo(s, id){
-  const mt = MTS, i = {r:6.5, from:0, to:mt.min, y:0, red:0, inj:0, g:0};
+  const mt = MTS, i = {r:6.5, from:0, to:mt.min, y:0, red:0, inj:0, g:0, a:0};
   mt.evs.slice(0, mt.evI).forEach(e => {
     if (e.og === id) i.r -= 0.8;
     if (e.s !== s) { if (grp(id) === 'GK') { if (e.t === 'goal') i.r -= 0.25; else if (e.how === 'save') i.r += 0.14; } return; }
     if (e.t === 'goal' && !e.og && e.pid === id) { i.r += 1; i.g++; }
-    if (e.t === 'goal' && e.aid === id) i.r += 0.75;
+    if (e.t === 'goal' && e.aid === id) { i.r += 0.75; i.a++; }
     if (e.t === 'chance' && e.pid === id) i.r += 0.15;
     if (e.t === 'penmiss' && e.pid === id) i.r -= 0.8;
     if (e.t === 'sub' && e.pid === id) i.from = e.m;
@@ -8196,7 +8213,7 @@ function liveInfo(s, id){
 }
 function liveSubRow(id, kind, sel, dis, best){
   const i = liveInfo(LIVE.sub.s, id), p = P(id);
-  const marks = (i.g ? ' \u26BD' + i.g : '') + (i.y ? ' \uD83D\uDFE8' : '') + (i.red ? ' \uD83D\uDFE5' : '') + (i.inj ? ' \uD83E\uDD15' : '');
+  const marks = (i.g ? ' \u26BD' + i.g : '') + (i.a ? ' \uD83C\uDD70\uFE0F' + i.a : '') + (i.y ? ' \uD83D\uDFE8' : '') + (i.red ? ' \uD83D\uDFE5' : '') + (i.inj ? ' \uD83E\uDD15' : '');
   return '<button class="srow' + (sel ? ' picked' : '') + (best ? ' best' : '') + '" data-ic="1" data-a="subPick" data-k="' + kind + '" data-id="' + id + '"' + (dis ? ' disabled' : '') + (best ? ' title="Best choice"' : '') + '>' + avatar(id) +
     '<span class="sn">' + (best ? '\u2605 ' : '') + esc(pShort(id)) + marks + '</span><span class="pos">' + p.pos + '</span>' + ovrBadge(pOvr(id)) +
     '<span class="fd ' + (i.st < 45 ? 'lo' : i.st < 70 ? 'mid' : 'hi') + '"></span><span class="small muted">' + i.st + '%</span></button>';
@@ -9559,7 +9576,6 @@ setInterval(()=>{
     const o=[M.opts[i][0],M.opts[i][1]*k,M.opts[i][2]/k],x=Math.random();
     if(x<o[1]){addGoal(it,s,s);toast('Great call!');}
     else if(x<o[1]+o[2]){addGoal(it,1-s,s);toast('That decision cost you.');}
-    else toast('Nothing came of it.');
     LIVE.paused=false;
   });
 },400);
@@ -9659,8 +9675,9 @@ const SIT = (function(){
   const badge = (x, y, w) => X.crest ? '<image href="' + esc(X.crest) + '" x="' + (x - w / 2) + '" y="' + (y - w / 2) + '" width="' + w + '" height="' + w + '" onerror="this.remove()"/>' : C(x, y, w / 2, X.us.c1, 'stroke="' + X.us.c2 + '" stroke-width="2"');
   const hoarding = y => R_(0, y, 400, 15, X.us.c1) + R_(0, y, 400, 2, X.us.c2) + T(200, y + 12, esc(X.stadium), 11, inkOn(X.us.c1), 'stroke="' + (lum(X.us.c1) > 0.55 ? '#fff' : '#000') + '" stroke-width="2.5" paint-order="stroke"') + badge(14, y + 8, 14) + badge(386, y + 8, 14);
   /* a person standing with feet at (0,0), 110 tall. a: arm pose, m: face */
+  let WHO = null;
   function man(x,y,o){
-    o = o || {}; const coach = o.coach && X.coach, s = o.s || 1, sk = coach ? coach.sk : o.sk || '#e8b58c', base = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = coach ? coach.hc : o.hair || '#3a281c';
+    o = o || {}; if (WHO && o.num === '10') o = Object.assign({}, o, {sk:WHO.sk, hair:WHO.st === 3 ? WHO.sk : WHO.hc}); const coach = o.coach && X.coach, s = o.s || 1, sk = coach ? coach.sk : o.sk || '#e8b58c', base = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = coach ? coach.hc : o.hair || '#3a281c';
     const kit = base === '#e5334b' ? X.us : base === '#2563eb' ? X.them : null, kid = base === '#e5334b' ? 'sg_ku' : 'sg_kt';
     const sh = kit ? kit.sl || kit.c1 : base, torso = kit ? fill(kid, kit) : base, tie = o.tie && (coach ? X.us.c1 : o.tie);
     const arms = {down:['M-14 -72L-24 -44','M14 -72L24 -44'], up:['M-14 -72L-30 -102','M14 -72L30 -102'], cross:['M-15 -72L-8 -52L12 -58','M15 -72L8 -52L-12 -58'],
@@ -9799,6 +9816,7 @@ const SIT = (function(){
   SCENE.wed = () => BG.office() + man(150,184,{shirt:'#e5334b',num:'10',a:'give',m:'happy'}) + man(244,184,{shirt:'#ffffff',pants:'#ffffff',hair:'#5b3a22',m:'happy',a:'reach'}) + T(197,70,'💍',36,'#000') + T(70,110,'💐',42,'#000') + T(330,80,'🎊',34,'#000') + bubble(200,30,'Горько!',91);
   HEAD.wed = ["Свадьба", "Большой праздник"]; OPT.wed = ["🎉", "⚽"];
   SCENE.mum = () => BG.office() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(300,184,{shirt:'#e5334b',num:'10',a:'give',m:'sad'}) + R_(176,30,48,48,'#fff',8)+R_(194,38,12,32,'#ef4444')+R_(184,48,32,12,'#ef4444') + T(246,140,'💐',34,'#000');
+  { const base = SCENE.mum; SCENE.mum = () => base() + P_('M60 124Q58 98 80 100Q104 100 100 134L93 134Q96 108 80 110Q68 110 68 126Z', '#5b3a22'); }
   HEAD.mum = ["Тревожная новость", "Нужен близкий человек"]; OPT.mum = ["🚗", "⚽"];
   SCENE.sleep = () => BG.night() + man(200,184,{shirt:'#e5334b',num:'10',a:'head',m:'flat',s:1.05}) + T(90,160,'👶',44,'#000') + T(125,100,'📢',30,'#000') + T(310,160,'☕',44,'#000') + T(290,60,'💤',36,'#000') + bubble(200,30,'Уа-а!',73);
   HEAD.sleep = ["Бессонные ночи", "Ночь без сна"]; OPT.sleep = ["🛌", "☕"];
@@ -9827,11 +9845,13 @@ const SIT = (function(){
   SCENE.gboard = () => BG.office() + man(110,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + man(290,184,{coach:1,shirt:'#20262f',tie:'#22c55e',a:'give',m:'happy',hair:'#999'}) + T(200,100,'🤝',56,'#000') + T(200,46,'👍',32,'#000') + bubble(200,30,'Отличная работа!',172);
   HEAD.gboard = ["Доверие растёт", "Руководство довольно"]; OPT.gboard = ["💵", "🎁"];
   SCENE.gcharity = () => BG.office() + man(150,184,{shirt:'#e5334b',num:'10',a:'give',m:'happy'}) + man(260,184,{shirt:'#f59e0b',a:'up',m:'happy',s:.75}) + man(320,184,{shirt:'#ec4899',a:'reach',m:'happy',s:.7}) + T(205,130,'🧸',40,'#000') + T(70,90,'❤️',46,'#000') + bubble(200,30,'Ура!',64);
+  SCENE.gcharity = () => BG.office() + R_(30,140,170,26,'#e8eef8',8)+R_(30,120,14,62,'#7c4f2a',3)+R_(48,128,40,16,'#fff',7)+R_(92,136,108,24,'#5aa9ff',8) + C(68,120,13,'#e8b58c') + P_('M55 118Q57 102 72 106Q83 108 81 120Q70 110 55 118Z','#3a281c') + man(300,184,{shirt:'#e5334b',num:'10',a:'give',m:'happy'}) + T(225,135,'🧸',40,'#000') + R_(176,30,48,48,'#fff',8) + R_(194,38,12,32,'#e5334b',2) + R_(184,48,32,12,'#e5334b',2);
   HEAD.gcharity = ["Доброе дело", "Доброе дело"]; OPT.gcharity = ["🚌", "🙂"];
   SCENE.crowdsad = () => SCENE.crowd().replace(/📣|🔥/g,'') + R_(0,142,400,58,'#2f8a46') + man(140,192,{shirt:'#e5334b',num:'9',a:'head',m:'sad'}) + man(262,192,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + T(200,42,'👎',36,'#000');
   HEAD.crowdsad = ["Трибуны свистят", "Вы проигрываете"];
   function banner(k, pid){ const h = HEAD[k] || ['', '']; let who = ''; try { if (pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
-    let pic = art(k); try { if (pid != null && P(pid)) pic = pic.replace(/>10<\/text>/g, '>' + shirtNo(pid) + '</text>'); } catch (e) {}
+    try { WHO = pid != null && P(pid) ? lookOf(pid) : null; } catch (e) { WHO = null; }
+    let pic = art(k); WHO = null; try { if (pid != null && P(pid)) pic = pic.replace(/>10<\/text>/g, '>' + shirtNo(pid) + '</text>'); } catch (e) {}
     return '<figure class="sit-pic">' + pic + who + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
   const emo = (k, i) => '<span class="emo sit-emo">' + ((OPT[k] || [])[i] || '⚽') + '</span>';
   return {art, banner, emo, byWords, keyFor, coach, keys:Object.keys(SCENE)};
@@ -9849,7 +9869,7 @@ window.gAsk=function(title,text,opts,done){
 };
 /* below 6 red, 6.x yellow, 7+ light green, the best player of the match blue */
 const rc=(v,mvp)=>mvp?'#2563eb;color:#fff':v>=8?'#15803d;color:#fff':v>=7?'#86efac':v>=6?'#facc15':'#ef4444;color:#fff';
-const leader=()=>{let best=null,bv=6.95;[0,1].forEach(s=>liveState(s).on.forEach(id=>{const v=+liveInfo(s,id).r;if(v>bv){bv=v;best=id;}}));return best;};
+const leader=()=>{let best=null,bv=6.95;[0,1].forEach(s=>liveState(s).on.concat(MTS.evs.slice(0,MTS.evI).filter(e=>e.s===s&&e.t==='sub').map(e=>e.out)).forEach(id=>{const v=+liveInfo(s,id).r;if(v>bv){bv=v;best=id;}}));return best;};
 window.pcard=function(id){
   const p=P(id);if(!p)return '';
   const t=seasonTot(id),c=pClub(id),box=(k,v)=>'<span><small>'+k+'</small><b>'+v+'</b></span>';
@@ -9887,7 +9907,7 @@ setInterval(()=>{
   let el=feed.querySelector('#lvRt');if(!el){el=document.createElement('div');el.id='lvRt';feed.appendChild(el);last='';}
   const r=MTS.r,top=leader(),html=[0,1].map(s=>{const key=s?r.A.key:r.H.key;
     return '<div><h4>'+clubCrest(key,'sm')+'<span>'+esc(cname(key))+'</span></h4>'+liveState(s).on.filter(id=>P(id)).sort((a,b)=>GORD[grp(a)]-GORD[grp(b)]).map(id=>{const i=liveInfo(s,id);
-      return '<div class="lrt"><span>'+esc(pShort(id))+(i.g?' \u26BD'+(i.g>1?i.g:''):'')+'</span><b style="background:'+rc(+i.r,id===top)+'">'+i.r+'</b></div>';}).join('')+'</div>';}).join('');
+      return '<div class="lrt"><span>'+esc(pShort(id))+(i.g?' \u26BD'+(i.g>1?i.g:''):'')+(i.a?' \uD83C\uDD70\uFE0F'+(i.a>1?i.a:''):'')+'</span><b style="background:'+rc(+i.r,id===top)+'">'+i.r+'</b></div>';}).join('')+'</div>';}).join('');
   if(html!==last){last=html;el.innerHTML=html;}
 },500);
 /* Golden Ball: winners of the Champions League / World Cup with good numbers come first */
@@ -10014,9 +10034,8 @@ function fixMvp(r){
       if(r.rated0&&r.rated0[id]!=null)r.ratings[id]=Math.round(Math.max(4.3,Math.min(9.9,r.rated0[id]+value(r,r.ev,s,id)-value(r,r.ev0,s,id)))*10)/10;
       const g=grp(id),mine=r.ev.filter(e=>e.s===s&&e.t==='goal'),goals=mine.filter(e=>!e.og&&e.pid===id).length,ast=mine.filter(e=>e.aid===id).length;
       const saves=g==='GK'?r.ev.filter(e=>e.s!==s&&e.how==='save').length:0;
-      let v=goals*3+ast*1.8+saves*0.45+((g==='GK'||g==='DEF')&&!ga?1.2:0)+(won?1.5:0)+(r.ratings[id]-6.5)*0.8;
-      if(r.ev.some(e=>e.s===s&&e.pid===id&&(e.t==='r'||e.t==='r2')))v-=6;
-      if(r.mins&&r.mins[id]<20&&!goals&&!ast)v-=3;
+      let v=r.ratings[id]*100+goals*3+ast*2+(won?1:0);
+      if(r.ev.some(e=>e.s===s&&e.pid===id&&(e.t==='r'||e.t==='r2')))v-=1000;
       if(v>bv){bv=v;best=id;}});});
   if(best==null)return;
   r.motm=best;
