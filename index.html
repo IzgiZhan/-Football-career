@@ -6974,7 +6974,8 @@ async function boot(){
     clearAuth(); S = null; UI.saves = []; UI.authMode = 'in'; UI.screen = 'auth'; closeModal(); render();
   });
 }
-boot();
+// ждём, пока подключится Supabase, чтобы не загружать сначала демо-клубы
+document.addEventListener('DOMContentLoaded', () => { if (!window.SB_BOOTED) boot(); });
 </script>
 <style>
 /* home grid: equal blocks */
@@ -8765,7 +8766,7 @@ Object.assign(LOCAL,{
 });
 const out=clearAuth;clearAuth=function(){db.auth.signOut();return out.apply(this,arguments);};
 const st=document.createElement('style');st.textContent='[data-v="forgot"],[data-a="forgot"]{display:none!important}';document.head.appendChild(st);
-UI.demoOk=true;boot();
+window.SB_BOOTED=true;UI.demoOk=true;boot();
 })();
 </script>
 <style id="home-compact">
