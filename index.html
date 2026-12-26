@@ -5595,9 +5595,9 @@ function vStats(comp){
   const kinds = [['g', '\u26BD', 1], ['a', '\uD83C\uDD70\uFE0F', 2], ['r', '\u2B50 Rating', 3]];
   const k = kinds.find(x => x[0] === UI.statKind) || kinds[0];
   const list = topList(comp || 'L', k[2], 10);
-  const rows = list.map((x, i) => { const c = pClub(x.id), a = x.a; return '<tr class="click' + (c === S.club ? ' me' : '') + '" data-a="player" data-id="' + x.id + '" tabindex="0"><td class="num muted">' + (i + 1) + '</td><td>' + avatar(x.id) + '</td><td><b>' + esc(P(x.id).name) + '</b></td><td class="small sclubtd">' + statClub(c) + '</td><td class="r num">' + a[0] + '</td><td class="r num">' + a[1] + '</td><td class="r num">' + a[2] + '</td><td class="r num">' + (a[0] ? (a[1] / a[0]).toFixed(2) : '—') + '</td><td class="r num">' + (a[0] ? (a[3] / a[0] / 10).toFixed(1) : '—') + '</td></tr>'; }).join('');
+  const rows = list.map((x, i) => { const c = pClub(x.id), a = x.a; return '<tr class="click' + (c === S.club ? ' me' : '') + '" data-a="player" data-id="' + x.id + '" tabindex="0"><td class="num muted">' + (i + 1) + '</td><td>' + avatar(x.id) + '</td><td><b>' + esc(P(x.id).name) + '</b></td><td class="small sclubtd">' + statClub(c) + '</td><td class="r num">' + a[0] + '</td><td class="r num">' + a[1] + '</td><td class="r num">' + a[2] + '</td><td class="r num">' + (a[0] ? (a[3] / a[0] / 10).toFixed(1) : '—') + '</td></tr>'; }).join('');
   return '<div style="max-width:360px;margin-bottom:14px">' + seg(kinds.map(x => [x[0], x[1]]), UI.statKind, 'statKind') + '</div>' +
-    (rows ? '<div class="card tscroll statcard"><table class="tbl stat"><colgroup><col class="c-n"><col class="c-av"><col class="c-pl"><col class="c-cl"><col class="c-s"><col class="c-s"><col class="c-s"><col class="c-s"><col class="c-rt"></colgroup><thead><tr><th>#</th><th></th><th>Player</th><th>Club</th><th class="r">Games</th><th class="r" title="Goals">\u26BD</th><th class="r" title="Assists">\uD83C\uDD70\uFE0F</th><th class="r" title="Goals per game">\u26BD/game</th><th class="r" title="Average match rating">Match rating</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="card muted">No stats yet. Play some matches first.</div>');
+    (rows ? '<div class="card tscroll statcard"><table class="tbl stat"><colgroup><col class="c-n"><col class="c-av"><col class="c-pl"><col class="c-cl"><col class="c-s"><col class="c-s"><col class="c-s"><col class="c-rt"></colgroup><thead><tr><th>#</th><th></th><th>Player</th><th>Club</th><th class="r">Games</th><th class="r" title="Goals">\u26BD</th><th class="r" title="Assists">\uD83C\uDD70\uFE0F</th><th class="r" title="Average match rating">Match rating</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="card muted">No stats yet. Play some matches first.</div>');
 }
 
 function vNations(){
@@ -7209,6 +7209,7 @@ const ICO = {
 };
 const TAB_IC = {fixtures:'calendar', table:'list', cups:'trophy', home:'home', squad:'users', market:'swap', league:'trophy', mine:'user', md:'calendar', players:'star', clubs:'shield'};
 const BTN_IC = {
+  tview: b => ({table:'list', players:'trophy'})[b.dataset.v],
   lgView: b => ({table:'list', fixtures:'calendar', cups:'trophy', players:'star'})[b.dataset.v],
   save:'save', adminSave:'save', adminSaveClub:'save', showSaves:'save', newCareer:'plus', resume:'play', loadSave:'download', delSave:'trash', armDel:'trash',
   play:'play', playFriendly:'play', natCup:'play', friendlyWith:'play', startCareer:'flag', startDemo:'play', doSetup:'refresh',
@@ -7256,7 +7257,7 @@ function decorate(){
 }
 /* every button gets an icon: by its action first, then by its words, otherwise an arrow */
 const ACT_IC = {toggleTheme:'sun', liveGo:'play', liveSkip:'skip', liveFast:'ff', subOk:'check', askOffers:'tag', pCounter:'send', authMode:'login', lookReset:'refresh', lookSet:'user', nation:'globe',
-  tsub:'trophy', tview:'list', cupTab:'trophy', cupSel:'trophy', viewLg:'trophy', player:'user', wmdStep:'calendar', mdStep:'calendar'};
+  tsub:'trophy', cupTab:'trophy', cupSel:'trophy', viewLg:'trophy', player:'user', wmdStep:'calendar', mdStep:'calendar'};
 const WORD_IC = [[/refus|reject|not for sale|decline|не прода|отказ|отклон/i,'x'], [/let the player|пусть решает|team vote|captain|капитан|голосов/i,'users'], [/sell|money|pay|cash|loan|take \d|bonus|price|прода|деньг|заплат|\d ?m\b/i,'coins'], [/^no\b|ignore|^не |игнор/i,'x'],
   [/accept|yes|sign|promise|да|принят|соглас|подпис|обещ/i,'check'], [/talk|meet|speak|explain|apolog|press|разгов|объясн|встрет|извин|пресс/i,'news'], [/train|attack|press him|shoot|тренир|атак|удар|бить/i,'zap'],
   [/defend|drop back|rest|keep|calm|stay|защит|отдых|назад|держ/i,'shield'], [/scout|search|ask|скаут|спрос/i,'search'], [/cross|pass|corner|play|пас|навес|розыгр/i,'send'], [/team|vote|player|captain|команд|игрок|капитан/i,'users'],
@@ -8188,11 +8189,15 @@ function liveSubList(U, st, benchOk){
   const rank = g => g === og ? 0 : og && g === 'GK' ? 2 : 1; const order = SUB_GRP.slice().sort((a, b) => rank(a[0]) - rank(b[0]));
   const order2 = ids => ids.slice().sort((x, y) => GORD[grp(x)] - GORD[grp(y)]);
   const on = U.forced && st.on.indexOf(U.out) < 0 ? st.on.concat(U.out) : st.on;
+  const placed = [], pos = {};
+  on.map(id => MTS.pl[U.s].find(q => q.id === id && q.state !== 'gone')).filter(p => p && !p.gk)
+    .map(p => ({id:p.id, x:clamp((U.s ? MT_W - p.hx : p.hx) / MT_W * 100, 10, 90), y:clamp((U.s ? MT_L - p.hv : p.hv) / MT_L * 100, 12, 69)}))
+    .sort((a, b) => b.y - a.y).forEach(q => { while (q.y > 9 && placed.some(o => Math.abs(o.x - q.x) < 17 && Math.abs(o.y - q.y) < 18)) q.y--; placed.push(q); pos[q.id] = q.y; });
   const left = '<div class="pitch">' + on.map(id => {
     const p = MTS.pl[U.s].find(q => q.id === id && q.state !== 'gone'); if (!p) return '';
     const x = (U.s ? MT_W - p.hx : p.hx) / MT_W, y = (U.s ? MT_L - p.hv : p.hv) / MT_L, keeper = p.gk;
     const off = U.forced;
-    return '<span class="sxat" style="left:' + clamp(x * 100, 10, 90) + '%;top:' + (keeper ? 89 : clamp(y * 100, 9, 69)) + '%">' + liveSubChip(id, U.out === id || U.swap === id, off) + '</span>';
+    return '<span class="sxat" style="left:' + clamp(x * 100, 10, 90) + '%;top:' + (keeper ? 90 : pos[id] != null ? pos[id] : clamp(y * 100, 9, 69)) + '%">' + liveSubChip(id, U.out === id || U.swap === id, off) + '</span>';
   }).join('') + '</div>';
   const right = order.map(g => st.bench.filter(id => grp(id) === g[0]).sort((a, b) => score(b) - score(a)).map(id => liveSubRow(id, 'in', U.inn === id, !benchOk(id), id === best)).join('')).join('');
   return {left, right};
@@ -9095,8 +9100,6 @@ window.mgLive=tac=>{
   f[3]=r.sc[0];f[4]=r.sc[1];CACHE.v++;
   const g=S.mg||{},res=sc=>Math.sign(sc[u]-sc[1-u]),dif=res(r.sc)-res(old);
   if(g.mor!=null){g.mor=Math.max(0,Math.min(100,g.mor+dif*3));g.board=Math.max(0,Math.min(100,g.board+dif*2));}
-  const i=S.news.findIndex(n=>typeof n==='string'&&n.includes(' vs '+cname(u?r.H.key:r.A.key)));
-  if(i>=0)S.news.splice(i,1);
   addNews('You switched to '+TAC[tac][0]+' in the '+m+'th minute against '+cname(u?r.H.key:r.A.key)+'.');
   liveLine('Tactic change: '+TAC[tac][0]);saveCareer(false);
 };
@@ -9367,7 +9370,7 @@ koPlay=function(C,playFn){
 const KEY={C:'cup',E:'euro',F:'uel',G:'uecl'};
 function recalc(it){
   const r=it.res,C=S[KEY[it.sk]],k=it.kc,opp=cname(r.H.user?r.A.key:r.H.key);
-  S.news=S.news.filter(n=>!String(n).includes(' vs '+opp+' ('+it.comp+')'));
+  S.news=S.news.filter(n=>!String(n.text).includes(' vs '+opp+' ('+it.comp+')'));
   const word=r.sc[0]===r.sc[1]?'Draw':(r.sc[0]>r.sc[1])===!!r.H.user?'Win':'Loss';
   addNews(word+' '+r.sc[r.H.user?0:1]+'-'+r.sc[r.H.user?1:0]+' vs '+opp+' ('+it.comp+').');
   if(k){
@@ -9379,7 +9382,7 @@ function recalc(it){
     const old=k.winner,now=k.C.winner;
     if(old!==now){
       const name=k.C.name,key=KEY[it.sk];
-      S.news=S.news.filter(n=>n!==name+': '+cname(old)+' win the trophy!');
+      S.news=S.news.filter(n=>n.text!==name+': '+cname(old)+' win the trophy!');
       addNews(name+': '+cname(now)+' win the trophy!');
       S.trophies=S.trophies.filter(t=>!(t.y===S.year&&t.name===name));
       if(now===S.club)S.trophies.push({y:S.year,name});
@@ -9393,7 +9396,7 @@ function recalc(it){
   }else if(C&&C.lpfx){
     const f=C.lpfx.find(x=>x[1]===r.H.key&&x[2]===r.A.key&&C.lpSched[x[0]-1]===it.md);if(!f)return;
     f[3]=r.sc[0];f[4]=r.sc[1];
-    if(C.stage==='ko'&&!C.rounds.length){S.news=S.news.filter(n=>!String(n).startsWith('Champions League league phase is over'));uclFinishLP(C);}
+    if(C.stage==='ko'&&!C.rounds.length){S.news=S.news.filter(n=>!String(n.text).startsWith('Champions League league phase is over'));uclFinishLP(C);}
   }
 }
 const finish=liveFinish;
@@ -9516,6 +9519,7 @@ setInterval(()=>{
   const M=it.plan[0];if(!M||MTS.min<M.m)return;
   it.plan.shift();if(MTS.min>M.m+6)return;
   if(/pouring with rain/i.test(M.text)){if(MTS.snow)M.text='The snow is getting heavier.';else MTS.rain=true;}
+  if(/crowd is roaring/i.test(M.text)&&LIVE.score[s]<LIVE.score[1-s])M.text='The crowd is whistling: your team is behind.';
   LIVE.paused=true;
   ask(Math.floor(MTS.min)+"' "+LIVE.score[s]+'-'+LIVE.score[1-s],M.text,M.opts.map(o=>o[0]),i=>{
     if(!LIVE||!MTS)return;
@@ -9708,7 +9712,7 @@ const SIT = (function(){
     counter: () => BG.pitch() + goalNet(300,70,88,92) + gk(346,164,{s:.8}) + us(56,190,{walk:1,num:'9'}) + us(122,166,{walk:1,num:'10'}) + us(176,192,{walk:1,num:'11'}) + them(232,172,{walk:1}) + them(274,192,{a:'reach'}) + ball(158,156,9) + arrow('M80 112Q170 70 290 104') + T(196,52,'3 v 2',30,'#fff'),
     cornerus: () => BG.pitch() + goalNet(10,60,110,100) + flag(372,180) + us(336,188,{a:'give',num:'8',flip:1}) + ball(362,172,10) + us(188,184,{a:'up',num:'4'}) + them(150,184,{a:'up'}) + us(96,186,{num:'5'}) + gk(62,160,{s:.8}) + arrow('M352 156Q280 30 188 66'),
     cornerthem: () => BG.pitch() + goalNet(10,60,110,100) + flag(372,180) + them(336,188,{a:'give',num:'8',flip:1}) + ball(362,172,10) + gk(64,160,{s:.85}) + us(130,184,{a:'up',num:'4'}) + them(170,184,{a:'up'}) + us(212,186,{a:'up',num:'6'}) + arrow('M352 156Q260 20 150 72','#ff5c7a'),
-    striker: () => BG.pitch() + us(92,188,{num:'9',a:'point',m:'happy',s:1.25}) + them(266,184,{a:'shrug',m:'sad'}) + them(336,184,{a:'cross'}) + ball(146,176,12) + arrow('M160 164Q270 40 376 130') + bubble(172,44,'💪 9!',86,'#ffd34d'),
+    striker: () => BG.pitch() + us(92,188,{num:'9',a:'point',m:'happy',s:1.25}) + them(266,184,{a:'shrug',m:'sad'}) + them(336,184,{a:'cross'}) + ball(146,176,12) + bubble(172,44,'💪 9!',86,'#ffd34d'),
     captain: () => BG.pitch() + them(200,190,{band:1,a:'up',m:'angry',s:1.4}) + us(84,188,{a:'shrug'}) + man(324,188,{shirt:'#ffd400',pants:'#111',a:'give',flip:1}) + T(138,58,'💢',34,'#000') + bubble(286,40,'#@!%',80,'#ff5c7a','#fff'),
     rain: () => BG.night() + R_(0,120,400,80,'#2c7a45') + hoarding(105) + us(100,184,{walk:1,num:'7'}) + them(210,188,{walk:1,a:'shrug',m:'sad'}) + us(310,184,{a:'head',m:'sad'}) + ball(156,174,11) + '<ellipse cx="250" cy="188" rx="46" ry="7" fill="#8fc8ff77"/>' + rain() + T(66,56,'🌧️',48,'#000'),
     snow: () => BG.night() + R_(0,120,400,80,'#dfeaf5') + hoarding(105) + us(100,184,{walk:1,num:'7'}) + them(210,188,{walk:1,a:'cross'}) + us(310,184,{a:'shrug',m:'sad'}) + ball(156,174,11) + flakes() + T(66,56,'❄️',46,'#000'),
@@ -9740,7 +9744,7 @@ const SIT = (function(){
     '"I trust him completely."':'❤️','"He has to prove himself today."':'🔥','"No comment."':'🤐','"The pressure is mine, not the players\'."':'🛡️','"Big players love pressure."':'💎','"The board expects too much."':'👔','"The players. All of them."':'👏','"My tactics."':'🧠','"We can win everything now."':'👑',
     '"We fought to the end."':'✊','"No. We should have won."':'😤','"The referee cost us."':'🟨','"Blame me, not the players."':'🙋','"Some players did not try."':'👉','"We will answer in the next match."':'🔁'};
   function byWords(t){ if (WORDS[t]) return WORDS[t]; if (/^Bring on/.test(t)) return '🔄'; if (/on the pitch$/.test(t)) return '✋'; const k = Object.keys(WORDS).find(w => t.indexOf(w) === 0); return k ? WORDS[k] : null; }
-  const MATCH = [[/keeps playing short passes/,'gkpass'],[/^Free kick/,'freekick'],[/winger keeps/,'winger'],[/^Counter-attack/,'counter'],[/^Corner for you/,'cornerus'],[/^Corner for them/,'cornerthem'],[/striker says/,'striker'],[/captain is losing/,'captain'],[/pouring with rain/,'rain'],[/snow is getting/,'snow'],[/crowd is roaring/,'crowd'],[/out of breath/,'breath'],[/offside/,'offside'],[/One on one/,'oneonone'],[/dangerous attack/,'danger'],[/is tired \(energy/,'tired']];
+  const MATCH = [[/crowd is whistling/,'crowdsad'],[/keeps playing short passes/,'gkpass'],[/^Free kick/,'freekick'],[/winger keeps/,'winger'],[/^Counter-attack/,'counter'],[/^Corner for you/,'cornerus'],[/^Corner for them/,'cornerthem'],[/striker says/,'striker'],[/captain is losing/,'captain'],[/pouring with rain/,'rain'],[/snow is getting/,'snow'],[/crowd is roaring/,'crowd'],[/out of breath/,'breath'],[/offside/,'offside'],[/One on one/,'oneonone'],[/dangerous attack/,'danger'],[/is tired \(energy/,'tired']];
   function keyFor(title, text){
     if (title === 'Your decision') return S && S.mg && S.mg.ev ? S.mg.ev.k : null;
     const m = MATCH.find(x => x[0].test(text)); if (m) return m[1];
@@ -9754,44 +9758,46 @@ const SIT = (function(){
     return '<span class="av coach"><svg viewBox="0 0 40 40" aria-hidden="true">' + C(20,16,9,l.sk) + (l.bald ? '' : P_('M10 16Q10 4 22 6Q31 8 30 15Q24 8 10 16Z', l.hc)) + C(17,16,1.2,'#1b1b1b') + C(23,16,1.2,'#1b1b1b') + P_('M4 40Q6 26 20 26Q34 26 36 40Z','#1c2430') + P_('M15 27L20 34L25 27Z','#fff') + P_('M19 29h2l1 9l-2 2l-2 -2z', k.c1) + '</svg></span>'; }
   SCENE.sick = () => BG.night() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(320,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'give',m:'sad'}) + T(96,108,'🤒',34,'#000') + T(180,120,'💊',30,'#000') + bubble(200,30,'Апчхи!',82);
   HEAD.sick = ["Болезнь", "Нужен покой"]; OPT.sick = ["🛌", "⚽"];
-  SCENE.dad = () => BG.office() + man(120,184,{shirt:'#2563eb',num:'10',a:'up',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + T(204,140,'👶',52,'#000') + T(230,70,'🎈',40,'#000') + T(175,60,'🎉',28,'#000') + bubble(200,30,'Я папа!',91);
+  SCENE.dad = () => BG.office() + man(120,184,{shirt:'#e5334b',num:'10',a:'up',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + T(204,140,'👶',52,'#000') + T(230,70,'🎈',40,'#000') + T(175,60,'🎉',28,'#000') + bubble(200,30,'Я папа!',91);
   HEAD.dad = ["Пополнение в семье", "Счастливый день"]; OPT.dad = ["🏠", "⚽"];
-  SCENE.grief = () => BG.night() + man(150,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad'}) + man(240,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'sad'}) + T(70,160,'🕯️',44,'#000') + T(330,160,'💐',44,'#000');
+  SCENE.grief = () => BG.night() + man(150,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + man(240,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'sad'}) + T(70,160,'🕯️',44,'#000') + T(330,160,'💐',44,'#000');
   HEAD.grief = ["Горе в семье", "Команда рядом"]; OPT.grief = ["🏠", "🤝", "⚽"];
-  SCENE.tired = () => BG.pitch() + man(200,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad',s:1.25}) + T(258,80,'💦',30,'#000') + T(100,166,'🥤',34,'#000') + R_(290,120,64,28,'none',5,'stroke="#fff" stroke-width="4"')+R_(295,125,12,18,'#ef4444',2) + bubble(200,30,'Нет сил…',100);
+  SCENE.tired = () => BG.pitch() + man(200,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad',s:1.05}) + T(258,80,'💦',30,'#000') + T(100,166,'🥤',34,'#000') + R_(290,120,64,28,'none',5,'stroke="#fff" stroke-width="4"')+R_(295,125,12,18,'#ef4444',2) + bubble(200,30,'Нет сил…',100);
   HEAD.tired = ["Новости: усталость", "Пора восстановиться"]; OPT.tired = ["🛌", "⚽"];
-  SCENE.wed = () => BG.office() + man(150,184,{shirt:'#2563eb',num:'10',a:'give',m:'happy'}) + man(244,184,{shirt:'#ffffff',pants:'#ffffff',hair:'#5b3a22',m:'happy',a:'reach'}) + T(197,70,'💍',36,'#000') + T(70,110,'💐',42,'#000') + T(330,80,'🎊',34,'#000') + bubble(200,30,'Горько!',91);
+  SCENE.wed = () => BG.office() + man(150,184,{shirt:'#e5334b',num:'10',a:'give',m:'happy'}) + man(244,184,{shirt:'#ffffff',pants:'#ffffff',hair:'#5b3a22',m:'happy',a:'reach'}) + T(197,70,'💍',36,'#000') + T(70,110,'💐',42,'#000') + T(330,80,'🎊',34,'#000') + bubble(200,30,'Горько!',91);
   HEAD.wed = ["Свадьба", "Большой праздник"]; OPT.wed = ["🎉", "⚽"];
-  SCENE.mum = () => BG.office() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(300,184,{shirt:'#2563eb',num:'10',a:'give',m:'sad'}) + R_(176,30,48,48,'#fff',8)+R_(194,38,12,32,'#ef4444')+R_(184,48,32,12,'#ef4444') + T(246,140,'💐',34,'#000');
+  SCENE.mum = () => BG.office() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(300,184,{shirt:'#e5334b',num:'10',a:'give',m:'sad'}) + R_(176,30,48,48,'#fff',8)+R_(194,38,12,32,'#ef4444')+R_(184,48,32,12,'#ef4444') + T(246,140,'💐',34,'#000');
   HEAD.mum = ["Тревожная новость", "Нужен близкий человек"]; OPT.mum = ["🚗", "⚽"];
-  SCENE.sleep = () => BG.night() + man(200,184,{shirt:'#2563eb',num:'10',a:'head',m:'flat',s:1.2}) + T(90,160,'👶',44,'#000') + T(125,100,'📢',30,'#000') + T(310,160,'☕',44,'#000') + T(290,60,'💤',36,'#000') + bubble(200,30,'Уа-а!',73);
+  SCENE.sleep = () => BG.night() + man(200,184,{shirt:'#e5334b',num:'10',a:'head',m:'flat',s:1.05}) + T(90,160,'👶',44,'#000') + T(125,100,'📢',30,'#000') + T(310,160,'☕',44,'#000') + T(290,60,'💤',36,'#000') + bubble(200,30,'Уа-а!',73);
   HEAD.sleep = ["Бессонные ночи", "Ночь без сна"]; OPT.sleep = ["🛌", "☕"];
-  SCENE.tooth = () => BG.office() + man(120,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad'}) + man(290,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'flat',shirt:'#ffffff'}) + T(205,110,'🦷',52,'#000') + T(345,120,'🪥',30,'#000') + bubble(200,30,'Ой-ой!',82);
+  SCENE.tooth = () => BG.office() + man(120,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + man(290,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'flat',shirt:'#ffffff'}) + T(205,110,'🦷',52,'#000') + T(345,120,'🪥',30,'#000') + bubble(200,30,'Ой-ой!',82);
   HEAD.tooth = ["Зубная боль", "Срочно к врачу"]; OPT.tooth = ["🩺", "💊"];
-  SCENE.virus = () => BG.dress() + man(100,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad'}) + man(200,184,{shirt:'#2563eb',num:'10',a:'cross',m:'sad',sk:'#8d5a3b'}) + man(310,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'shrug',m:'flat'}) + T(56,60,'🦠',40,'#000') + T(250,70,'🦠',30,'#000') + T(160,46,'🦠',24,'#000');
+  SCENE.virus = () => BG.dress() + man(100,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + man(200,184,{shirt:'#e5334b',num:'10',a:'cross',m:'sad',sk:'#8d5a3b'}) + man(310,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'shrug',m:'flat'}) + T(56,60,'🦠',40,'#000') + T(250,70,'🦠',30,'#000') + T(160,46,'🦠',24,'#000');
   HEAD.virus = ["Вирус в команде", "Берегите состав"]; OPT.virus = ["🛌", "🏋️"];
-  SCENE.crash = () => BG.pitch() + man(290,184,{shirt:'#2563eb',num:'10',a:'shrug',m:'flat'}) + R_(50,120,150,42,'#e5334b',14)+R_(80,94,86,34,'#e5334b',14)+R_(92,102,30,22,'#bfe3ff',4)+R_(128,102,28,22,'#bfe3ff',4)+C(86,164,17,'#111827')+C(168,164,17,'#111827') + T(212,112,'💥',44,'#000') + bubble(200,30,'Я цел!',82);
+  SCENE.crash = () => BG.pitch() + man(290,184,{shirt:'#e5334b',num:'10',a:'shrug',m:'flat'}) + R_(50,120,150,42,'#e5334b',14)+R_(80,94,86,34,'#e5334b',14)+R_(92,102,30,22,'#bfe3ff',4)+R_(128,102,28,22,'#bfe3ff',4)+C(86,164,17,'#111827')+C(168,164,17,'#111827') + T(212,112,'💥',44,'#000') + bubble(200,30,'Я цел!',82);
   HEAD.crash = ["Происшествие", "Нужен осмотр"]; OPT.crash = ["🩺", "⚽"];
-  SCENE.home = () => BG.night() + man(250,184,{shirt:'#2563eb',num:'10',a:'cross',m:'sad',s:1.2}) + R_(48,96,110,76,'#f4d9a6',4)+P_('M38 100L103 52L168 100Z','#b5473a')+R_(90,130,26,42,'#7c4f2a',3)+R_(60,112,22,20,'#ffd34d',3) + T(325,70,'✈️',40,'#000') + bubble(200,30,'Домой бы…',109);
+  SCENE.home = () => BG.night() + man(250,184,{shirt:'#e5334b',num:'10',a:'cross',m:'sad',s:1.05}) + R_(48,96,110,76,'#f4d9a6',4)+P_('M38 100L103 52L168 100Z','#b5473a')+R_(90,130,26,42,'#7c4f2a',3)+R_(60,112,22,20,'#ffd34d',3) + T(325,70,'✈️',40,'#000') + bubble(200,30,'Домой бы…',109);
   HEAD.home = ["Тоска по дому", "Поддержите его"]; OPT.home = ["✈️", "🗣️", "🙈"];
-  SCENE.flood = () => BG.night() + man(270,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad'}) + P_('M46 96L111 50L176 96Z','#b5473a')+R_(56,94,110,70,'#f4d9a6',4) + P_('M0 140Q50 122 100 140T200 140T300 140T400 140V200H0Z','#2f7fc1') + T(330,70,'🌧️',42,'#000');
+  SCENE.flood = () => BG.night() + man(270,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + P_('M46 96L111 50L176 96Z','#b5473a')+R_(56,94,110,70,'#f4d9a6',4) + P_('M0 140Q50 122 100 140T200 140T300 140T400 140V200H0Z','#2f7fc1') + T(330,70,'🌧️',42,'#000');
   HEAD.flood = ["Беда дома", "Беда в родном городе"]; OPT.flood = ["💰", "🏠", "⚽"];
-  SCENE.gform = () => BG.pitch() + man(200,184,{shirt:'#2563eb',num:'10',a:'up',m:'happy',s:1.3}) + T(100,120,'🔥',52,'#000') + T(304,120,'🔥',52,'#000') + ball(260,168,14) + bubble(200,30,'Не остановить!',154);
+  SCENE.gform = () => BG.pitch() + man(200,184,{shirt:'#e5334b',num:'10',a:'up',m:'happy',s:1.05}) + T(100,120,'🔥',52,'#000') + T(304,120,'🔥',52,'#000') + ball(260,168,14) + bubble(200,30,'Не остановить!',154);
   HEAD.gform = ["Отличная форма", "Он горит игрой"]; OPT.gform = ["⭐", "🛌"];
-  SCENE.gback = () => BG.pitch() + man(170,184,{shirt:'#2563eb',num:'10',a:'up',m:'happy',walk:1,s:1.2}) + man(320,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'happy'}) + ball(225,168,14) + T(80,90,'💪',50,'#000') + bubble(200,30,'Я готов!',100);
+  SCENE.gback = () => BG.pitch() + man(170,184,{shirt:'#e5334b',num:'10',a:'up',m:'happy',walk:1,s:1.05}) + man(320,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'happy'}) + ball(225,168,14) + T(80,90,'💪',50,'#000') + bubble(200,30,'Я готов!',100);
   HEAD.gback = ["Возвращение", "Снова в строю"]; OPT.gback = ["⚽", "🏃"];
-  SCENE.gaward = () => BG.office() + man(180,184,{shirt:'#2563eb',num:'10',a:'give',m:'happy',s:1.2}) + man(310,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'up',m:'happy'}) + T(238,128,'🏆',54,'#000') + T(90,80,'✨',40,'#000') + bubble(200,30,'Спасибо!',100);
+  SCENE.gaward = () => BG.office() + man(180,184,{shirt:'#e5334b',num:'10',a:'give',m:'happy',s:1.05}) + man(310,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'up',m:'happy'}) + T(238,128,'🏆',54,'#000') + T(90,80,'✨',40,'#000') + bubble(200,30,'Спасибо!',100);
   HEAD.gaward = ["Награда", "Лучший в месяце"]; OPT.gaward = ["🎉", "🎯"];
   SCENE.gspon = () => BG.office() + man(100,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'give',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + doc(200,100,-5,1,'КОНТРАКТ') + T(70,60,'💎',34,'#000') + T(330,60,'💰',34,'#000') + bubble(200,30,'Договорились?',145);
   HEAD.gspon = ["Щедрый спонсор", "Выгодное предложение"]; OPT.gspon = ["💰", "🏋️"];
-  SCENE.gfans = () => BG.pitch() + man(200,184,{shirt:'#2563eb',num:'10',a:'up',m:'happy',s:1.2}) + [0,1,2,3,4,5,6,7,8,9,10,11].map(i=>C(20+i*33,74+(i%2)*12,13,'#e8b58c')+R_(7+i*33,86+(i%2)*12,26,26,i%3?'#2563eb':'#ffffff',8)).join('') + T(60,50,'🎉',32,'#000') + T(340,50,'📣',32,'#000') + bubble(200,30,'Вперёд!',91);
+  SCENE.gfans = () => BG.pitch() + R_(0,58,400,74,'#1b2745') + [0,1,2].map(r=>Array.from({length:14},(_,i)=>{const x=14+i*29+(r%2)*13,y=70+r*22,c=(i+r)%3?'#e5334b':'#ffffff';return L('M'+(x-9)+' '+(y+10)+'L'+(x-12)+' '+(y-4)+'M'+(x+9)+' '+(y+10)+'L'+(x+12)+' '+(y-4),c,4)+R_(x-9,y+7,18,14,c,5)+C(x,y,8,(i*r)%4===1?'#8d5a3b':'#e8b58c')+C(x-3,y-2,1.3,'#111')+C(x+3,y-2,1.3,'#111')+L('M'+(x-3)+' '+(y+3)+'q3 3 6 0','#5b2a22',1.5)}).join('')).join('') + man(200,190,{shirt:'#e5334b',num:'10',a:'up',m:'happy',s:1.15}) + T(36,48,'🎉',32,'#000') + T(364,48,'📣',32,'#000') + bubble(200,30,'Вперёд!',91);
   HEAD.gfans = ["Болельщики с нами", "Трибуны гудят"]; OPT.gfans = ["👏", "🔥"];
-  SCENE.gyouth = () => BG.pitch() + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'happy'}) + man(90,184,{shirt:'#22c55e',num:'16',a:'up',m:'happy',s:.8}) + man(170,184,{shirt:'#22c55e',num:'18',a:'up',m:'happy',s:.8,sk:'#8d5a3b'}) + ball(130,170,11) + T(130,60,'🌱',40,'#000') + bubble(200,30,'Смена растёт!',145);
+  SCENE.gyouth = () => BG.pitch() + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'happy'}) + man(90,184,{shirt:'#e5334b',num:'16',a:'up',m:'happy',s:.8}) + man(170,184,{shirt:'#e5334b',num:'18',a:'up',m:'happy',s:.8,sk:'#8d5a3b'}) + ball(130,170,11) + T(130,60,'🌱',40,'#000') + bubble(200,30,'Смена растёт!',145);
   HEAD.gyouth = ["Успех академии", "Талантливая молодёжь"]; OPT.gyouth = ["🤝", "📣"];
   SCENE.gboard = () => BG.office() + man(110,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + man(290,184,{coach:1,shirt:'#20262f',tie:'#22c55e',a:'give',m:'happy',hair:'#999'}) + T(200,100,'🤝',56,'#000') + T(200,46,'👍',32,'#000') + bubble(200,30,'Отличная работа!',172);
   HEAD.gboard = ["Доверие растёт", "Руководство довольно"]; OPT.gboard = ["💵", "🎁"];
-  SCENE.gcharity = () => BG.office() + man(150,184,{shirt:'#2563eb',num:'10',a:'give',m:'happy'}) + man(260,184,{shirt:'#f59e0b',a:'up',m:'happy',s:.75}) + man(320,184,{shirt:'#ec4899',a:'reach',m:'happy',s:.7}) + T(205,130,'🧸',40,'#000') + T(70,90,'❤️',46,'#000') + bubble(200,30,'Ура!',64);
+  SCENE.gcharity = () => BG.office() + man(150,184,{shirt:'#e5334b',num:'10',a:'give',m:'happy'}) + man(260,184,{shirt:'#f59e0b',a:'up',m:'happy',s:.75}) + man(320,184,{shirt:'#ec4899',a:'reach',m:'happy',s:.7}) + T(205,130,'🧸',40,'#000') + T(70,90,'❤️',46,'#000') + bubble(200,30,'Ура!',64);
   HEAD.gcharity = ["Доброе дело", "Доброе дело"]; OPT.gcharity = ["🚌", "🙂"];
+  SCENE.crowdsad = () => SCENE.crowd().replace(/📣|🔥/g,'') + R_(0,142,400,58,'#2f8a46') + man(140,192,{shirt:'#e5334b',num:'9',a:'head',m:'sad'}) + man(262,192,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + T(200,42,'👎',36,'#000');
+  HEAD.crowdsad = ["Трибуны свистят", "Вы проигрываете"];
   function banner(k, pid){ const h = HEAD[k] || ['', '']; let who = ''; try { if (pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
     return '<figure class="sit-pic">' + art(k) + who + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
   const emo = (k, i) => '<span class="emo sit-emo">' + ((OPT[k] || [])[i] || '⚽') + '</span>';
@@ -10804,6 +10810,7 @@ The snow is getting heavier.|Снегопад усиливается.
 Shoot from distance|Бить издали
 Short passes as before|Играть коротко, как раньше
 Clear it long|Выбивать подальше
+The crowd is whistling: your team is behind.|Трибуны свистят: ваша команда проигрывает.
 The crowd is roaring and your team is on top.|Трибуны ревут, ваша команда доминирует.
 All-out attack|Все в атаку
 Keep the pressure calm|Давить спокойно
@@ -11242,7 +11249,7 @@ html body #lvSubs .sxcol{display:flex;flex-direction:column;min-height:0;overflo
 html body #lvSubs h4{margin:0 0 6px;font-size:14px;flex:none}
 html body #lvSubs .pitch{flex:1 0 420px;height:auto;max-height:none;max-width:none;width:100%;aspect-ratio:auto;margin:0}
 html body #lvSubs .sxat{position:absolute;transform:translate(-50%,-50%)}
-html body #lvSubs .pitch .chip .av.j{width:52px!important;height:58px!important}
+html body #lvSubs .pitch .chip .av.j{width:46px!important;height:51px!important}
 html body #lvSubs .sxlist{flex:1;min-height:0;overflow-y:auto}
 html body #lvSubs .chip:disabled,html body #lvSubs .srow:disabled{opacity:.55;cursor:default}
 html body #lvSubs .srow{width:100%}
@@ -11319,6 +11326,11 @@ body:has(.newsbox) .h2grid{min-height:0!important;flex:0 0 auto!important}
 .newsbox h3{margin:0 0 6px;font-size:16px}
 .newsbox ul{list-style:none;margin:0;padding:0;max-height:168px;overflow:auto}
 .newsbox li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--stroke);font-size:13.5px;line-height:1.35}
+.newscard{background:var(--surface)}
+.newscard .npic{height:128px;gap:22px;background:linear-gradient(160deg,var(--nc),#10222f 85%);border-bottom:3px solid var(--nc)}
+.newscard .nscore{font-size:40px;font-variant-numeric:tabular-nums}
+.newscard .nemo{font-size:56px}
+.newscard p{padding:10px 12px;font-size:14px}
 </style>
 <script id="news-feed">
 (function(){
@@ -11339,12 +11351,13 @@ function card(n){
     art=clubCrest(S.club,'xl')+'<b class="nscore">'+m[2]+':'+m[3]+'</b>'+(opp?clubCrest(opp.id,'xl'):'<span class="nemo">⚽</span>');
     text=r[0]+' '+m[2]+':'+m[3]+' — '+m[4]+' ('+comp(m[5])+')';}
   else{const e=/^Injury/.test(text)?'🚑':icon(text),pid=playerIn(text),c=pid==null&&clubIn(text);color=COL[e]||'#2b4a7e';
+    text=window.ruText?window.ruText(text):text;
     art=(pid!=null?avatar(pid,'xl'):c?clubCrest(c.id,'xl'):'')+'<span class="nemo">'+e+'</span>';}
-  return '<article class="newscard"><div class="npic">'+art+'</div><p>'+esc(text)+'</p></article>';
+  return '<article class="newscard" style="--nc:'+color+'"><div class="npic">'+art+'</div><p>'+esc(text)+'</p></article>';
 }
 const home=vHome;
 vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
-  const main=S.news.filter(n=>!/^(Decision|Progress|Decline|Contract ended|New youth)/.test(n.text)).slice(0,3);
+  const main=S.news.filter(n=>!/^(Decision|Progress|Decline|Contract ended|New youth)/.test(n.text)).filter((n,i,a)=>{const k=t=>(t.text.match(/^(?:Win|Draw|Loss)[^\d]*\d+-\d+ (vs .+)$/)||[])[1];return !k(n)||a.findIndex(x=>x.y===n.y&&k(x)===k(n))===i;}).slice(0,3);
   const top=main.map(card).join('');
   const box='<section class="newsbox"><h3>Последние новости</h3>'+(top?'<div class="newscards">'+top+'</div>':'<p>Новостей пока нет.</p>')+'</section>';
   return h+box;};
