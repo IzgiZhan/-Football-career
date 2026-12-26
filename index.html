@@ -9438,8 +9438,20 @@ function newEvent(only){
   const d=S.md>0?mdDate(S.md):null;
   const monthEnd=!!d&&(S.md>=S.total||mdDate(S.md+1).getUTCMonth()!==d.getUTCMonth());
   const monthKey=d?S.year+'-'+d.getUTCMonth():'';
-  const award=monthEnd&&g.awm!==monthKey;
-  if(award){g.awm=monthKey;only=['gaward'];}
+  let award=false,star=null;
+  if(monthEnd&&g.awm!==monthKey){
+    g.awm=monthKey;
+    /* лучший в лиге по матчам этого месяца; свой игрок получает приз, только если он реально лучший */
+    const st=(S.st&&S.st.L)||{},base=g.pom&&g.pom.y===S.year?g.pom.st:{},snap={};
+    let best=0;
+    Object.keys(st).forEach(id=>{const a=st[id],b=base[id]||[0,0,0,0];snap[id]=a.slice(0,4);
+      const n=a[0]-b[0];if(n<2||!DB.players[id])return;
+      const v=(a[3]-b[3])/10/n+(a[1]-b[1])*.6+(a[2]-b[2])*.35;
+      if(v>best){best=v;star=+id;}});
+    g.pom={y:S.year,st:snap};
+    if(star!=null&&pClub(star)===S.club){award=true;only=['gaward'];}
+    else if(star!=null)addNews('League award: '+P(star).name+' ('+cname(pClub(star))+') is the best player this month.');
+  }
   const ok=e=>e[0]!=='gaward'&&(windowOpen()||!window.MG_TR.includes(e[0]));
   if(only&&!windowOpen())only=null;
   let pool=EV.filter(e=>!g.seen.includes(e[0])&&ok(e));
@@ -9449,7 +9461,7 @@ function newEvent(only){
   const e=pick(pool);
   /* the whole squad takes turns: nobody who was in the last 10 stories */
   g.who=g.who||[]; let cand=r.filter(id=>!g.who.includes(id)); if(!cand.length)cand=r;
-  const pid=pick(cand);
+  const pid=award?star:pick(cand);
   const tg=Object.keys(DB.players).map(Number).filter(i=>pClub(i)>0&&pClub(i)!==S.club&&Math.abs(pOvr(i)-pOvr(r[2]||r[0]))<=3&&pValue(i)<=S.budget);
   if(e[0]==='buy'&&!tg.length)return;
   g.seen.push(e[0]); g.who=g.who.concat(pid).slice(-10); g.ev={k:e[0],pid,tid:e[0]==='buy'?pick(tg):null};
@@ -11654,6 +11666,7 @@ r(/^(.+?) misses home\.$/,(m,a)=>a+" скучает по дому.");
 r(/^A flood hit the home town of (.+?)\.$/,(m,a)=>a+": наводнение в родном городе.");
 r(/^(.+?) is in the form of his life\.$/,(m,a)=>a+" в лучшей форме в своей карьере!");
 r(/^(.+?) is fully fit again and hungry to play\.$/,(m,a)=>a+" полностью восстановился и рвётся в бой!");
+r(/^League award: (.+) \((.+)\) is the best player this month\.$/,(m,a,c)=>'Лучший игрок месяца в лиге: '+a+' ('+c+').');
 r(/^(.+?) has been named player of the month\.$/,(m,a)=>a+" признан игроком месяца!");
 r(/^(.+?) wants to visit a children’s hospital\.$/,(m,a)=>a+" хочет навестить детскую больницу.");
 r(/^(.+) picked up a knock before a big match\.$/,(m,a)=>a+' получил ушиб перед важным матчем.');
