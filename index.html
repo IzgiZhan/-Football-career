@@ -12001,6 +12001,29 @@ function evList(n,lab){
     return '<li><span>'+(mine?txt:'')+'</span><b>'+e.m+'′</b><span>'+(mine?'':txt)+'</span></li>';}).join('');
   return rows?'<ul class="nev">'+rows+'</ul>':'';
 }
+/* картинка новости по ситуации */
+const SCN=[[/flood/,'flood'],[/flu\b/,'sick'],[/virus/,'virus'],[/become a father/,'dad'],[/newborn/,'sleep'],[/passed away/,'grief'],[/exhausted/,'tired'],[/married/,'wed'],[/mother of .+ hospital/,'mum'],[/tooth/,'tooth'],[/car accident/,'crash'],[/misses home/,'home'],[/form of his life/,'gform'],[/fit again/,'gback'],[/player of the month/,'gaward'],[/children/,'gcharity'],[/fans/i,'gfans'],[/academy/i,'gyouth'],[/board is delighted/i,'gboard'],[/playing time/,'time'],[/^Injury|picked up a knock/,'inj'],[/out late/,'night']];
+function board(tac){
+  const us=kitOf(S.club).c1;
+  const X={Defend:[62,108,160],Balanced:[90,180,275],Attack:[130,240,335]}[tac];
+  const dot=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+c+'" stroke="#fff" stroke-width="2.5"/>';
+  const arrow=(x,y,d)=>'<path d="M'+x+' '+y+'h'+d+'m'+(d>0?-9:9)+' -7l'+(d>0?9:-9)+' 7l'+(d>0?-9:9)+' 7" fill="none" stroke="#ffd34d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+  let g='<rect width="400" height="200" fill="#2f8a46"/>'+[0,2,4,6].map(i=>'<rect x="'+i*50+'" width="50" height="200" fill="#35994f"/>').join('')+
+    '<path d="M8 8H392V192H8ZM200 8V192M8 55H62V145H8M392 55H338V145H392" fill="none" stroke="#e8ffe8" stroke-width="2" opacity=".7"/><circle cx="200" cy="100" r="34" fill="none" stroke="#e8ffe8" stroke-width="2" opacity=".7"/>';
+  g+=dot(24,100,'#ffd34d')+[32,77,123,168].map(y=>dot(X[0],y,us)).join('')+[45,100,155].map(y=>dot(X[1],y,us)).join('')+[40,100,160].map(y=>dot(X[2],y,us)).join('');
+  if(tac==='Attack')g+=[70,130].map(y=>arrow(X[1]+24,y,48)).join('')+arrow(348,100,34);
+  else if(tac==='Defend')g+='<path d="M186 16Q212 100 186 184" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="12 9"/>'+[55,100,145].map(y=>arrow(268,y,-48)).join('');
+  else g+=arrow(214,72,34)+arrow(150,128,-34);
+  return '<figure class="sit-pic"><svg viewBox="0 0 400 200" role="img" aria-label="Тактика">'+g+'</svg></figure>';
+}
+function scene(n){
+  const t=n.text.match(/^You switched to (Attack|Balanced|Defend) in the (\d+)\w\w minute against (.+)\.$/);
+  if(t){const c=clubBy(t[3]);return {pic:board(t[1]),foot:'<b>'+t[2]+'′</b>'+clubCrest(S.club,'md')+'<span>против</span>'+(c?clubCrest(c.id,'md'):'')};}
+  const k=(SCN.find(x=>x[0].test(n.text))||[])[1];
+  if(!k||!window.SIT||!SIT.keys.includes(k))return null;
+  const pid=playerIn(n.text),own=pid!=null?pClub(pid):S.club;
+  return {pic:SIT.banner(k,pid),foot:(pid!=null?avatar(pid,'md')+'<span>'+esc(pShort(pid))+'</span>':'')+(DB.clubs[own]?clubCrest(own,'md'):'')};
+}
 function card(n){
   const sp=n.text.match(/^Sponsor (.+?) (wants to support the club and offers|offers) (.+?)( for a deal with a tiring tour)?\.$/);
   if(sp)return '<article class="newscard spon"><div class="spl"><small>'+(sp[4]?'Предложение с турне':'Новый спонсор')+'</small><b>'+esc(sp[3])+'</b><span>'+(sp[4]?'за контракт с утомительным туром':'в кассу клуба')+'</span></div><div class="spr"><i>'+clubCrest(S.club,'xl')+'</i><em>\u00D7</em><i class="spn">'+esc(sp[1])+'</i></div></article>';
@@ -12037,6 +12060,8 @@ function card(n){
     const main=art.replace(/<span class="nemo">[\s\S]*?<\/span>/,'');
     const sum=/^Sponsor /.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
     const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+t[4]+'</svg>';
+    const sc=scene(n);
+    if(sc)return '<article class="newscard nx sc" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="nx-tag">'+svg+esc(t[1])+'</div>'+sc.pic+'<p>'+esc(text)+'</p><div class="sc-foot">'+sc.foot+'</div></article>';
     return '<article class="newscard nx" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="npic"><span class="nx-wm">'+svg+'</span><span class="nx-tag">'+svg+esc(t[1])+'</span><div class="nx-art">'+(/<(img|svg)|class="[^"]*(av|crest)/.test(main)?main:clubCrest(S.club,'xl'))+'</div>'+(sum?'<b class="nfee">+'+sum+'</b>':(fee?'<b class="nfee">'+fee+'</b>':''))+'</div>'+stats+(text?'<p>'+esc(text.replace('He rejected your salary offers.','Он отклонил ваши предложения по зарплате.'))+'</p>':'')+'</article>';
   }
   return '<article class="newscard mres" style="--nc:'+color+'"><div class="rhd">'+RU[m&&m[1]||'Draw'][0]+'</div><div class="npic">'+art+'</div>'+(m?'<div class="cchip-row">'+compChip(m[5])+'</div>'+evList(n,m[5]):'')+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
@@ -12611,6 +12636,18 @@ html body .newsbox .newscard.spon{box-shadow:inset 0 6px 0 #e8c15a,0 10px 26px #
 .mt-goal .gm,.mt-goal .gas{color:#c9d3e0}
 .mt-cine .cn-box{background:#0d1117!important;border:0!important;border-top:8px solid #e5334b!important;border-radius:18px!important;color:#fff}
 </style>
+<style id="news-situation-css">
+html body .newsbox .newscard.nx.sc{display:flex;flex-direction:column;container-type:normal}
+html body .newsbox .newscard.nx.sc .nx-tag{position:static!important;align-self:stretch}
+html body .newsbox .newscard.nx.sc .sit-pic{margin:0!important}
+html body .newsbox .newscard.nx.sc .sit-pic>svg{display:block;width:100%!important;height:auto!important;aspect-ratio:2/1}
+html body .newsbox .newscard.nx.sc p{position:static!important;height:auto!important;flex:1;display:block;margin:0;padding:12px 16px 8px!important;font-size:18px!important;line-height:1.3}
+.newscard.sc .sc-foot{display:flex;align-items:center;gap:10px;padding:0 16px 12px;font-weight:800}
+.newscard.sc .sc-foot b{padding:3px 12px;border-radius:999px;background:#ffd34d;color:#10222f;margin-right:auto}
+html body .newscard.sc .sc-foot .av{width:34px!important;height:38px!important;--s:34px}
+html body .newscard.sc .sc-foot .crest{width:34px!important;height:34px!important}
+html body .newscard.sc .sc-foot>.crest:last-child:not(:first-of-type){margin-left:auto}
+</style>
 </body>
 </html>
 <style id="evrow-css">
@@ -12628,9 +12665,6 @@ small.ogl{display:inline;margin-left:4px;font-size:12px;font-weight:500;opacity:
 .nstats b{font-size:17px}
 .nstats .r b{color:#facc15}
 .nstats .t b{color:#22d3a6}
-html body .mgc .sit-split:has(.sit-nat){grid-template-columns:minmax(0,1fr)!important;max-width:640px;margin:0 auto}
-html body .mgc .sit-split:has(.sit-nat)>.sit-side{order:-1}
-html body .mgc .sit-split:has(.sit-nat)+.mgrow.evrow{max-width:640px;margin:12px auto 0}
 .sit-pic{position:relative}
 .sit-nat{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(5,12,22,.72);color:#fff;font-weight:800;font-size:14px}
 .sit-nat img.flag{width:44px!important;height:auto!important;margin:0!important;border-radius:4px}
