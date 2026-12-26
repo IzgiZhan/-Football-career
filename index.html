@@ -11544,7 +11544,7 @@ const ICON=[[/form of his life/i,'🔥'],[/fit again/i,'💪'],[/player of the m
 const COL={'🤒':'#1f6f8b','👶':'#b5477a','🕊️':'#3d4a66','🏥':'#8a3b3b','🏆':'#a8841a','💰':'#2e7d6b','💪':'#1f6a8a','🔥':'#c2561f','🥳':'#8b3fb0'};
 const icon=t=>(ICON.find(x=>x[0].test(t))||[0,'📰'])[1];
 const RU={Win:['Победа','#1f7a45'],Draw:['Ничья','#8a6d1f'],Loss:['Поражение','#8a3b3b'],'Win on penalties':['Победа по пенальти','#1f7a45'],'Loss on penalties':['Поражение по пенальти','#8a3b3b']};
-const comp=c=>c.replace(/Champions League/,'Лига чемпионов').replace(/Europa League/,'Лига Европы').replace(/Conference League/,'Лига конференций').replace(/league phase/i,'этап лиги').replace(/matchday/i,'тур').replace(/Semi-finals?/i,'полуфинал').replace(/Quarter-finals?/i,'четвертьфинал').replace(/Round of (\d+)/i,'1/$1 финала').replace(/Final/,'финал').replace(/Cup/,'Кубок');
+const comp=c=>c.replace(/Champions League/,'Лига чемпионов').replace(/Europa League/,'Лига Европы').replace(/Conference League/,'Лига конференций').replace(/league phase/i,'этап лиги').replace(/matchday/i,'тур').replace(/Semi-finals?/i,'полуфинал').replace(/Quarter-finals?/i,'четвертьфинал').replace(/Round of (\d+)/i,(q,v)=>'1/'+v/2+' финала').replace(/Final/,'финал').replace(/Cup/,'Кубок');
 const clubBy=name=>Object.values(DB.clubs).find(c=>cname(c.id)===name);
 const playerIn=t=>{let best=null,len=0;for(const id in DB.players){const n=DB.players[id].name;if(n.length>len&&t.includes(n)){best=+id;len=n.length;}}return best;};
 const clubIn=t=>Object.values(DB.clubs).filter(c=>t.includes(cname(c.id))).sort((a,b)=>cname(b.id).length-cname(a.id).length)[0];
@@ -11577,11 +11577,22 @@ function card(n){
     }}
   const fee=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
   if(fee)art+='<b class="nfee">'+fee+'</b>';
+  if(m){const c=m[5];let x,st='';
+    if((x=c.match(/matchday (\d+)/i)))st='Тур '+x[1];
+    else if((x=c.match(/1\/\d+/)))st=x[0];
+    else if((x=c.match(/Round of (\d+)/i)))st='1/'+x[1]/2;
+    else if(/Semi/i.test(c))st='1/2';
+    else if(/Quarter/i.test(c))st='1/4';
+    else if(/play-?off/i.test(c))st='Стыки';
+    else if(/Final/i.test(c))st='Финал';
+    if(st)art+='<b class="nfee">'+st+'</b>';}
   let stats='';
   const tp=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)?playerIn(n.text):null;
   if(tp!=null&&P(tp)){const q=P(tp),box=(k,v,c)=>'<span'+(c?' class="'+c+'"':'')+'><small>'+k+'</small><b>'+v+'</b></span>';
-    stats='<div class="nstats">'+box('Position',esc(q.pos))+box('Age',pAge(tp))+box('Rating',Math.round(pOvr(tp)),'r')+box('Potential',Math.round(pPot(tp)),'t')+'</div>';}
-  return '<article class="newscard" style="--nc:'+color+'"><div class="npic">'+art+'</div>'+stats+'<p>'+esc(text)+'</p></article>';
+    stats='<div class="nstats">'+box('Позиция',esc(q.pos))+box('Возраст',pAge(tp))+box('Рейтинг',Math.round(pOvr(tp)),'r')+box('Потенциал',Math.round(pPot(tp)),'t')+'</div>';}
+  if(m){const c=comp(m[5]).split(',')[0];text=[/Лига чемпионов/.test(c)?'':c,/penalties/.test(m[1])?'по пенальти':''].filter(Boolean).join(', ');}
+  else if(tp!=null&&P(tp)&&/^(New player|Sold)|moves from|joins from/.test(n.text))text=P(tp).name;
+  return '<article class="newscard" style="--nc:'+color+'"><div class="npic">'+art+'</div>'+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
 }
 const home=vHome;
 vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
