@@ -5150,22 +5150,18 @@ function compKind(lab){
 }
 function compChip(lab){
   const k = compKind(lab), c = String(lab || ''); let x, st = '';
-  if (/matchday \d+/i.test(c)) st = '';
-  else if ((x = c.match(/1\/\d+/))) st = x[0];
-  else if ((x = c.match(/Round of (\d+)/i))) st = '1/' + x[1] / 2;
-  else if (/Semi/i.test(c)) st = '1/2';
-  else if (/Quarter/i.test(c)) st = '1/4';
-  else if (/play-?off/i.test(c)) st = 'стыки';
-  else if (/Final/i.test(c)) st = 'финал';
-  else if ((x = c.match(/Round (\d+)/))) st = 'Раунд ' + x[1];
-  else if (/First round/i.test(c)) st = 'Раунд 1';
-  else if (/Preliminary/i.test(c)) st = 'Предварительный раунд';
-  else if (/Qualifying/i.test(c)) st = 'Квалификация';
-  {
-    if ((x = c.match(/matchday (\d+)\/(\d+)/i))) st = 'Тур ' + x[1] + ' из ' + x[2] + (+x[2] > 10 ? '<span class="cbar"><i style="width:' + Math.round(100 * x[1] / x[2]) + '%"></i></span>' : '<span class="cdots">' + Array.from({length:+x[2]}, (v, i) => '<i' + (i < +x[1] ? ' class="on"' : '') + '></i>').join('') + '</span>');
-    else if (/^(1\/\d+)$/.test(st)) st += ' финала';
-  }
-  return '<span class="cchip ' + k + '">' + st + '</span>';
+  if ((x = c.match(/matchday (\d+)\/(\d+)/i))) st = 'Matchday ' + x[1] + ' of ' + x[2] + (+x[2] > 10 ? '<span class="cbar"><i style="width:' + Math.round(100 * x[1] / x[2]) + '%"></i></span>' : '<span class="cdots">' + Array.from({length:+x[2]}, (v, i) => '<i' + (i < +x[1] ? ' class="on"' : '') + '></i>').join('') + '</span>');
+  else if ((x = c.match(/1\/(\d+)/))) st = 'Round of ' + x[1] * 2;
+  else if ((x = c.match(/Round of \d+/i))) st = x[0];
+  else if (/Semi/i.test(c)) st = 'Semi-final';
+  else if (/Quarter/i.test(c)) st = 'Quarter-final';
+  else if (/play-?off/i.test(c)) st = 'Play-off';
+  else if (/Final/i.test(c)) st = 'Final';
+  else if ((x = c.match(/Round (\d+)/))) st = 'Round ' + x[1];
+  else if (/First round/i.test(c)) st = 'Round 1';
+  else if (/Preliminary/i.test(c)) st = 'Preliminary round';
+  else if (/Qualifying/i.test(c)) st = 'Qualifying round';
+  return '<span class="cchip ' + k + '"><b class="cname">' + esc(c.split(',')[0]) + '</b>' + st + '</span>';
 }
 function compArt(lab){ return ''; }
 function nextMatchCard(){
@@ -11295,7 +11291,7 @@ function tr(s){
 }
 window.ruText=tr;
 const done=new WeakMap();
-function text(n){if(n.parentElement&&n.parentElement.closest('.crest,svg,[class*=crest]'))return;const raw=n.nodeValue;if(done.get(n)===raw)return;const s=raw.replace(/\s+/g,' ').trim();if(!s)return;
+function text(n){if(n.parentElement&&n.parentElement.closest('.crest,svg,[class*=crest],.cchip'))return;const raw=n.nodeValue;if(done.get(n)===raw)return;const s=raw.replace(/\s+/g,' ').trim();if(!s)return;
   if(s.length<60&&!(n.parentElement&&n.parentElement.closest('#sit,.gdlg,.mgc p,.mgc .mgrow:not(.tbrow)')))return;
   const x=tr(s);if(x!==s){const out=raw.match(/^\s*/)[0]+x+raw.match(/\s*$/)[0];done.set(n,out);n.nodeValue=out;}}
 function attrs(e){return;['title','placeholder','aria-label'].forEach(a=>{const v=e.getAttribute&&e.getAttribute(a);if(v){const x=tr(v);if(x!==v)e.setAttribute(a,x);}});}
@@ -11527,6 +11523,8 @@ body:has(.newsbox) .h2grid{min-height:0!important;flex:0 0 auto!important}
 .cchip.ucl{background:#2443c9}.cchip.uel{background:#b4540c}.cchip.uecl{background:#13763f}.cchip.cup{background:#b3122b}.cchip.lcup{background:#0d777b}.cchip.super{background:#80620a}
 .cchip-row{display:flex;justify-content:center;margin:4px 0 8px}
 html .cchip.cchip{background:none}
+.cname{display:block;font-size:14px}
+.cdots{justify-content:center}.cbar{margin-left:auto;margin-right:auto}
 .newscard .cchip-row{margin:12px 0}
 .cchip:empty,.cchip-row:has(.cchip:empty){display:none}
 .cchip{font-size:13px;text-align:center}
