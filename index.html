@@ -1005,7 +1005,7 @@ html,body,button,a,select,input,.chip,.srow,.tile,.ccard{touch-action:manipulati
 .modal,.modalbg,.overlay{backdrop-filter:blur(4px)!important}
 .av.j{background:none!important;border:0!important;box-shadow:none!important;overflow:visible;position:relative;display:inline-block;width:38px;height:38px;flex:none}
 .av.j svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
-.av.j .b{position:absolute;right:-4px;bottom:-2px;width:16px;height:12px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #fff;background:#fff}
+.av.j .b{position:absolute;right:-9%;bottom:-2px;width:31%;aspect-ratio:3/2;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #fff;background:#fff}
 .av.j .b img,.av.j .b svg{width:100%;height:100%;object-fit:cover;display:block}
 .av.coach{--s:34px;width:34px;height:34px;border-radius:50%;overflow:hidden;display:inline-block;flex:none;position:relative;background:var(--stroke);box-shadow:0 0 0 2px var(--stroke)}
 .av.coach svg{width:100%;height:100%;display:block}
@@ -1088,10 +1088,10 @@ body:has(#live.on) #app{display:none}
 .lgtabs{flex-wrap:wrap!important;overflow:visible!important}
 .av.j{width:52px!important;height:57px!important}
 .pitch .chip .av.j{width:60px!important;height:66px!important}
-.av.j .b{width:22px!important;height:15px!important;right:-7px!important;bottom:0!important;border-radius:3px!important;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.5)!important;z-index:2}
+.av.j .b{bottom:0!important;border-radius:3px!important;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.5)!important;z-index:2}
 .av.j .b img{width:100%;height:100%;object-fit:cover}
 .srow .av.j{width:40px!important;height:44px!important}
-@media(max-width:760px){.pitch .chip .av.j{width:48px!important;height:53px!important}.av.j .b{width:18px!important;height:12px!important}}
+@media(max-width:760px){.pitch .chip .av.j{width:48px!important;height:53px!important}}
 @media(min-width:761px){.pitch{max-width:600px}}
 .lgpick{margin-bottom:12px}
 .lgpick button span{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1280,7 +1280,7 @@ html .home.ended{grid-auto-rows:minmax(440px,auto)}
 /* Full width for squad, transfers and every other page */
 html main.wrap,html .appbar .wrap{max-width:none}
 html .squad2{grid-template-columns:minmax(0,1fr) 380px;gap:16px}
-html .squad2 .pitch{width:100%;max-width:none;height:max(780px,calc(100vh - 150px));max-height:none;aspect-ratio:auto;margin:0}
+html .squad2 .pitch{width:100%;max-width:none;height:max(520px,calc(100vh - 150px));max-height:none;aspect-ratio:auto;margin:0}
 html .squad2 .chip{width:110px}
 html .squad2 .chip .nm{max-width:110px;font-size:13px}
 @media (max-width:980px){html .squad2{grid-template-columns:minmax(0,1fr)}}
@@ -4872,7 +4872,7 @@ function flag(nat){
   if (!nat) return '';
   let u = DB.flags[nat];
   if (!u) { const c = ISO[String(nat).toLowerCase()]; if (c) u = 'https://flagcdn.com/w40/' + c + '.png'; }
-  return u ? '<img class="flag" src="' + esc(u) + '" alt="' + esc(nat) + '" title="' + esc(nat) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '';
+  return u ? '<img class="flag" src="' + esc(u) + '" alt="' + esc(nat) + '" title="' + esc(nat) + '" decoding="sync" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '';
 }
 function ovrBadge(o){ o = Math.round(o); return '<span class="ovr ' + (o >= 85 ? 't1' : o >= 77 ? 't2' : o >= 68 ? 't3' : 't4') + '">' + o + '</span>'; }
 let _stTopV = null, _stTopC = null;
@@ -4889,7 +4889,7 @@ function starsFor(str, nat, direct){
   }
   return '<span class="stars" title="Rating ' + Math.round(str) + '">' + h + '</span>';
 }
-function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
+function toast(msg){ document.querySelectorAll('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
 function openModal(html){ $('#modalBody').innerHTML = html; $('#modal').classList.add('on'); }
 function closeModal(){ $('#modal').classList.remove('on'); UI.delArm = null; }
 function applyTheme(){ const t = store.get('fc:theme') || 'dark'; document.documentElement.dataset.theme = t; const f = document.getElementById('themeFab'); if (f) f.innerHTML = t === 'dark' ? ICON_SUN : ICON_MOON; document.querySelectorAll('.themebtn').forEach(b => { b.innerHTML = t === 'dark' ? ICON_SUN : ICON_MOON; }); }
@@ -7042,6 +7042,8 @@ document.addEventListener('input', e => {
 });
 let FAST_AT = 0, LP_T = null, LP_FIRED = false, LP_XY = null;
 const LP_MS = 800; /* hold time for the player info panel */
+/* a new press starts a new gesture: a re-render may have removed the old button before its click arrived */
+document.addEventListener('pointerdown', () => { FAST_AT = 0; LP_FIRED = false; }, true);
 function lpCancel(){ clearTimeout(LP_T); LP_T = null; }
 document.addEventListener('pointerdown', e => {
   const t = e.target.closest && e.target.closest('.chip[data-pid],.srow[data-pid]');
@@ -8160,11 +8162,16 @@ function liveInfo(s, id){
   return i;
 }
 function liveSubRow(id, kind, sel, dis, best){
-  const i = liveInfo(LIVE.sub.s, id), fc = i.st >= 70 ? '#22c55e' : i.st >= 45 ? '#eab308' : '#ef4444', p = P(id);
+  const i = liveInfo(LIVE.sub.s, id), p = P(id);
   const marks = (i.g ? ' \u26BD' + i.g : '') + (i.y ? ' \uD83D\uDFE8' : '') + (i.red ? ' \uD83D\uDFE5' : '') + (i.inj ? ' \uD83E\uDD15' : '');
-  return '<button class="sx' + (sel ? ' sel' : '') + '" data-ic="1" data-a="subPick" data-k="' + kind + '" data-id="' + id + '"' + (dis ? ' disabled' : '') + '>' + avatar(id, 'xl') +
-    '<span class="sbn"><b>' + esc(pShort(id)) + marks + '</b><span><em class="sbp">' + esc((p && p.pos) || '') + '</em>' + (best ? '<em class="sbbest">Best choice</em>' : '') + '</span>' +
-    '<u><s style="width:' + i.st + '%;background:' + fc + '"></s></u><small>Fitness ' + i.st + '%</small></span><strong title="Rating">' + pOvr(id) + '</strong></button>';
+  return '<button class="srow' + (sel ? ' picked' : '') + (best ? ' best' : '') + '" data-ic="1" data-a="subPick" data-k="' + kind + '" data-id="' + id + '"' + (dis ? ' disabled' : '') + (best ? ' title="Best choice"' : '') + '>' + avatar(id) +
+    '<span class="sn">' + (best ? '\u2605 ' : '') + esc(pShort(id)) + marks + '</span><span class="pos">' + p.pos + '</span>' + ovrBadge(pOvr(id)) +
+    '<span class="fd ' + (i.st < 45 ? 'lo' : i.st < 70 ? 'mid' : 'hi') + '"></span><span class="small muted">' + i.st + '%</span></button>';
+}
+function liveSubChip(id, sel, dis){
+  const i = liveInfo(LIVE.sub.s, id);
+  return '<button class="chip' + (sel ? ' sel' : '') + '" data-ic="1" data-a="subPick" data-k="out" data-id="' + id + '"' + (dis ? ' disabled' : '') + ' title="' + esc(P(id).name) + ', fitness ' + i.st + '%"><span class="hd">' + avatar(id) + '<span class="ov">' + Math.round(pOvr(id)) + '</span><span class="sp">' + P(id).pos + '</span>' + (i.y ? '<span class="cb">' + ICO.cy + '</span>' : '') +
+    '</span><span class="fb ' + (i.st < 45 ? 'lo' : i.st < 70 ? 'mid' : 'hi') + '"><i style="width:' + i.st + '%"></i></span><span class="nm">' + esc(pShort(id)) + (i.g ? ' \u26BD' + i.g : '') + '</span></button>';
 }
 const SUB_GRP = [['GK', 'Goalkeepers'], ['DEF', 'Defenders'], ['MID', 'Midfielders'], ['ATT', 'Forwards']];
 function liveSubList(U, st, benchOk){
@@ -8173,28 +8180,25 @@ function liveSubList(U, st, benchOk){
   const best = out ? st.bench.filter(id => benchOk(id) && grp(id) === og).sort((a, b) => score(b) - score(a))[0] : null;
   const rank = g => g === og ? 0 : og && g === 'GK' ? 2 : 1; const order = SUB_GRP.slice().sort((a, b) => rank(a[0]) - rank(b[0]));
   const order2 = ids => ids.slice().sort((x, y) => GORD[grp(x)] - GORD[grp(y)]);
-  const left = U.forced ? liveSubRow(U.out, 'out', true, true) : order2(st.on).map(id => liveSubRow(id, 'out', U.out === id, !st.canSwap)).join('');
+  const on = U.forced && st.on.indexOf(U.out) < 0 ? st.on.concat(U.out) : st.on;
+  const left = '<div class="pitch">' + [['ATT', 14], ['MID', 39], ['DEF', 64], ['GK', 87]].map(r => '<div class="prow" style="top:' + r[1] + '%">' +
+    on.filter(id => grp(id) === r[0]).map(id => liveSubChip(id, U.out === id, U.forced || !st.canSwap)).join('') + '</div>').join('') + '</div>';
   const right = order.map(g => st.bench.filter(id => grp(id) === g[0]).sort((a, b) => score(b) - score(a)).map(id => liveSubRow(id, 'in', U.inn === id, !benchOk(id), id === best)).join('')).join('');
   return {left, right};
 }
 function liveSubRender(){
   const U = LIVE.sub, el = document.getElementById('lvSubs'); if (!U || !el) return;
-  if (!document.getElementById('lsp2css')) document.head.insertAdjacentHTML('beforeend', '<style id="lsp2css">#lvSubs .f2{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(320px,440px) 1fr;grid-template-rows:auto 1fr auto;background:#0d1712;color:#fff}#lvSubs .f2>header,#lvSubs .f2>footer{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px}#lvSubs .f2>nav{overflow:auto;padding:0 10px;min-height:0}#lvSubs h4{margin:10px 0 4px}#lvSubs .lsp2{display:grid;grid-template-columns:28px 1fr 42px 34px;gap:8px;align-items:center;width:100%;text-align:left;padding:6px 8px;margin:3px 0;background:#17261d;color:#fff;border:2px solid transparent;border-radius:6px}#lvSubs .lsp2.sel{border-color:#facc15}#lvSubs .lsp2:disabled{opacity:.45}#lvSubs .lsp2 i,#lvSubs .lsp2 em{font-style:normal}#lvSubs .lsp2 small{margin-left:6px;opacity:.7}#lvSubs .lsp2 u{display:block;height:5px;background:#33463a}#lvSubs .lsp2 s{display:block;height:5px}#lvSubs .pf{position:relative;margin:8px;min-height:0;background:repeating-linear-gradient(#2b7f41 0 10%,#2f8a46 10% 20%);border:2px solid #fff}#lvSubs .pf:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #fff8}#lvSubs .pf button{position:absolute;z-index:1;transform:translate(-50%,-50%);background:none;border:0;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}#lvSubs .pf button b{display:block;width:34px;height:34px;line-height:30px;margin:auto;border-radius:50%;border:2px solid #fff;background:#14532d}#lvSubs .pf button.sel b{background:#facc15;color:#000}@media(max-width:760px){#lvSubs .f2{display:flex;flex-direction:column;overflow:auto}#lvSubs .f2>nav{overflow:visible}#lvSubs .pf{min-height:420px;flex:none}}</style>');
   const st = liveState(U.s, U.forced ? U.auto : 0), needGK = U.out != null && grp(U.out) === 'GK';
   const benchOk = id => U.out == null || (grp(id) === 'GK') === needGK;
   const ok = U.out != null && U.inn != null && benchOk(U.inn);
   const gone = MTS.evs.slice(0, MTS.evI).filter(e => e.s === U.s && /^(r|r2|inj|sub)$/.test(e.t)).map(e => e.t === 'sub' ? e.out : e.pid).filter((id, k, a) => a.indexOf(id) === k && st.on.indexOf(id) < 0);
-  const dots = MTS.pl[U.s].filter(p => p.state !== 'gone' && st.on.indexOf(p.id) >= 0).map(p => {
-    const y = U.s ? MT_L - p.hv : p.hv, x = U.s ? MT_W - p.hx : p.hx;
-    return '<button data-ic="1" data-a="subPick" data-k="out" data-id="' + p.id + '" class="' + (U.out === p.id ? 'sel' : '') + '" style="left:' + mtClamp(x / MT_W * 100, 9, 91) + '%;top:' + mtClamp(y / MT_L * 100, 6, 93) + '%"' + (U.forced || !st.canSwap ? ' disabled' : '') + '><b>' + p.num + '</b>' + esc(p.name) + ' ' + liveInfo(U.s, p.id).st + '% \u2605' + liveInfo(U.s, p.id).r + '</button>';
-  }).join('');
-  const tops = [...el.querySelectorAll('.sxlist')].map(x => x.scrollTop);
+  const tops = [...el.querySelectorAll('.sxlist,.sxcols')].map(x => x.scrollTop);
   const list = liveSubList(U, st, benchOk);
   el.innerHTML = '<div class="sxw"><div class="sxbox"><div class="sxhead"><b>' + (U.forced ? '\uD83E\uDD15 ' + esc(pShort(U.out)) + ' is injured' : 'Substitutions') + '</b><span>' + st.left + ' subs left</span>' + (U.forced ? '' : '<button class="btn sm" data-ic="1" data-a="subClose">\u2715</button>') + '</div>' +
     '<div class="sxcols"><div class="sxcol"><h4>Going off</h4><div class="sxlist">' + list.left + (gone.length ? '<h4>Out of the match</h4>' + gone.map(id => liveSubRow(id, 'out', false, true)).join('') : '') + '</div></div>' +
     '<div class="sxcol"><h4>Coming on</h4><div class="sxlist">' + list.right + '</div></div></div>' +
     '<div class="sxfoot"><span><b class="off">\u25BC</b> ' + (U.out != null ? esc(pShort(U.out)) : '\u2014') + ' &nbsp; <b class="on">\u25B2</b> ' + (U.inn != null ? esc(pShort(U.inn)) : '\u2014') + '</span><button class="btn primary" data-ic="1" data-a="subOk"' + (ok && st.left > 0 ? '' : ' disabled') + '>Confirm</button></div></div></div>';
-  el.querySelectorAll('.sxlist').forEach((x, i) => x.scrollTop = tops[i] || 0);
+  el.querySelectorAll('.sxlist,.sxcols').forEach((x, i) => x.scrollTop = tops[i] || 0);
 }
 let SQ = {out:null, inn:null, was:false, timer:0, html:{}};
 function sqPause(on){
@@ -10220,6 +10224,11 @@ Coach|Тренер
 New coach|Новый тренер
 Shirt|Номер
 Shirt number|Игровой номер
+Number changed.|Номер изменён.
+Current number|Текущий номер
+Free|Свободен
+Red numbers are taken. Picking one swaps the two players.|Красные номера заняты. При выборе занятого игроки меняются номерами.
+Shirt number:|Игровой номер:
 Top transfer|Главный трансфер
 New signing|Новичок
 Player sold|Игрок продан
@@ -10851,6 +10860,8 @@ r(/^(.+) shoots, a defender blocks it\.$/,(m,a)=>a+' бьёт, защитник 
 r(/^Match income: (.+)$/,(m,a)=>'Доход от матча: '+a);
 r(/^(.+?) is injured$/,(m,a)=>a+' травмирован');
 r(/^([▼▲] .*)$/,(m,a)=>a);
+r(/^Taken by (.+)$/,(m,a)=>'Занят: '+a);
+r(/^Numbers swapped with (.+)\.$/,(m,a)=>'Игроки обменялись номерами: '+a+'.');
 r(/^(.+) cannot play: (.+)$/,(m,a,b)=>a+' не может играть: '+T(b));
 r(/^(Injured|Suspended), (\d+) games? left$/,(m,a,n)=>T(a)+', пропустит матчей: '+n);
 r(/^(.+), fitness (.+)$/,(m,a,b)=>T(a)+', форма '+b);
@@ -10958,30 +10969,46 @@ html body .rt svg{width:15px;height:15px;flex:none}
 .rt i{display:block;height:5px;border-radius:5px;background:rgba(128,128,128,.25);overflow:hidden}
 .rt em{display:block;height:100%}
 @media(max-width:700px){html body .tbrow.rtrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.numbox{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0}
-.numbox input{width:80px;padding:8px;border-radius:10px;border:1px solid var(--stroke-2);background:transparent;color:inherit;font:700 18px var(--body);text-align:center}
+.numbox{margin:12px 0 0}.numbox summary{cursor:pointer;padding:8px 0}
+.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;margin:4px 0 8px}
+.numgrid button{height:36px;border-radius:8px;border:1px solid var(--stroke-2);background:transparent;color:inherit;font:700 14px var(--body);cursor:pointer}
+.numgrid button.taken{background:#d7263d;border-color:#d7263d;color:#fff}
+.numgrid button.cur{outline:3px solid var(--amber,#f5b942);outline-offset:-3px}
 </style>
 <script id="change-number">
 (function(){
 const open=openPlayer;
 openPlayer=function(id){
   const r=open.apply(this,arguments);
-  if(S&&P(id)&&pClub(id)===S.club){
-    const box=document.createElement('div');box.className='numbox';
-    box.innerHTML='<span>Shirt number</span><input type="number" min="1" max="99" value="'+shirtNo(id)+'"><button class="btn sm primary" type="button">Change</button>';
-    box.querySelector('button').onclick=function(){
-      const n=Math.floor(+box.querySelector('input').value);
-      if(!(n>=1&&n<=99)){toast('Enter a number from 1 to 99.');return;}
-      const old=shirtNo(id),other=(ROSTER[S.club]||[]).find(x=>x!==id&&shirtNo(x)===n);
-      S.nums=S.nums||{};S.nums[id]=n;if(other!=null)S.nums[other]=old;
-      Object.keys(_nums).forEach(k=>delete _nums[k]);
-      saveCareer(false);render();openPlayer(id);
-      toast(other!=null?'Numbers swapped with '+P(other).name+'.':'Number changed.');
-    };
-    document.getElementById('modalBody').prepend(box);
-  }
+  if(S&&P(id)&&pClub(id)===S.club)numberPanel(id,false);
   return r;
 };
+function numberPanel(id,keepOpen){
+  const body=document.getElementById('modalBody'),old=body.querySelector('.numbox');
+  const owner={};(ROSTER[S.club]||[]).forEach(x=>{owner[shirtNo(x)]=x;});
+  const mine=shirtNo(id),box=document.createElement('details');
+  box.className='numbox';box.open=keepOpen;
+  let h='<summary>Shirt number: <b>'+mine+'</b></summary><div class="numgrid">';
+  for(let n=1;n<=99;n++){
+    const o=owner[n],tip=o==null?'Free':o===id?'Current number':'Taken by '+P(o).name;
+    h+='<button type="button" data-ic="1" data-n="'+n+'" class="'+(o===id?'cur':o!=null?'taken':'')+'" title="'+esc(tip)+'" aria-label="'+n+': '+esc(tip)+'">'+n+'</button>';
+  }
+  box.innerHTML=h+'</div><div class="small muted">Red numbers are taken. Picking one swaps the two players.</div>';
+  box.querySelector('.numgrid').onclick=e=>{const b=e.target.closest('button');if(b)setNumber(id,+b.dataset.n);};
+  if(old)old.replaceWith(box);else body.append(box);
+}
+function setNumber(id,n){
+  const ids=ROSTER[S.club]||[],now={};ids.forEach(x=>{now[x]=shirtNo(x);});
+  const prev=now[id];if(n===prev)return;
+  const other=ids.find(x=>x!==id&&now[x]===n);
+  now[id]=n;if(other!=null)now[other]=prev;
+  S.nums=now; /* the whole squad is fixed, so nobody else's number drifts into the freed one */
+  Object.keys(_nums).forEach(k=>delete _nums[k]);
+  saveCareer(false);
+  const sc=document.getElementById('modalBody').parentElement,top=sc.scrollTop;
+  render();openPlayer(id);numberPanel(id,true);sc.scrollTop=top;
+  toast(other!=null?'Numbers swapped with '+P(other).name+'.':'Number changed.');
+}
 })();
 </script>
 <script id="prospect-popup">
@@ -10993,29 +11020,18 @@ openPlayer=function(id){
 }); }
 </script>
 <style id="subs-two-columns">
-html body #lvSubs .sxw{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;background:rgba(3,14,10,.96);color:#fff;padding:12px}
-html body #lvSubs .sxbox{width:100%;max-width:900px;display:flex;flex-direction:column;gap:10px;min-height:0}
+html body #lvSubs .sxw{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;align-items:flex-start;background:rgba(3,14,10,.97);padding:12px;pointer-events:auto}
+html body #lvSubs .sxbox{width:100%;max-width:980px;max-height:100%;display:flex;flex-direction:column;gap:10px;min-height:0;color:var(--text)}
 html body #lvSubs .sxhead,html body #lvSubs .sxfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
-html body #lvSubs .sxfoot{background:#17261d;border-radius:12px;padding:10px 14px}
+html body #lvSubs .sxfoot{background:var(--surface);border-radius:12px;padding:10px 14px}
 html body #lvSubs .sxfoot b.off{color:#ff5468}html body #lvSubs .sxfoot b.on{color:#35d07f}
-html body #lvSubs .sxcols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-html body #lvSubs .sxcol{display:flex;flex-direction:column;min-height:0}
+html body #lvSubs .sxcols{min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
 html body #lvSubs h4{margin:0 0 6px;font-size:14px}
-html body #lvSubs .sxlist{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
-html body #lvSubs .sx{flex:1 0 46px;max-height:62px;display:grid;grid-template-columns:36px minmax(0,1fr) 30px;gap:10px;align-items:center;width:100%;padding:3px 10px;text-align:left;background:#17261d;color:#fff;border:2px solid transparent;border-radius:10px;cursor:pointer}
-html body #lvSubs .sx.sel{border-color:#facc15;background:#2a3318}
-html body #lvSubs .sx:disabled{opacity:.45;cursor:default}
-html body #lvSubs .sx .av.j{width:36px!important;height:40px!important}
-html body #lvSubs .sx .sbn{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;min-width:0}
-html body #lvSubs .sx .sbn>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
-html body #lvSubs .sx .sbn>span{display:flex;gap:4px;justify-content:flex-end}
-html body #lvSubs .sx em{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:#2c4535}
-html body #lvSubs .sx em.sbbest{background:#facc15;color:#111}
-html body #lvSubs .sx u{display:block;height:4px;border-radius:2px;background:#33463a;overflow:hidden}
-html body #lvSubs .sx s{display:block;height:100%}
-html body #lvSubs .sx small{font-size:11px;opacity:.7;text-align:right}
-html body #lvSubs .sx strong{font-size:17px;text-align:right}
-@media (max-width:600px){html body #lvSubs .sxw{padding:8px}html body #lvSubs .sxcols{gap:6px}html body #lvSubs .sx{grid-template-columns:minmax(0,1fr) 24px;gap:6px;padding:3px 6px}html body #lvSubs .sx .av{display:none}html body #lvSubs .sx .sbn{grid-template-columns:1fr}html body #lvSubs .sx .sbn>span{justify-content:flex-start}html body #lvSubs .sx small,html body #lvSubs .sx em.sbbest{display:none}}
+html body #lvSubs .pitch{height:clamp(480px,calc(100vh - 190px),640px);max-height:none;max-width:none;width:100%;aspect-ratio:auto;margin:0}
+html body #lvSubs .chip:disabled,html body #lvSubs .srow:disabled{opacity:.55;cursor:default}
+html body #lvSubs .srow{width:100%}
+html body #lvSubs .srow.best .sn{color:#facc15}
+@media(max-width:760px){html body #lvSubs .sxw{padding:8px}html body #lvSubs .sxcols{grid-template-columns:minmax(0,1fr)}html body #lvSubs .pitch{height:520px}html body #lvSubs .chip{width:64px}}
 </style>
 <script id="sit-popups">
 (function(){
