@@ -6190,7 +6190,7 @@ function mtIdlePass(mt){
 
 /* drawing */
 function mtPitchLayer(mt){
-  const cv = mt.cv, sc = mt.sc, c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d');
+  const cv = mt.cv, sc = mt.sc, c = document.createElement('canvas'); c.width = mt.land ? cv.height : cv.width; c.height = mt.land ? cv.width : cv.height; const g = c.getContext('2d');
   const X = x => (x + MT_PAD) * sc, Y = v => (v + MT_PAD) * sc;
   g.fillStyle = '#25703a'; g.fillRect(0, 0, c.width, c.height);
   const n = 14; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#2b7f41' : '#2f8a46'; g.fillRect(X(0), Y(i * MT_L / n), MT_W * sc, MT_L / n * sc + 1); }
@@ -6213,57 +6213,65 @@ function mtPitchLayer(mt){
     g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, 0.45 * sc); g.beginPath(); g.moveTo(X(MT_W / 2 - 3.66), Y(v0)); g.lineTo(X(MT_W / 2 - 3.66), Y(gy + (t ? 2.4 : 0))); g.lineTo(X(MT_W / 2 + 3.66), Y(gy + (t ? 2.4 : 0))); g.lineTo(X(MT_W / 2 + 3.66), Y(v0)); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.88)'; g.lineWidth = Math.max(1.4, 0.34 * sc); g.fillStyle = '#fff';
   });
+  if (mt.land) { const t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; const h = t.getContext('2d'); h.translate(cv.width, 0); h.rotate(Math.PI / 2); h.drawImage(c, 0, 0); mt.pitch = t; return; }
   mt.pitch = c;
 }
 function mtResize(){
   const mt = MTS; if (!mt || !mt.cv) return;
   const st = $('#lvStage'); if (!st) return;
-  const w = st.clientWidth || 340, dpr = Math.min(2, window.devicePixelRatio || 1), h = w * (MT_L + 2 * MT_PAD) / (MT_W + 2 * MT_PAD);
+  const land = mtLand(); st.classList.toggle('land', land); mt.land = land;
+  const along = (land ? MT_L : MT_W) + 2 * MT_PAD, across = (land ? MT_W : MT_L) + 2 * MT_PAD;
+  const w = st.clientWidth || 340, dpr = Math.min(2, window.devicePixelRatio || 1), h = w * across / along;
   mt.cv.style.width = w + 'px'; mt.cv.style.height = h + 'px'; mt.cv.width = Math.round(w * dpr); mt.cv.height = Math.round(h * dpr);
-  mt.sc = mt.cv.width / (MT_W + 2 * MT_PAD); mt.px = w / (MT_W + 2 * MT_PAD); mt.pitch = null;
+  mt.sc = mt.cv.width / along; mt.px = w / along; mt.pitch = null;
 }
+const mtLand = () => window.innerWidth >= 1100;
 function mtDraw(mt){
   const cv = mt.cv, g = cv && cv.getContext('2d'); if (!g) return;
   if (!mt.pitch) mtPitchLayer(mt);
   const sc = mt.sc, X = x => (x + MT_PAD) * sc, Y = v => (v + MT_PAD) * sc, rad = MT_RAD * sc;
   const flip = (mt.min > 45.05 && mt.min <= 90.05) || mt.min > 105.05, FX = x => X(flip ? MT_W - x : x), FY = v => Y(flip ? MT_L - v : v);
+  /* V turns an upright canvas point for the horizontal pitch, box does the same for a rectangle */
+  const V = (x, y) => mt.land ? [cv.width - y, x] : [x, y], box = (f, x, y, w, h) => mt.land ? g[f](cv.width - y - h, x, h, w) : g[f](x, y, w, h);
   g.clearRect(0, 0, cv.width, cv.height); g.drawImage(mt.pitch, 0, 0);
+  if (mt.snow) mtSnowGround(g, cv);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
   // goal flashes
   mt.fx.forEach(f => {
     const a = Math.max(0, 1 - f.t / 1.1), gv = f.s === 0 ? -2.4 : MT_L, gv2 = f.k === 'net' ? gv : null;
-    if (f.k === 'net') { g.fillStyle = 'rgba(255,255,255,' + (0.55 * a) + ')'; g.fillRect(X(MT_W / 2 - 3.66 - f.t * 2), flip ? FY(gv - f.t * (f.s === 0 ? 1 : -0.2)) - 2.4 * sc * (1 + f.t * 0.5) : Y(gv - f.t * (f.s === 0 ? 1 : -0.2)), (7.32 + f.t * 4) * sc, 2.4 * sc * (1 + f.t * 0.5)); }
-    else if (f.k === 'hit') { g.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 1 - f.t / 0.9) + ')'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(FX(f.x), FY(f.y), (1 + f.t * 8) * sc, 0, 7); g.stroke(); g.fillStyle = 'rgba(240,230,200,' + Math.max(0, 0.5 - f.t) + ')'; g.beginPath(); g.arc(FX(f.x), FY(f.y), (0.8 + f.t * 4) * sc, 0, 7); g.fill(); }
-    else if (f.k === 'kick') { g.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 1 - f.t / 0.5) + ')'; g.lineWidth = Math.max(1.5, 0.35 * sc); g.beginPath(); g.arc(FX(f.x), FY(f.y), (0.9 + f.t * 5) * sc, 0, 7); g.stroke(); }
-    else if (f.k === 'post') { g.strokeStyle = 'rgba(255,255,255,' + a + ')'; g.lineWidth = 2; g.beginPath(); g.arc(FX(f.x), FY(mtGoalV(f.s)), (1 + f.t * 6) * sc, 0, 7); g.stroke(); }
+    if (f.k === 'net') { g.fillStyle = 'rgba(255,255,255,' + (0.55 * a) + ')'; box('fillRect', X(MT_W / 2 - 3.66 - f.t * 2), flip ? FY(gv - f.t * (f.s === 0 ? 1 : -0.2)) - 2.4 * sc * (1 + f.t * 0.5) : Y(gv - f.t * (f.s === 0 ? 1 : -0.2)), (7.32 + f.t * 4) * sc, 2.4 * sc * (1 + f.t * 0.5)); }
+    else if (f.k === 'hit') { g.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 1 - f.t / 0.9) + ')'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(...V(FX(f.x), FY(f.y)), (1 + f.t * 8) * sc, 0, 7); g.stroke(); g.fillStyle = 'rgba(240,230,200,' + Math.max(0, 0.5 - f.t) + ')'; g.beginPath(); g.arc(...V(FX(f.x), FY(f.y)), (0.8 + f.t * 4) * sc, 0, 7); g.fill(); }
+    else if (f.k === 'kick') { g.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 1 - f.t / 0.5) + ')'; g.lineWidth = Math.max(1.5, 0.35 * sc); g.beginPath(); g.arc(...V(FX(f.x), FY(f.y)), (0.9 + f.t * 5) * sc, 0, 7); g.stroke(); }
+    else if (f.k === 'post') { g.strokeStyle = 'rgba(255,255,255,' + a + ')'; g.lineWidth = 2; g.beginPath(); g.arc(...V(FX(f.x), FY(mtGoalV(f.s))), (1 + f.t * 6) * sc, 0, 7); g.stroke(); }
   });
   // coaches on the touchline
   mt.cx.forEach((c, i) => {
     const k = mt.kits[i], walk = Math.sin(mt.t * 0.6 + i * 2);
     let L = null; try { L = lookOf('coach ' + mt.coach[i]); } catch (e) {}
     c.y = MT_L * (i ? 0.38 : 0.62) + walk * 4;
-    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.strokeRect(X(MT_W + 0.6), Y(MT_L * (i ? 0.38 : 0.62) - 7), 3.4 * sc, 14 * sc); g.setLineDash([]);
-    mtPerson(g, X(c.x), Y(c.y), rad, {shirt:'#1c2430', legs:'#111722', skin:(L && L.sk) || '#e9bd95', hair:L && L.st === 3 ? null : (L && L.hc) || '#3a2a1c', tie:k.c1, step:Math.cos(mt.t * 0.6 + i * 2) * Math.sin(mt.t * 7)});
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; box('strokeRect', X(MT_W + 0.6), Y(MT_L * (i ? 0.38 : 0.62) - 7), 3.4 * sc, 14 * sc); g.setLineDash([]);
+    const [kx, ky] = V(X(c.x), Y(c.y)); mtPerson(g, kx, ky, rad, {shirt:'#1c2430', legs:'#111722', skin:(L && L.sk) || '#e9bd95', hair:L && L.st === 3 ? null : (L && L.hc) || '#3a2a1c', tie:k.c1, step:Math.cos(mt.t * 0.6 + i * 2) * Math.sin(mt.t * 7)});
     const nm = (mt.coach[i] || '').split(' ').slice(-1)[0] || '', fs = Math.max(9, Math.round(sc * 1.8));
-    g.font = '700 ' + fs + 'px sans-serif'; g.textAlign = 'right'; g.lineWidth = 3; g.strokeStyle = 'rgba(8,16,12,.85)'; g.strokeText(nm, X(MT_W + MT_PAD) - 3, Y(c.y) - rad * 1.75); g.fillStyle = '#fff'; g.fillText(nm, X(MT_W + MT_PAD) - 3, Y(c.y) - rad * 1.75); g.textAlign = 'center';
+    g.font = '700 ' + fs + 'px sans-serif'; g.textAlign = mt.land ? 'center' : 'right'; g.lineWidth = 3; g.strokeStyle = 'rgba(8,16,12,.85)'; const tx = mt.land ? kx : X(MT_W + MT_PAD) - 3; g.strokeText(nm, tx, ky - rad * 1.75); g.fillStyle = '#fff'; g.fillText(nm, tx, ky - rad * 1.75); g.textAlign = 'center';
   });
   // medics + stretcher
   if (mt.medics) mt.medics.forEach(m => {
-    if (m.st) { g.fillStyle = '#d7dde5'; g.fillRect(FX(m.x) - rad * 1.7, FY(m.y) - rad * 0.55, rad * 3.4, rad * 1.1); g.strokeStyle = '#8a97a8'; g.lineWidth = 1; g.strokeRect(FX(m.x) - rad * 1.7, FY(m.y) - rad * 0.55, rad * 3.4, rad * 1.1); return; }
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(FX(m.x), FY(m.y), rad * 0.75, 0, 7); g.fill();
-    g.fillStyle = '#e5334b'; g.fillRect(FX(m.x) - rad * 0.4, FY(m.y) - rad * 0.12, rad * 0.8, rad * 0.24); g.fillRect(FX(m.x) - rad * 0.12, FY(m.y) - rad * 0.4, rad * 0.24, rad * 0.8);
+    const [mx, my] = V(FX(m.x), FY(m.y));
+    if (m.st) { g.fillStyle = '#d7dde5'; g.fillRect(mx - rad * 1.7, my - rad * 0.55, rad * 3.4, rad * 1.1); g.strokeStyle = '#8a97a8'; g.lineWidth = 1; g.strokeRect(mx - rad * 1.7, my - rad * 0.55, rad * 3.4, rad * 1.1); return; }
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(mx, my, rad * 0.75, 0, 7); g.fill();
+    g.fillStyle = '#e5334b'; g.fillRect(mx - rad * 0.4, my - rad * 0.12, rad * 0.8, rad * 0.24); g.fillRect(mx - rad * 0.12, my - rad * 0.4, rad * 0.24, rad * 0.8);
   });
   // referee
-  mtPerson(g, FX(mt.ref.x), FY(mt.ref.y), rad * 0.95, {shirt:'#ffd400', legs:'#15151a', skin:'#d9a677', hair:'#2a1b12', step:Math.hypot(mt.ref.vx || 0, mt.ref.vy || 0) > 1 ? Math.sin(mt.t * 12) : 0});
+  mtPerson(g, ...V(FX(mt.ref.x), FY(mt.ref.y)), rad * 0.95, {shirt:'#ffd400', legs:'#15151a', skin:'#d9a677', hair:'#2a1b12', step:Math.hypot(mt.ref.vx || 0, mt.ref.vy || 0) > 1 ? Math.sin(mt.t * 12) : 0});
   // players (far to near so labels overlap nicely)
   const all = mt.pl[0].concat(mt.pl[1]).filter(p => p.state !== 'gone').sort((a, b) => flip ? b.y - a.y : a.y - b.y);
   const nameFs = Math.max(8, Math.min(11, Math.round(sc * 1.5))), numFs = Math.round(sc * 1.95);
   all.forEach(p => {
     const k = mt.kits[p.s], col = p.gk ? k.gk : k.c1, ring = p.gk ? '#10161f' : k.c2;
-    let hop = 0; if (p.hop && mt.cel) hop = Math.abs(Math.sin(mt.t * 9 + p.ph)) * 1.6 * sc; let px = FX(p.x), py = FY(p.y) - hop;
+    let hop = 0; if (p.hop && mt.cel) hop = Math.abs(Math.sin(mt.t * 9 + p.ph)) * 1.6 * sc; let [px, gy] = V(FX(p.x), FY(p.y)), py = gy - hop;
     if (p.dive) px += (p.go ? Math.sign(p.go.x - p.x) : 0) * 0;
     g.globalAlpha = Math.max(0.05, p.alpha);
-    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(px, FY(p.y) + rad * 0.85, rad * 0.9, rad * 0.38, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(px, gy + rad * 0.85, rad * 0.9, rad * 0.38, 0, 0, 7); g.fill();
     if (mt.cel && mt.cel.p === p) { const pu = 1 + 0.25 * Math.sin(mt.t * 10); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(px, py, rad * 1.5 * pu, 0, 7); g.stroke(); }
     if (mt.pkTaker === p) { g.strokeStyle = '#ffe066'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(px, py, rad * 1.45, 0, 7); g.stroke(); }
     if (SQ.inn != null && p.s === liveMine() && p.state === 'on' && (grp(p.id) === 'GK') === (grp(SQ.inn) === 'GK')) { g.strokeStyle = SQ.out === p.id ? '#ff0046' : '#ffd23f'; g.lineWidth = Math.max(2.5, (SQ.out === p.id ? 0.9 : 0.5) * sc); g.beginPath(); g.arc(px, py, rad * 1.5, 0, 7); g.stroke(); }
@@ -6277,12 +6285,39 @@ function mtDraw(mt){
     g.globalAlpha = 1;
   });
   // ball
-  { const b = mt.ball, bx = FX(b.x), by = FY(b.y), z = (b.z || 0) * sc * 0.9;
+  { const b = mt.ball, [bx, by] = V(FX(b.x), FY(b.y)), z = (b.z || 0) * sc * 0.9;
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(bx + 2, by + rad * 0.45, rad * 0.5, rad * 0.22, 0, 0, 7); g.fill();
     g.fillStyle = '#fff'; g.strokeStyle = '#10161f'; g.lineWidth = Math.max(1.2, 0.26 * sc); g.beginPath(); g.arc(bx, by - z, rad * 0.5 + z * 0.06, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#10161f'; g.beginPath(); g.arc(bx, by - z, rad * 0.2, 0, 7); g.fill(); }
   // confetti
-  mt.conf.forEach(c => { g.save(); g.translate(FX(c.x), FY(c.y)); g.rotate(c.a); g.globalAlpha = Math.min(1, c.l * 1.5); g.fillStyle = c.c; g.fillRect(-c.w * sc * 0.5, -c.w * sc * 0.25, c.w * sc, c.w * sc * 0.5); g.restore(); });
+  mt.conf.forEach(c => { g.save(); g.translate(...V(FX(c.x), FY(c.y))); g.rotate(c.a); g.globalAlpha = Math.min(1, c.l * 1.5); g.fillStyle = c.c; g.fillRect(-c.w * sc * 0.5, -c.w * sc * 0.25, c.w * sc, c.w * sc * 0.5); g.restore(); });
+  if (mt.rain) {
+    const W = cv.width, H = cv.height, len = H * 0.035;
+    g.fillStyle = 'rgba(20,35,60,.28)'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(200,225,255,.6)'; g.lineWidth = Math.max(1, sc * 0.16); g.beginPath();
+    for (let n = 0; n < 260; n++) { const x = (n * 137.5 + mt.t * 90) % (W + len), y = (n * 89.3 + mt.t * H * (1.1 + (n % 5) * 0.12)) % (H + len); g.moveTo(x, y - len); g.lineTo(x - len * 0.3, y); }
+    g.stroke();
+  }
+  if (mt.snow) mtSnowFall(g, cv);
+}
+/* winter: light cover on the grass (under the players) and falling flakes (on top) */
+const mtRnd = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+function mtSnowGround(g, cv){
+  const W = cv.width, H = cv.height;
+  g.fillStyle = 'rgba(235,243,255,.22)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.2)';
+  for (let n = 0; n < 90; n++) { g.beginPath(); g.ellipse(mtRnd(n + 40) * W, mtRnd(n + 900) * H, W * (0.006 + (n % 7) * 0.002), H * (0.003 + (n % 5) * 0.001), 0, 0, 7); g.fill(); }
+}
+function mtSnowFall(g, cv){
+  const W = cv.width, H = cv.height, t = performance.now() / 1000, u = Math.min(W, H) / 500;
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath();
+  for (let n = 0; n < 230; n++) {
+    const d = n % 3, r = (1 + d * 0.8) * u;
+    const x = (mtRnd(n) * W + t * (8 + d * 6) * u + Math.sin(t * 1.3 + n) * 9 * u) % W;
+    const y = (mtRnd(n + 500) * H + t * (28 + d * 22) * u) % H;
+    g.moveTo(x + r, y); g.arc(x, y, r, 0, 7);
+  }
+  g.fill();
 }
 function mtFrame(ts){
   const mt = MTS; if (!mt || mt.dead || !LIVE) return;
@@ -6296,7 +6331,8 @@ function mtStop(){ const mt = MTS; if (!mt) return; mtAudioStop(); mt.dead = tru
 function mtFinishNow(){ if (!LIVE) return; mtStop(); liveFinish(); }
 function mtInit(r, it){
   mtStop();
-  const mt = mtSetup(r); MTS = mt; mt.cv = $('#lvCv'); sqMount(); mtResize(); window.addEventListener('resize', mtResize);
+  const mt = mtSetup(r); MTS = mt; mt.cv = $('#lvCv');
+  mt.snow = [11, 0, 1].includes((it && it.md ? mdDate(it.md) : nowDate()).getUTCMonth()); // December, January, February sqMount(); mtResize(); window.addEventListener('resize', mtResize);
   mtKick(mt, 0); mt.pt = 0.8;
   mt.raf = requestAnimationFrame(mtFrame);
 }
@@ -6332,7 +6368,7 @@ function liveStart(){
     '<div class="mt-top" style="--hc:' + keyColor(r.H.key) + ';--ac:' + keyColor(r.A.key) + '">' + team(r.H.key, 0) + '<div class="mt-mid"><div class="mt-score" id="lvScore">0-0</div><div class="mt-clock" id="lvClock">0\u2032</div></div>' + team(r.A.key, 1) + '</div>' +
     '<div class="mt-prog"><i id="lvBar"></i></div><div class="mt-pk" id="lvPk"></div>' +
     '<div class="mt-stage" id="lvStage"><canvas id="lvCv"></canvas><div class="mt-ov" id="lvOv"><div class="mt-bn" id="lvBn"></div>' + intro + '</div></div>' +
-    '<div class="mt-tick" id="lvTick"></div><div class="mt-ctl" id="lvCtl"><button class="btn sm" data-ic="1" data-a="liveMute" id="lvMute" title="Sound">' + sqIc(MTA.muted ? 'mute' : 'sound') + '</button><button class="btn sm" data-ic="1" data-a="livePause" title="Pause / play">' + sqIc('pause') + '</button>' + (liveMine() >= 0 ? '<button class="btn sm primary" data-ic="1" data-a="liveSubs" title="Lineup and substitutions">\u21C5 Lineup</button>' : '') + '<button class="btn sm" data-ic="1" data-a="liveFast" id="lvSpd" title="Speed">\u00D7' + LIVE.speed + '</button><button class="btn sm ghost" data-ic="1" data-a="liveSkip" title="Skip match">' + sqIc('skip') + '</button></div>' + '<div id="lvMvp"></div></div>' +
+    '<div class="mt-tick" id="lvTick"></div><div class="mt-ctl" id="lvCtl"><button class="btn sm" data-ic="1" data-a="liveMute" id="lvMute" title="Sound">' + sqIc(MTA.muted ? 'mute' : 'sound') + '</button><button class="btn sm" data-ic="1" data-a="livePause" title="Pause / play">' + sqIc('pause') + '</button>' + (liveMine() >= 0 ? '<button class="btn sm primary" data-ic="1" data-a="liveSubs" title="Lineup and substitutions">\u21C5 Lineup</button>' : '') + '<button class="btn sm" data-ic="1" data-a="liveFast" id="lvSpd" title="Speed">\u00D7' + LIVE.speed + '</button></div>' + '<div id="lvMvp"></div></div>' +
     '<ul class="evs" id="lvEv"></ul><div id="lvAfter"></div><div class="actions" style="justify-content:center;margin-top:18px" id="lvBtns"></div>';
   const lv = $('#live'); lv.classList.remove('ucl'); lv.removeAttribute('data-t'); lv.classList.add('on'); lv.scrollTop = 0;
   mtInit(r, it);
@@ -6933,12 +6969,12 @@ const DIR_IC = {toMenu:1, chevl:1};
 function iconize(b){
   if (b.querySelector('svg,img,canvas,.crest,.av,.emo')) return;
   const t = b.textContent.trim();
-  if (!t || /[\p{Extended_Pictographic}\u25B6\u25C0\u21C4\u21C5\u2713\u2715\u27A1]/u.test(t)) return;
-  if (b.classList.contains('gopt') || b.closest('.sqwrap .sqlist')) { if (!b.classList.contains('gopt')) return; }
+  if (!t || b.dataset.a === 'liveFast' || /[\p{Extended_Pictographic}\u25B6\u25C0\u21C4\u21C5\u2713\u2715\u27A1]/u.test(t)) return;
+  if (!b.classList.contains('gopt') && (b.firstElementChild || b.closest('#lvSubs,.sqlist') || /\b(chip|x|x2|fab|show|themebtn|bsub)\b/.test(b.className))) return;
   let n = BTN_IC[b.dataset.a]; if (typeof n === 'function') n = n(b);
   if (!n) n = ACT_IC[b.dataset.a];
-  if (!n) { const hit = WORD_IC.find(w => w[0].test(t.replace(/\s*\(.*\)$/, ''))); n = hit ? hit[1] : 'chev'; }
-  if (b.classList.contains('gopt')) { const i = b.querySelector('i'); if (i) i.innerHTML = ic(n); return; }
+  if (!n) { const hit = WORD_IC.find(w => w[0].test(t.replace(/\s*\(.*\)$/, ''))); n = hit ? hit[1] : b.classList.contains('gopt') ? null : 'chev'; }
+  if (b.classList.contains('gopt')) { const i = b.querySelector('i'); if (i && n) i.innerHTML = ic(n); return; }
   b.insertAdjacentHTML('afterbegin', ic(n));
 }
 let _decRaf = 0;
@@ -7836,11 +7872,27 @@ function liveInfo(s, id){
   i.r = Math.max(3, Math.min(10, i.r)).toFixed(1);
   return i;
 }
-function liveSubRow(id, kind, sel, dis){
+function liveSubRow(id, kind, sel, dis, best){
   const i = liveInfo(LIVE.sub.s, id), fc = i.st >= 70 ? '#22c55e' : i.st >= 45 ? '#eab308' : '#ef4444', p = P(id);
-  let num = ''; try { num = shirtNo(id); } catch (e) {}
   const marks = (i.g ? ' \u26BD' + i.g : '') + (i.y ? ' \uD83D\uDFE8' : '') + (i.red ? ' \uD83D\uDFE5' : '') + (i.inj ? ' \uD83E\uDD15' : '');
-  return '<button class="lsp2' + (sel ? ' sel' : '') + '" data-ic="1" data-a="subPick" data-k="' + kind + '" data-id="' + id + '"' + (dis ? ' disabled' : '') + '><i>' + num + '</i><span><b>' + esc(pShort(id)) + marks + '</b><small>' + esc((p && p.pos) || '') + '</small><u><s style="width:' + i.st + '%;background:' + fc + '"></s></u></span><em>' + i.st + '%</em><strong>' + i.r + '</strong></button>';
+  return '<button class="sbc' + (sel ? ' sel' : '') + '" data-ic="1" data-a="subPick" data-k="' + kind + '" data-id="' + id + '"' + (dis ? ' disabled' : '') + '>' + avatar(id, 'xl') +
+    '<span class="sbn"><b>' + esc(pShort(id)) + marks + '</b><span><em class="sbp">' + esc((p && p.pos) || '') + '</em>' + (best ? '<em class="sbbest">Best choice</em>' : '') + '</span>' +
+    '<u><s style="width:' + i.st + '%;background:' + fc + '"></s></u><small>Fitness ' + i.st + '%</small></span><strong title="Rating">' + pOvr(id) + '</strong></button>';
+}
+const SUB_GRP = [['GK', 'Goalkeepers'], ['DEF', 'Defenders'], ['MID', 'Midfielders'], ['ATT', 'Forwards']];
+function liveSubList(U, st, benchOk){
+  const out = U.out != null ? P(U.out) : null, og = out ? grp(U.out) : null;
+  const score = id => (out && P(id).pos === out.pos ? 100 : 0) + pOvr(id) + liveInfo(U.s, id).st / 20;
+  const best = out ? st.bench.filter(id => benchOk(id) && grp(id) === og).sort((a, b) => score(b) - score(a))[0] : null;
+  const rank = g => g === og ? 0 : og && g === 'GK' ? 2 : 1; const order = SUB_GRP.slice().sort((a, b) => rank(a[0]) - rank(b[0]));
+  let head = '';
+  if (!U.forced) {
+    if (!out) return '<h4>Who goes off?</h4>' + SUB_GRP.map(g => { const ids = st.on.filter(id => grp(id) === g[0]);
+      return ids.length ? '<h4>' + g[1] + '</h4><div class="sbg">' + ids.map(id => liveSubRow(id, 'out', false, !st.canSwap)).join('') + '</div>' : ''; }).join('');
+    head = '<h4>Going off (tap to change)</h4><div class="sbg">' + liveSubRow(U.out, 'out', true, false) + '</div>';
+  }
+  return head + order.map(g => { const ids = st.bench.filter(id => grp(id) === g[0]).sort((a, b) => score(b) - score(a));
+    return ids.length ? '<h4>' + g[1] + '</h4><div class="sbg">' + ids.map(id => liveSubRow(id, 'in', U.inn === id, !benchOk(id), id === best)).join('') + '</div>' : ''; }).join('');
 }
 function liveSubRender(){
   const U = LIVE.sub, el = document.getElementById('lvSubs'); if (!U || !el) return;
@@ -7855,8 +7907,8 @@ function liveSubRender(){
   }).join('');
   const old = el.querySelector('nav'), top = old ? old.scrollTop : 0;
   el.innerHTML = '<div class="f2"><header><b>' + (U.forced ? '\uD83E\uDD15 ' + esc(pShort(U.out)) + ' is injured' : 'Substitutions') + '</b><span>' + st.left + ' subs left</span>' + (U.forced ? '' : '<button class="btn sm" data-ic="1" data-a="subClose">\u2715</button>') + '</header><nav>' +
-    '<h4>Bench</h4>' + st.bench.map(id => liveSubRow(id, 'in', U.inn === id, !benchOk(id))).join('') +
-    (gone.length ? '<h4>Out of the match</h4>' + gone.map(id => liveSubRow(id, 'out', false, true)).join('') : '') +
+    liveSubList(U, st, benchOk) +
+    (gone.length ? '<h4>Out of the match</h4><div class="sbg">' + gone.map(id => liveSubRow(id, 'out', false, true)).join('') + '</div>' : '') +
     '</nav><div class="pf">' + dots + '</div><footer><span>' + (U.out != null ? '\u25BC ' + esc(pShort(U.out)) : '\u25BC \u2014') + ' / ' + (U.inn != null ? '\u25B2 ' + esc(pShort(U.inn)) : '\u25B2 \u2014') + '</span><button class="btn primary" data-ic="1" data-a="subOk"' + (ok && st.left > 0 ? '' : ' disabled') + '>Confirm</button></footer></div>';
   el.querySelector('nav').scrollTop = top;
 }
@@ -7992,7 +8044,7 @@ function sqMount(){
   };
   w.onclick = ev => {
     const sw = ev.target.closest('[data-squad]');
-    if (sw) {
+    if (sw) { sqCancel(); liveSubOpen(null); return;
       c3.hidden = !c3.hidden; w.querySelector('.sqfeed').hidden = !c3.hidden; sw.setAttribute('aria-expanded', !c3.hidden); sw.innerHTML = sqIc(c3.hidden ? 'squad' : 'stats'); sw.title = c3.hidden ? 'Squad and subs' : 'Back to stats';
       if (c3.hidden) sqCancel(); tab('P'); sqDraw(); return;
     }
@@ -9103,6 +9155,7 @@ setInterval(()=>{
   it.plan=it.plan||plan(it);
   const M=it.plan[0];if(!M||MTS.min<M.m)return;
   it.plan.shift();if(MTS.min>M.m+6)return;
+  if(/pouring with rain/i.test(M.text)){if(MTS.snow)M.text='The snow is getting heavier.';else MTS.rain=true;}
   LIVE.paused=true;
   ask(Math.floor(MTS.min)+"' "+LIVE.score[s]+'-'+LIVE.score[1-s],M.text,M.opts.map(o=>o[0]),i=>{
     if(!LIVE||!MTS)return;
@@ -9117,6 +9170,24 @@ setInterval(()=>{
 })();
 </script>
 <style id="patch-v20-css">
+/* substitution cards */
+#lvSubs .f2{grid-template-columns:minmax(0,1fr)!important}
+#lvSubs .f2>header,#lvSubs .f2>nav,#lvSubs .f2>footer{width:100%;max-width:760px;margin:0 auto;box-sizing:border-box}
+#lvSubs .f2>footer{position:sticky;bottom:0;background:#0d1712;margin-top:auto}
+#lvSubs h4{margin:14px 0 6px;font-size:14px;opacity:.75;text-transform:uppercase;letter-spacing:.05em}
+#lvSubs .sbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+#lvSubs .sbc{display:flex;align-items:center;gap:12px;min-width:0;padding:8px 12px;border:2px solid transparent;border-radius:14px;background:#17261d;color:#fff;font:inherit;text-align:left;cursor:pointer}
+#lvSubs .sbc.sel{border-color:#facc15;background:#27351c}
+#lvSubs .sbc:disabled{opacity:.35;cursor:default}
+#lvSubs .sbc .av{flex:none;width:52px!important;height:59px!important}
+#lvSubs .sbn{flex:1;min-width:0;display:grid;gap:4px}
+#lvSubs .sbn b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvSubs .sbn em{font-style:normal;font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px;background:#2c4436;margin-right:6px}
+#lvSubs .sbn em.sbbest{background:#16a34a}
+#lvSubs .sbn u{display:block;height:5px;border-radius:3px;background:#33463a;overflow:hidden}
+#lvSubs .sbn s{display:block;height:5px}
+#lvSubs .sbn small{font-size:11px;opacity:.7}
+#lvSubs .sbc strong{flex:none;font-size:22px}
 /* choice windows */
 button>svg:first-child:not(:only-child){margin-right:6px;flex:none;vertical-align:-.18em}
 .gopt i svg{width:19px;height:19px}
@@ -9269,7 +9340,7 @@ chip=function(si,id,g){const h=ch.apply(this,arguments);
   if(id==null)return h;const dp=formPos(S.form)[si]||g;
   return pOvr(id)-tire(id)-effOvr(id,g,dp)<=3?h.replace('class="chip off','class="chip').replace(' (wrong position)',''):h;};
 /* an icon that shows what each situation is about */
-const ICONS=[[/press |spirit/i,'🎤'],[/training/i,'🏋️'],[/scout/i,'🔍'],[/team talk/i,'📣'],[/tired|energy|breath/i,'🔋'],[/goalkeeper keeps|one on one/i,'🧤'],[/free kick/i,'🥅'],[/corner/i,'🚩'],[/counter-attack/i,'⚡'],[/winger/i,'🏃'],[/striker/i,'👟'],[/captain/i,'😠'],[/rain/i,'🌧️'],[/crowd/i,'🏟️'],[/midfield/i,'🔋'],[/offside/i,'🚧'],[/dangerous attack/i,'⚠️']];
+const ICONS=[[/press |spirit/i,'🎤'],[/training/i,'🏋️'],[/scout/i,'🔍'],[/team talk/i,'📣'],[/tired|energy|breath/i,'🔋'],[/goalkeeper keeps|one on one/i,'🧤'],[/free kick/i,'🥅'],[/corner/i,'🚩'],[/counter-attack/i,'⚡'],[/winger/i,'🏃'],[/striker/i,'👟'],[/captain/i,'😠'],[/rain/i,'🌧️'],[/snow/i,'❄️'],[/crowd/i,'🏟️'],[/midfield/i,'🔋'],[/offside/i,'🚧'],[/dangerous attack/i,'⚠️']];
 const iconFor=s=>(ICONS.find(x=>x[0].test(s))||[0,'⚽'])[1];
 const ask=window.gAsk;
 window.gAsk=function(title,text,opts,done){
@@ -9364,6 +9435,24 @@ html body .mt{padding-top:4px}
 html body .mt .mt-stage{width:min(100%,calc((100dvh - 170px)*77/114))}
 html body .mt.wide{--sqh:max(460px,calc(100dvh - 110px))}
 html body .sqwrap .sqc2 .mt-stage{width:100%}
+@media(min-width:1100px){
+html body .mt.wide{--sqh:calc(100dvh - 100px)}
+html body .sqwrap{--stw:calc((var(--sqh) - 50px)*114/77);grid-template-columns:minmax(0,var(--stw)) minmax(300px,360px)!important;gap:12px;justify-content:center}
+html body .sqwrap .sqc2 .mt-stage{height:auto!important;width:100%!important}
+html body .sqwrap>.sqfeed{display:flex!important;flex-direction:column;gap:8px;padding:10px;height:var(--sqh)!important;overflow:hidden}
+html body .sqwrap>.sqfeed[hidden]{display:none!important}
+html body #lvSqS{flex:none;gap:5px}
+html body .sqfeed .sqst{grid-template-columns:34px 1fr 34px!important;font-size:12px;row-gap:2px}
+html body .sqfeed .sqst b{font-size:13px!important}
+html body .sqfeed .sqst .sqi{width:14px;height:14px}
+html body .sqfeed .sqst u{height:3px!important}
+html body .sqfeed #lvRt{flex:none;max-height:42%;gap:8px;margin:0}
+html body .sqfeed .lrt{font-size:12px;padding:1px 0}
+html body .sqfeed .mt-tick{display:flex;flex:1;min-height:60px;margin:0}
+html body .sqfeed .mt-tick .tk{padding:3px 8px;font-size:12px}
+html body .sqfeed .mt-tick em{display:none}
+}
+html body .sqwrap .mt-ctl .btn{flex:0 0 auto!important;width:56px;max-width:none!important;min-width:0!important;overflow:hidden}
 </style>
 <script id="ru-i18n">
 (function(){
@@ -10060,6 +10149,7 @@ Provoke him|Спровоцировать
 Play through his side|Атаковать через его фланг
 Ignore it|Не обращать внимания
 It starts pouring with rain.|Начался ливень.
+The snow is getting heavier.|Снегопад усиливается.
 Shoot from distance|Бить издали
 Short passes as before|Играть коротко, как раньше
 Clear it long|Выбивать подальше
