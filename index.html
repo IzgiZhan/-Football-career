@@ -11264,6 +11264,10 @@ new MutationObserver(split).observe(document.body,{childList:true,subtree:true})
 })();
 </script>
 <style id="news-css">
+.newscards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:8px}
+.newscard{border:1px solid var(--stroke);border-radius:12px;overflow:hidden}
+.newscard svg{display:block;width:100%;height:auto}
+.newscard p{margin:0;padding:8px 10px;font-size:13.5px;font-weight:700;line-height:1.35}
 .newsbox{margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--stroke);background:var(--surface);color:var(--text);text-align:left}
 .newsbox h3{margin:0 0 6px;font-size:16px}
 .newsbox ul{list-style:none;margin:0;padding:0;max-height:168px;overflow:auto}
@@ -11274,12 +11278,14 @@ new MutationObserver(split).observe(document.body,{childList:true,subtree:true})
 const keys={sick:'🤒',dad:'👶',grief:'🕊️',tired:'😮‍💨',wed:'💍',mum:'🏥',sleep:'😴',tooth:'🦷',virus:'🦠',crash:'🚗',home:'🏡',flood:'🌊',gform:'🔥',gback:'💪',gaward:'🏆',gspon:'💎',gfans:'🥳',gyouth:'🌱',gboard:'👔',gcharity:'❤️'};
 window.lifeNews=(e,pid)=>{if(keys[e[0]])addNews(e[1].replace('{P}',P(pid).name));};
 const ICON=[[/form of his life/i,'🔥'],[/fit again/i,'💪'],[/player of the month/i,'🏆'],[/sponsor/i,'💎'],[/fans/i,'🥳'],[/academy/i,'🌱'],[/delighted/i,'👔'],[/children/i,'❤️'],[/flu|virus/i,'🤒'],[/become a father|newborn/i,'👶'],[/passed away/i,'🕊️'],[/exhausted/i,'😮‍💨'],[/married/i,'💍'],[/hospital|Injury/i,'🏥'],[/tooth/i,'🦷'],[/accident/i,'🚗'],[/home/i,'🏡'],[/^Decision/,'✅'],[/trophy|champion/i,'🏆'],[/Sold|offer|Transfer|player|talent/i,'💰']];
+const COL={'🤒':'#1f6f8b','👶':'#b5477a','🕊️':'#3d4a66','🏥':'#8a3b3b','🏆':'#a8841a','💰':'#2e7d6b','💪':'#1f6a8a','🔥':'#c2561f','🥳':'#8b3fb0'};
 const icon=t=>(ICON.find(x=>x[0].test(t))||[0,'📰'])[1];
 const home=vHome;
-vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news)return h;
-  const list=S.news.slice(0,8).map(n=>'<li><span>'+icon(n.text)+'</span><span>'+esc(n.text)+'</span></li>').join('');
-  const box='<section class="newsbox"><h3>Latest news</h3>'+(list?'<ul>'+list+'</ul>':'<p>No news yet.</p>')+'</section>';
-  return h.includes('<div class="h2">')?h.replace('<div class="h2">',()=>box+'<div class="h2">'):box+h;};
+vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
+  const main=S.news.filter(n=>!/^(Decision|Progress|Decline|Contract ended|New youth)/.test(n.text)).slice(0,3);
+  const top=main.map(n=>{const e=icon(n.text),c=COL[e]||'#2b4a7e';return '<article class="newscard"><svg viewBox="0 0 320 170" aria-hidden="true"><rect width="320" height="170" fill="'+c+'"/><path d="M30 0L120 170H10ZM290 0L310 170H200Z" fill="#fff" opacity=".12"/><path d="M0 130Q160 108 320 130V170H0Z" fill="#1f7a45"/><ellipse cx="160" cy="150" rx="62" ry="12" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><circle cx="160" cy="76" r="56" fill="#fff" opacity=".2"/><text x="160" y="104" font-size="80" text-anchor="middle">'+e+'</text></svg><p>'+esc(n.text)+'</p></article>';}).join('');
+  const box='<section class="newsbox"><h3>Latest news</h3>'+(top?'<div class="newscards">'+top+'</div>':'<p>No news yet.</p>')+'</section>';
+  return h+box;};
 })();
 </script>
 <style id="gala-css">
