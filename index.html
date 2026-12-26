@@ -4389,7 +4389,7 @@ function freeSlot(){ const used = new Set((UI.saves || []).map(s => s.slot)); fo
 /* =====================================================================
    INTERFACE
    ===================================================================== */
-const UI = {screen:'boot', authMode:'in', tab:'home', lgView:'table', pickLeague:null, pickClub:null, selSlot:null, selPid:null, mkt:{q:'', g:'', lg:'', age:'23', min:'', max:'', sort:'pot'},
+const UI = {screen:'boot', authMode:'in', tab:'home', lgView:'table', pickLeague:null, pickClub:null, selSlot:null, selPid:null, mkt:{q:'', g:'', sp:'', lg:'', age:'23', min:'', max:'', sort:'pot'},
   calView:'mine', mdView:null, statComp:'L', statKind:'g', natCup:null, friendly:{h:null, a:null}, bootMsg:'Loading squads…', saves:[], saveText:'', delArm:null};
 
 /* ---------- Club colours (used for avatars and match cards) ---------- */
@@ -5399,6 +5399,7 @@ function vMarket(){
     recentXfers() +
     '<div class="filters">' +
             '<div><label class="lbl">Position</label><select data-f="g">' + gOpts + '</select></div>' +
+      (Object.keys(POS).filter(k => POS[k] === m.g).length > 1 ? '<div><label class="lbl">Exact position</label><select data-f="sp"><option value="">All</option>' + Object.keys(POS).filter(k => POS[k] === m.g).map(k => '<option value="' + k + '"' + (m.sp === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div>' : '') +
       '<div><label class="lbl">League</label><select data-f="lg">' + lgOpts + '</select></div>' +
       '<div><label class="lbl">Sort</label><select data-f="sort">' + [['dear','Most expensive'],['ovr','Best OVR'],['pot','Best potential'],['price','Cheapest'],['age','Youngest']].map(o => '<option value="' + o[0] + '" ' + (m.sort === o[0] ? 'selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
       '<div><label class="lbl">Max age</label><input data-f="age" type="number" min="16" max="45" value="' + esc(m.age) + '"></div>' +
@@ -5415,6 +5416,7 @@ function vMarketResults(){
     const p = P(id);
     if (q && (p.full || p.name.toLowerCase()).indexOf(noAcc(q)) < 0) continue;
     if (m.g && grp(id) !== m.g) continue;
+    if (m.sp && p.pos !== m.sp) continue;
     if (m.lg) {
       if (m.lg === 'FREE') { if (c > 0) continue; }
       else if (m.lg === 'CL') { if (!(c > 0 && DB.clubs[c].league === 'CL')) continue; }
@@ -5610,6 +5612,9 @@ function compStatsHtml(id){
   const rows = ['L', 'C', 'E', 'F', 'G'].map(k => { const a = (S.st[k] || {})[id]; if (!a || !a[0]) return ''; return '<tr><td><b>' + esc(names[k]) + '</b></td><td class="r num">' + a[0] + '</td><td class="r num">' + a[1] + '</td><td class="r num">' + a[2] + '</td><td class="r num">' + (a[3] / a[0] / 10).toFixed(1) + '</td></tr>'; }).join('');
   return rows ? '<div class="card flat pcomp"><h3 class="row" style="margin:0 0 6px">' + ic('trophy') + 'Results by tournament</h3><div class="tscroll"><table class="tbl compact"><thead><tr><th>Tournament</th><th class="r" title="Games">Games</th><th class="r" title="Goals">\u26BD</th><th class="r" title="Assists">\uD83C\uDD70\uFE0F</th><th class="r" title="Average match rating">Rating</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' : '';
 }
+/* the most you can offer is the money you have */
+const maxOffer = () => Math.max(0, Math.floor(S.budget * 10 + 1e-6) / 10);
+document.addEventListener('input', e => { if (e.target.id === 'offerAmt' && S && parseFloat(e.target.value) > maxOffer()) e.target.value = maxOffer(); });
 function openPlayer(id){
   const p = P(id), c = pClub(id), mine = !!S && c === S.club, inCareer = !!S && UI.screen === 'career';
   const nat = playerNation(id);
@@ -5622,8 +5627,9 @@ function openPlayer(id){
   } else if (inCareer && c !== -1) {
     const ask = askingPrice(id);
     actions = '<div class="card flat"><div class="spread"><b>Make an offer</b><span class="small muted">They want about ' + (ask ? money(ask) : 'nothing (free)') + '</span></div>' +
-      '<div class="row" style="margin-top:10px"><input id="offerAmt" class="field" type="number" min="0" step="0.5" value="' + ask + '" style="max-width:130px;background:var(--surface)" aria-label="Amount in million euros"><span class="muted">€M</span>' +
-      '<button class="btn primary" data-a="sendOffer" data-id="' + id + '" ' + (windowOpen() ? '' : 'disabled') + '>Send offer</button></div>' +
+      '<div class="row" style="margin-top:10px"><input id="offerAmt" class="field" type="number" min="0" max="' + maxOffer() + '" step="0.5" value="' + Math.min(ask, maxOffer()) + '" style="max-width:130px;background:var(--surface)" aria-label="Amount in million euros"><span class="muted">€M</span>' +
+      '<button class="btn" type="button" data-a="offerMax">Max</button><button class="btn primary" data-a="sendOffer" data-id="' + id + '" ' + (windowOpen() ? '' : 'disabled') + '>Send offer</button></div>' +
+      '<p class="small muted" style="margin:8px 0 0">Your budget: <b>' + money(S.budget) + '</b></p>' +
       (windowOpen() ? '' : '<p class="small muted" style="margin:8px 0 0">' + esc(windowText()) + '</p>') + '</div>';
   }
   openModal('<div class="phead">' + avatar(id, 'xl') + '<div><h2>' + esc(p.name) + '</h2>' +
@@ -6658,7 +6664,8 @@ const ACT = {
   unlist(d){ delete S.listed[+d.id]; openPlayer(+d.id); },
   sellNow(d){ const r = sellNow(+d.id); pmsg(r); if (r.ok) { saveCareer(false); setTimeout(() => { render(); if (S.xfers && S.xfers[0]) openModal(xferModal(S.xfers[0])); else closeModal(); }, 700); } },
   release(d){ const r = release(+d.id); pmsg(r); if (r.ok) { saveCareer(false); setTimeout(() => { closeModal(); render(); }, 900); } },
-  sendOffer(d){ const amt = parseFloat(($('#offerAmt') || {}).value); const r = makeOffer(+d.id, Math.round(amt * 10) / 10); pmsg(r); if (!r.ok && r.counter != null) { const el = $('#offerAmt'); if (el) el.value = r.counter; } if (r.ok) { saveCareer(false); setTimeout(() => { render(); if (S.xfers && S.xfers[0]) openModal(xferModal(S.xfers[0])); else closeModal(); }, 700); } },
+  offerMax(){ const el = $('#offerAmt'); if (el) el.value = maxOffer(); },
+  sendOffer(d){ const amt = parseFloat(($('#offerAmt') || {}).value); const r = makeOffer(+d.id, Math.round(amt * 10) / 10); pmsg(r); if (!r.ok && r.counter != null) { const el = $('#offerAmt'); if (el) el.value = Math.min(r.counter, maxOffer()); } if (r.ok) { saveCareer(false); setTimeout(() => { render(); if (S.xfers && S.xfers[0]) openModal(xferModal(S.xfers[0])); else closeModal(); }, 700); } },
   calView(d){ UI.calView = d.v; render(); },
   viewLg(d){ UI.viewLg = d.code === S.league ? null : d.code; UI.wmd = null; render(); },
   wmdStep(d){ const W = worldLeague(UI.viewLg); UI.wmd = clamp((UI.wmd || Math.max(1, worldMd(W))) + (+d.d), 1, W.total); render(); },
@@ -6830,6 +6837,7 @@ document.addEventListener('change', e => {
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
   if (f === 'form') { S.form = e.target.value; S.lineup = null; UI.selSlot = null; render(); }
   else if (f === 'fh' || f === 'fa') { UI.friendly[f === 'fh' ? 'h' : 'a'] = parseKey(e.target.value); render(); }
+  else if (f === 'g') { UI.mkt.g = e.target.value; UI.mkt.sp = ''; render(); }
   else if (f in UI.mkt) { UI.mkt[f] = e.target.value; const box = $('#mktResults'); if (box) box.innerHTML = vMarketResults(); }
 });
 
@@ -8808,7 +8816,7 @@ function current(){
   let best={md:lg.length?Math.min.apply(null,lg):1e9,C:null};
   [[S.euro,'E'],[S.uel,'F'],[S.uecl,'G'],[S.cup,'C']].forEach(a=>{const C=a[0];if(!C||C.winner!=null||!h2In(C))return;
     let md;if(C.type==='ucl'&&C.stage==='lp')md=C.lpSched.find(x=>x>S.md);
-    else if((C.next||[]).includes(S.club)||(C.byes||[]).includes(S.club))md=(C.l1&&C.sched2?C.sched2:C.sched)[C.rounds.length];
+    else if((C.next||[]).includes(S.club))md=(C.l1&&C.sched2?C.sched2:C.sched)[C.rounds.length];
     if(md>S.md&&md<=best.md)best={md,C,key:a[1]};});
   return best;
 }
@@ -9575,6 +9583,8 @@ You won it!|Вы выиграли!
 Finished|Завершён
 Still in|Ещё в турнире
 Current stage|Текущий этап
+Exact position|Точная позиция
+Max|Макс.
 Later|Позже
 Won|Победа
 Lost|Поражение
