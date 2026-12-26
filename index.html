@@ -11983,9 +11983,9 @@ function strongest(){
   const ids=(ROSTER[S.club]||[]).filter(id=>P(id)&&!isOut(id));
   let best=new Array(FULL+1).fill(null);best[0]={v:0,xi:[]};
   ids.forEach(id=>{
-    /* усталость учитывается только наполовину */
-    /* чужая позиция штрафуется втройне: игроки стоят на своих местах, без -3 */
-    const score=groups.map((g,si)=>{const e=effOvr(id,g,dps[si]),off=Math.max(0,pOvr(id)-tire(id)-e);return 1000+e+tire(id)*0.5-off*2;});
+    /* свежесть важнее: усталость считается в полтора раза (в effOvr она уже вычтена один раз) */
+    /* чужая позиция: обычный штраф из effOvr и ещё половина сверху */
+    const score=groups.map((g,si)=>{const e=effOvr(id,g,dps[si]),off=Math.max(0,pOvr(id)-tire(id)-e);return 1000+e-tire(id)*0.5-off*0.5;});
     const next=best.slice();
     for(let m=0;m<=FULL;m++){const b=best[m];if(!b)continue;
       for(let si=0;si<11;si++){if(m&(1<<si))continue;const n=m|(1<<si),v=b.v+score[si];
