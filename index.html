@@ -8422,7 +8422,7 @@ function liveSubRender(){
   const stadium = venueOf(home);
   const club = '<div class="sxclub">' + clubCrest(key, 'md') + kitShirt(kitOf(key, KITSIDE[key]), 52) + '<span>' + coachFace(key) + esc(coachOf(key)) + '</span>' +
     (stadium ? '<span class="sxstad">' + esc(stadium) + '</span>' : '') + '</div>';
-  el.innerHTML = '<div class="sxw"><div class="sxbox"><div class="sxhead"><b>' + (U.forced ? '\uD83E\uDD15 ' + esc(pShort(U.out)) + ' is injured' : 'Substitutions') + '</b><span>' + st.left + ' subs left</span>' + (U.forced ? '' : '<button class="btn sm" data-ic="1" data-a="subClose">\u2715</button>') + '</div>' + club +
+  el.innerHTML = '<div class="sxw"><div class="sxbox"><div class="sxhead"><b>' + (U.forced ? '\uD83E\uDD15 ' + esc(pShort(U.out)) + ' is injured' : 'Substitutions') + '</b>' + subsPill(st.left) + (U.forced ? '' : '<button class="btn sm" data-ic="1" data-a="subClose">\u2715</button>') + '</div>' + club +
     '<div class="sxmain">' + liveSubCard(U.out, swap ? 'Swap' : 'Going off', 'l') +
     '<div class="sxcols"><div class="sxcol"><h4>On the pitch</h4>' + list.left + (gone.length ? '<h4>Out of the match</h4>' + gone.map(id => liveSubRow(id, 'out', false, true)).join('') : '') + '</div>' +
     '<div class="sxcol"><h4>Coming on</h4><div class="sxlist">' + list.right + '</div></div></div>' +
@@ -8498,7 +8498,7 @@ function sqDraw(){
   sqPut(Pe, 'p', '<div class="sqh"><span title="On the pitch">' + sqIc('pitch') + '</span><span title="Stamina">' + sqIc('bolt') + '</span></div><div class="sqlist">' + list.map(id => sqRow(s, id, 'out', SQ.out === id, !open || !fits(id, SQ.inn))).join('') + '</div>');
   const hint = !MTS.go ? 'Substitutions open after kick-off' : !open ? 'No substitutions left' : SQ.out != null ? 'Now pick who comes on' : SQ.inn != null ? 'Now pick who goes off' : 'Pick a player to swap';
   const foot = SQ.out != null && SQ.inn != null ? '<button class="btn primary sqok" data-ic="1" data-k="ok">' + esc(pShort(SQ.inn)) + ' on, ' + esc(pShort(SQ.out)) + ' off</button>' : '<div class="sqhint">' + hint + '</div>';
-  sqPut(Be, 'b', '<div class="sqh"><span title="Bench">' + sqIc('bench') + '</span><span title="Substitutions left">' + sqIc('swap') + ' ' + st.left + '</span></div><div class="sqlist">' + st.bench.map(id => sqRow(s, id, 'in', SQ.inn === id, !open || !fits(SQ.out, id))).join('') + '</div>');
+  sqPut(Be, 'b', '<div class="sqh"><span title="Bench">' + sqIc('bench') + '</span>' + subsPill(st.left) + '</div><div class="sqlist">' + st.bench.map(id => sqRow(s, id, 'in', SQ.inn === id, !open || !fits(SQ.out, id))).join('') + '</div>');
   sqPut(document.getElementById('lvSqF'), 'f', foot);
 }
 let SQFIT = null;
@@ -11681,6 +11681,32 @@ html body #lvCtl .btn[data-tac][aria-pressed="true"]{background:#facc15!importan
 .mgc .sit-split .sit-side>*{width:100%;max-width:none!important;margin:0!important;box-sizing:border-box}
 .mgc .sit-split:has(.pcd) .sit-who{display:none}
 @media(max-width:760px){.mgc .sit-split{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script id="face-and-subs">
+(function(){
+/* faces taken from the manager's photos: skin 0-4, hair style, black hair, beard */
+const MY=[['alexander isak',4,1,1],['cody gakpo',3,1,2],['jeremie frimpong',4,14,0]];
+const prev=lookOf;
+lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p)return L;
+  const n=((p.full||'')+' '+(p.name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const f=MY.find(x=>n.includes(x[0]));
+  return f?Object.assign({},L,{skI:f[1],sk:['#f6dcc6','#e9bd95','#b07a4e','#8a5533','#633c26'][f[1]],st:f[2],hc:'#15110e',beard:f[3],known:true}):L;};
+})();
+/* substitutions left: a pill with one circle per substitution */
+function subsPill(n){let d='';for(let i=0;i<Math.max(MAXSUB,n);i++)d+='<i'+(i<n?' class="on"':'')+'></i>';
+  return '<span class="subpill'+(n?'':' none')+'"><small>Substitutions left</small><span class="dots">'+d+'</span><b>'+n+'</b></span>';}
+</script>
+<style>
+html body .subpill{display:inline-flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:999px;background:rgba(34,211,166,.12);border:1px solid rgba(34,211,166,.45);white-space:nowrap}
+html body .subpill small{font-size:12px;font-weight:700;color:inherit;opacity:.8}
+html body .subpill .dots{display:inline-flex;gap:4px}
+html body .subpill .dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #22d3a6}
+html body .subpill .dots i.on{background:#22d3a6}
+html body .subpill b{min-width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#22d3a6;color:#06251d;font-size:14px}
+html body .subpill.none{background:rgba(229,51,75,.12);border-color:rgba(229,51,75,.5)}
+html body .subpill.none .dots i{border-color:#e5334b}
+html body .subpill.none b{background:#e5334b;color:#fff}
+html body .sqh .subpill small{display:none}html body .sqh .subpill{padding-left:9px}
 </style>
 </body>
 </html>
