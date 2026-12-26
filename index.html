@@ -6730,7 +6730,7 @@ const MT_HEADS = new Map();
 function mtHead(name){
   if (!name) return null;
   let im = MT_HEADS.get(name);
-  if (!im) { im = new Image(); try { im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 3 32 36" width="128" height="144"><g transform="translate(0 3)">' + headPart('coach ' + name) + '</g></svg>'); } catch (e) {} MT_HEADS.set(name, im); }
+  if (!im) { im = new Image(); try { im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 3 32 36" width="128" height="144"><g transform="translate(0 3)">' + headPart('coach ' + name) + (window.coachHeadExtra ? window.coachHeadExtra(name, 'coach ' + name, lookOf('coach ' + name)) : '') + '</g></svg>'); } catch (e) {} MT_HEADS.set(name, im); }
   return im;
 }
 function mtPerson(g, x, y, r, o){
@@ -6968,6 +6968,7 @@ function mtDraw(mt){
     g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(fx, fy - h); g.lineTo(fx + d * 1.9 * sc, fy - h + 0.7 * sc + w); g.lineTo(fx, fy - h + 1.5 * sc); g.fill();
   });
   // coaches on the touchline
+  const tops = [];
   mt.cx.forEach((c, i) => {
     const k = mt.kits[i], walk = Math.sin(mt.t * 0.6 + i * 2);
     let L = null; try { L = lookOf('coach ' + mt.coach[i]); } catch (e) {}
@@ -6981,8 +6982,8 @@ function mtDraw(mt){
     const nm = (mt.coach[i] || '').split(' ').slice(-1)[0] || '', fs = Math.max(9, Math.round(sc * 1.8));
     g.font = '700 ' + fs + 'px sans-serif'; g.textAlign = mt.land ? 'center' : 'right'; g.lineWidth = 3; g.strokeStyle = 'rgba(8,16,12,.85)'; const tx = mt.land ? kx : X(MT_W + MT_PAD) - 3; g.strokeText(nm, tx, ky - rad * 1.75); g.fillStyle = '#fff'; g.fillText(nm, tx, ky - rad * 1.75); g.textAlign = 'center';
     const es = Math.max(12, rad * (on ? 2 : 1.3)), ex = Math.min(cv.width - es, Math.max(es, kx)), ey = Math.max(es, ky - rad * 1.75 - fs / 2 - es * 0.75);
-    g.fillStyle = on ? '#fff' : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(ex, ey, es * 0.7, 0, 7); g.fill();
-    g.font = Math.round(es) + 'px sans-serif'; g.fillStyle = '#000'; g.fillText(on ? re.e : mtCoachMood(mt, i), ex, ey + es * 0.05);
+    tops.push(() => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = on ? '#fff' : 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(ex, ey, es * 0.7, 0, 7); g.fill();
+      g.font = Math.round(es) + 'px sans-serif'; g.fillStyle = '#000'; g.fillText(on ? re.e : mtCoachMood(mt, i), ex, ey + es * 0.05); });
   });
   // medics + stretcher
   if (mt.medics) {
@@ -7044,6 +7045,7 @@ function mtDraw(mt){
     g.stroke();
   }
   if (mt.snow) mtSnowFall(g, cv);
+  tops.forEach(f => f());
 }
 /* winter: light cover on the grass (under the players) and falling flakes (on top) */
 const mtRnd = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
@@ -10314,6 +10316,7 @@ const SIT = (function(){
     if (/flick/.test(m)) return tache('#a5a19d', '.9') + P2('M28.4 25.6 Q32 26.6 35.6 25.6 Q34.6 29.2 32 29.2 Q29.4 29.2 28.4 25.6Z', '#fff') + L2('M28.4 25.6 Q32 26.6 35.6 25.6 Q34.6 29.2 32 29.2 Q29.4 29.2 28.4 25.6Z', '#7d463a', .6) + P2('M26.5 29.5 C29 33.8 35 33.8 37.5 29.5 C34.5 31.4 29.5 31.4 26.5 29.5Z', '#b4b0ac', '.85') + eyes('#3f7fc0');
     return '';
   }
+  window.coachHeadExtra = coachExtra;
   function coach(cid){ const n = coachOf(cid); if (!n) return ''; const id = 'coach ' + n, l = lookOf(id), k = kitOf(cid);
     const glasses = l.glasses ? '<g fill="none" stroke="#1b1b1b" stroke-width=".9"><rect x="24.6" y="14.8" width="6.2" height="4.6" rx="1.4"/><rect x="33.2" y="14.8" width="6.2" height="4.6" rx="1.4"/><path d="M30.8 16.4h2.4"/></g>' : '';
     return '<span class="av coach" title="' + esc(n) + '"><svg viewBox="8 2 48 48" aria-hidden="true"><path d="M26.6 28 L37.4 28 L38.2 41 C36 45 28 45 25.8 41Z" fill="' + shade(l.sk, 0.1) + '"/><path d="M9 60 C10 45 17 41 26 39.5 L32 48 L38 39.5 C47 41 54 45 55 60Z" fill="#1c2430"/><path d="M26 39.5 L32 50 L38 39.5 C35 43 29 43 26 39.5Z" fill="#fff"/><path d="M30.8 42.4h2.4l1 7l-2.2 2.4l-2.2 -2.4z" fill="' + k.c1 + '"/><g transform="translate(0 3)">' + headPart(id) + coachExtra(n, id, l) + glasses + '</g></svg></span>'; }
