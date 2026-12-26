@@ -1710,7 +1710,7 @@ const LOCAL = {
 function api(fn){
   const args = Array.prototype.slice.call(arguments, 1);
   if (HAS_GAS) return gas(fn, args);
-  return new Promise((res, rej) => setTimeout(() => { try { res(LOCAL[fn].apply(null, args)); } catch (e) { rej(e); } }, 60));
+  return new Promise((res, rej) => setTimeout(() => { try { if (!LOCAL[fn]) throw new Error('This feature is not available in the Supabase version yet.'); res(LOCAL[fn].apply(null, args)); } catch (e) { rej(e); } }, 60));
 }
 
 /* ---------- Data ---------- */
@@ -8758,7 +8758,9 @@ Object.assign(LOCAL,{
   async getData(){try{const r=await fetch('data.json',{cache:'no-cache'});if(r.ok)return await r.text();}catch(e){}return demo();},
   async register(l,p,e){e=String(e||'').trim().toLowerCase();if(!e.includes('@'))throw new Error('Enter your real email.');const m=mail(e);l=m.split('@')[0];const d=ok(await db.auth.signUp({email:m,password:p}));if(!d.session)throw new Error('Turn off "Confirm email" in Supabase.');return me(l);},
   async login(l,p){const m=mail(l);l=m.split('@')[0];ok(await db.auth.signInWithPassword({email:m,password:p}));return me(l);},
-  async session(){return JSON.stringify({login:(await user()).email.split('@')[0]});},
+  async session(){const u=await user();return JSON.stringify({login:u.email.split('@')[0],name:(u.user_metadata||{}).nick});},
+  async setNick(t,v){await user();v=String(v||'').trim().slice(0,20);if(!v)throw new Error('Enter a name.');ok(await db.auth.updateUser({data:{nick:v}}));return JSON.stringify({name:v});},
+  async changePassword(t,o,n){const u=await user();ok(await db.auth.signInWithPassword({email:u.email,password:o}));ok(await db.auth.updateUser({password:n}));return JSON.stringify({token:'sb'});},
   async listSaves(){await user();return JSON.stringify(ok(await db.from('saves').select('slot,info,ts')).map(r=>({slot:r.slot,info:r.info,ts:r.ts,updated:new Date(r.ts).toLocaleString()})));},
   async saveGame(t,slot,info,json){const u=await user();ok(await db.from('saves').upsert({user_id:u.id,slot:+slot,info,data:json,ts:Date.now()}));return 'ok';},
   async loadGame(t,slot){await user();const r=ok(await db.from('saves').select('data').eq('slot',+slot).maybeSingle());return r?r.data:'';},
