@@ -10157,7 +10157,7 @@ setInterval(()=>{
   let el=feed.querySelector('#lvRt');if(!el){el=document.createElement('div');el.id='lvRt';feed.appendChild(el);last='';}
   const r=MTS.r,top=leader(),html=[0,1].map(s=>{const key=s?r.A.key:r.H.key;
     return '<div><h4>'+clubCrest(key,'sm')+'<span>'+esc(cname(key))+'</span></h4>'+liveState(s).on.filter(id=>P(id)).sort((a,b)=>GORD[grp(a)]-GORD[grp(b)]).map(id=>{const i=liveInfo(s,id);
-      return '<div class="lrt"><span>'+esc(pShort(id))+(i.g?' \u26BD'+(i.g>1?i.g:''):'')+ogMark(i)+(i.a?' \uD83C\uDD70\uFE0F'+(i.a>1?i.a:''):'')+'</span><b style="background:'+rc(+i.r,id===top)+'">'+i.r+'</b></div>';}).join('')+'</div>';}).join('');
+      return '<div class="lrt"><span>'+esc(pShort(id))+(i.g?' \u26BD'+(i.g>1?i.g:''):'')+ogMark(i)+(i.a?' \uD83C\uDD70\uFE0F'+(i.a>1?i.a:''):'')+(i.y?'<i class="ycard" title="Yellow card"></i>':'')+'</span><b style="background:'+rc(+i.r,id===top)+'">'+i.r+'</b></div>';}).join('')+'</div>';}).join('');
   if(html!==last){last=html;el.innerHTML=html;}
 },500);
 /* Golden Ball: winners of the Champions League / World Cup with good numbers come first */
@@ -11903,6 +11903,28 @@ html body .mgc .sit-side>.mgrow.evrow{flex:1;max-width:none!important;width:100%
 html body .mgc .sit-side>.mgrow.evrow>.btn{height:100%;font-size:18px!important}
 }
 </style>
+<style id="club-events">
+html body .mt-tick .tk.club{opacity:1!important;background:color-mix(in srgb,var(--cc) 30%,var(--surface))!important;border:1px solid var(--cc)!important;border-left:6px solid var(--cc)!important}
+.mt-tick .tk.club .tc{margin-left:auto;display:flex;flex:none}
+.mt-tick .tk.club .tc>*{width:20px!important;height:20px!important}
+.lrt .ycard{display:inline-block;width:9px;height:13px;margin-left:5px;border-radius:2px;background:#ffd60a;vertical-align:-2px}
+</style>
+<script id="club-events-js">
+(function(){
+/* каждое событие окрашено в цвет своего клуба и помечено его эмблемой */
+const tick=mtTick;
+mtTick=function(mt,e){
+  tick.apply(this,arguments);
+  const el=document.querySelector('#lvTick'),d=el&&el.firstElementChild;if(!d||d.classList.contains('club'))return;
+  const key=e.s===0?mt.r.H.key:mt.r.A.key;
+  let c=keyColor(key);
+  /* чёрный не виден на тёмном фоне: берём второй цвет формы */
+  try{if(typeof key==='number'){const k=kitOf(key);c=lum(k.c1)<0.12?k.c2:k.c1;}}catch(err){}
+  d.classList.add('club');d.style.setProperty('--cc',c);
+  d.insertAdjacentHTML('beforeend','<span class="tc">'+clubCrest(key,'sm')+'</span>');
+};
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
