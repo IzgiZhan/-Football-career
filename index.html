@@ -5294,7 +5294,7 @@ function h2Status(C){
   let last = null; (C.rounds || []).forEach(rd => { if ((rd.ties || []).some(t => t[0] === me || t[1] === me)) last = rd.name; });
   if (C.winner != null) return C.winner === me ? '<span class="tag g">You won it!</span>' : '<span class="small muted">Finished' + (last ? ', you were out in ' + esc(last) : '') + '</span>';
   if (C.type === 'ucl' && C.stage === 'lp') { const pos = uclTable(C).findIndex(r => r.id === me) + 1; return '<span class="small muted" title="League phase">' + ic('list') + ' <b>' + ord(pos) + '</b> / ' + C.teams.length + '</span>'; }
-  if (alive) return '<span class="tag g">Still in</span> <span class="small muted">next: ' + esc(koRoundName(C)) + '</span>';
+  if (alive) { const o = koOpponent(C); return '<span class="tag g">' + esc(koStage(C)) + '</span> <span class="small">' + (o != null ? esc(cname(me)) + ' — ' + esc(cname(o)) : 'вы пропускаете раунд') + '</span>'; }
   return '<span class="small muted">' + (last ? 'Out in ' + esc(last) : 'Not in this round') + '</span>';
 }
 function topNrows(tbl, n){ const mi = tbl.findIndex(q => q.id === S.club), idx = []; for (let k = 0; k < n; k++) idx.push(k); if (mi >= n) idx.push(mi); return idx.filter(i => tbl[i]).map(i => [tbl[i], i]); }
@@ -5688,6 +5688,20 @@ function vUclTable(C){
     tb.map((r, i) => '<tr class="' + (r.id === S.club ? 'me' : '') + '"><td class="num" style="box-shadow:inset 3px 0 0 ' + (i < 8 ? 'var(--mint)' : i < 24 ? '#f2b705' : 'var(--coral)') + '">' + (i + 1) + '</td><td>' + clubCell(r.id, 'sm') + '</td><td class="r num">' + r.p + '</td><td class="r num">' + r.w + '</td><td class="r num">' + r.d + '</td><td class="r num">' + r.l + '</td><td class="r num">' + (r.gf - r.ga > 0 ? '+' : '') + (r.gf - r.ga) + '</td><td class="r num"><b>' + r.pts + '</b></td></tr>').join('') +
     '</tbody></table></div><p class="legend small muted"><span class="dotk g"></span>1-8 go to the round of 16 &nbsp; <span class="dotk y"></span>9-24 play the knockout play-off &nbsp; <span class="dotk r"></span>25-36 are out. Knockout ties have two matches (the final has one).</p>';
 }
+const koStage = C => ({'Knockout play-off':'Стыковые матчи','Qualifying round':'Квалификация','Final':'Финал','Semi-finals':'1/2 финала','Quarter-finals':'1/4 финала','Round of 16':'1/8 финала','Round of 32':'1/16 финала','Round of 64':'1/32 финала'})[koRoundName(C)] || koRoundName(C);
+/* кто с кем играет в ближайшем раунде */
+function koDraw(C){
+  const two = C.type === 'ucl' && koRoundName(C) !== 'Final', leg = !two || !C.sched2 ? '' : C.l1 ? ', ответные матчи' : ', первые матчи';
+  const md = (C.l1 && C.sched2 ? C.sched2 : C.sched)[C.rounds.length], ties = [];
+  for (let i = 0; i + 1 < C.next.length; i += 2) ties.push(i);
+  const mine = i => C.next[i] === S.club || C.next[i + 1] === S.club;
+  ties.sort((x, y) => mine(y) - mine(x));
+  const rows = ties.map(i => { let h = C.next[i], a = C.next[i + 1], sc = 'VS';
+    if (C.l1) { const t = C.l1[i / 2]; sc = t[1] + '-' + t[0] + '<div class="small muted">1-й матч</div>'; const x = h; h = a; a = x; }
+    return '<div class="tie' + (mine(i) ? ' me' : '') + '"><div class="h">' + esc(cname(h)) + clubCrest(h, 'sm') + '</div><div class="sc">' + sc + '</div><div class="a">' + clubCrest(a, 'sm') + esc(cname(a)) + '</div></div>'; }).join('');
+  const byes = C.prelim && !C.rounds.length && C.byes.length ? '<p class="small muted">Пропускают раунд: ' + C.byes.map(id => id === S.club ? '<b>' + esc(cname(id)) + '</b>' : esc(cname(id))).join(', ') + '</p>' : '';
+  return '<div class="round"><h3>' + esc(koStage(C)) + leg + (md ? ', тур ' + md : '') + '</h3>' + rows + byes + '</div>';
+}
 function vBracket(C){
   if (!C) return '<p class="muted">No tournament this season.</p>';
   if (C.type === 'ucl' && C.stage === 'lp') return '<p class="small muted">League phase: 8 matches for every club. ' + (C.teams.indexOf(S.club) >= 0 ? '<span class="tag g">You are in</span>' : 'You are not in this cup.') + '</p>' + vUclTable(C);
@@ -5701,8 +5715,8 @@ function vBracket(C){
   });
   const alive = C.next.includes(S.club) || (C.prelim && !C.rounds.length && C.byes.includes(S.club));
   const status = C.winner != null ? '<div class="row" style="margin-bottom:14px">' + clubCrest(C.winner, 'lg') + '<div><div class="small muted">Winner</div><h2 style="margin:0">' + esc(cname(C.winner)) + '</h2></div></div>'
-    : '<p class="small muted">Next: ' + esc(koRoundName(C)) + ', matchday ' + C.sched[C.rounds.length] + '. ' + (alive ? '<span class="tag g">You are still in</span>' : 'You are out or not in this cup.') + '</p>';
-  return status + (html || '<p class="muted">No matches played yet.</p>') + (C.type === 'ucl' ? vUclTable(C) : '');
+    : koDraw(C);
+  return status + html + (C.type === 'ucl' ? vUclTable(C) : '');
 }
 const STARRING = (function(){ let o = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/>'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, x = 50 + 34 * Math.cos(a), y = 50 + 34 * Math.sin(a); o += '<path d="M' + x + ' ' + (y - 8) + ' L' + (x + 2.2) + ' ' + (y - 2.2) + ' L' + (x + 8) + ' ' + y + ' L' + (x + 2.2) + ' ' + (y + 2.2) + ' L' + x + ' ' + (y + 8) + ' L' + (x - 2.2) + ' ' + (y + 2.2) + ' L' + (x - 8) + ' ' + y + ' L' + (x - 2.2) + ' ' + (y - 2.2) + ' Z" fill="currentColor"/>'; } return o + '<circle cx="50" cy="50" r="12" fill="currentColor" opacity=".9"/></svg>'; })();
 const TOUR = {
@@ -10069,25 +10083,37 @@ const SIT = (function(){
   /* a person standing with feet at (0,0), 110 tall. a: arm pose, m: face */
   let WHO = null;
   function man(x,y,o){
-    o = o || {}; if (WHO && o.num === '10') o = Object.assign({}, o, {sk:WHO.sk, hair:WHO.st === 3 ? WHO.sk : WHO.hc}); const coach = o.coach && X.coach, s = o.s || 1, sk = coach ? coach.sk : o.sk || '#e8b58c', base = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = coach ? coach.hc : o.hair || '#3a281c';
+    o = o || {}; const face = WHO && o.num === '10' ? WHO.pid : null; if (WHO && o.num === '10') o = Object.assign({}, o, {sk:WHO.sk, hair:WHO.st === 3 ? WHO.sk : WHO.hc}); const coach = o.coach && X.coach, s = o.s || 1, sk = coach ? coach.sk : o.sk || '#e8b58c', base = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = coach ? coach.hc : o.hair || '#3a281c';
     const kit = base === '#e5334b' ? X.us : base === '#2563eb' ? X.them : null, kid = base === '#e5334b' ? 'sg_ku' : 'sg_kt';
     const sh = kit ? kit.sl || kit.c1 : base, torso = kit ? fill(kid, kit) : base, tie = o.tie && (coach ? X.us.c1 : o.tie);
     const arms = {down:['M-14 -72L-24 -44','M14 -72L24 -44'], up:['M-14 -72L-30 -102','M14 -72L30 -102'], cross:['M-15 -72L-8 -52L12 -58','M15 -72L8 -52L-12 -58'],
       point:['M-14 -72L-24 -46','M14 -72L42 -80'], head:['M-14 -70L-28 -84L-10 -98','M14 -70L28 -84L10 -98'], give:['M-14 -72L-24 -46','M14 -70L34 -60'], reach:['M-14 -70L-34 -60','M14 -72L24 -46'],
       shrug:['M-14 -72L-30 -60L-34 -74','M14 -72L30 -60L34 -74']}[o.a || 'down'];
     let b = '<ellipse cx="0" cy="1" rx="24" ry="5" fill="#000" opacity=".28"/>';
-    b += L('M-7 -40L'+(o.walk?-18:-9)+' -4', pa, 11) + L('M7 -40L'+(o.walk?16:9)+' -4', pa, 11);
-    b += R_(o.walk?-27:-17,-7,15,8,'#fff',4) + R_(o.walk?10:3,-7,15,8,'#fff',4);
-    b += P_('M-17 -78Q0 -86 17 -78L14 -38L-14 -38Z', torso, 'stroke="rgba(0,0,0,.3)"');
-    b += L(arms[0], sh, 9) + L(arms[1], sh, 9);
-    arms.forEach(d => { const p = d.split('L').pop().trim().split(' '); b += C(p[0], p[1], 5, sk); });
+    const lx = o.walk ? -18 : -10, rx = o.walk ? 17 : 10, dk = 'rgba(0,0,0,.28)';
+    [[-7, lx], [7, rx]].forEach(q => { const h = q[0], f = q[1], kx = (h + f) / 2;
+      b += L('M'+h+' -36L'+kx+' -22', sk, 9) + L('M'+kx+' -22L'+f+' -6', '#f4f6fa', 8) + L('M'+((kx+f)/2)+' -15l0 .1', sh, 8.5);
+      b += P_('M'+(f-6)+' -8Q'+f+' -11 '+(f+5)+' -7L'+(f+(f<0?-9:9))+' -2Q'+(f+(f<0?-9:9))+' 1 '+f+' 1L'+(f-6)+' 0Z', '#15181f') + L('M'+(f-3)+' -5l6 0', '#fff', 1.4); });
+    b += P_('M-15 -43L15 -43L17 -25L3 -25L0 -34L-3 -25L-17 -25Z', pa, 'stroke="'+dk+'"');
+    b += P_('M-6 -86L6 -86L6 -76L-6 -76Z', sk) + P_('M-7 -82Q-19 -81 -20 -72L-15 -56L-13 -41Q0 -37 13 -41L15 -56L20 -72Q19 -81 7 -82Q0 -74 -7 -82Z', torso, 'stroke="'+dk+'"');
+    b += P_('M-15 -56L-13 -41Q-7 -39 -5 -40L-9 -72Z', '#000', 'opacity=".13"');
+    arms.forEach(d => { const pt = d.slice(1).split('L').map(q => q.trim().split(' ').map(Number)), end = pt[pt.length - 1], el = pt.length > 2 ? pt[1] : [(pt[0][0] + end[0]) / 2 + (end[0] < 0 ? -3 : 3), (pt[0][1] + end[1]) / 2];
+      b += L('M'+pt[0]+'L'+el+'L'+end, sk, 6.5) + L('M'+pt[0]+'L'+el, sh, 9.5) + C(end[0], end[1], 4, sk) + C(end[0] + (end[0] < 0 ? 3 : -3), end[1] - 2, 1.8, sk); });
     if (tie) b += P_('M-8 -81L0 -68L8 -81Z','#fff') + P_('M-3 -76L3 -76L5 -52L0 -46L-5 -52Z', tie);
-    if (o.num) b += T(0,-52,o.num,17, kit ? inkOn(kit.c1) : '#fff', 'stroke="' + (kit && lum(kit.c1) > 0.55 ? '#fff' : '#000') + '" stroke-width="2.5" paint-order="stroke"');
-    if (o.band) b += R_(-27,-70,11,7,'#ffd400',2);
-    b += C(0,-97,15,sk) + (coach && coach.bald ? '' : P_('M-15 -99Q-14 -117 2 -113Q17 -112 15 -97Q8 -108 -15 -99Z', hair));
-    b += C(-5,-97,1.9,'#1b1b1b') + C(5,-97,1.9,'#1b1b1b');
-    const m = {sad:'M-6 -87Q0 -92 6 -87', happy:'M-6 -90Q0 -83 6 -90', angry:'M-6 -88L6 -88', flat:'M-5 -89L5 -89'}[o.m || 'flat'];
-    b += L(m,'#5b2a22',2);
+    else b += L('M-7 -82Q0 -74 7 -82', '#fff', 2);
+    if (o.num) b += T(0,-52,o.num,15, kit ? inkOn(kit.c1) : '#fff', 'stroke="' + (kit && lum(kit.c1) > 0.55 ? '#fff' : '#000') + '" stroke-width="2.5" paint-order="stroke"');
+    if (o.band) b += R_(-25,-70,11,7,'#ffd400',2);
+    const brows = o.m === 'sad' ? L('M-9 -100L-3 -103M9 -100L3 -103', '#2a1a12', 1.6) : '';
+    if (face != null) b += '<g transform="translate(-44.8 -124) scale(1.4)">' + headPart(face) + '</g>' + brows;
+    else {
+      b += C(-14,-96,3.4,sk) + C(14,-96,3.4,sk) + P_('M-14 -100Q-14 -114 0 -114Q14 -114 14 -100Q14 -84 0 -80Q-14 -84 -14 -100Z', sk);
+      if (!(coach && coach.bald)) b += P_('M-15 -98Q-17 -118 2 -116Q18 -115 15 -97Q13 -108 5 -107Q-6 -104 -11 -108Q-14 -104 -15 -98Z', hair);
+      [-5, 5].forEach(x => { b += C(x,-97,2.6,'#fff') + C(x,-96.6,1.6,'#2a1d14') + C(x+.6,-97.4,.5,'#fff'); });
+      b += brows || L('M-8 -102L-3 -102M8 -102L3 -102', '#2a1a12', 1.6);
+      b += L('M0 -96L-1.5 -91L1 -91', 'rgba(0,0,0,.3)', 1.1);
+      const m = {sad:'M-5 -85Q0 -90 5 -85', happy:'M-6 -88Q0 -81 6 -88', angry:'M-5 -86L5 -86', flat:'M-4 -86L4 -86'}[o.m || 'flat'];
+      b += L(m,'#7a2f26',1.8);
+    }
     if (o.m === 'angry') b += L('M-9 -103L-2 -100','#1b1b1b',2.2) + L('M9 -103L2 -100','#1b1b1b',2.2);
     return G(x, y, s, '<g transform="scale('+(o.flip?-1:1)+' 1)">'+b+'</g>');
   }
@@ -10265,7 +10291,7 @@ const SIT = (function(){
   SCENE.crowdsad = () => SCENE.crowd().replace(/📣|🔥/g,'') + R_(0,142,400,58,'#2f8a46') + man(140,192,{shirt:'#e5334b',num:'9',a:'head',m:'sad'}) + man(262,192,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + T(200,42,'👎',36,'#000');
   HEAD.crowdsad = ["Трибуны свистят", "Вы проигрываете"];
   function banner(k, pid){ const h = HEAD[k] || ['', '']; let who = ''; try { if (pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
-    try { WHO = pid != null && P(pid) ? lookOf(pid) : null; } catch (e) { WHO = null; }
+    try { WHO = pid != null && P(pid) ? Object.assign({pid}, lookOf(pid)) : null; } catch (e) { WHO = null; }
     let pic = art(k); WHO = null; try { if (pid != null && P(pid)) pic = pic.replace(/>10<\/text>/g, '>' + shirtNo(pid) + '</text>'); } catch (e) {}
     let nat = ''; try { const q = (k === 'flood' || k === 'home') && pid != null && P(pid); if (q && q.nat) nat = '<div class="sit-nat">' + window.flag(q.nat).replace('/w40/', '/w160/') + '<span>' + esc(q.nat) + '</span></div>'; } catch (e) {}
     return '<figure class="sit-pic">' + pic + who + nat + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
@@ -11897,6 +11923,12 @@ function card(n){
       if(from||to)art=(from?from+arrow:'')+avatar(pid,'xl')+(to?arrow+to:'');
       else{const own=pClub(pid);if(own>0&&DB.clubs[own])art=clubCrest(own,'xl')+art;}
     }}
+  const raw=n.text,pick=()=>{
+    if(m)return /^Win/.test(m[1])?'won':/^Loss/.test(m[1])?'lost':'drew';
+    const R=[[/sponsor/i,'gspon'],[/board|delighted/i,'gboard'],[/fans/i,'gfans'],[/trophy|champion|player of the month/i,'gaward'],[/virus|flu/i,'virus'],[/tooth/i,'tooth'],[/accident/i,'crash'],[/exhausted/i,'tired'],[/Injury|hospital/i,'sick'],[/fit again/i,'gback'],[/form of his life/i,'gform'],[/baby|father|newborn/i,'dad'],[/married/i,'wed'],[/passed away/i,'grief'],[/home/i,'home'],[/academy|youth/i,'gyouth'],[/^(New player|Sold|Transfer)|moves from|joins from|offer|bid/i,'salary'],[/^You switched/,'scout']];
+    const h=R.find(x=>x[0].test(raw));return h?h[1]:'training';};
+  let scene='';try{if(window.SIT)scene=SIT.banner(pick(),m?null:playerIn(raw));}catch(e){}
+  if(scene&&!/<svg/.test(scene))scene='';
   const fee=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
   if(fee)art+='<b class="nfee">'+fee+'</b>';
   const tm=n.text.match(/^You switched to \w+ in the (\d+)\w\w minute/);
@@ -11912,9 +11944,9 @@ function card(n){
     const main=art.replace(/<span class="nemo">[\s\S]*?<\/span>/,'');
     const sum=/^Sponsor /.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
     const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+t[4]+'</svg>';
-    return '<article class="newscard nx" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="npic"><span class="nx-wm">'+svg+'</span><span class="nx-tag">'+svg+esc(t[1])+'</span><div class="nx-art">'+(/<(img|svg)|class="[^"]*(av|crest)/.test(main)?main:clubCrest(S.club,'xl'))+'</div>'+(sum?'<b class="nfee">+'+sum+'</b>':(fee?'<b class="nfee">'+fee+'</b>':''))+'</div>'+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
+    return '<article class="newscard nx" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="npic"><span class="nx-wm">'+svg+'</span><span class="nx-tag">'+svg+esc(t[1])+'</span><div class="nx-art">'+scene+'</div><div class="nx-mini">'+(/<(img|svg)|class="[^"]*(av|crest)/.test(main)?main:clubCrest(S.club,'xl'))+'</div>'+(sum?'<b class="nfee">+'+sum+'</b>':(fee?'<b class="nfee">'+fee+'</b>':''))+'</div>'+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
   }
-  return '<article class="newscard" style="--nc:'+color+'"><div class="npic">'+art+'</div>'+(m?'<div class="cchip-row">'+compChip(m[5])+'</div>':'')+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
+  return '<article class="newscard" style="--nc:'+color+'">'+scene+'<div class="npic">'+art+'</div>'+(m?'<div class="cchip-row">'+compChip(m[5])+'</div>':'')+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
 }
 const home=vHome;
 vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
@@ -11925,6 +11957,20 @@ vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.
   return h+box;};
 })();
 </script>
+<style id="news-scene-css">
+.newscard .sit-pic{margin:0;position:relative}
+.newscard .sit-pic>svg{display:block;width:100%!important;height:auto!important;max-height:none!important}
+.newscard .sit-pic figcaption{display:none}
+.newscard.nx .npic{height:auto!important;min-height:0!important;display:block;padding:0!important}
+.newscard.nx .nx-art{position:static;display:block;width:100%;padding:0;margin:0;transform:none}
+.newscard.nx .nx-tag{z-index:2}
+.newscard.nx .nx-mini{display:flex;justify-content:center;align-items:center;gap:10px;padding:8px}
+.newscard.nx .nx-mini .av{display:none}
+.newscard.nx .nx-mini .crest{width:36px;height:36px}
+</style>
+<style id="sit-size-css">
+html body .sit-pic:has(.sit-nat),html body .mgc .sit-split>.sit-pic{max-width:560px!important;margin-left:auto!important;margin-right:auto!important}
+</style>
 <style id="gala-css">
 .gala{position:fixed;inset:0;z-index:999;overflow:auto;display:flex;background:radial-gradient(circle at 50% 30%,#1d3568,#050b18 72%);color:#fff;text-align:center;padding:24px 16px}
 .gala-in{margin:auto;width:100%;max-width:560px;display:grid;gap:14px;justify-items:center;position:relative;z-index:2}
@@ -12206,6 +12252,8 @@ html body .mt-tick .tk.club{opacity:1!important;background:color-mix(in srgb,var
 .mt-tick .tk.club .tc{margin-left:auto;display:flex;flex:none}
 .mt-tick .tk.club .tc>*{width:20px!important;height:20px!important}
 .mt-tick .tk.club .kn{flex:none;min-width:22px;height:22px;padding:0 3px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;background:var(--k1);color:var(--kt);border:2px solid var(--k2);box-shadow:0 0 0 1px rgba(127,127,127,.55)}
+.mt-tick .tk.club .tt .kn{margin:0 2px;vertical-align:middle}
+html body .sqfeed .mt-tick .tk.club .tt .kn{min-width:18px;height:18px;font-size:10.5px;border-width:1.5px}
 .evside[style] .ev1{padding:5px 9px;border-radius:10px;background:color-mix(in srgb,var(--cc) 20%,transparent);border-left:5px solid var(--cc)}
 .evside.r[style] .ev1{border-left:0;border-right:5px solid var(--cc);border-radius:10px 3px 3px 10px}
 .evside:not(.r)[style] .ev1{border-radius:3px 10px 10px 3px}
@@ -12225,7 +12273,10 @@ mtTick=function(mt,e){
   const c=evColor(k);
   d.classList.add('club');d.style.setProperty('--cc',c);d.style.setProperty('--k1',k.c1);d.style.setProperty('--k2',k.c2);d.style.setProperty('--kt',mtInk(k.c1));
   const pid=e.og||e.pid,num=pid!=null?shirtNo(pid):'',tt=d.querySelector('.tt');
-  if(num&&tt)tt.insertAdjacentHTML('beforebegin','<span class="kn">'+num+'</span>');
+  if(e.t==='sub'&&tt){ /* замена: номер у каждого из двух игроков */
+    const who=(a,id)=>a+' <span class="kn">'+shirtNo(id)+'</span> '+esc(pShort(id)||'');
+    tt.innerHTML=who('\u25B2',e.pid)+' \u00B7 '+who('\u25BC',e.out);
+  }else if(num&&tt)tt.insertAdjacentHTML('beforebegin','<span class="kn">'+num+'</span>');
   d.insertAdjacentHTML('beforeend','<span class="tc">'+clubCrest(key,'sm')+'</span>');
 };
 })();
