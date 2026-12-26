@@ -5167,7 +5167,7 @@ function compChip(lab){
   }
   return '<span class="cchip ' + k + '">' + st + '</span>';
 }
-function compArt(lab){ return '<div class="cchip-row">' + compChip(lab) + '</div>'; }
+function compArt(lab){ return ''; }
 function nextMatchCard(){
   for (let m = S.md + 1; m <= S.total; m++) { const h = nextMatchCardAt(m); if (h) return h; }
   return nextMatchCardAt(S.md + 1, true);
@@ -11526,7 +11526,8 @@ body:has(.newsbox) .h2grid{min-height:0!important;flex:0 0 auto!important}
 .cchip{display:inline-block;padding:3px 9px;border-radius:6px;font-family:Roboto,system-ui,sans-serif;font-size:12px;font-weight:700;line-height:1.4;color:#fff;background:#6b2bb5}
 .cchip.ucl{background:#2443c9}.cchip.uel{background:#b4540c}.cchip.uecl{background:#13763f}.cchip.cup{background:#b3122b}.cchip.lcup{background:#0d777b}.cchip.super{background:#80620a}
 .cchip-row{display:flex;justify-content:center;margin:4px 0 8px}
-.newscard .npic .cchip{position:absolute;top:8px;left:8px}
+html .cchip.cchip{background:none}
+.newscard .cchip-row{margin:12px 0}
 .cchip:empty,.cchip-row:has(.cchip:empty){display:none}
 .cchip{font-size:13px;text-align:center}
 .cbar{display:block;width:96px;height:5px;margin-top:3px;border-radius:3px;background:rgba(255,255,255,.3)}.cbar i{display:block;height:100%;border-radius:3px;background:#fff}
@@ -11582,14 +11583,13 @@ function card(n){
     }}
   const fee=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
   if(fee)art+='<b class="nfee">'+fee+'</b>';
-  if(m)art+=compChip(m[5]);
   let stats='';
   const tp=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)?playerIn(n.text):null;
   if(tp!=null&&P(tp)){const q=P(tp),box=(k,v,c)=>'<span'+(c?' class="'+c+'"':'')+'><small>'+k+'</small><b>'+v+'</b></span>';
     stats='<div class="nstats">'+box('Позиция',esc(q.pos))+box('Возраст',pAge(tp))+box('Рейтинг',Math.round(pOvr(tp)),'r')+box('Потенциал',Math.round(pPot(tp)),'t')+'</div>';}
   if(m){text=/penalties/.test(m[1])?'По пенальти':'';}
   else if(tp!=null&&P(tp)&&/^(New player|Sold)|moves from|joins from/.test(n.text))text=P(tp).name;
-  return '<article class="newscard" style="--nc:'+color+'"><div class="npic">'+art+'</div>'+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
+  return '<article class="newscard" style="--nc:'+color+'"><div class="npic">'+art+'</div>'+(m?'<div class="cchip-row">'+compChip(m[5])+'</div>':'')+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
 }
 const home=vHome;
 vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
