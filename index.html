@@ -3912,7 +3912,7 @@ function progText(){
     if (C.type === 'ucl' && C.stage === 'lp') { if ((C.teams || []).indexOf(S.club) >= 0) a.push(x[0] + ' ' + C.lpSched.filter(m => m <= S.md).length + '/' + C.lpN); return; }
     const inNext = (C.next || []).indexOf(S.club) >= 0, inBye = (C.byes || []).indexOf(S.club) >= 0;
     if (inNext) a.push(x[0] + ' ' + koFr(koRoundName(C)));
-    else if (inBye && C.prelim && (C.rounds || []).length === 0) a.push(x[0] + ' ' + (C.type === 'ucl' ? '1/8 final' : 'bye'));
+    else if (inBye && C.prelim && (C.rounds || []).length === 0 && C.type === 'ucl') a.push(x[0] + ' 1/8 final');
   });
   return a.join(' \u00B7 ');
 }
