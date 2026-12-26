@@ -4968,7 +4968,7 @@ function vPick(){
     const c = DB.clubs[id], st = clubStr(id);
     const goal = i < 3 ? 'Win the league' : i < 6 ? 'Top 4' : i < 9 ? 'Top 7' : i < ids.length / 2 + 1 ? 'Mid-table' : 'Stay up';
     return '<button class="ccard' + (UI.pickClub === id ? ' sel' : '') + '" data-a="pickClub" data-id="' + id + '">' + crest(c.crest, c.short, 'lg') + '<span class="nm">' + esc(cname(id)) + '</span>' + clubStars(id) +
-      '<span class="small muted" title="Budget">\uD83D\uDCB0 ' + money(startBudget(id)) + '</span><span class="small muted" title="Goal" style="display:block;text-align:left">\uD83C\uDFAF ' + goal + '</span></button>';
+      '<span class="small muted" title="Budget">\uD83D\uDCB0 ' + money(startBudget(id)) + '</span><span class="small muted" title="Goal" style="display:block;text-align:left">\uD83E\uDD45 ' + goal + '</span></button>';
   }).join('');
   let confirm = '<div class="card muted">Pick a club</div>';
   if (UI.pickClub && DB.clubs[UI.pickClub]) {
@@ -5173,7 +5173,7 @@ function chip(si, id, g){
   const dp = formPos(S.form)[si] || g, sel = UI.selSlot === si ? ' sel' : '';
   if (id == null) return '<button class="chip empty' + sel + '" data-a="slot" data-si="' + si + '"><span class="hd">+</span><span class="nm">' + dp + '</span></button>';
   const e = Math.round(effOvr(id, g, dp)), off = grp(id) !== g && !canPlay(id, dp), yc = seasonTot(id)[4], f = S.fit[id] != null ? Math.round(S.fit[id]) : 100;
-  return '<button class="chip' + (off ? ' off' : '') + sel + '" data-a="slot" data-si="' + si + '" data-pid="' + id + '" title="' + esc(P(id).name) + (off ? ' (wrong position)' : '') + ', fitness ' + f + '"><span class="hd">' + avatar(id) + '<span class="ov">' + e + '</span><span class="sp' + (canPlay(id, dp) ? '' : ' x') + '">' + dp + '</span>' +
+  return '<button class="chip' + (off ? ' off' : '') + sel + '" data-a="slot" data-si="' + si + '" data-pid="' + id + '" title="' + esc(P(id).name) + (off ? ' (wrong position)' : '') + ', fitness ' + f + '"><span class="hd">' + avatar(id) + '<span class="ov">' + e + '</span><span class="sp' + (canPlay(id, dp) ? '' : ' x') + '">' + dp + '</span>' + (!canPlay(id, dp) && Math.round(pOvr(id) - tire(id) - effOvr(id, g, dp)) > 0 ? '<span class="minus">-' + Math.round(pOvr(id) - tire(id) - effOvr(id, g, dp)) + '</span>' : '') +
     (yc ? '<span class="cb" title="' + s_(yc, 'yellow card') + '">' + ICO.cy + '</span>' : '') + '</span><span class="fb ' + (f < 60 ? 'lo' : f < 80 ? 'mid' : 'hi') + '"><i style="width:' + f + '%"></i></span><span class="nm">' + esc(pShort(id)) + '</span></button>';
 }
 function subRow(id){
@@ -5706,7 +5706,7 @@ function mtBenchSub(mt, e){
 function mtTick(mt, e){
   const el = $('#lvTick'); if (!el) return;
   const nm = id => esc(pShort(id) || ''), club = cname(e.s === 0 ? mt.r.H.key : mt.r.A.key); let ic, tx;
-  if (e.t === 'goal') { ic = '\u26BD'; tx = '<b>' + nm(e.og || e.pid) + '</b>' + (e.og ? ' (OG)' : '') + (e.pen ? ' \uD83C\uDFAF' : '') + (e.aid != null ? ' \u00B7 \uD83C\uDD70\uFE0F ' + nm(e.aid) : ''); }
+  if (e.t === 'goal') { ic = '\u26BD'; tx = '<b>' + nm(e.og || e.pid) + '</b>' + (e.og ? ' (OG)' : '') + (e.pen ? ' \uD83E\uDD45' : '') + (e.aid != null ? ' \u00B7 \uD83C\uDD70\uFE0F ' + nm(e.aid) : ''); }
   else if (e.t === 'y') { ic = ICO.cy; tx = nm(e.pid); }
   else if (e.t === 'r') { ic = ICO.cr; tx = nm(e.pid); }
   else if (e.t === 'r2') { ic = ICO.cyr; tx = nm(e.pid); }
@@ -5827,7 +5827,7 @@ function* mtGAttack(mt, s, shooter, assister, pref){
     w.go = mtG(sx, goalV - dir * 15); shooter.go = mtG(mtCX(MT_W / 2 + (w.x < MT_W / 2 ? 3 : -3) + (R() - 0.5) * 3), goalV - dir * 10);
     spare.slice(0, 2).forEach((p, i) => { p.go = mtG(mtCX(MT_W / 2 + (i ? 8 : -8) + (R() - 0.5) * 3), goalV - dir * (13 + i * 2)); });
     mtMark(mt, s, [shooter.go].concat(spare.slice(0, 2).map(p => p.go))); yield 1.3;
-    mtBanner(mt, '\uD83C\uDFAF', 'sub'); mtBallTo(mt, shooter.x, shooter.y, 0.8, 3, shooter); yield 0.9;
+    mtBanner(mt, '\uD83E\uDD45', 'sub'); mtBallTo(mt, shooter.x, shooter.y, 0.8, 3, shooter); yield 0.9;
   } else if (style === 'through') {
     shooter.go = mtG(mtCX(MT_W / 2 + (R() - 0.5) * 16), goalV - dir * 13); mtMark(mt, s, [shooter.go]);
     yield 0.45; mtBanner(mt, '\u2197\uFE0F', 'sub'); mtBallTo(mt, shooter.go.x, goalV - dir * 15, 0.85, 0.8, shooter); yield 1.0;
@@ -5899,13 +5899,13 @@ function* mtGPenAward(mt, s, taker){
   mt.pt = 99; mtFree(mt); mt.poss = s;
   mtBallTo(mt, vic.x, vic.y, 0.45, 0.4, vic); yield 0.5;
   const dst = mtG(mtCX(MT_W / 2 + (R() - 0.5) * 14), goalV - dir * 12.5); vic.go = dst; if (def) def.go = mtG(dst.x - 1, dst.y - dir * 3.2);
-  mtMark(mt, s, [dst]); mtBanner(mt, '\uD83C\uDFAF \u25A3', 'sub'); yield 1.5;
+  mtMark(mt, s, [dst]); mtBanner(mt, '\uD83E\uDD45 \u25A3', 'sub'); yield 1.5;
   if (def) def.go = mtG(dst.x, dst.y); yield 0.3;
   mtFx(mt, 'hit', vic.x, vic.y); mtBanner(mt, '\uD83D\uDCE3 \u25A3', 'warn'); mtSfx('whistle'); vic.lie = 1; vic.ph = R() * 6.28; vic.go = null; mtHold(mt, null);
   mtBallTo(mt, vic.x + (R() - 0.5) * 3, vic.y + dir * -2.5, 0.35, 0, null);
   mt.ref.tx = MT_W / 2 + 6; mt.ref.ty = goalV - dir * 15;
   mtOn(mt, 1 - s).filter(p => !p.gk && p !== def && p.state === 'on').slice(0, 2).forEach(p => { p.go = mtG(mt.ref.tx - 2 + R() * 3, mt.ref.ty + dir * 1.5); });
-  yield 1.3; mtBanner(mt, '\u26BD \uD83C\uDFAF', 'warn'); mt.ref.ty = goalV - dir * 11; yield 1.0;
+  yield 1.3; mtBanner(mt, '\u26BD \uD83E\uDD45', 'warn'); mt.ref.ty = goalV - dir * 11; yield 1.0;
   vic.lie = 0; mtFree(mt);
   // everyone leaves the area
   const all = mtOn(mt, 0).concat(mtOn(mt, 1)).filter(p => !p.gk && p !== taker && p.state === 'on');
@@ -5950,7 +5950,7 @@ function* mtGChance(mt, e){
 function* mtGPen(mt, e){
   const s = e.s, sh = mtPlayer(mt, s, e.pid);
   const how = e.how === 'wide' ? 'wide' : e.how || 'save'; yield* mtGPenAward(mt, s, sh);
-  yield* mtGPenKick(mt, s, sh, how, {c:'#b45309', ink:'#fff', title:'\u274C \uD83C\uDFAF', pid:e.pid, m:e.m, s, line:{save:'\uD83E\uDDE4', post:'\uD83E\uDD45', wide:'\uD83D\uDCA8'}[how]}); yield 0.3;
+  yield* mtGPenKick(mt, s, sh, how, {c:'#b45309', ink:'#fff', title:'\u274C \uD83E\uDD45', pid:e.pid, m:e.m, s, line:{save:'\uD83E\uDDE4', post:'\uD83E\uDD45', wide:'\uD83D\uDCA8'}[how]}); yield 0.3;
 }
 /* a foul you can see: the other team's player carries the ball, the defender goes in, whistle, referee, card */
 function* mtGCard(mt, e){
@@ -6850,7 +6850,7 @@ Object.assign(IC, {
   layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>',
   trend:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',
   pulse:'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
-  target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  target:'<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',
   injury:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'
 });
@@ -7858,7 +7858,7 @@ const SQI = {
   stats:'<path d="M5 20v-8M12 20V4M19 20v-11"/>', pause:'<path d="M8 5v14M16 5v14"/>', play:'<path d="M8 5v14l11-7z"/>', skip:'<path d="M5 5v14l9-7zM18 5v14"/>',
   sound:'<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>', mute:'<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/>',
   ball:'<circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.4 4.4H9.6L8.2 10.8zM12 8V3.2M15.8 10.8l4.6-1.6M14.4 15.2l2.8 3.9M9.6 15.2l-2.8 3.9M8.2 10.8 3.6 9.2"/>',
-  shot:'<circle cx="16" cy="12" r="5"/><path d="M2 8h6M2 12h7M2 16h6"/>', goal:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+  shot:'<circle cx="16" cy="12" r="5"/><path d="M2 8h6M2 12h7M2 16h6"/>', goal:'<circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.4 4.4H9.6l-1.4-4.4zM12 8V3M15.800 10.800l4.700-1.500M14.400 15.200l2.900 4M9.600 15.200l-2.900 4M8.200 10.800L3.500 9.300"/>',
   pitch:'<rect x="4" y="2.5" width="16" height="19" rx="1.5"/><path d="M4 12h16"/><circle cx="12" cy="12" r="3"/>', bench:'<path d="M6 11V6h12v5M3 11h18v4H3zM6 15v4M18 15v4"/>',
   swap:'<path d="M7 20V5M3.5 8.5 7 5l3.5 3.5M17 4v15M13.5 15.5 17 19l3.5-3.5"/>', bolt:'<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>'
 };
@@ -8577,8 +8577,12 @@ const home=vHome;
 vHome=function(){
   const h=home.apply(this,arguments); if(S.phase==='end')return h;
   const g=G(),r=ros();
-  const bar=(label,v,hint)=>'<div class="mgs"><div class="spread"><span>'+label+'</span><b>'+Math.round(v)+'/100</b></div><meter min="0" max="100" low="26" high="60" optimum="100" value="'+Math.round(v)+'"></meter><small class="muted">'+hint+'</small></div>';
-  let c='<div class="card mgc"><b>Manager status</b><div class="mgrow">'+bar('Board confidence',g.board,'You are sacked if it drops to 5')+bar('Team spirit',g.mor,'High spirit wins matches')+bar('Team stamina',g.sta==null?90:g.sta,'Tired teams lose. Rest before big games')+'</div>';
+  const IC={att:'<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',mid:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',def:'<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',
+    board:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',mor:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-8z"/>',sta:'<path d="M3 12h4l3-7 4 14 3-7h4"/>'};
+  const badge=(k,label,v)=>'<span class="tb" title="'+label+'" aria-label="'+label+' '+Math.round(v)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg><b>'+Math.round(v)+'</b></span>';
+  const groups=formGroups(S.form),line=k=>{const n=groups.filter(x=>x===k).length,l=r.filter(id=>grp(id)===k).slice(0,n);return l.reduce((t,id)=>t+pOvr(id),0)/(l.length||1);};
+  let c='<div class="card mgc"><div class="tbrow">'+badge('att','Рейтинг нападения',line('ATT'))+badge('mid','Рейтинг полузащиты',line('MID'))+badge('def','Рейтинг защиты',line('DEF'))+'<i class="tbsep"></i>'+
+    badge('board','Доверие руководства',g.board)+badge('mor','Боевой дух',g.mor)+badge('sta','Свежесть команды',g.sta==null?90:g.sta)+'</div>';
   if(g.ev){const e=EV.find(v=>v[0]===g.ev.k),name=P(g.ev.pid).name,
     t=e[1].replace('{P}',name).replace('{T}',g.ev.tid!=null?P(g.ev.tid).name:'').replace('{V}',g.ev.tid!=null?money(pValue(g.ev.tid)):'');
     c+='<p><b>Your decision is needed:</b> '+esc(t)+'</p>'+(/\{[PT]\}/.test(e[1])?window.pcard(g.ev.tid!=null?g.ev.tid:g.ev.pid):'')+'<div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+esc(o[0].replace('{P}',name))+'</button>').join('')+'</div>';
@@ -9145,7 +9149,7 @@ chip=function(si,id,g){const h=ch.apply(this,arguments);
   if(id==null)return h;const dp=formPos(S.form)[si]||g;
   return pOvr(id)-tire(id)-effOvr(id,g,dp)<=3?h.replace('class="chip off','class="chip').replace(' (wrong position)',''):h;};
 /* an icon that shows what each situation is about */
-const ICONS=[[/press |spirit/i,'🎤'],[/training/i,'🏋️'],[/scout/i,'🔍'],[/team talk/i,'📣'],[/tired|energy|breath/i,'🔋'],[/goalkeeper keeps|one on one/i,'🧤'],[/free kick/i,'🎯'],[/corner/i,'🚩'],[/counter-attack/i,'⚡'],[/winger/i,'🏃'],[/striker/i,'👟'],[/captain/i,'😠'],[/rain/i,'🌧️'],[/crowd/i,'🏟️'],[/midfield/i,'🔋'],[/offside/i,'🚧'],[/dangerous attack/i,'⚠️']];
+const ICONS=[[/press |spirit/i,'🎤'],[/training/i,'🏋️'],[/scout/i,'🔍'],[/team talk/i,'📣'],[/tired|energy|breath/i,'🔋'],[/goalkeeper keeps|one on one/i,'🧤'],[/free kick/i,'🥅'],[/corner/i,'🚩'],[/counter-attack/i,'⚡'],[/winger/i,'🏃'],[/striker/i,'👟'],[/captain/i,'😠'],[/rain/i,'🌧️'],[/crowd/i,'🏟️'],[/midfield/i,'🔋'],[/offside/i,'🚧'],[/dangerous attack/i,'⚠️']];
 const iconFor=s=>(ICONS.find(x=>x[0].test(s))||[0,'⚽'])[1];
 const ask=window.gAsk;
 window.gAsk=function(title,text,opts,done){
@@ -9596,7 +9600,7 @@ MID|ПЗ
 ATT|НАП
 CB|ЦЗ
 LB|ЛЗ
-RB|ПЗщ
+RB|ПЗ
 CM|ЦП
 CDM|ЦОП
 CAM|ЦАП
@@ -10264,5 +10268,17 @@ window.addEventListener('pagehide',flush);
 })();
 </script>
 <style id="no-spin">.themebtn:hover,.fab:hover,.appbar button:hover,.themebtn:active,.fab:active{transform:none!important}.themebtn,.fab,.themebtn svg,.fab svg{animation:none!important}</style>
+<style id="home-badges">
+.tbrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 22px}
+.tb{display:inline-flex;align-items:center;gap:7px;color:var(--text)}
+.tb svg{width:22px;height:22px}.tb b{font-size:20px}
+.tbsep{width:1px;height:22px;background:var(--stroke-2)}
+.chip .minus{position:absolute;z-index:6;left:-12px;top:-4px;padding:2px 5px;border-radius:6px;background:#e5334b;color:#fff;font:800 11px/1 var(--body)}
+@media(min-width:1100px){
+html body .h2 .h2grid{align-items:stretch!important;min-height:calc(100dvh - 230px)}
+html body .h2 .h2grid>.card{display:flex;flex-direction:column;align-self:stretch!important;height:100%!important}
+html body .h2 .h2grid>.card>.tbl{flex:1 1 auto!important;height:100%!important}
+}
+</style>
 </body>
 </html>
