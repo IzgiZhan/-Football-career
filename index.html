@@ -3506,9 +3506,10 @@ function simMatch(H, A, o){
   h1c = h1; { const n1 = ev.length; for (let x = 1; x <= h1; x++) { const n0 = ev.length; tick(45, x); for (let i = n0; i < ev.length; i++) ev[i].x = x; } }
   { const n2 = ev.length; loop(46, 90, 0); const h2 = Math.max(2, Math.min(9, Math.round(1.6 + nEv(n2, ev.length) * 0.45 + R() * 2))); h2c = h2; for (let x = 1; x <= h2; x++) { const n0 = ev.length; tick(90, x); for (let i = n0; i < ev.length; i++) ev[i].x = x; } }
   let et = false, pens = null, pk = null;
-  if (o.ko && sc[0] === sc[1]) {
+  const level = () => o.agg ? sc[0] + o.agg[0] === sc[1] + o.agg[1] : sc[0] === sc[1];
+  if ((o.ko || o.agg) && level()) {
     et = true; loop(91, 105, 0); { e1c = 1 + randi(0, 1); for (let x = 1; x <= e1c; x++) { const n0 = ev.length; tick(105, x); for (let i = n0; i < ev.length; i++) ev[i].x = x; } } loop(106, 120, 0); { const e2 = 1 + randi(0, 2); for (let x = 1; x <= e2; x++) { const n0 = ev.length; tick(120, x); for (let i = n0; i < ev.length; i++) ev[i].x = x; } }
-    if (sc[0] === sc[1]) {
+    if (level()) {
       const k0 = [], k1 = [], kick = arr => { const g = R() < 0.76; arr.push(g ? 1 : 0); return g; };
       let a = 0, b = 0; for (let i = 0; i < 5; i++) { if (kick(k0)) a++; if (kick(k1)) b++; }
       while (a === b) { if (kick(k0)) a++; if (kick(k1)) b++; }
@@ -3718,9 +3719,10 @@ function koPlay(C, playFn){
     if (C.type === 'ucl' && !isFinal) {
       let r1, r2;
       if (split) { const t1 = C.l1[i / 2]; r1 = {hg:t1[0], ag:t1[1]}; r2 = playFn(a, h, false, name + ', 2nd leg', true, t1); }
-      else { r1 = playFn(h, a, false, name + ', 1st leg', true); r2 = playFn(a, h, false, name + ', 2nd leg', true); }
+      else { r1 = playFn(h, a, false, name + ', 1st leg', true); r2 = playFn(a, h, false, name + ', 2nd leg', true, [r1.hg, r1.ag]); }
       const gh = r1.hg + r2.ag, ga = r1.ag + r2.hg; let w, pn = '';
       if (gh !== ga) w = gh > ga ? h : a;
+      else if (r2.pens) { w = r2.pens[0] > r2.pens[1] ? a : h; pn = r2.pens[1] + '-' + r2.pens[0]; }
       else { const ph = clamp(0.5 + (clubStr(h) - clubStr(a)) / 35, 0.15, 0.85); w = Math.random() < ph ? h : a; const lo = 2 + Math.floor(Math.random() * 3); pn = (w === h ? (lo + 1) + '-' + lo : lo + '-' + (lo + 1)); }
       ties.push([h, a, gh, ga, pn, w]); winners.push(w);
       if (r2.it) { r2.it.agg = [ga, gh]; r2.it.aggPen = pn ? pn.split('-').reverse().join('-') : ''; }
@@ -4022,7 +4024,7 @@ function playMatchday(){
     }
     if ((C.l1 && C.sched2 ? C.sched2[C.rounds.length] : C.sched[C.rounds.length]) !== md) return;
     koPlay(C, (h, a, fin, rname, leg, prev) => {
-      const res = simMatch(clubSide(h, h === S.club), clubSide(a, a === S.club), {neutral:fin, ko:!leg, lvl:-1});
+      const res = simMatch(clubSide(h, h === S.club), clubSide(a, a === S.club), {neutral:fin, ko:!leg, agg:leg && prev ? [prev[1], prev[0]] : null, lvl:-1});
       applyStats(res, pair[1], md);
       let it = null;
       if (h === S.club || a === S.club) { it = {md:md, comp:C.name + ', ' + koFr(rname), res, ck:pair[0], sk:pair[1], inc:matchInc(pair[1], res)}; userRes.push(it); }
@@ -6013,8 +6015,10 @@ function mtEvCard(mt, o){
   const club = cname(o.s === 0 ? mt.r.H.key : mt.r.A.key), d = document.createElement('div');
   if (o.kind) { mtCine(mt, o, d, club); ov.appendChild(d); mt.goalEl = d; return; }
   d.className = 'mt-goal mt-ev' + (o.out != null ? ' sub' : ''); d.style.setProperty('--tc', o.c); d.style.setProperty('--ti', o.ink || '#fff');
-  if (o.out != null) d.innerHTML = '<div class="gav2"><div><span class="sbt s-in">IN</span>' + avatar(o.pid, 'xl') + '</div><div><span class="sbt s-out">OUT</span>' + avatar(o.out, 'xl') + '</div></div><div class="gtx"><b>' + o.title + '</b><span class="gn">\u25B2 ' + esc(pShort(o.pid)) + '</span><span class="gn dn">\u25BC ' + esc(pShort(o.out)) + '</span><span class="gm">' + o.m + '\u2032 \u00B7 ' + esc(club) + '</span></div>';
-  else d.innerHTML = '<div class="gav">' + avatar(o.pid, 'xl') + '</div><div class="gtx"><b>' + o.title + '</b><span class="gn">' + esc(P(o.pid) ? P(o.pid).name : '') + '</span><span class="gm">' + o.m + '\u2032 \u00B7 ' + esc(club) + '</span>' + (o.line ? '<div class="gas">' + o.line + '</div>' : '') + '</div>';
+  const WORD = {'🟨':'YELLOW CARD','🔄':'SUBSTITUTION','❌ 🥅':'PENALTY MISSED','🧤':'GREAT SAVE!','💨':'WIDE!','🥅':'OFF THE POST!','🛡️':'BLOCKED!'};
+  const hd = '<div class="ghd"><b>' + (WORD[o.title] || o.title) + '</b><span>' + o.m + '′</span></div>';
+  if (o.out != null) d.innerHTML = hd + '<div class="gav2"><div><span class="sbt s-in">IN</span>' + avatar(o.pid, 'xl') + '</div><div><span class="sbt s-out">OUT</span>' + avatar(o.out, 'xl') + '</div></div><div class="gtx"><span class="gn">\u25B2 ' + esc(pShort(o.pid)) + '</span><span class="gn dn">\u25BC ' + esc(pShort(o.out)) + '</span><span class="gm">' + o.m + '\u2032 \u00B7 ' + esc(club) + '</span></div>';
+  else d.innerHTML = hd + '<div class="gav">' + avatar(o.pid, 'xl') + '</div><div class="gtx"><span class="gn">' + esc(P(o.pid) ? P(o.pid).name : '') + '</span><span class="gm">' + o.m + '\u2032 \u00B7 ' + esc(club) + '</span>' + (o.line ? '<div class="gas">' + o.line + '</div>' : '') + '</div>';
   ov.appendChild(d); mt.goalEl = d;
 }
 function mtCine(mt, o, d, club){
@@ -6076,7 +6080,7 @@ function mtShape(pos){
   });
   return out;
 }
-function evColor(k){ try { return lum(k.c1) < 0.025 || (document.documentElement.dataset.theme === 'light' && lum(k.c1) > 0.8) ? k.c2 : k.c1; } catch (e) { return k.c1; } }
+function evColor(k){ if (k.ev) return k.ev; try { return lum(k.c1) < 0.025 || (document.documentElement.dataset.theme === 'light' && lum(k.c1) > 0.8) ? k.c2 : k.c1; } catch (e) { return k.c1; } }
 function mtInk(c){ try { return lum(c) > 0.55 ? '#10161f' : '#ffffff'; } catch (e) { return '#ffffff'; } }
 function mtKits(r){
   const kit = (key, away) => { if (typeof key === 'number') { const k = kitOf(key, away); return {c1:k.c1, c2:k.c2}; } const c = keyColor(key); return {c1:c, c2:lum(c) > 0.5 ? '#16202c' : '#ffffff'}; };
@@ -6085,6 +6089,8 @@ function mtKits(r){
   const pool = ['#f5b301', '#19b36b', '#e5334b', '#8e44ff', '#22d3ee', '#ff7a1a', '#ff5fa2'];
   const gk = s => { let best = pool[0], bd = -1; pool.forEach(c => { let d = 999; try { d = Math.min(hexDist(c, h.c1), hexDist(c, a.c1), hexDist(c, s)); } catch (e) {} if (d > bd) { bd = d; best = c; } }); return best; };
   h.gk = gk(h.c1); a.gk = gk(a.c1);
+  /* цвета строк и карточек: у соперников они не должны совпадать */
+  try { const home = evColor(h); if (hexDist(home, evColor(a)) < 120) a.ev = [a.c1, a.c2, '#2f80ed', '#f5b301'].find(c => hexDist(home, c) >= 120 && lum(c) > 0.025); } catch (e) {}
   return [h, a];
 }
 function mtMk(mt, id, s, slot, pos, hx, hv){
@@ -6192,8 +6198,11 @@ function mtConfetti(mt, x, y, cols){ for (let i = 0; i < 70; i++) mt.conf.push({
 function mtGoalCard(mt, e, p){
   const ov = $('#lvOv'); if (!ov) return;
   const k = mt.kits[e.s], as = e.aid != null && P(e.aid) ? '<div class="gas">' + ic('assist') + esc(pShort(e.aid)) + '</div>' : '';
-  const d = document.createElement('div'); d.className = 'mt-goal'; d.style.setProperty('--tc', k.c1);
-  d.innerHTML = '<div class="gav">' + avatar(e.og || e.pid, 'xl') + '</div><div class="gtx"><b>' + (e.og ? 'OWN GOAL!' : e.pen ? 'PENALTY GOAL!' : 'GOAL!') + '</b><span class="gn">' + esc(P(e.og || e.pid) ? P(e.og || e.pid).name : '') + '</span><span class="gm">' + e.m + '\u2032 \u00B7 ' + esc(cname(e.s === 0 ? mt.r.H.key : mt.r.A.key)) + '</span>' + as + '</div>';
+  const d = document.createElement('div'); d.className = 'mt-goal'; d.style.setProperty('--tc', evColor(k));
+  const a = LIVE.score[e.s], b = LIVE.score[1 - e.s];
+  const head = e.og ? 'OWN GOAL' : a === b ? 'EQUALISER!' : a - b === 1 ? (b ? 'BACK IN FRONT!' : 'THE LEAD!') : a < b ? 'ONE BACK!' : e.pen ? 'PENALTY GOAL!' : 'GOAL!';
+  if (a === b) d.style.setProperty('--tc', '#f5b301');
+  d.innerHTML = '<div class="ghd"><b>' + head + '</b><span>' + LIVE.score[0] + '-' + LIVE.score[1] + '</span></div><div class="gav">' + avatar(e.og || e.pid, 'xl') + '</div><div class="gtx"><span class="gn">' + esc(P(e.og || e.pid) ? P(e.og || e.pid).name : '') + '</span><span class="gm">' + e.m + '′ · ' + esc(cname(e.s === 0 ? mt.r.H.key : mt.r.A.key)) + '</span>' + as + '</div>';
   ov.appendChild(d); mt.goalEl = d;
 }
 function mtGoalCardOff(mt){ if (mt.goalEl) { const el = mt.goalEl; el.classList.add('out'); setTimeout(() => el.remove(), 350); mt.goalEl = null; } }
@@ -6778,6 +6787,7 @@ function mtUpdate(mt, dg){
     { const pt = r.posT || (r.posT = [0, 0]); pt[mt.poss] += dg; }
     const m = Math.floor(mt.min);
     if (!mt.ht && mt.min >= 45) { mt.ht = true; mt.reKick = 1; mt.hold = 1.8; mtSfx('whistle2'); mtBanner(mt, '\u23F8 ' + LIVE.score[0] + '-' + LIVE.score[1], ''); }
+    else if (mt.et && !mt.etHt && mt.min >= 105) { mt.etHt = true; mt.reKick = 1; mt.hold = 1.6; mtSfx('whistle2'); mtBanner(mt, '⏸ ET ' + LIVE.score[0] + '-' + LIVE.score[1], ''); }
     else if (r.et && !mt.et && mt.min >= 90) { mt.et = true; mt.reKick = 0; mt.hold = 1.6; mtSfx('whistle2'); mtBanner(mt, '\u23F1 +30', ''); }
     else if (mt.evI < mt.evs.length && mt.evs[mt.evI].m <= mt.min) mtStartEvent(mt, mt.evs[mt.evI++]);
     else if (mt.min >= mt.end && mt.evI >= mt.evs.length) mtRun(mt, mtGEnd(mt));
@@ -11992,6 +12002,8 @@ function evList(n,lab){
   return rows?'<ul class="nev">'+rows+'</ul>':'';
 }
 function card(n){
+  const sp=n.text.match(/^Sponsor (.+?) (wants to support the club and offers|offers) (.+?)( for a deal with a tiring tour)?\.$/);
+  if(sp)return '<article class="newscard spon"><div class="spl"><small>'+(sp[4]?'Предложение с турне':'Новый спонсор')+'</small><b>'+esc(sp[3])+'</b><span>'+(sp[4]?'за контракт с утомительным туром':'в кассу клуба')+'</span></div><div class="spr"><i>'+clubCrest(S.club,'xl')+'</i><em>\u00D7</em><i class="spn">'+esc(sp[1])+'</i></div></article>';
   let text=n.text,art,color;
   const m=text.match(/^(Win on penalties|Loss on penalties|Win|Draw|Loss) (\d+)-(\d+) vs (.+?) \((.+)\)\.$/);
   if(m){const opp=clubBy(m[4]),r=RU[m[1]];color=r[1];
@@ -12027,7 +12039,7 @@ function card(n){
     const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+t[4]+'</svg>';
     return '<article class="newscard nx" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="npic"><span class="nx-wm">'+svg+'</span><span class="nx-tag">'+svg+esc(t[1])+'</span><div class="nx-art">'+(/<(img|svg)|class="[^"]*(av|crest)/.test(main)?main:clubCrest(S.club,'xl'))+'</div>'+(sum?'<b class="nfee">+'+sum+'</b>':(fee?'<b class="nfee">'+fee+'</b>':''))+'</div>'+stats+(text?'<p>'+esc(text.replace('He rejected your salary offers.','Он отклонил ваши предложения по зарплате.'))+'</p>':'')+'</article>';
   }
-  return '<article class="newscard" style="--nc:'+color+'"><div class="npic">'+art+'</div>'+(m?'<div class="cchip-row">'+compChip(m[5])+'</div>'+evList(n,m[5]):'')+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
+  return '<article class="newscard mres" style="--nc:'+color+'"><div class="rhd">'+RU[m&&m[1]||'Draw'][0]+'</div><div class="npic">'+art+'</div>'+(m?'<div class="cchip-row">'+compChip(m[5])+'</div>'+evList(n,m[5]):'')+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
 }
 const home=vHome;
 vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
@@ -12558,20 +12570,46 @@ if(!data)load().catch(e=>console.warn('MLS data not loaded',e));
 else if(DB.L.MLS&&!S){applyMLSWiki();rebuildRosters();}
 })();
 </script>
-<style id="news-bold">
-html body .newsbox .newscard.nx{position:relative;container-type:inline-size;overflow:hidden;border:0!important;border-radius:18px;background:linear-gradient(120deg,var(--b) 20%,var(--a))!important}
-html body .newsbox .newscard.nx .npic{height:184px!important;background:repeating-linear-gradient(115deg,#ffffff0d 0 22px,transparent 22px 44px)!important;position:static!important}
-html body .newsbox .newscard.nx .npic::after{display:none}
-html body .newsbox .newscard.nx .nx-wm{display:block!important;position:absolute;right:120px;top:2px;width:180px;height:180px;color:#fff;opacity:.13;transform:rotate(-12deg);pointer-events:none}
-html body .newsbox .newscard.nx .nx-wm svg{width:100%;height:100%}
-html body .newsbox .newscard.nx .nx-tag{position:absolute!important;margin:0!important;left:16px!important;top:14px!important;bottom:auto!important;right:auto!important;z-index:2;background:#fff!important;color:var(--b)!important}
-html body .newsbox .newscard.nx .nx-art{position:absolute!important;right:22px!important;left:auto!important;top:0!important;width:auto!important;height:184px!important;display:flex!important;align-items:flex-end;justify-content:flex-end;gap:14px}
-html body .newsbox .newscard.nx .nx-art .av{display:block;--s:128px;width:128px!important;height:144px!important;margin:0 0 10px!important}
-html body .newsbox .newscard.nx .nx-art:has(.av) .crest{width:64px!important;height:64px!important;margin-bottom:14px}
-html body .newsbox .newscard.nx .nx-art:not(:has(.av)) .crest{width:128px!important;height:128px!important;margin-bottom:28px}
-html body .newsbox .newscard.nx p{position:absolute;left:0;right:250px;top:54px;height:116px;margin:0;padding:0 18px!important;display:flex;align-items:center;border:0!important;background:none!important;color:#fff;font-size:25px!important;line-height:1.22;font-weight:900;text-shadow:0 2px 10px #0008;text-wrap:balance;z-index:1}
-html body .newsbox .newscard.nx .nstats{position:relative;background:#0004}
-@container (max-width:520px){html body .newsbox .newscard.nx p{position:static;height:auto;padding:12px 16px!important;font-size:19px!important}}
+
+<style id="spon-card">
+html body .newsbox .newscard.spon{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding:22px 24px;border:0;border-radius:18px;background:#0d1117;color:#fff;box-shadow:inset 0 0 0 2px #e8c15a}
+html body .newsbox .newscard.spon .spl{display:flex;flex-direction:column;gap:4px}
+html body .newsbox .newscard.spon .spl small{font-size:15px;font-weight:700;opacity:.75}
+html body .newsbox .newscard.spon .spl b{font-size:54px;line-height:1.05;font-weight:900;color:#ffd666;font-variant-numeric:tabular-nums}
+html body .newsbox .newscard.spon .spl span{font-size:15px;font-weight:700}
+html body .newsbox .newscard.spon .spr{display:flex;align-items:center;gap:14px}
+html body .newsbox .newscard.spon .spr>i{width:112px;height:112px;border-radius:16px;background:#fff;display:grid;place-items:center;font-style:normal}
+html body .newsbox .newscard.spon .spr>i .crest{width:84px!important;height:84px!important}
+html body .newsbox .newscard.spon .spr .spn{color:#10141a;font-size:24px;font-weight:900;text-align:center;overflow-wrap:anywhere;padding:6px;box-sizing:border-box}
+html body .newsbox .newscard.spon .spr em{font-style:normal;font-size:28px;color:#ffd666}
+</style>
+<style id="cards-v2">
+html body .newsbox .newscard.nx,html body .newsbox .newscard.mres,html body .newsbox .newscard.spon{background:#0d1117!important;border:0!important;border-radius:20px;overflow:hidden;color:#fff;box-shadow:0 10px 26px #0006}
+html body .newsbox .newscard.nx{position:relative;container-type:inline-size}
+html body .newsbox .newscard.nx .npic{position:static!important;height:190px!important;background:linear-gradient(105deg,transparent 58%,var(--a) 58.2%)!important}
+html body .newsbox .newscard.nx .npic::after,html body .newsbox .newscard.nx .nx-wm{display:none!important}
+html body .newsbox .newscard.nx .nx-tag{position:absolute!important;inset:0 0 auto 0!important;margin:0!important;padding:10px 18px!important;border-radius:0!important;background:var(--a)!important;color:#fff!important;font-size:15px;z-index:2;display:flex;gap:8px}
+html body .newsbox .newscard.nx .nx-art{position:absolute!important;right:16px!important;left:auto!important;top:40px!important;width:auto!important;height:150px!important;display:flex!important;align-items:flex-end;gap:10px}
+html body .newsbox .newscard.nx .nx-art .av{--s:118px;width:118px!important;height:134px!important;margin:0!important}
+html body .newsbox .newscard.nx .nx-art .crest{width:96px!important;height:96px!important;margin-bottom:24px}
+html body .newsbox .newscard.nx .nx-art:has(.av) .crest{width:52px!important;height:52px!important;margin-bottom:12px}
+html body .newsbox .newscard.nx p{position:absolute;left:0;right:42%;top:40px;height:150px;margin:0;padding:0 18px!important;display:flex;align-items:center;font-size:23px!important;line-height:1.22;font-weight:900;color:#fff;border:0!important;background:none!important}
+html body .newsbox .newscard.mres .rhd,html body .newsbox .newscard.mres .npic{background:var(--nc)!important;text-align:center}
+html body .newsbox .newscard.mres .rhd{padding:14px 0 0;font-size:34px;font-weight:900;text-transform:uppercase}
+html body .newsbox .newscard.mres .npic{border:0;height:120px!important}
+html body .newsbox .newscard.mres .nscore{font-size:60px!important;background:#0d1117;padding:2px 18px;border-radius:14px}
+html body .newsbox .newscard.mres .nev{background:none}
+html body .newsbox .newscard.spon{box-shadow:inset 0 6px 0 #e8c15a,0 10px 26px #0006}
+@container (max-width:340px){html body .newsbox .newscard.nx p{position:static;height:auto;padding:12px 16px!important;font-size:18px!important}}
+.mt-goal{display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:0 14px!important;align-items:center;padding:0!important;overflow:hidden;width:min(420px,92%);background:#0d1117!important;border:0!important;border-radius:18px!important;color:#fff;box-shadow:0 16px 40px #000a!important}
+.mt-goal .ghd{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:var(--tc);color:var(--ti,#fff);text-shadow:0 1px 3px #0007}
+.mt-goal .ghd b{font:900 27px/1.1 var(--display);color:#fff}
+.mt-goal .ghd span{font:900 24px/1 var(--display);color:#fff}
+.mt-goal .gav,.mt-goal .gav2{padding:8px 0 8px 14px;display:flex;gap:8px}
+.mt-goal .gtx{padding:8px 14px 8px 0}
+.mt-goal .gn{font-size:20px!important;color:#fff}
+.mt-goal .gm,.mt-goal .gas{color:#c9d3e0}
+.mt-cine .cn-box{background:#0d1117!important;border:0!important;border-top:8px solid #e5334b!important;border-radius:18px!important;color:#fff}
 </style>
 </body>
 </html>
