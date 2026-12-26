@@ -9423,6 +9423,10 @@ const EV=[
 /* спонсор: конкретный бренд и сумма (в миллионах); заполняется и для старых сохранений */
 const SPONSORS={gspon:[['Adidas',20],['Nike',22],['Puma',16],['Emirates',25],['Qatar Airways',24],['Spotify',18],['Red Bull',15]],
   spon:[['Coca-Cola',14],['Pepsi',12],['Heineken',13],['Samsung',15],['Visit Rwanda',11],['TikTok',10]]};
+/* плитка бренда: фирменный цвет; сюда же можно вставить файл логотипа (data: или ссылка) */
+const BRAND_COLOR={'Adidas':'#000000','Nike':'#111111','Puma':'#c8102e','Emirates':'#d71921','Qatar Airways':'#5c0632','Spotify':'#1db954','Red Bull':'#001e50','Coca-Cola':'#f40009','Pepsi':'#004b93','Heineken':'#007a33','Samsung':'#1428a0','Visit Rwanda':'#00704a','TikTok':'#000000'};
+const BRAND_LOGO={};
+window.brandTile=n=>{const l=BRAND_LOGO[n];return l?'<i class="spn"><img src="'+l+'" alt="'+n+'" style="max-width:82%;max-height:82%;object-fit:contain"></i>':'<i class="spn" style="background:'+(BRAND_COLOR[n]||'#fff')+'!important;color:'+(BRAND_COLOR[n]?'#fff':'#111')+'!important;text-align:center">'+n+'</i>';};
 function sponsor(ev){
   if(ev&&SPONSORS[ev.k]&&!ev.brand){const x=pick(SPONSORS[ev.k]);ev.brand=x[0];ev.sum=x[1];}
   return ev;
@@ -9430,11 +9434,18 @@ function sponsor(ev){
 function sponText(ev){return ev.k==='gspon'?'Sponsor '+ev.brand+' wants to support the club and offers '+money(ev.sum)+'.':'Sponsor '+ev.brand+' offers '+money(ev.sum)+' for a deal with a tiring tour.';}
 function newEvent(only){
   const g=G(),r=ros(); if(!r.length)return;
-  const ok=e=>windowOpen()||!window.MG_TR.includes(e[0]);
+  /* «Игрок месяца» — только после последнего матча месяца, и один раз за месяц */
+  const d=S.md>0?mdDate(S.md):null;
+  const monthEnd=!!d&&(S.md>=S.total||mdDate(S.md+1).getUTCMonth()!==d.getUTCMonth());
+  const monthKey=d?S.year+'-'+d.getUTCMonth():'';
+  const award=monthEnd&&g.awm!==monthKey;
+  if(award){g.awm=monthKey;only=['gaward'];}
+  const ok=e=>e[0]!=='gaward'&&(windowOpen()||!window.MG_TR.includes(e[0]));
   if(only&&!windowOpen())only=null;
   let pool=EV.filter(e=>!g.seen.includes(e[0])&&ok(e));
   if(!pool.length){g.seen=g.seen.slice(-4);pool=EV.filter(e=>!g.seen.includes(e[0])&&ok(e));}
-  if(only){const t=pool.filter(e=>only.includes(e[0]));pool=t.length?t:EV.filter(e=>only.includes(e[0]));}
+  if(award)pool=EV.filter(e=>e[0]==='gaward');
+  else if(only){const t=pool.filter(e=>only.includes(e[0]));pool=t.length?t:EV.filter(e=>only.includes(e[0]));}
   const e=pick(pool);
   /* the whole squad takes turns: nobody who was in the last 10 stories */
   g.who=g.who||[]; let cand=r.filter(id=>!g.who.includes(id)); if(!cand.length)cand=r;
@@ -12075,7 +12086,7 @@ function scene(n){
 }
 function card(n){
   const sp=n.text.match(/^Sponsor (.+?) (wants to support the club and offers|offers) (.+?)( for a deal with a tiring tour)?\.$/);
-  if(sp)return '<article class="newscard spon"><div class="spl"><small>'+(sp[4]?'Предложение с турне':'Новый спонсор')+'</small><b>'+esc(sp[3])+'</b><span>'+(sp[4]?'за контракт с утомительным туром':'в кассу клуба')+'</span></div><div class="spr"><i>'+clubCrest(S.club,'xl')+'</i><em>\u00D7</em><i class="spn">'+esc(sp[1])+'</i></div></article>';
+  if(sp)return '<article class="newscard spon"><div class="spl"><small>'+(sp[4]?'Предложение с турне':'Новый спонсор')+'</small><b>'+esc(sp[3])+'</b><span>'+(sp[4]?'за контракт с утомительным туром':'в кассу клуба')+'</span></div><div class="spr"><i>'+clubCrest(S.club,'xl')+'</i><em>\u00D7</em>'+brandTile(sp[1])+'</div></article>';
   const ag=n.text.match(/^(.+?): (.+) (\d+)-(\d+) (.+) on aggregate(?: \(penalties (\d+)-(\d+)\))?\.$/);
   if(ag){
     const h=clubBy(ag[2]),g=clubBy(ag[5]),x=+ag[3],y=+ag[4],hw=x!==y?x>y:+ag[6]>+ag[7];
