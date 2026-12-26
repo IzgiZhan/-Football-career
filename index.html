@@ -5138,7 +5138,7 @@ function vPick(){
   if (UI.pickClub && DB.clubs[UI.pickClub]) {
     const c = DB.clubs[UI.pickClub];
     const top = (ROSTER[c.id] || []).slice().sort((a, b) => pOvr(b) - pOvr(a)).slice(0, 5);
-    confirm = '<div class="card" style="position:sticky;top:90px"><div class="row">' + crest(c.crest, c.short, 'lg') + '<div><h2 style="margin:0">' + esc(cname(c.id)) + '</h2><div class="muted small">' + esc(DB.L[c.league] ? DB.L[c.league].name : '') + ' \u00B7 \u2B50 ' + Math.round(clubStr(c.id)) + (c.coach ? ' \u00B7 Coach: ' + esc(c.coach) : '') + '</div></div></div>' + kitPair(c.id) +
+    confirm = '<div class="card" style="position:sticky;top:90px"><div class="row">' + crest(c.crest, c.short, 'lg') + '<div><h2 style="margin:0">' + esc(cname(c.id)) + '</h2><div class="muted small">' + esc(DB.L[c.league] ? DB.L[c.league].name : '') + ' \u00B7 \u2B50 ' + Math.round(clubStr(c.id)) + (c.coach ? ' \u00B7 Coach: ' + esc(c.coach) : '') + '</div></div></div>' + pickKits(c.id) +
       '<h3 style="margin-top:18px">Best players</h3><div class="list">' + top.map(id => '<div>' + avatar(id) + '<span style="flex:1;font-weight:700">' + esc(P(id).name) + '</span><span class="pos">' + P(id).pos + '</span>' + ovrBadge(pOvr(id)) + '</div>').join('') + '</div>' +
       '<div class="actions" style="margin-top:14px"><button class="btn primary lg" style="flex:1" data-a="startCareer">Start career</button></div></div>';
   }
@@ -12010,6 +12010,21 @@ mtUpdate=function(mt,dg){
     p.x=cx+ux/n*9.5;p.y=cy+uy/n*9.5;
     if(p.go&&Math.hypot(p.go.x-cx,p.go.y-cy)<9.5)p.go={...p.go,x:p.x,y:p.y};
   });
+};
+})();
+</script>
+<style id="pick-coach">
+.kitcoach{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.coachtile{display:grid;justify-items:center;gap:4px;max-width:150px;text-align:center}
+.coachtile>:first-child{width:72px!important;height:80px!important}
+.coachtile b{font-size:13px}
+</style>
+<script id="pick-coach-js">
+(function(){
+/* на экране выбора клуба тренер показан с лицом рядом с формами */
+window.pickKits=function(cid){
+  const h=kitPair(cid),name=coachOf(cid);if(!name)return h;
+  return '<div class="kitcoach">'+h+'<div class="coachtile">'+coachFace(cid)+'<b>'+esc(name)+'</b><span class="small muted">Coach</span></div></div>';
 };
 })();
 </script>
