@@ -4764,6 +4764,7 @@ function shirtNo(id){
     const m = {}, used = new Set(), ids = (ROSTER[c] || []).slice();
     const give = (i, n) => { if (n && !m[i] && !used.has(n)) { m[i] = n; used.add(n); } };
     const own = i => P(i).club === c;
+    if (S && S.nums && c === S.club) ids.forEach(i => give(i, S.nums[i]));
     ids.forEach(i => { if (/\basencio\b/.test(P(i).full) && /real madrid/i.test(cname(c))) give(i, 2); });
     ids.filter(own).forEach(i => give(i, realNo(i)));
     ids.filter(i => !own(i)).forEach(i => give(i, realNo(i)));
@@ -8580,9 +8581,10 @@ vHome=function(){
   const g=G(),r=ros();
   const IC={att:'<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',mid:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',def:'<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>',
     board:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',mor:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-8z"/>',sta:'<path d="M3 12h4l3-7 4 14 3-7h4"/>'};
-  const badge=(k,label,v)=>'<span class="tb" title="'+label+'" aria-label="'+label+' '+Math.round(v)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg><b>'+Math.round(v)+'</b></span>';
+  const NM={att:'Attack',mid:'Midfield',def:'Defence',board:'Board',mor:'Morale',sta:'Fitness'};
+  const badge=(k,label,v)=>{v=Math.round(v);const col=v>=75?'#2fd17c':v>=55?'#f5b83d':'#ff4d6a';return '<div class="rt" title="'+label+'"><span class="rt-n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg>'+NM[k]+'</span><b>'+v+'</b><i><em style="width:'+Math.min(100,Math.max(0,v))+'%;background:'+col+'"></em></i></div>';};
   const groups=formGroups(S.form),line=k=>{const n=groups.filter(x=>x===k).length,l=r.filter(id=>grp(id)===k).slice(0,n);return l.reduce((t,id)=>t+pOvr(id),0)/(l.length||1);};
-  let c='<div class="card mgc"><div class="tbrow">'+badge('att','Attack rating',line('ATT'))+badge('mid','Midfield rating',line('MID'))+badge('def','Defence rating',line('DEF'))+'<i class="tbsep"></i>'+
+  let c='<div class="card mgc"><div class="tbrow rtrow">'+badge('att','Attack rating',line('ATT'))+badge('mid','Midfield rating',line('MID'))+badge('def','Defence rating',line('DEF'))+
     badge('board','Board trust',g.board)+badge('mor','Team spirit',g.mor)+badge('sta','Fitness',g.sta==null?90:g.sta)+'</div>';
   if(g.ev){const e=EV.find(v=>v[0]===g.ev.k),name=P(g.ev.pid).name,
     t=e[1].replace('{P}',name).replace('{T}',g.ev.tid!=null?P(g.ev.tid).name:'').replace('{V}',g.ev.tid!=null?money(pValue(g.ev.tid)):'');
@@ -10284,5 +10286,40 @@ html body .h2 .h2grid>.card{display:flex;flex-direction:column;align-self:stretc
 html body .h2 .h2grid>.card>.tbl{flex:1 1 auto!important;height:100%!important}
 }
 </style>
+<style id="rating-cards">
+html body .tbrow.rtrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.rt{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--stroke-2);border-radius:14px;color:var(--text);min-width:0}
+.rt-n{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden}
+html body .rt svg{width:15px;height:15px;flex:none}
+.rt b{font-size:24px;line-height:1}
+.rt i{display:block;height:5px;border-radius:5px;background:rgba(128,128,128,.25);overflow:hidden}
+.rt em{display:block;height:100%}
+@media(max-width:700px){html body .tbrow.rtrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.numbox{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0}
+.numbox input{width:80px;padding:8px;border-radius:10px;border:1px solid var(--stroke-2);background:transparent;color:inherit;font:700 18px var(--body);text-align:center}
+</style>
+<script id="change-number">
+(function(){
+const open=openPlayer;
+openPlayer=function(id){
+  const r=open.apply(this,arguments);
+  if(S&&P(id)&&pClub(id)===S.club){
+    const box=document.createElement('div');box.className='numbox';
+    box.innerHTML='<span>Shirt number</span><input type="number" min="1" max="99" value="'+shirtNo(id)+'"><button class="btn sm primary" type="button">Change</button>';
+    box.querySelector('button').onclick=function(){
+      const n=Math.floor(+box.querySelector('input').value);
+      if(!(n>=1&&n<=99)){toast('Enter a number from 1 to 99.');return;}
+      const old=shirtNo(id),other=(ROSTER[S.club]||[]).find(x=>x!==id&&shirtNo(x)===n);
+      S.nums=S.nums||{};S.nums[id]=n;if(other!=null)S.nums[other]=old;
+      Object.keys(_nums).forEach(k=>delete _nums[k]);
+      saveCareer(false);render();openPlayer(id);
+      toast(other!=null?'Numbers swapped with '+P(other).name+'.':'Number changed.');
+    };
+    document.getElementById('modalBody').prepend(box);
+  }
+  return r;
+};
+})();
+</script>
 </body>
 </html>
