@@ -11589,6 +11589,8 @@ function card(n){
     }}
   const fee=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
   if(fee)art+='<b class="nfee">'+fee+'</b>';
+  const tm=n.text.match(/^You switched to \w+ in the (\d+)\w\w minute/);
+  if(tm)art+='<b class="nfee">\u23F1 '+tm[1]+'\u2032</b>';
   let stats='';
   const tp=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)?playerIn(n.text):null;
   if(tp!=null&&P(tp)){const q=P(tp),box=(k,v,c)=>'<span'+(c?' class="'+c+'"':'')+'><small>'+k+'</small><b>'+v+'</b></span>';
@@ -11692,6 +11694,10 @@ lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(
   const f=MY.find(x=>n.includes(x[0]));
   return f?Object.assign({},L,{skI:f[1],sk:['#f6dcc6','#e9bd95','#b07a4e','#8a5533','#633c26'][f[1]],st:f[2],hc:'#15110e',beard:f[3],known:true}):L;};
 })();
+/* Manchester United's head coach */
+const coachPrev=coachOf;
+coachOf=function(cid){const c=typeof cid==='number'&&DB.clubs[cid];
+  return c&&/^(manchester united|manchester utd|man united|man utd)( fc)?$/i.test(String(c.name).trim())?'Mauricio Pochettino':coachPrev.apply(this,arguments);};
 /* substitutions left: a pill with one circle per substitution */
 function subsPill(n){let d='';for(let i=0;i<Math.max(MAXSUB,n);i++)d+='<i'+(i<n?' class="on"':'')+'></i>';
   return '<span class="subpill'+(n?'':' none')+'"><small>Substitutions left</small><span class="dots">'+d+'</span><b>'+n+'</b></span>';}
