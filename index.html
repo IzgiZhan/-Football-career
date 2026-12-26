@@ -3777,7 +3777,54 @@ function newCareer(clubId, manager, slot){
   setupSeason();
   addNews('You take charge of ' + cname(clubId) + '. Transfer budget: ' + money(S.budget) + '.');
 }
+/* League cups and super cups: they get extra matchdays of their own, also in a season that is already saved. */
+const LCUP_NAMES = {PL:'Carabao Cup', SCO:'Scottish League Cup', PPL:'Taça da Liga'};
+const SCUP_NAMES = {PL:'Community Shield', PD:'Supercopa de España', BL1:'German Supercup', SA:'Supercoppa Italiana', FL1:'Trophée des Champions', PPL:'Supertaça', DED:'Johan Cruyff Shield', TSL:'Turkish Super Cup', SPL:'Saudi Super Cup', BEL:'Belgian Super Cup', KPL:'Kazakhstan Super Cup'};
+function addExtraCups(){
+  if (!S || !S.fx || !S.total || S.phase === 'end' || S.xc === S.year) return;
+  S.xc = S.year; S.lcup = null; S.scup = null;
+  if (S.tier === 2) return;
+  const insert = pos => {
+    const mv = a => a && a.map(m => m >= pos ? m + 1 : m);
+    S.fx = S.fx.map(f => { if (f[0] >= pos) f[0]++; return f; });
+    [S.cup, S.lcup, S.scup, S.euro, S.uel, S.uecl].forEach(C => { if (C) ['sched', 'sched2', 'lpSched'].forEach(k => { if (C[k]) C[k] = mv(C[k]); }); });
+    S.total++;
+  };
+  if (LCUP_NAMES[S.league]) {
+    const C = koInit(LCUP_NAMES[S.league], S.teams, clubStr), base = S.total;
+    let prev = S.md;
+    for (let i = 0; i < C.total; i++) {
+      const pos = Math.min(S.total + 1, Math.max(prev + 1, Math.round(base * (0.07 + 0.55 * i / Math.max(1, C.total - 1))) + i));
+      insert(pos); C.sched.push(pos); prev = pos;
+    }
+    S.lcup = C;
+  }
+  if (SCUP_NAMES[S.league] && S.md === 0) {
+    const best = S.teams.slice().sort((a, b) => clubStr(b) - clubStr(a)), w = S.lastW || {};
+    const one = S.teams.indexOf(w.champ) >= 0 ? w.champ : best[0];
+    const two = w.cup !== one && S.teams.indexOf(w.cup) >= 0 ? w.cup : best.find(id => id !== one);
+    insert(1);
+    const C = koInit(SCUP_NAMES[S.league], [one, two], clubStr); C.sched = [1]; S.scup = C;
+  }
+}
+/* cup rounds that are not drawn yet, so the calendar shows every cup you are still in */
+function cupDates(list){
+  [S.cup, S.lcup].forEach(C => {
+    if (!C || C.winner != null) return;
+    const inNext = (C.next || []).indexOf(S.club) >= 0, bye = C.prelim && !C.rounds.length && (C.byes || []).indexOf(S.club) >= 0;
+    if (!inNext && !bye) return;
+    for (let i = C.rounds.length + (inNext ? 1 : 0); i < C.total; i++) {
+      const skip = bye && i === 0, left = C.total - 1 - i;
+      const name = skip ? 'First round: your club skips it' : ['Final', '1/2 final', '1/4 final', '1/8 final'][left] || 'Round ' + (i + 1);
+      if (!skip) list.push({md:C.sched[i], comp:C.name + ', ' + name, h:S.club, a:null, hg:-1, ag:-1});
+    }
+  });
+}
 function setupSeason(){
+  setupSeasonBase();
+  S.xc = 0; addExtraCups();
+}
+function setupSeasonBase(){
   S.teams = (S.tier === 2 ? S.second : S.top).slice();
   const rr = roundRobin(S.teams);
   S.fx = []; rr.forEach((ps, i) => ps.forEach(p => S.fx.push([i + 1, p[0], p[1], -1, -1])));
@@ -3859,7 +3906,7 @@ const KO_FR = {'Final':'Final', 'Semi-finals':'1/2 final', 'Quarter-finals':'1/4
 function koFr(t){ t = String(t); const i = t.indexOf(', '), h = i < 0 ? t : t.slice(0, i); return (KO_FR[h] || h) + (i < 0 ? '' : t.slice(i)); }
 function progText(){
   const a = ['League ' + lgPlayed() + '/' + lgSlots().length];
-  [['Cup', S.cup], ['CL', S.euro], ['EL', S.uel], ['ECL', S.uecl]].forEach(x => {
+  [['Cup', S.cup], ['LC', S.lcup], ['SC', S.scup], ['CL', S.euro], ['EL', S.uel], ['ECL', S.uecl]].forEach(x => {
     const C = x[1]; if (!C || C.winner != null) return;
     if (C.type === 'ucl' && C.stage === 'lp') { if ((C.teams || []).indexOf(S.club) >= 0) a.push(x[0] + ' ' + C.lpSched.filter(m => m <= S.md).length + '/' + C.lpN); return; }
     const inNext = (C.next || []).indexOf(S.club) >= 0, inBye = (C.byes || []).indexOf(S.club) >= 0;
@@ -3891,7 +3938,7 @@ function playMatchday(){
     applyStats(res, 'L', md);
     if (f[1] === S.club || f[2] === S.club) userRes.push({md:md, comp:lname() + ', matchday ' + lgRound(md) + '/' + lgSlots().length, res, ck:'league', sk:'L', inc:matchInc('L', res)});
   });
-  [['cup', 'C'], ['euro', 'E'], ['uel', 'F'], ['uecl', 'G']].forEach(pair => {
+  [['cup', 'C'], ['lcup', 'C'], ['scup', 'C'], ['euro', 'E'], ['uel', 'F'], ['uecl', 'G']].forEach(pair => {
     const C = S[pair[0]];
     if (!C || C.winner != null) return;
     if (C.type === 'ucl' && C.stage === 'lp') {
@@ -3915,7 +3962,7 @@ function playMatchday(){
     if (C.winner != null) {
       addNews(C.name + ': ' + cname(C.winner) + ' win the trophy!');
       if (C.winner === S.club) S.trophies.push({y:S.year, name:C.name});
-      if (pair[0] !== 'cup') { try { const aw = tourAwards(pair[1]); (S.eurHist = S.eurHist || []).push({y:S.year, key:pair[0], name:C.name, winner:C.winner, boot:aw[0] ? aw[0][1] : null, best:aw[2] ? aw[2][1] : null}); } catch (e) {} }
+      if (pair[1] !== 'C') { try { const aw = tourAwards(pair[1]); (S.eurHist = S.eurHist || []).push({y:S.year, key:pair[0], name:C.name, winner:C.winner, boot:aw[0] ? aw[0][1] : null, best:aw[2] ? aw[2][1] : null}); } catch (e) {} }
     }
   });
   S.md = md; S.phase = md >= S.total ? 'end' : 'season';
@@ -3981,6 +4028,7 @@ function endSeason(){
   S.budget = Math.round((S.budget + prize) * 10) / 10;
   const met = pos <= S.objective.target;
   S.fired = !met && pos > S.objective.target + 4 && !cupWon && !euroWon;
+  S.lastW = {champ, cup:S.cup ? S.cup.winner : null};
   S.season = {y:S.year, pos, n, champ, cup:S.cup ? S.cup.winner : null, euro:S.euro ? S.euro.winner : null, uel:S.uel ? S.uel.winner : null, uecl:S.uecl ? S.uecl.winner : null, met, prize, objective:S.objective.text, awards:seasonAwards()};
   S.history.push({y:S.year, club:S.club, league:S.league, pos, n, met});
   seasonExtras(tbl); runSummerTournaments();
@@ -4420,7 +4468,7 @@ function saveCareer(manual){
 function splitMatchdays(){
   if (!S || !S.fx || !S.fx.length || !S.total || S.phase === 'end') return;
   const eur = [S.euro, S.uel, S.uecl].filter(Boolean);
-  const cupM = new Set(S.cup ? (S.cup.sched || []) : []), eurM = new Set();
+  const cupM = new Set([S.cup, S.lcup, S.scup].reduce((a, c) => a.concat(c && c.sched || []), [])), eurM = new Set();
   eur.forEach(c => (c.lpSched || []).concat(c.sched || [], c.sched2 || []).forEach(m => eurM.add(m)));
   const lgM = new Set(S.fx.map(f => f[0]));
   let need = false;
@@ -4430,7 +4478,7 @@ function splitMatchdays(){
   for (let m = S.md + 1; m <= S.total; m++) { const o = {}; if (lgM.has(m)) o.L = ++n; if (cupM.has(m)) o.C = ++n; if (eurM.has(m)) o.E = ++n; map[m] = o; }
   S.fx.forEach(f => { if (f[0] > S.md && map[f[0]]) f[0] = map[f[0]].L; });
   const mv = (a, k) => (a || []).map(m => m > S.md && map[m] && map[m][k] ? map[m][k] : m);
-  if (S.cup) S.cup.sched = mv(S.cup.sched, 'C');
+  [S.cup, S.lcup, S.scup].forEach(c => { if (c) c.sched = mv(c.sched, 'C'); });
   eur.forEach(c => { if (c.lpSched) c.lpSched = mv(c.lpSched, 'E'); if (c.sched) c.sched = mv(c.sched, 'E'); if (c.sched2) c.sched2 = mv(c.sched2, 'E'); });
   S.total = n;
 }
@@ -4440,7 +4488,7 @@ function loadCareer(slot){
     const st = JSON.parse(json);
     if (!DB.clubs[st.club]) throw new Error('This club is not in the current data.');
     Object.keys(st.regens || {}).forEach(id => DB.players[id] = st.regens[id]);
-    S = st; normState(); rebuildRosters(); if (!S.top) initDivisions(); try { splitMatchdays(); } catch (e) {}
+    S = st; normState(); rebuildRosters(); if (!S.top) initDivisions(); try { splitMatchdays(); } catch (e) {} try { addExtraCups(); } catch (e) {}
   });
 }
 function freeSlot(){ const used = new Set((UI.saves || []).map(s => s.slot)); for (let i = 1; i <= 5; i++) if (!used.has('Career ' + i)) return 'Career ' + i; return null; }
@@ -4582,7 +4630,7 @@ const LOOKS = [
  ['vinicius',4,15,'k',2],['rodrygo',3,1,'k',0],['jude bellingham',3,15,'k',0],['federico valverde',1,0,'k',1],['camavinga',4,1,'k',0],['tchouameni',4,1,'k',1],['thibaut courtois',0,4,'b',1],['antonio rudiger',4,1,'k',2],['david alaba',3,1,'k',1],['dani carvajal',1,0,'k',1],['luka modric',0,0,'m',0],['kylian',3,1,'k',1],
  ['harry kane',0,0,'b',1],['jamal musiala',2,6,'k',0],['joshua kimmich',0,4,'b',1],['manuel neuer',0,1,'g',1],['erling haaland',0,5,'l',0],['kevin de bruyne',0,24,'l',2],['phil foden',0,15,'d',0],['bukayo saka',4,6,'k',0],['martin odegaard',0,4,'m',0],['declan rice',0,0,'b',1],
  ['mohamed salah',2,16,'k',2],['virgil van dijk',4,1,'k',2],['alexander-arnold',3,0,'k',0],['alisson',1,0,'k',1],['bruno fernandes',1,1,'k',1],['marcus rashford',4,1,'k',1],['son heung',0,4,'k',0],['cristiano ronaldo',1,4,'k',1],['lionel messi',0,0,'b',2],['karim benzema',2,0,'k',2],['kante',4,1,'k',1],
- ['achraf hakimi',2,0,'k',1],['vitinha',0,0,'k',0],['joao neves',0,4,'k',0],['barcola',4,5,'k',0],['desire doue',3,6,'d',1],['kvaratskhelia',0,5,'k',2],['donnarumma',1,0,'k',0],['marquinhos',2,1,'k',2],['nuno mendes',1,0,'k',0],['zaire-emery',4,1,'k',0],['lucas chevalier',1,0,'k',0],
+ ['achraf hakimi',2,0,'k',1],['vitinha',0,0,'k',0],['joao neves',0,4,'k',0],['barcola',4,19,'k',0],['desire doue',3,6,'d',1],['kvaratskhelia',0,5,'k',2],['donnarumma',1,0,'k',0],['marquinhos',2,1,'k',2],['nuno mendes',1,0,'k',0],['zaire-emery',4,1,'k',0],['lucas chevalier',1,0,'k',0],
  ['lautaro martinez',1,0,'k',1],['osimhen',4,1,'k',0],['rafael leao',3,6,'k',0],['theo hernandez',1,1,'k',1],['mike maignan',4,1,'k',1],['paulo dybala',0,4,'k',2],['romelu lukaku',4,1,'k',1],
  ['bernardo silva',0,0,'k',0],['ruben dias',0,4,'k',1],['rodri',1,0,'k',1],['julian alvarez',1,4,'k',0],['jack grealish',0,0,'b',0],['kobbie mainoo',4,1,'k',0],['garnacho',1,4,'k',0],['gabriel jesus',2,1,'k',1],
  ['martin zubimendi',0,0,'b',0],['gyokeres',0,1,'b',1],['darwin nunez',1,4,'b',1],['cody gakpo',4,1,'k',1],['luis diaz',2,1,'k',0],['florian wirtz',0,0,'b',0],['alexander isak',3,1,'k',1],['nico williams',3,8,'k',0],['militao',3,1,'k',0],['alphonso davies',4,1,'k',0],['mohammed kudus',3,1,'k',0],['sadio mane',4,1,'k',0],['koulibaly',4,1,'k',0],['michael olise',3,1,'k',0],['marcus thuram',4,15,'k',1],['jonathan david',3,1,'k',0],['riyad mahrez',2,1,'k',0],['raul asencio',1,1,'k',0],['emiliano martinez',1,1,'k',1],['nico williams',3,8,'k',0],['militao',3,1,'k',0],['alphonso davies',4,1,'k',0],['mohammed kudus',3,1,'k',0],['sadio mane',4,1,'k',0],['koulibaly',4,1,'k',0],['michael olise',3,1,'k',0],['marcus thuram',4,15,'k',1],['jonathan david',3,1,'k',0],['riyad mahrez',2,1,'k',0],['raul asencio',1,1,'k',0],['enzo fernandez',1,4,'k',0],['mac allister',0,0,'b',0]
@@ -4625,7 +4673,7 @@ const FIXLOOK = [['baena',1,0,'k',1],['jamal musiala',2,15,'k',0],['raphinha',3,
  /* PSG: real-life looks, checked by hand */
  ['achraf hakimi',2,0,'k',1],['beraldo',1,0,'k',1],['marquinhos',2,1,'k',2],['zabarnyi',0,1,'b',1],['kvaratskhelia',1,4,'k',2],['fabian ruiz',1,9,'d',1],
  ['ferran torres',1,0,'k',1],['akliouche',1,0,'k',1],['digne',1,0,'k',2],['desire doue',3,6,'d',1],['longoni',0,0,'d',0],['vitinha',0,9,'d',0],
- ['lucas hernandez',1,0,'k',1],['godts',0,0,'b',0],['mayulu',4,1,'k',0],['nuno mendes',3,0,'k',1],['dro fernandez',1,0,'k',0],['barcola',4,0,'k',0],
+ ['lucas hernandez',1,0,'k',1],['godts',0,0,'b',0],['mayulu',4,1,'k',0],['nuno mendes',3,0,'k',1],['dro fernandez',1,0,'k',0],['barcola',4,19,'k',0],
  ['chevalier',1,0,'k',1],['zaire-emery',4,1,'k',0],['safonov',0,0,'b',1],['ndjantou',4,1,'k',0],['pacho',2,0,'k',1], ['joao neves',1,9,'d',0],
  /* Inter: real-life looks, checked by hand */
  ['yann sommer',0,0,'b',1],['josep martinez',0,0,'k',1],['akanji',1,0,'k',1],['acerbi',0,0,'d',2],['bastoni',0,9,'k',1],['bisseck',4,1,'k',1],
@@ -4644,10 +4692,10 @@ const FIXLOOK = [['baena',1,0,'k',1],['jamal musiala',2,15,'k',0],['raphinha',3,
 const mixh = x => { x = x >>> 0; x = Math.imul(x ^ (x >>> 16), 0x7feb352d); x = Math.imul(x ^ (x >>> 15), 0x846ca68b); return (x ^ (x >>> 16)) >>> 0; };
 FIXLOOK.unshift(['khephren thuram', 3, 19, 'k', 2]);
 function customLooks(){ try { return JSON.parse(store.get('fc:looks') || '{}'); } catch (e) { return {}; } }
-const COACH_LOOKS = [['nagelsmann',0,10,'b',1,0],['ten hag',0,3,'d',1,0],['postecoglou',1,0,'g',2,0],['sarri',1,1,'g',1,1],['inzaghi',1,10,'d',0,0],['thiago motta',1,4,'d',2,0],['igor tudor',1,3,'d',1,0],['fabregas',1,4,'d',2,0],['farioli',1,4,'d',2,0],['sebastian hoeness',0,0,'b',1,0],['xavi hernandez',1,0,'k',1,0],['zidane',1,3,'d',1,0],['deschamps',1,1,'g',0,0],['scaloni',1,0,'d',1,0],['pochettino',1,10,'d',1,0],['ernesto valverde',1,1,'g',0,0],['marcelino',1,1,'g',0,0],['bordalas',1,1,'g',0,0],['marco rose',0,9,'m',1,0],['rosenior',3,1,'k',2,0],['dyche',0,3,'r',2,0],['graham potter',0,0,'m',2,0],['lopetegui',1,10,'s',0,0],['benitez',1,1,'g',0,0],['pioli',0,3,'g',1,0],['ranieri',0,10,'g',0,0],['vieira',4,3,'k',1,0],['jorge jesus',1,8,'g',0,0],['rui borges',1,4,'d',1,0],['okan buruk',1,0,'s',1,0],['lampard',0,0,'b',1,0],['gerrard',0,0,'m',1,0],['brendan rodgers',0,0,'s',0,0],['peter bosz',0,3,'g',0,0],['van persie',1,10,'k',1,0],['thierry henry',3,3,'k',1,0],['simeone',1,4,'k',1,0],['flick',0,1,'g',0,0],['xabi alonso',0,4,'b',2,0],['arbeloa',1,4,'d',1,0],['mourinho',1,0,'g',1,0],['arteta',1,10,'k',0,0],['guardiola',1,3,'g',2,0],['maresca',1,25,'d',2,0],['slot',0,3,'d',1,0],['iraola',1,9,'d',1,0],['amorim',1,4,'d',2,0],['carrick',0,0,'m',0,0],['kompany',3,3,'k',2,0],['luis enrique',1,1,'s',1,0],['emery',1,4,'k',0,0],['ancelotti',0,10,'g',0,0],['allegri',1,10,'g',0,0],['conte',1,10,'d',0,0],['chivu',0,0,'d',1,0],['gasperini',0,10,'g',0,0],['spalletti',1,3,'g',1,0],['pellegrini',1,10,'g',0,0],['de zerbi',1,3,'k',2,0],['howe',0,9,'m',0,0],['thomas frank',0,0,'m',1,0],['glasner',0,0,'g',0,0],['nuno espirito santo',3,3,'k',2,0],['moyes',0,1,'g',0,0],['tuchel',0,1,'m',1,0],['klopp',0,0,'l',1,1],['kovac',1,0,'d',1,0],['marco silva',1,1,'k',1,0],['hurzeler',0,4,'b',1,0]]; /* [surname, skin, hair style, colour, beard, glasses] */
+const COACH_LOOKS = [['nagelsmann',0,9,'b',1,0],['ten hag',0,3,'d',1,0],['postecoglou',1,0,'g',2,0],['sarri',1,1,'g',1,1],['inzaghi',1,9,'d',0,0],['thiago motta',1,4,'d',2,0],['igor tudor',1,3,'d',1,0],['fabregas',1,4,'d',2,0],['farioli',1,4,'d',2,0],['sebastian hoeness',0,0,'b',1,0],['xavi hernandez',1,0,'k',1,0],['zidane',1,3,'d',1,0],['deschamps',1,1,'g',0,0],['scaloni',1,0,'d',1,0],['pochettino',1,9,'d',1,0],['ernesto valverde',1,1,'g',0,0],['marcelino',1,1,'g',0,0],['bordalas',1,1,'g',0,0],['marco rose',0,9,'m',1,0],['rosenior',3,1,'k',2,0],['dyche',0,3,'r',2,0],['graham potter',0,0,'m',2,0],['lopetegui',1,9,'s',0,0],['benitez',1,1,'g',0,0],['pioli',0,3,'g',1,0],['ranieri',0,9,'g',0,0],['vieira',4,3,'k',1,0],['jorge jesus',1,8,'g',0,0],['rui borges',1,4,'d',1,0],['okan buruk',1,0,'s',1,0],['lampard',0,0,'b',1,0],['gerrard',0,0,'m',1,0],['brendan rodgers',0,0,'s',0,0],['peter bosz',0,3,'g',0,0],['van persie',1,9,'k',1,0],['thierry henry',3,3,'k',1,0],['simeone',1,4,'k',1,0],['flick',0,1,'g',0,0],['xabi alonso',0,4,'b',2,0],['arbeloa',1,4,'d',1,0],['mourinho',1,0,'g',1,0],['arteta',1,4,'k',0,0],['guardiola',1,3,'g',2,0],['maresca',1,25,'d',2,0],['slot',0,3,'d',1,0],['iraola',1,9,'d',1,0],['amorim',1,4,'d',2,0],['carrick',0,0,'m',0,0],['kompany',3,3,'k',2,0],['luis enrique',1,1,'s',1,0],['emery',1,4,'k',0,0],['ancelotti',0,9,'g',0,0],['allegri',1,9,'g',0,0],['conte',1,9,'d',0,0],['chivu',0,0,'d',1,0],['gasperini',0,9,'g',0,0],['spalletti',1,3,'g',1,0],['pellegrini',1,9,'g',0,0],['de zerbi',1,3,'k',2,0],['howe',0,9,'m',0,0],['thomas frank',0,0,'m',1,0],['glasner',0,0,'g',0,0],['nuno espirito santo',3,3,'k',2,0],['moyes',0,1,'g',0,0],['tuchel',0,1,'m',1,0],['klopp',0,16,'l',1,1],['kovac',1,0,'d',1,0],['marco silva',1,1,'k',1,0],['hurzeler',0,4,'b',1,0]]; /* [surname, skin, hair style, colour, beard, glasses] */
 function mt(e){ return e.m + (e.x ? '+' + e.x : ''); }
 /* Skin and hair colour fixes: [name, skin 0-4, hair colour]. Style and beard stay as they were. */
-const COLORFIX = [['matias soule',1,'d'],['jaouen hadjam',2,'k'],['valentin carboni',1,'d'],['nico paz',1,'d'],['thiago almada',2,'k'],['giuliano simeone',1,'d'],['julian alvarez',1,'d'],['franco mastantuono',1,'d'],['exequiel palacios',1,'d'],['giovani lo celso',1,'b'],['nahuel molina',2,'d'],['lisandro martinez',1,'d'],['manuel locatelli',1,'d'],['arda guler',1,'d'],['pablo barrios',1,'d'],['antoine milambo',4,'k'],['brian brobbey',4,'k'],['quinten timber',3,'k'],['jurrien timber',4,'k'],['lutsharel geertruida',4,'k'],['ian maatsen',4,'k'],['jorrel hato',4,'k'],['sontje hansen',4,'k'],['crysencio summerville',4,'k'],['steven bergwijn',4,'k'],['georginio wijnaldum',4,'k'],['pierre kalulu',4,'k'],['ibrahima konate',4,'k'],['youssouf fofana',4,'k'],['manu kone',4,'k'],['boubacar kamara',4,'k'],['aurelien tchouameni',4,'k'],['jean-philippe mateta',4,'k'],['axel disasi',4,'k'],['benoit badiashile',4,'k'],['malo gusto',2,'k'],['christopher nkunku',3,'k'],['moussa diaby',4,'k'],['kingsley coman',3,'k'],['anthony elanga',4,'k'],['antoine semenyo',4,'k'],['tariq lamptey',4,'k'],['mohammed salisu',4,'k'],['inaki williams',4,'k'],['nico williams',4,'k'],['samu aghehowa',4,'k'],['omar richards',4,'k'],['ivan toney',4,'k'],['axel tuanzebe',4,'k'],['eddie nketiah',4,'k'],['joe aribo',4,'k'],['calvin bassey',4,'k'],['wilfred ndidi',4,'k'],['alex iwobi',4,'k'],['victor boniface',4,'k'],['nicolas jackson',4,'k'],['pape matar sarr',4,'k'],['lamine camara',4,'k'],['iliman ndiaye',4,'k'],['abdoulaye doucoure',4,'k'],['idrissa gueye',4,'k'],['amadou onana',4,'k'],['nathan ngoy',4,'k'],['mario lemina',4,'k'],['andre-frank zambo anguissa',4,'k'],['carlos baleba',4,'k'],['bryan mbeumo',2,'k'],['yoane wissa',4,'k'],['simon adingra',4,'k'],['franck kessie',4,'k'],['sebastien haller',4,'k'],['amad diallo',4,'k'],['odilon kossounou',4,'k'],['edmond tapsoba',4,'k'],['tyrick mitchell',4,'k'],['ola aina',4,'k'],['chiedozie ogbene',4,'k']];
+const COLORFIX = [['ngumoha',4,'k'],['matias soule',1,'d'],['jaouen hadjam',2,'k'],['valentin carboni',1,'d'],['nico paz',1,'d'],['thiago almada',2,'k'],['giuliano simeone',1,'d'],['julian alvarez',1,'d'],['franco mastantuono',1,'d'],['exequiel palacios',1,'d'],['giovani lo celso',1,'b'],['nahuel molina',2,'d'],['lisandro martinez',1,'d'],['manuel locatelli',1,'d'],['arda guler',1,'d'],['pablo barrios',1,'d'],['antoine milambo',4,'k'],['brian brobbey',4,'k'],['quinten timber',3,'k'],['jurrien timber',4,'k'],['lutsharel geertruida',4,'k'],['ian maatsen',4,'k'],['jorrel hato',4,'k'],['sontje hansen',4,'k'],['crysencio summerville',4,'k'],['steven bergwijn',4,'k'],['georginio wijnaldum',4,'k'],['pierre kalulu',4,'k'],['ibrahima konate',4,'k'],['youssouf fofana',4,'k'],['manu kone',4,'k'],['boubacar kamara',4,'k'],['aurelien tchouameni',4,'k'],['jean-philippe mateta',4,'k'],['axel disasi',4,'k'],['benoit badiashile',4,'k'],['malo gusto',2,'k'],['christopher nkunku',3,'k'],['moussa diaby',4,'k'],['kingsley coman',3,'k'],['anthony elanga',4,'k'],['antoine semenyo',4,'k'],['tariq lamptey',4,'k'],['mohammed salisu',4,'k'],['inaki williams',4,'k'],['nico williams',4,'k'],['samu aghehowa',4,'k'],['omar richards',4,'k'],['ivan toney',4,'k'],['axel tuanzebe',4,'k'],['eddie nketiah',4,'k'],['joe aribo',4,'k'],['calvin bassey',4,'k'],['wilfred ndidi',4,'k'],['alex iwobi',4,'k'],['victor boniface',4,'k'],['nicolas jackson',4,'k'],['pape matar sarr',4,'k'],['lamine camara',4,'k'],['iliman ndiaye',4,'k'],['abdoulaye doucoure',4,'k'],['idrissa gueye',4,'k'],['amadou onana',4,'k'],['nathan ngoy',4,'k'],['mario lemina',4,'k'],['andre-frank zambo anguissa',4,'k'],['carlos baleba',4,'k'],['bryan mbeumo',2,'k'],['yoane wissa',4,'k'],['simon adingra',4,'k'],['franck kessie',4,'k'],['sebastien haller',4,'k'],['amad diallo',4,'k'],['odilon kossounou',4,'k'],['edmond tapsoba',4,'k'],['tyrick mitchell',4,'k'],['ola aina',4,'k'],['chiedozie ogbene',4,'k']];
 function lookOf(id){
   const L = baseLook(id);
   const pl = typeof id === 'number' ? P(id) : null, full = pl ? (pl.full || '') : '';
@@ -4672,7 +4720,7 @@ function baseLook(id){
   if (fsk) sk = fsk[1];
   const HAIR = (kz && sk < 3) ? ['k','k','k','d','k'] : sk >= 3 ? ['k','k','d'] : FAIRN.test(nat) ? ['l','m','b','d','d','b','m','k'] : ['k','d','b','m','k','b','d','b','l'];
   const hk = HAIR[(h >>> 9) % HAIR.length];
-  const PD = [0, 1, 1, 6, 6, 12, 12, 10, 7, 4, 0, 7, 1, 14, 6, 13, 9, 4, 15, 15, 15, 15, 20, 20, 21, 19, 15, 16], PL = [0, 0, 0, 1, 1, 2, 2, 4, 4, 4, 7, 7, 9, 9, 10, 6, 12, 9, 11, 22, 23, 7, 2, 9, 8, 5, 4, 0, 16, 16, 17, 17, 18, 18, 21, 18, 17];
+  const PD = [0, 0, 1, 1, 1, 15, 15, 15, 15, 6, 20, 12], PL = [0, 0, 0, 0, 1, 1, 4, 4, 9, 9, 9, 16, 16, 17, 18, 7, 21];
   const st = sk >= 3 ? PD[(h >>> 13) % PD.length] : PL[(h >>> 13) % PL.length];
   const bd = (h >>> 17) % 100; 
   return {sk:SKIN_HEX[sk], skI:sk, hc:HCOL[hk], st, beard:bd < 8 ? 2 : bd < 30 ? 1 : bd < 33 ? 3 : bd < 36 ? 4 : 0};
@@ -5075,7 +5123,7 @@ function nextMatchCardAt(md, force){
   const f = S.fx.find(x => x[0] === md && (x[1] === S.club || x[2] === S.club));
   const fx = [];
   if (f) fx.push({lab:lname() + ', matchday ' + lgRound(md) + '/' + lgSlots().length, h:f[1], a:f[2]});
-  [S.cup, S.euro, S.uel, S.uecl].forEach(C => {
+  [S.cup, S.lcup, S.scup, S.euro, S.uel, S.uecl].forEach(C => {
     if (!C || C.winner != null) return;
     if (C.type === 'ucl' && C.stage === 'lp') {
       const k = C.lpSched.indexOf(md); if (k < 0) return;
@@ -5438,16 +5486,17 @@ function vMatches(){
   const list = [];
   S.fx.forEach(f => { if (f[1] === S.club || f[2] === S.club) list.push({md:f[0], cn:'MD ' + lgRound(f[0]) + '/' + lgSlots().length, comp:'League', h:f[1], a:f[2], hg:f[3], ag:f[4]}); });
   [S.euro, S.uel, S.uecl].forEach(E => { if (E && E.type === 'ucl') E.lpfx.forEach(f => { if (f[1] === S.club || f[2] === S.club) list.push({md:E.lpSched[f[0] - 1], cn:'MD ' + f[0] + '/' + E.lpN, comp:E.name + ', league phase', h:f[1], a:f[2], hg:f[3], ag:f[4]}); }); });
-  [S.cup, S.euro, S.uel, S.uecl].forEach(C => {
+  [S.cup, S.lcup, S.scup, S.euro, S.uel, S.uecl].forEach(C => {
     if (!C) return;
     C.rounds.forEach((r, ri) => r.ties.forEach(t => { if (t[0] === S.club || t[1] === S.club) list.push({md:C.sched[ri], comp:C.name + ', ' + koFr(r.name), h:t[0], a:t[1], hg:t[2], ag:t[3], pens:t[4], w:t[5]}); }));
     const o = (C.type === 'ucl' && C.stage === 'lp') ? null : koOpponent(C); if (o != null) { const i = C.next.indexOf(S.club) & ~1; const two = C.type === 'ucl' && C.sched2 && koRoundName(C) !== 'Final', l2 = two && C.l1; list.push({md:l2 ? C.sched2[C.rounds.length] : C.sched[C.rounds.length], comp:C.name + ', ' + koFr(koRoundName(C)) + (two ? (l2 ? ', 2nd leg' : ', 1st leg') : ''), h:l2 ? C.next[i + 1] : C.next[i], a:l2 ? C.next[i] : C.next[i + 1], hg:-1, ag:-1}); }
   });
+  cupDates(list);
   list.sort((x, y) => x.md - y.md || (x.comp === 'League' ? -1 : 1));
   const rows = list.map(m => {
     const home = m.h === S.club, gf = home ? m.hg : m.ag, ga = home ? m.ag : m.hg;
     const cmp = m.comp === 'League' ? 'lg' : /champions/i.test(m.comp) ? 'ucl' : /europa/i.test(m.comp) ? 'uel' : /conference/i.test(m.comp) ? 'uecl' : 'cup';
-    return '<div class="mblk cmp-' + cmp + (m.md === S.md + 1 && m.hg < 0 ? ' me' : '') + '"><div class="mtop"><span>' + esc(m.comp === 'League' ? lname() : m.comp.replace(', league phase', '')) + '</span><span>' + (m.cn ? esc(m.cn) + ' \u00B7 ' : '') + esc(mdDateText(m.md)) + '</span>' + (m.hg >= 0 ? resBadge(gf, ga, m.w) : '') + '</div><div class="mrow"><span class="mt">' + clubCrest(m.h, 'md') + '<b>' + esc(cname(m.h)) + '</b></span><span class="msc">' + scoreCell(m.hg, m.ag, m.pens) + '</span><span class="mt">' + clubCrest(m.a, 'md') + '<b>' + esc(cname(m.a)) + '</b></span></div></div>';
+    return '<div class="mblk cmp-' + cmp + (m.md === S.md + 1 && m.hg < 0 ? ' me' : '') + '"><div class="mtop"><span>' + esc(m.comp === 'League' ? lname() : m.comp.replace(', league phase', '')) + '</span><span>' + (m.cn ? esc(m.cn) + ' \u00B7 ' : '') + esc(mdDateText(m.md)) + '</span>' + (m.hg >= 0 ? resBadge(gf, ga, m.w) : '') + '</div><div class="mrow"><span class="mt">' + clubCrest(m.h, 'md') + '<b>' + esc(cname(m.h)) + '</b></span><span class="msc">' + scoreCell(m.hg, m.ag, m.pens) + '</span><span class="mt">' + (m.a == null ? '<span class="crest md noimg"><i>?</i></span><b>Opponent after the draw</b>' : clubCrest(m.a, 'md') + '<b>' + esc(cname(m.a)) + '</b>') + '</span></div></div>';
   }).join('');
   return sw + '<div class="mgrid">' + rows + '</div>';
 }
@@ -5596,7 +5645,7 @@ function vCups(){
   return chips + hero + tabs + body;
 }
 const _cupCss = document.createElement('style'); _cupCss.textContent = '.tourhero{min-height:0!important;padding:14px 18px!important;border-radius:16px!important;margin:10px 0!important}.tourhero .wm{display:none!important}.tourhero h2{font-size:20px!important;margin:0!important}.tourhero p{margin:2px 0 0!important;font-size:13px!important;opacity:.8}.thchips{gap:6px!important;flex-wrap:wrap!important}.thchip{padding:7px 12px!important;border-radius:999px!important}.tsub{margin:8px 0 12px!important}.tbody{padding:14px 16px!important;border-radius:16px!important}'; document.head.appendChild(_cupCss);
-function vDomCup(){ return '<div class="card"><h2>' + ic('trophy') + esc(S.cup ? S.cup.name : 'Cup') + '</h2>' + vBracket(S.cup) + '</div>'; }
+function vDomCup(){ return '<div class="card"><h2>' + ic('trophy') + esc(S.cup ? S.cup.name : 'Cup') + '</h2>' + vBracket(S.cup) + '</div>' + [S.lcup, S.scup].filter(Boolean).map(C => '<div class="card"><h2>' + ic('trophy') + esc(C.name) + '</h2>' + vBracket(C) + '</div>').join(''); }
 
 function topList(comp, kind, limit){
   const st = S.st[comp] || {}, out = [];
@@ -5883,9 +5932,28 @@ const mtSN = p => p && p.id != null ? ' <small>' + esc(pShort(p.id) || '') + '</
 function mtBanner(mt, html, tone){ mt.bn = {html, tone:tone || '', t:0}; const el = $('#lvBn'); if (el) { el.className = 'mt-bn ' + (tone || ''); el.innerHTML = html; void el.offsetWidth; el.classList.add('show'); } }
 function mtScore(mt, s){ mtSfx('goal'); LIVE.score[s]++; const sc = $('#lvScore'); if (sc) { sc.textContent = LIVE.score[0] + '-' + LIVE.score[1]; sc.classList.remove('flash'); void sc.offsetWidth; sc.classList.add('flash'); } }
 function mtKick(mt, s){
-  const c = mtOn(mt, s).filter(p => !p.gk).sort((a, b) => Math.abs(a.hx - MT_W / 2) + Math.abs(a.hv - MT_L / 2) - Math.abs(b.hx - MT_W / 2) - Math.abs(b.hv - MT_L / 2))[0];
-  mt.ball.x = MT_W / 2; mt.ball.y = MT_L / 2; mt.ball.tw = null;
-  if (c) { c.x = MT_W / 2 + (s ? 0.8 : -0.8); c.y = MT_L / 2 + (s ? -1.6 : 1.6); mtHold(mt, c); } mt.poss = s; mt.pt = 0.9;
+  const mid = MT_L / 2, cx = MT_W / 2, own = t => t === 0 ? 1 : -1;
+  const fw = mtOn(mt, s).filter(p => !p.gk).sort((a, b) => (s === 0 ? a.hv - b.hv : b.hv - a.hv) || Math.abs(a.hx - cx) - Math.abs(b.hx - cx));
+  const taker = fw[0], mate = fw[1];
+  [0, 1].forEach(t => mtOn(mt, t).forEach(p => {
+    const depth = t === 0 ? MT_L - p.hv : p.hv;
+    let d = p.gk ? 1.8 : Math.min(depth * 0.62, mid - 3);
+    let x = p.gk ? cx : p.hx, y = t === 0 ? MT_L - d : d;
+    if (!p.gk && t !== s && Math.hypot(x - cx, y - mid) < 11) y = mid + own(t) * Math.sqrt(121 - (x - cx) * (x - cx));
+    if (p === taker) { x = cx - own(s) * 0.8; y = mid + own(s) * 1.2; }
+    else if (p === mate) { x = cx + own(s) * 4; y = mid + own(s) * 1.8; }
+    p.x = p.tx = x; p.y = p.ty = y; p.vx = p.vy = 0; p.go = null;
+  }));
+  mt.ball.hold = null; mt.ball.tw = null; mt.ball.x = cx; mt.ball.y = mid; mt.ball.z = 0;
+  mt.poss = s; mt.koff = 1.4; mt.taker = taker || null; mt.pt = 99;
+}
+/* the whistle: the taker plays the ball back and the game goes on */
+function mtKickPass(mt){
+  const s = mt.poss, mid = MT_L / 2, t = mt.taker;
+  const q = mtOn(mt, s).filter(p => !p.gk && p !== t && (s === 0 ? p.y - mid : mid - p.y) > 6).sort((a, b) => Math.hypot(a.x - MT_W / 2, a.y - mid) - Math.hypot(b.x - MT_W / 2, b.y - mid))[0];
+  mtSfx('whistle');
+  if (q) mtBallTo(mt, q.x, q.y, 0.6, 0, q); else if (t) mtHold(mt, t);
+  mt.pt = 1.2;
 }
 function mtFree(mt){ mt.stop = false; mt.pl.forEach(a => a.forEach(p => { if (!p.exit) p.go = null; })); }
 function mtConfetti(mt, x, y, cols){ for (let i = 0; i < 70; i++) mt.conf.push({x, y, vx:(R() - 0.5) * 34, vy:-R() * 26 - 6, c:cols[i % cols.length], l:1.6 + R() * 1.1, w:0.5 + R() * 0.7, a:R() * 6}); }
@@ -6204,7 +6272,7 @@ function* mtGCel(mt, e, sc){
   yield 2.5;
   mtGoalCardOff(mt); mt.cel = null; sc.hop = 0; mtFree(mt); mt.pl[s].forEach(p => { p.hop = 0; });
   if (gk) gk.dive = 0;
-  yield* mtGHome(mt); mtKick(mt, 1 - s); yield 0.8; mtFree(mt);
+  yield* mtGHome(mt); mtKick(mt, 1 - s); yield 1.6; mtFree(mt);
 }
 function* mtGChance(mt, e){
   const s = e.s, sh = mtPlayer(mt, s, e.pid);
@@ -6400,26 +6468,28 @@ function mtUpdate(mt, dg){
   if (mt.injAsk && !mt.act) { const ie = mt.injAsk; mt.injAsk = null; if (liveSubOpen(ie)) return; }
   if (mt.act) { mt.act.wait -= dg; let guard = 0; while (mt.act && mt.act.wait <= 0 && guard++ < 20) { let n; try { n = mt.act.gen.next(); } catch (er) { try { console.error(er); } catch (e2) {} n = {done:true}; mtFree(mt); mtHold(mt, mt.ball.hold); mt.pt = 0.5; mt.cel = null; mtGoalCardOff(mt); mt.medics = null; } if (n.done) { mt.act = null; if (mt.over) { mtFinishNow(); return; } } else mt.act.wait += Math.max(0.05, n.value); } }
   else if (mt.hold > 0) mt.hold -= dg;
+  else if (mt.reKick != null) { mtKick(mt, mt.reKick); mt.reKick = null; }
+  else if (mt.koff > 0) {}
   else if (!mt.over) {
     mt.min += dg / MT_SECMIN;
     { const pt = r.posT || (r.posT = [0, 0]); pt[mt.poss] += dg; }
     const m = Math.floor(mt.min);
-    if (!mt.ht && mt.min >= 45) { mt.ht = true; mt.hold = 1.8; mtSfx('whistle2'); mtBanner(mt, '\u23F8 ' + LIVE.score[0] + '-' + LIVE.score[1], ''); }
-    else if (r.et && !mt.et && mt.min >= 90) { mt.et = true; mt.hold = 1.6; mtSfx('whistle2'); mtBanner(mt, '\u23F1 +30', ''); }
+    if (!mt.ht && mt.min >= 45) { mt.ht = true; mt.reKick = 1; mt.hold = 1.8; mtSfx('whistle2'); mtBanner(mt, '\u23F8 ' + LIVE.score[0] + '-' + LIVE.score[1], ''); }
+    else if (r.et && !mt.et && mt.min >= 90) { mt.et = true; mt.reKick = 0; mt.hold = 1.6; mtSfx('whistle2'); mtBanner(mt, '\u23F1 +30', ''); }
     else if (mt.evI < mt.evs.length && mt.evs[mt.evI].m <= mt.min) mtStartEvent(mt, mt.evs[mt.evI++]);
     else if (mt.min >= mt.end && mt.evI >= mt.evs.length) mtRun(mt, mtGEnd(mt));
     const ck = $('#lvClock'); if (ck && ck.dataset.m !== String(Math.min(m, mt.end))) { ck.dataset.m = String(Math.min(m, mt.end)); ck.textContent = Math.min(m, mt.end) + '\u2032'; }
     const bar = $('#lvBar'); if (bar) bar.style.width = Math.min(100, mt.min / mt.end * 100) + '%';
   }
   // passing in open play
-  if (!mt.act && !mt.hold && !mt.pkMode) {
+  if (mt.koff > 0) { mt.koff -= dg; if (mt.koff <= 0 && !mt.pkMode) mtKickPass(mt); }
+  else if (!mt.act && !mt.hold && !mt.pkMode) {
     mt.pt -= dg;
     if (mt.pt <= 0) mtIdlePass(mt);
   }
   // targets and movement
   const sp = (dir, f) => dir * f;
-  mtShapePlay(mt, dg);
-  if (!mt.cel && !mt.pkMode) mtApart(mt);
+  if (!(mt.koff > 0)) { mtShapePlay(mt, dg); if (!mt.cel && !mt.pkMode) mtApart(mt); }
   [0, 1].forEach(s => mt.pl[s].forEach(p => { if (p.state === 'on') { p.x = mtClamp(p.x, 1.8, MT_W - 1.8); p.y = mtClamp(p.y, 1.8, MT_L - 1.8); } }));
   // ball
   if (b.tw) {
@@ -6684,7 +6754,7 @@ function mtInit(r, it){
   const mt = mtSetup(r); MTS = mt; mt.cv = $('#lvCv');
   mt.snow = [11, 0, 1].includes((it && it.md ? mdDate(it.md) : nowDate()).getUTCMonth()); /* December, January, February */
   sqMount(); mtResize(); window.addEventListener('resize', mtResize);
-  mtKick(mt, 0); mt.pt = 0.8;
+  mtKick(mt, 0);
   mt.raf = requestAnimationFrame(mtFrame);
 }
 
@@ -9208,7 +9278,7 @@ afterMatchday=function(){after.apply(this,arguments);const w=(S.mg&&S.mg.wages)|
 function current(){
   const lg=S.fx.filter(f=>f[0]>S.md&&(f[1]===S.club||f[2]===S.club)).map(f=>f[0]);
   let best={md:lg.length?Math.min.apply(null,lg):1e9,C:null};
-  [[S.euro,'E'],[S.uel,'F'],[S.uecl,'G'],[S.cup,'C']].forEach(a=>{const C=a[0];if(!C||C.winner!=null||!h2In(C))return;
+  [[S.euro,'E'],[S.uel,'F'],[S.uecl,'G'],[S.cup,'C'],[S.lcup,'C'],[S.scup,'C']].forEach(a=>{const C=a[0];if(!C||C.winner!=null||!h2In(C))return;
     let md;if(C.type==='ucl'&&C.stage==='lp')md=C.lpSched.find(x=>x>S.md);
     else if((C.next||[]).includes(S.club))md=(C.l1&&C.sched2?C.sched2:C.sched)[C.rounds.length];
     if(md>S.md&&md<=best.md)best={md,C,key:a[1]};});
@@ -9428,7 +9498,7 @@ if(tac)window.mgLive=function(k){tac(k);sync();};
 /* cups: remember how a round was calculated so it can be replayed with the final score */
 const ko=koPlay;
 koPlay=function(C,playFn){
-  if(!S||![S.cup,S.euro,S.uel,S.uecl].includes(C))return ko(C,playFn);
+  if(!S||![S.cup,S.lcup,S.scup,S.euro,S.uel,S.uecl].includes(C))return ko(C,playFn);
   const snap=JSON.stringify(C),before=(S.news||[]).slice(),calls=[];
   ko(C,function(){const x=playFn.apply(this,arguments);calls.push(x);return x;});
   const k={C,snap,calls,winner:C.winner,news:(S.news||[]).filter(n=>!before.includes(n))};
@@ -9436,7 +9506,7 @@ koPlay=function(C,playFn){
 };
 const KEY={C:'cup',E:'euro',F:'uel',G:'uecl'};
 function recalc(it){
-  const r=it.res,C=S[KEY[it.sk]],k=it.kc,opp=cname(r.H.user?r.A.key:r.H.key);
+  const r=it.res,C=(it.kc&&it.kc.C)||S[KEY[it.sk]],k=it.kc,opp=cname(r.H.user?r.A.key:r.H.key);
   S.news=S.news.filter(n=>!String(n.text).includes(' vs '+opp+' ('+it.comp+')'));
   const word=r.sc[0]===r.sc[1]?'Draw':(r.sc[0]>r.sc[1])===!!r.H.user?'Win':'Loss';
   addNews(word+' '+r.sc[r.H.user?0:1]+'-'+r.sc[r.H.user?1:0]+' vs '+opp+' ('+it.comp+').');
