@@ -3079,6 +3079,7 @@ function ingest(d){
   try { fixCoarse(); } catch (e) {}
   try { addMLS(); } catch (e) { console.error(e); }
   try { fixCoachesSA(); } catch (e) { console.error(e); }
+  try { if (window.applyMLSWiki) window.applyMLSWiki(); } catch (e) { console.error(e); }
   Object.values(DB.players).forEach(p => { if (/^vinicius\b.*\b(junior|jr)\b/.test(p.full)) p.name = 'Vini Jr'; });
   DB.nationCrest = {}; DB.nations.forEach(n => { if (n.crest) DB.nationCrest[n.name] = n.crest; });
   fixCrests();
@@ -4762,7 +4763,7 @@ const FIXLOOK = [['baena',1,0,'k',1],['jamal musiala',2,15,'k',0],['raphinha',3,
 const mixh = x => { x = x >>> 0; x = Math.imul(x ^ (x >>> 16), 0x7feb352d); x = Math.imul(x ^ (x >>> 15), 0x846ca68b); return (x ^ (x >>> 16)) >>> 0; };
 FIXLOOK.unshift(['khephren thuram', 3, 19, 'k', 2]);
 function customLooks(){ try { return JSON.parse(store.get('fc:looks') || '{}'); } catch (e) { return {}; } }
-const COACH_LOOKS = [['sarri',1,3,'g',1,1],['pisacane',1,4,'d',1,0],['fabregas',1,4,'d',2,0],['alvini',1,2,'g',0,0],['de rossi',1,4,'m',2,0],['chivu',1,0,'d',1,0],['spalletti',1,2,'g',4,0],['gattuso',1,4,'d',2,0],['di francesco',1,4,'d',2,0],['amorim',1,4,'d',2,0],['juric',1,4,'s',0,0],['allegri',1,3,'g',0,0],['gasperini',0,9,'w',0,0],['aquilani',1,4,'d',2,0],['abate',1,1,'m',1,0],['runjaic',1,4,'s',1,0],['nagelsmann',0,9,'b',1,0],['ten hag',0,3,'d',1,0],['postecoglou',1,0,'g',2,0],['sarri',1,1,'g',1,1],['inzaghi',1,9,'d',0,0],['thiago motta',1,4,'d',2,0],['igor tudor',1,3,'d',1,0],['fabregas',1,4,'d',2,0],['farioli',1,4,'d',2,0],['sebastian hoeness',0,0,'b',1,0],['xavi hernandez',1,0,'k',1,0],['zidane',1,3,'d',1,0],['deschamps',1,1,'g',0,0],['scaloni',1,0,'d',1,0],['pochettino',1,2,'b',0,0],['ernesto valverde',1,1,'g',0,0],['marcelino',1,1,'g',0,0],['bordalas',1,1,'g',0,0],['marco rose',0,9,'m',1,0],['rosenior',3,1,'k',2,0],['dyche',0,3,'r',2,0],['graham potter',0,0,'m',2,0],['lopetegui',1,9,'s',0,0],['benitez',1,1,'g',0,0],['pioli',0,3,'g',1,0],['ranieri',0,9,'g',0,0],['vieira',4,3,'k',1,0],['jorge jesus',1,8,'g',0,0],['rui borges',1,4,'d',1,0],['okan buruk',1,0,'s',1,0],['lampard',0,0,'b',1,0],['gerrard',0,0,'m',1,0],['brendan rodgers',0,0,'s',0,0],['peter bosz',0,3,'g',0,0],['van persie',1,9,'k',1,0],['thierry henry',3,3,'k',1,0],['simeone',1,15,'d',1,0],['flick',1,1,'g',1,0],['xabi alonso',0,4,'b',2,0],['arbeloa',1,4,'d',1,0],['mourinho',1,4,'w',0,0],['arteta',1,2,'k',0,0],['guardiola',1,3,'g',2,0],['maresca',1,2,'d',0,0],['slot',0,3,'d',1,0],['iraola',1,9,'d',1,0],['amorim',1,4,'d',2,0],['carrick',0,0,'m',0,0],['kompany',3,3,'k',2,0],['luis enrique',1,0,'g',0,0],['emery',1,4,'k',0,0],['ancelotti',0,9,'g',0,0],['allegri',1,9,'g',0,0],['conte',1,9,'d',0,0],['chivu',0,0,'d',1,0],['gasperini',0,9,'g',0,0],['spalletti',1,3,'g',1,0],['pellegrini',1,9,'g',0,0],['de zerbi',1,3,'k',2,0],['howe',0,9,'m',0,0],['thomas frank',0,0,'m',1,0],['glasner',0,0,'g',0,0],['nuno espirito santo',3,3,'k',2,0],['moyes',0,1,'g',0,0],['tuchel',0,1,'m',1,0],['klopp',0,16,'l',1,1],['kovac',1,0,'g',0,0],['marco silva',1,1,'k',1,0],['hurzeler',0,4,'b',1,0]]; /* [surname, skin, hair style, colour, beard, glasses] */
+const COACH_LOOKS = [['sarri',1,3,'g',1,1],['pisacane',1,4,'d',1,0],['fabregas',1,4,'d',2,0],['alvini',1,3,'g',0,0],['de rossi',1,4,'m',2,0],['chivu',1,0,'d',1,0],['spalletti',1,3,'g',4,0],['gattuso',1,4,'d',2,0],['di francesco',1,4,'d',2,0],['amorim',1,4,'d',2,0],['juric',1,4,'s',0,0],['allegri',1,3,'g',0,0],['gasperini',0,9,'w',0,0],['aquilani',1,4,'d',2,0],['abate',1,1,'m',1,0],['runjaic',1,4,'s',1,0],['nagelsmann',0,9,'b',1,0],['ten hag',0,3,'d',1,0],['postecoglou',1,0,'g',2,0],['sarri',1,1,'g',1,1],['inzaghi',1,9,'d',0,0],['thiago motta',1,4,'d',2,0],['igor tudor',1,3,'d',1,0],['fabregas',1,4,'d',2,0],['farioli',1,4,'d',2,0],['sebastian hoeness',0,0,'b',1,0],['xavi hernandez',1,0,'k',1,0],['zidane',1,3,'d',1,0],['deschamps',1,1,'g',0,0],['scaloni',1,0,'d',1,0],['pochettino',1,3,'b',0,0],['ernesto valverde',1,1,'g',0,0],['marcelino',1,1,'g',0,0],['bordalas',1,1,'g',0,0],['marco rose',0,9,'m',1,0],['rosenior',3,1,'k',2,0],['dyche',0,3,'r',2,0],['graham potter',0,0,'m',2,0],['lopetegui',1,9,'s',0,0],['benitez',1,1,'g',0,0],['pioli',0,3,'g',1,0],['ranieri',0,9,'g',0,0],['vieira',4,3,'k',1,0],['jorge jesus',1,8,'g',0,0],['rui borges',1,4,'d',1,0],['okan buruk',1,0,'s',1,0],['lampard',0,0,'b',1,0],['gerrard',0,0,'m',1,0],['brendan rodgers',0,0,'s',0,0],['peter bosz',0,3,'g',0,0],['van persie',1,9,'k',1,0],['thierry henry',3,3,'k',1,0],['simeone',1,15,'d',1,0],['flick',1,1,'g',1,0],['xabi alonso',0,4,'b',2,0],['arbeloa',1,4,'d',1,0],['mourinho',1,4,'w',0,0],['arteta',1,3,'k',0,0],['guardiola',1,3,'g',2,0],['maresca',1,3,'d',0,0],['slot',0,3,'d',1,0],['iraola',1,9,'d',1,0],['amorim',1,4,'d',2,0],['carrick',0,0,'m',0,0],['kompany',3,3,'k',2,0],['luis enrique',1,1,'g',0,0],['emery',1,4,'k',0,0],['ancelotti',0,9,'g',0,0],['allegri',1,9,'g',0,0],['conte',1,9,'d',0,0],['chivu',0,0,'d',1,0],['gasperini',0,9,'g',0,0],['spalletti',1,3,'g',1,0],['pellegrini',1,9,'g',0,0],['de zerbi',1,3,'k',2,0],['howe',0,9,'m',0,0],['thomas frank',0,0,'m',1,0],['glasner',0,0,'g',0,0],['nuno espirito santo',3,3,'k',2,0],['moyes',0,1,'g',0,0],['tuchel',0,1,'m',1,0],['klopp',0,16,'l',1,1],['kovac',1,0,'g',0,0],['marco silva',1,1,'k',1,0],['hurzeler',0,4,'b',1,0]]; /* [surname, skin, hair style, colour, beard, glasses] */
 function mt(e){ return e.m + (e.x ? '+' + e.x : ''); }
 /* Skin and hair colour fixes: [name, skin 0-4, hair colour]. Style and beard stay as they were. */
 const COLORFIX = [['ngumoha',4,'k'],['matias soule',1,'d'],['jaouen hadjam',2,'k'],['valentin carboni',1,'d'],['nico paz',1,'d'],['thiago almada',2,'k'],['giuliano simeone',1,'d'],['julian alvarez',1,'d'],['franco mastantuono',1,'d'],['exequiel palacios',1,'d'],['giovani lo celso',1,'b'],['nahuel molina',2,'d'],['lisandro martinez',1,'d'],['manuel locatelli',1,'d'],['arda guler',1,'d'],['pablo barrios',1,'d'],['antoine milambo',4,'k'],['brian brobbey',4,'k'],['quinten timber',3,'k'],['jurrien timber',4,'k'],['lutsharel geertruida',4,'k'],['ian maatsen',4,'k'],['jorrel hato',4,'k'],['sontje hansen',4,'k'],['crysencio summerville',4,'k'],['steven bergwijn',4,'k'],['georginio wijnaldum',4,'k'],['pierre kalulu',4,'k'],['ibrahima konate',4,'k'],['youssouf fofana',4,'k'],['manu kone',4,'k'],['boubacar kamara',4,'k'],['aurelien tchouameni',4,'k'],['jean-philippe mateta',4,'k'],['axel disasi',4,'k'],['benoit badiashile',4,'k'],['malo gusto',2,'k'],['christopher nkunku',3,'k'],['moussa diaby',4,'k'],['kingsley coman',3,'k'],['anthony elanga',4,'k'],['antoine semenyo',4,'k'],['tariq lamptey',4,'k'],['mohammed salisu',4,'k'],['inaki williams',4,'k'],['nico williams',4,'k'],['samu aghehowa',4,'k'],['omar richards',4,'k'],['ivan toney',4,'k'],['axel tuanzebe',4,'k'],['eddie nketiah',4,'k'],['joe aribo',4,'k'],['calvin bassey',4,'k'],['wilfred ndidi',4,'k'],['alex iwobi',4,'k'],['victor boniface',4,'k'],['nicolas jackson',4,'k'],['pape matar sarr',4,'k'],['lamine camara',4,'k'],['iliman ndiaye',4,'k'],['abdoulaye doucoure',4,'k'],['idrissa gueye',4,'k'],['amadou onana',4,'k'],['nathan ngoy',4,'k'],['mario lemina',4,'k'],['andre-frank zambo anguissa',4,'k'],['carlos baleba',4,'k'],['bryan mbeumo',2,'k'],['yoane wissa',4,'k'],['simon adingra',4,'k'],['franck kessie',4,'k'],['sebastien haller',4,'k'],['amad diallo',4,'k'],['odilon kossounou',4,'k'],['edmond tapsoba',4,'k'],['tyrick mitchell',4,'k'],['ola aina',4,'k'],['chiedozie ogbene',4,'k']];
@@ -4774,7 +4775,7 @@ function lookOf(id){
   return c ? Object.assign({}, L, {sk:SKIN_HEX[c[1]], skI:c[1], hc:HCOL[c[2]], known:true}) : L;
 }
 function baseLook(id){
-  if (typeof id === 'string' && id.indexOf('coach ') === 0) { const cn = nn(id.slice(6)), cl = COACH_LOOKS.find(x => nameHas(cn, x[0])); if (cl) return {sk:SKIN_HEX[cl[1]], skI:cl[1], hc:HCOL[cl[3]], st:cl[2], beard:cl[4], glasses:cl[5], known:true}; }
+  if (typeof id === 'string' && id.indexOf('coach ') === 0) { const cn = nn(id.slice(6)), cl = COACH_LOOKS.find(x => nameHas(cn, x[0])); if (cl) return {sk:SKIN_HEX[cl[1]], skI:cl[1], hc:HCOL[cl[3]], st:cl[2], beard:cl[4], glasses:cl[5], bw:cl[0] === 'arteta' ? 1.35 : cl[0] === 'maresca' ? 1.1 : 0, known:true}; }
   const pl = typeof id === 'number' ? P(id) : null, full = pl ? (pl.full || '') : '';
   const fx = (full && /bruno fernandes|mbeumo/.test(full) ? FIXLOOK.find(x => nameHas(full, x[0])) : null) || !customLooks()[full] && (FIXLOOK.find(x => nameHas(full, x[0])) || (full === 'pedri' ? ['pedri',0,0,'k',0] : null));
   if (fx) return {sk:SKIN_HEX[fx[1]], skI:fx[1], hc:HCOL[fx[3]], st:fx[2], beard:fx[4], known:true};
@@ -4868,7 +4869,7 @@ function headPart(id){
   const stach = (L.beard === 3 || L.beard === 4 || (L.beard === 0 && !L.known && (hv >>> 21) % 100 < 10)) ? '<path d="M28.2 24.4 C30 23.4 34 23.4 35.8 24.4 C34 25 30 25 28.2 24.4Z" fill="' + hc + '"/>' : '';
   return back + locks + '<ellipse cx="' + earx + '" cy="18.4" rx="' + (1.9 * big) + '" ry="' + (3 * big) + '" fill="' + sd + '"/><ellipse cx="' + (64 - earx) + '" cy="18.4" rx="' + (1.9 * big) + '" ry="' + (3 * big) + '" fill="' + sd + '"/><path d="' + HEAD + '" fill="' + sk + '"/>' +
     '<path d="M24 24 C25.6 29.6 28 31.6 32 31.6 C36 31.6 38.4 29.6 40 24 C39.4 28.4 36.6 30.4 32 30.4 C27.4 30.4 24.6 28.4 24 24Z" fill="' + sd + '" opacity=".3"/>' + top + beard + stach +
-    '<path d="M' + (32 - ex - 3.3) + ' ' + (13.9 + tilt) + ' L' + (32 - ex + 2.1) + ' ' + (14.9 - tilt) + ' M' + (32 + ex + 3.3) + ' ' + (13.9 + tilt) + ' L' + (32 + ex - 2.1) + ' ' + (14.9 - tilt) + '" stroke="' + (L.brow || (lum(hc) > 0.45 ? shade(hc, 0.3) : hc)) + '" stroke-width="' + bw + '" stroke-linecap="round" fill="none"/>' +
+    '<path d="M' + (32 - ex - 3.3) + ' ' + (13.9 + tilt) + ' L' + (32 - ex + 2.1) + ' ' + (14.9 - tilt) + ' M' + (32 + ex + 3.3) + ' ' + (13.9 + tilt) + ' L' + (32 + ex - 2.1) + ' ' + (14.9 - tilt) + '" stroke="' + (L.brow || (lum(hc) > 0.45 ? shade(hc, 0.3) : hc)) + '" stroke-width="' + (L.bw || bw) + '" stroke-linecap="round" fill="none"/>' +
     '<ellipse cx="' + (32 - ex) + '" cy="' + ey + '" rx="2" ry="1.1" fill="#fff"/><ellipse cx="' + (32 + ex) + '" cy="' + ey + '" rx="2" ry="1.1" fill="#fff"/><circle cx="' + (32 - ex + 0.2) + '" cy="' + ey + '" r="1" fill="' + ic1 + '"/><circle cx="' + (32 + ex - 0.2) + '" cy="' + ey + '" r="1" fill="' + ic1 + '"/>' +
     '<path d="M32 ' + (ey + 0.6) + ' L' + (31.2 - (nl - 3.6) * 0.05) + ' ' + (ey + nl) + ' Q32 ' + (ey + nl + 0.8) + ' 32.8 ' + (ey + nl) + '" fill="none" stroke="' + sd2 + '" stroke-width=".85" stroke-linejoin="round" stroke-linecap="round"/><path d="M' + (32 - mw / 2) + ' 26.4 L' + (32 + mw / 2) + ' 26.4" stroke="' + (L.beard ? shade(sk, 0.55) : sd2) + '" stroke-width="1.1" stroke-linecap="round"/>';
 }
@@ -10105,14 +10106,16 @@ const SIT = (function(){
     const tache = (c, o) => P2('M27.8 25.8 C29.4 23.4 34.6 23.4 36.2 25.8 C34 24.8 30 24.8 27.8 25.8Z', c, o);
     if (/simeone/.test(m)) return tache('#2a1b12') + P2('M28.4 28.2 C29.4 33.4 34.6 33.4 35.6 28.2 C34 29.6 30 29.6 28.4 28.2Z', '#3a2c23', '.9') + L2('M22.2 12.5 L22.4 19 M41.8 12.5 L41.6 19', '#8d8884', 1.6) + L2('M30.6 30.6 l.4 1.2 M33.2 30.4 l-.3 1.3', '#b9b4ae', .6) + L2('M27 9.8 Q32 8.8 37 9.8 M28 12 Q32 11.2 36 12', 'rgba(90,45,25,.35)', .5) + eyes('#5d6b63');
     if (/mourinho/.test(m)) return L2('M' + (32 - ex - 3) + ' 14.6 L' + (32 - ex + 2) + ' 14.4 M' + (32 + ex + 3) + ' 14.6 L' + (32 + ex - 2) + ' 14.4', '#55504b', 1.5) + tache('#a9a7a5', '.6') + L2('M29.4 27 Q32 26 34.6 27', '#8a4f41', 1.1) + eyes('#4a3a22');
-    if (/maresca/.test(m)) return P2('M22.2 20.5 C22.6 28.5 26.5 33.2 32 33.2 C37.5 33.2 41.4 28.5 41.8 20.5 C40.4 24.6 37.6 24.4 35.8 23.8 C33.6 23 30.4 23 28.2 23.8 C26.4 24.4 23.6 24.6 22.2 20.5Z', '#8f8a85', '.72') + P2('M27.6 30 C29.4 33.4 34.6 33.4 36.4 30 C34 31 30 31 27.6 30Z', '#d8d5d1', '.9') + tache('#655d56') + L2('M29.6 26.5 L34.4 26.5', '#8a5a4c', 1.1) + L2('M26 7.5 Q29 5.2 33 5', 'rgba(255,255,255,.45)', 1.6) + eyes('#5f7467');
+    if (/maresca/.test(m)) return P2('M22.2 20.5 C22.6 28.5 26.5 33.2 32 33.2 C37.5 33.2 41.4 28.5 41.8 20.5 C40.4 24.6 37.6 24.4 35.8 23.8 C33.6 23 30.4 23 28.2 23.8 C26.4 24.4 23.6 24.6 22.2 20.5Z', '#a39e99', '.75') + P2('M26 28.6 C28 34.2 36 34.2 38 28.6 C36 30.2 34 29 32 29 C30 29 28 30.2 26 28.6Z', '#dedbd7', '.95') + tache('#655d56') + L2('M29.6 26.5 L34.4 26.5', '#8a5a4c', 1.1) + L2('M26 7.5 Q29 5.2 33 5', 'rgba(255,255,255,.45)', 1.6) + eyes('#5f7467');
     const jaw = 'M22.2 21 C22.8 28.6 26.6 33 32 33 C37.4 33 41.2 28.6 41.8 21 C40 25 37.4 25 35.6 24.4 C33.4 23.6 30.6 23.6 28.4 24.4 C26.6 25 24 25 22.2 21Z';
     /* Pochettino: thick wavy brown hair parted off-centre, falling over the temples; greying stubble */
-    if (/pochettino/.test(m)) return P2('M20.6 21 C18 14 19 4.8 26 2.4 C29 .4 33 .8 34.4 2.6 C40 .8 45.6 5.6 45 12 C45.6 15.6 44.6 18.6 42.8 21 C43 16 42.4 13.6 40.8 11.8 C38.4 11.4 35.8 9 34.4 5.6 C32.6 9.8 27.6 12.4 23.6 12.8 C22 14.8 21.2 17.6 20.6 21Z', '#3d2819') + L2('M33.6 4.6 C30.6 8 27 10 23.4 10.8 M35.6 4.4 C37.6 7.8 40 9.4 43 10.4 M27 4.4 C24.4 5.8 22.4 8.4 21.8 11', '#7a5a3e', .8) + P2(jaw, '#6d625a', '.38') + tache('#5a4c42', '.85') + L2('M28.6 30.4 l.3 1 M31 31.4 l.2 1 M34 31 l-.2 1', '#c2bdb6', .6) + eyes('#4a3322');
+    if (/pochettino/.test(m)) {
+      const hair = P2('M20.8 24 C19 22.6 19.6 20.4 18.8 18.6 C17.4 16.4 18.6 14 18.4 11.6 C18.4 7.6 21 5.4 23.4 4.6 C25 1.6 29 .6 32 2 C35 -.4 40.4 .4 42.2 3.2 C45.4 4.4 46.6 8 45.8 11 C47 14 45.4 16.2 45.6 18.6 C44.6 20.4 45 22.6 43.2 24 C43.6 21 43.2 19 42.2 17.4 C42.8 15 41.6 13.4 40.2 12.8 C37.4 12 35.4 9.6 34.2 6.8 C32.8 9 30.8 10.2 28.6 10.6 C29.4 11.6 29.6 12.6 29.4 13.6 C27.6 12.4 25.4 12 23.6 13 C22.2 14.4 22.4 16.2 21.8 17.6 C20.8 19.4 20.4 21.4 20.8 24Z', '#33211a');
+      const waves = L2('M33.8 4.4 C31.4 7.6 27.8 8 25 10.6 C23 12 21.4 12.6 20.4 15.4 M35.6 4.6 C37 7.6 40.6 8 42 10.6 C43.6 12.6 43.4 14.6 44.4 16.6 M24.4 5.4 C22.4 7.4 22.8 9 21 11 M38.6 3.4 C41.4 5 41.4 7 43.8 9 M28.6 2.8 C27 4.4 24.6 5.6 24 8', '#6e503a', .9) + L2('M30.6 3.4 C28.6 6 26.4 6.4 24.6 8.6 M37 3.6 C38.4 5.8 40.4 6.4 41.4 8.6', '#8d6c50', .5);
+      return hair + waves + P2(jaw, '#7d7068', '.3') + tache('#53443a', '.8') + P2('M29.4 29.4 Q32 32.8 34.6 29.4 Q32 30.6 29.4 29.4Z', '#8a8079', '.7') + L2('M28.6 11.8 Q32 11 35.6 11.8', 'rgba(120,70,40,.35)', .5) + eyes('#4a3322'); }
     /* Arteta: black hair slicked to the side with a clear parting; short dark stubble */
-    if (/arteta/.test(m)) return P2('M21.4 17.5 C20 8 23.6 2.6 30 1.6 C38 .2 44.4 4.8 42.6 17.5 C42 12.8 40.4 10.4 38 9.4 C33 8 28.6 9.6 25.4 9.6 C23.2 11.6 22 14 21.4 17.5Z', '#0f0d0c') + L2('M26.4 9 C27.6 5.4 31 3 36 2.8', '#c9b9a6', .6) + L2('M28.6 8.4 C31.6 5.4 36 4.6 40.6 6.6 M31.6 8.4 C34.6 7 38 7.2 41 9.4', '#4a4542', .8) + P2(jaw, '#241c17', '.3') + tache('#1f1813', '.8') + P2('M29.6 29.4 Q32 32.6 34.4 29.4 Q32 30.4 29.6 29.4Z', '#1f1813', '.75') + eyes('#3a2616');
-    /* short grey cropped hair, receding temples, salt-and-pepper stubble, wide talking smile */
-    if (/luis enrique/.test(m)) return P2('M22.4 13.5 C22.6 9.6 24 8 26.6 7.8 C25.4 9.6 24.6 11.4 24.2 14Z M41.6 13.5 C41.4 9.6 40 8 37.4 7.8 C38.6 9.6 39.4 11.4 39.8 14Z', l.sk) + L2('M27 5.6 l.6 1.8 M30.4 4.6 l.4 2 M33.8 4.6 l-.2 2 M37 5.6 l-.6 1.8', '#e2e0dd', .7) + P2(jaw, '#85807b', '.45') + tache('#77716c', '.9') + P2('M28.8 25.8 Q32 26.6 35.2 25.8 Q34.4 29.4 32 29.4 Q29.6 29.4 28.8 25.8Z', '#5a2a24') + P2('M29.4 26.1 Q32 26.8 34.6 26.1 L34.3 27 Q32 27.5 29.7 27Z', '#fff') + L2('M27 10.8 Q32 9.8 37 10.8 M28.4 12.6 Q32 12 35.6 12.6', 'rgba(110,60,35,.4)', .5) + eyes('#5a4630');
+    if (/arteta/.test(m)) return P2('M21.2 18 C19.8 9 21.6 4.2 27 2.6 C33 .6 41.4 1.8 43 8 C43.8 11.4 43.4 14.6 42.6 18 C42.2 14 41.2 11.6 39.6 10.4 C35 8.6 30 9.8 26.2 8.8 C24.4 10 22.8 12 22.4 14 C21.8 15.4 21.4 16.6 21.2 18Z', '#100e0d') + L2('M26.4 8.4 C27 6 28.4 4.4 30.6 3.4', '#b89a80', .55) + L2('M28.4 7.6 C31.6 4.6 36.6 3.8 41.4 6 M30.6 8.8 C34 6.8 38.4 6.8 41.8 9.4', '#3f3a37', .7) + P2(jaw, '#3a2a20', '.14') + tache('#2a2019', '.65') + P2('M30 29.6 Q32 32.4 34 29.6 Q32 30.5 30 29.6Z', '#2a2019', '.65') + L2('M25.4 27.5 Q27.5 31.4 32 32 Q36.5 31.4 38.6 27.5', 'rgba(42,32,25,.35)', 1.2) + eyes('#3a2616');
+    if (/luis enrique/.test(m)) return P2(jaw, '#85807b', '.45') + tache('#77716c', '.9') + P2('M28.8 25.8 Q32 26.6 35.2 25.8 Q34.4 29.4 32 29.4 Q29.6 29.4 28.8 25.8Z', '#5a2a24') + P2('M29.4 26.1 Q32 26.8 34.6 26.1 L34.3 27 Q32 27.5 29.7 27Z', '#fff') + L2('M27 10.8 Q32 9.8 37 10.8 M28.4 12.6 Q32 12 35.6 12.6', 'rgba(110,60,35,.4)', .5) + eyes('#5a4630');
     if (/flick/.test(m)) return tache('#a5a19d', '.9') + P2('M28.4 25.6 Q32 26.6 35.6 25.6 Q34.6 29.2 32 29.2 Q29.4 29.2 28.4 25.6Z', '#fff') + L2('M28.4 25.6 Q32 26.6 35.6 25.6 Q34.6 29.2 32 29.2 Q29.4 29.2 28.4 25.6Z', '#7d463a', .6) + P2('M26.5 29.5 C29 33.8 35 33.8 37.5 29.5 C34.5 31.4 29.5 31.4 26.5 29.5Z', '#b4b0ac', '.85') + eyes('#3f7fc0');
     return '';
   }
@@ -12093,6 +12096,72 @@ window.pickKits=function(cid){
   const h=kitPair(cid),name=coachOf(cid);if(!name)return h;
   return '<div class="kitcoach">'+h+'<div class="coachtile">'+coachFace(cid)+'<b>'+esc(name)+'</b><span class="small muted">Coach</span></div></div>';
 };
+})();
+</script>
+<script id="mls-wiki">
+(function(){
+/* MLS: real squads, shirt numbers and crests from Wikipedia (kept in this browser for 7 days) */
+const T=['Inter Miami CF','Los Angeles FC','Vancouver Whitecaps FC','FC Cincinnati','Philadelphia Union','San Diego FC','Seattle Sounders FC','Nashville SC','Chicago Fire FC','Orlando City SC','Columbus Crew','New York City FC','Minnesota United FC','LA Galaxy','Atlanta United FC','Charlotte FC','New York Red Bulls','Portland Timbers','Real Salt Lake','Austin FC','FC Dallas','Houston Dynamo FC','Colorado Rapids','San Jose Earthquakes','Toronto FC','New England Revolution','St. Louis City SC','Sporting Kansas City','D.C. United','CF Montréal'];
+const KEY='fc:mlswiki1';
+const NAT={USA:'United States',CAN:'Canada',ARG:'Argentina',BRA:'Brazil',MEX:'Mexico',COL:'Colombia',ENG:'England',GER:'Germany',FRA:'France',ESP:'Spain',KOR:'South Korea',POL:'Poland',URU:'Uruguay',PAR:'Paraguay',VEN:'Venezuela',GHA:'Ghana',DEN:'Denmark',NOR:'Norway',SWE:'Sweden',POR:'Portugal',NED:'Netherlands',BEL:'Belgium',CRO:'Croatia',SRB:'Serbia',JPN:'Japan',ECU:'Ecuador',PER:'Peru',CHI:'Chile',NGA:'Nigeria',SEN:'Senegal',JAM:'Jamaica',ITA:'Italy',SUI:'Switzerland',AUT:'Austria',GAB:'Gabon',CIV:'Ivory Coast'};
+const POSW={GK:['GK'],DF:['CB','CB','RB','LB'],MF:['CM','CDM','CAM','CM'],FW:['ST','RW','LW','ST']};
+let data=null;
+try{const c=JSON.parse(store.get(KEY)||'null');if(c&&Date.now()-c.t<6048e5)data=c;}catch(e){}
+function squad(text){
+  const i=text.search(/==+\s*(Current squad|Current roster|Roster|Players|First[- ]team( squad)?)\s*==+/i);
+  if(i<0)return [];
+  let part=text.slice(i,i+14000);
+  const stop=part.slice(10).search(/\n===?\s*(Out on loan|On loan|Notable|Former|Reserve|Retired|Staff|Technical|Management)/i);
+  if(stop>0)part=part.slice(0,stop+10);
+  part=part.replace(/<!--[\s\S]*?-->|<ref[\s\S]*?(<\/ref>|\/>)/g,'').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1');
+  const out=[];
+  (part.match(/\{\{\s*(fs|football squad)[ _]?player[^{}]*(\{\{[^{}]*\}\}[^{}]*)*\}\}/gi)||[]).forEach(t=>{
+    const get=k=>{const m=t.match(new RegExp('\\|\\s*'+k+'\\s*=\\s*([^|}{\\n]*)','i'));return m?m[1].trim():'';};
+    let name=get('name');
+    const sn=t.match(/\{\{\s*sortname\s*\|([^|}]*)\|([^|}]*)/i);if(sn)name=(sn[1]+' '+sn[2]).trim();
+    const pos=get('pos').toUpperCase();
+    if(name&&POSW[pos])out.push([name,pos,parseInt(get('no'),10)||0,get('nat').toUpperCase()]);
+  });
+  return out;
+}
+window.applyMLSWiki=function(){
+  if(!data||!DB.L.MLS)return;
+  T.forEach((title,i)=>{
+    const id=900001+i,club=DB.clubs[id],d=data.c[title];if(!club||!d)return;
+    if(d.crest)club.crest=d.crest;
+    if(!d.squad||d.squad.length<15)return;
+    const stars=[],free=[],count={};
+    Object.values(DB.players).forEach(p=>{if(p.club!==id)return;if(p.id<9000050+i*100&&p.id>=9000001+i*100)stars.push(p);else if(p.id>=9000050+i*100&&p.id<9000100+i*100)free.push(p.id);});
+    free.forEach(pid=>delete DB.players[pid]);
+    let k=0;const str=club.str;
+    d.squad.slice(0,45).forEach(([name,pos,no,nat])=>{
+      const full=noAcc(name).toLowerCase();
+      const star=stars.find(p=>p.full===full);if(star){star.shirt=no||star.shirt;return;}
+      const n=count[pos]=(count[pos]||0)+1,list=POSW[pos],h=hash(full),pid=9000050+i*100+k++;
+      const age=19+h%14,ovr=clamp(str-8+(h>>>4)%9-(age<21?4:0),52,79);
+      DB.players[pid]={id:pid,name,full,pos:list[(n-1)%list.length],dob:(DB.season-age)+'-03-15',nat:NAT[nat]||nat,club:id,ovr,pot:age<=22?ovr+4+h%9:ovr,shirt:no};
+    });
+  });
+};
+async function load(){
+  const res={t:Date.now(),c:{}};
+  for(let a=0;a<T.length;a+=10){
+    const part=T.slice(a,a+10);
+    const url='https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=revisions%7Cpageimages&rvprop=content&rvslots=main&piprop=thumbnail&pithumbsize=250&pilicense=any&pilimit=50&titles='+encodeURIComponent(part.join('|'));
+    const q=(await (await fetch(url)).json()).query;
+    const back={};(q.redirects||[]).forEach(r=>back[r.to]=r.from);
+    q.pages.forEach(pg=>{
+      const rev=pg.revisions&&pg.revisions[0];
+      res.c[back[pg.title]||pg.title]={crest:pg.thumbnail?pg.thumbnail.source:'',squad:rev?squad(rev.slots.main.content):[]};
+    });
+  }
+  data=res;try{store.set(KEY,JSON.stringify(res));}catch(e){}
+  const wait=()=>{if(!DB.L.MLS)return setTimeout(wait,500);if(!S){applyMLSWiki();rebuildRosters();UI.mosaic=null;if(!(document.activeElement&&document.activeElement.tagName==='INPUT'))render();}};
+  wait();
+}
+window.mlsSquad=squad;
+if(!data)load().catch(e=>console.warn('MLS data not loaded',e));
+else if(DB.L.MLS&&!S){applyMLSWiki();rebuildRosters();}
 })();
 </script>
 </body>
