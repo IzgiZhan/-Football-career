@@ -5062,9 +5062,31 @@ function h2Table(tbl, title, tabV, zone, foot){
   return '<div class="card h2c"><div class="spread"><h3 class="row" style="margin:0">' + ic('trophy') + esc(title) + '</h3><button class="btn sm ghost" data-a="tab" data-v="' + tabV + '">Full' + ic('chev') + '</button></div>' +
     '<table class="tbl compact" style="margin-top:6px"><thead><tr><th>#</th><th>Club</th><th class="r">P</th><th class="r">GD</th><th class="r">Pts</th></tr></thead><tbody>' + rows + '</tbody></table>' + (foot ? '<div style="margin-top:6px">' + foot + '</div>' : '') + '</div>';
 }
+function h2Stages(C){
+  const me = S.club, played = C.rounds || [], alive = C.winner == null && ((C.next || []).indexOf(me) >= 0 || (C.byes || []).indexOf(me) >= 0);
+  const byeNow = alive && (C.next || []).indexOf(me) < 0;
+  const nameAt = i => (C.prelim && i === 0) ? (C.type === 'ucl' ? 'Knockout play-off' : 'Qualifying round') : ({1:'Final', 2:'Semi-finals', 3:'Quarter-finals', 4:'Round of 16', 5:'Round of 32', 6:'Round of 64'}[C.total - i] || ('Round ' + (i + 1)));
+  const row = (i, name, mid, tag, cls) => '<div class=\"row\" style=\"justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid rgba(127,127,127,.18);flex-wrap:nowrap' + (cls ? ';font-weight:700' : '') + '\"><div><div>' + esc(name) + '</div><div class=\"small muted\">' + (C.sched && C.sched[i] ? '<span>' + esc(mdDateText(C.sched[i])) + '</span> ' : '') + mid + '</div></div>' + tag + '</div>';
+  const vs = o => '<span>vs</span> <b>' + esc(cname(o)) + '</b>';
+  let out = '';
+  for (let i = 0; i < Math.max(C.total || 0, played.length); i++) {
+    const rd = played[i];
+    if (rd) {
+      const t = (rd.ties || []).find(x => x[0] === me || x[1] === me);
+      if (!t) { out += row(i, rd.name, '', '<span class=\"small muted\">' + (i === 0 && C.prelim ? 'Bye' : 'Not played') + '</span>'); continue; }
+      const h = t[0] === me, won = t[5] === me;
+      out += row(i, rd.name, vs(h ? t[1] : t[0]) + ' <b>' + (h ? t[2] + '-' + t[3] : t[3] + '-' + t[2]) + '</b>', '<span class=\"tag' + (won ? ' g' : '') + '\">' + (won ? 'Won' : 'Lost') + '</span>');
+    } else {
+      const now = i === played.length && C.winner == null;
+      let o = null; if (now && alive && !byeNow) o = koOpponent(C);
+      out += row(i, nameAt(i), o != null ? vs(o) : (now && byeNow ? '<span>You skip this round</span>' : alive ? '<span>Opponent not drawn yet</span>' : ''), now ? '<span class=\"tag g\">Current stage</span>' : '<span class=\"small muted\">Later</span>', now);
+    }
+  }
+  return out;
+}
 function h2KoCard(C, title){
-  let opp = ''; try { const o = (C.winner == null && (C.next || []).indexOf(S.club) >= 0) ? koOpponent(C) : null; if (o != null) opp = '<div style="margin-top:10px" class="row">' + clubCrest(o, 'md') + '<div><div class="small muted">Next opponent</div><b>' + esc(cname(o)) + '</b></div></div>'; } catch (e) {}
-  return '<div class="card h2c"><div class="spread"><h3 class="row" style="margin:0">' + ic('trophy') + esc(title) + '</h3><button class="btn sm ghost" data-a="tab" data-v="cups">Full' + ic('chev') + '</button></div><div style="margin-top:10px">' + h2Status(C) + '</div>' + opp + '</div>';
+  const me = S.club, alive = C.winner == null && ((C.next || []).indexOf(me) >= 0 || (C.byes || []).indexOf(me) >= 0);
+  return '<div class=\"card h2c\"><div class=\"spread\"><h3 class=\"row\" style=\"margin:0\">' + ic('trophy') + esc(title) + '</h3><button class=\"btn sm ghost\" data-a=\"tab\" data-v=\"cups\">Full' + ic('chev') + '</button></div>' + (alive ? '' : '<div style=\"margin-top:10px\">' + h2Status(C) + '</div>') + '<div style=\"margin-top:10px\">' + h2Stages(C) + '</div></div>';
 }
 function h2Players(key, title){
   const st = S.st[key] || {}, out = [];
@@ -8574,7 +8596,7 @@ const EV=[
 ['night','{P} was seen out late before a match.',[['Bench him for a match',{out:1,r:5,m:-4}],['Private talk',{g:[.6,{m:4},{m:-5,r:-4}]}],['Ignore it',{m:-4,r:-6}]]],
 ['spon','A sponsor offers a deal with a tiring tour.',[['Accept',{b:12,f:-2,m:-3}],['Short version',{b:5,f:-1}],['Decline',{m:4,r:-3}]]],
 ['board','The board asks you to cut costs.',[['Sell a squad player',{sell:1,low:1,r:8,m:-4}],['Cut bonuses',{b:5,m:-9,r:4}],['Refuse',{r:-12,m:5}]]],
-['risk','An agent offers a cheap "wonder kid" for 8 M.',[['Sign the deal',{b:-8,g:[.3,{b:20,p:8,r:6},{r:-10,p:-6}]}],['Scout first (1 M)',{b:-1,p:2}],['Decline',{}]]],
+['risk','An agent offers a cheap "wonder kid" for 8 M.',[['Sign the deal',{b:-8,sign:1}],['Scout first (1 M)',{b:-1,p:2}],['Decline',{}]]],
 ['loan','Money is tight. A bank offers a loan.',[['Take 25 M',{b:25,r:-10}],['Ask the board',{g:[.4,{b:15},{r:-6}]}],['No loan',{r:3}]]],
 ['fans','Fans protest about ticket prices.',[['Lower prices',{b:-4,p:8,m:3}],['Meet the fans',{p:3}],['Ignore them',{b:3,p:-8}]]],
 ['ref','You lost your temper with a referee.',[['Apologise',{p:4}],['Stay silent',{r:-2}],['Attack him publicly',{m:6,b:-1,p:-8}]]],
@@ -8597,7 +8619,12 @@ function newEvent(only){
 }
 /* a bid always has a named club and a fixed price (also filled in for older saves) */
 const BID={late:1.8,sell:1.3};
+function prospect(){
+  const l=Object.keys(DB.players).map(Number).filter(i=>pClub(i)>0&&pClub(i)!==S.club&&pAge(i)<=20&&pValue(i)<=15).sort((a,b)=>pPot(b)-pPot(a)).slice(0,12);
+  return l.length?pick(l):null;
+}
 function bid(ev){
+  if(ev&&ev.k==='risk'&&ev.tid==null)ev.tid=prospect();
   if(!ev||!BID[ev.k]||ev.to!=null)return ev;
   const to=buyerFor(ev.pid); if(to!=null){ev.to=to;ev.fee=nice(pValue(ev.pid)*BID[ev.k]);}
   return ev;
@@ -8621,6 +8648,7 @@ function apply(x){
   const g=G(), ev=g.ev, note=[];
   if(x.g) { const ok=Math.random()<x.g[0]; note.push(ok?'It worked.':'It went wrong.'); const sub=x.g[ok?1:2]; apply(sub).forEach(t=>note.push(t)); }
   if(x.b)S.budget=Math.round((S.budget+x.b)*10)/10;
+  if(x.sign&&ev.tid!=null&&pClub(ev.tid)!==S.club){const id=ev.tid,from=pClub(id);logTransfer(id,from,S.club,-x.b,'buy');movePlayer(id,S.club);note.push(P(id).name+' signed for '+money(-x.b)+'.');}
   g.mor=cl(g.mor+(x.m||0)); g.board=cl(g.board+(x.r||0)); g.rep=cl(g.rep+(x.p||0));
   if(x.f)g.boost=Math.max(-3,Math.min(3,g.boost+x.f));
   if(x.out)S.out[ev.pid]={n:x.out,why:'unavailable',since:S.md};
@@ -8688,7 +8716,7 @@ vHome=function(){
     badge('board','Board trust',g.board)+badge('mor','Team spirit',g.mor)+badge('sta','Fitness',g.sta==null?90:g.sta)+'</div>';
   if(g.ev){const e=EV.find(v=>v[0]===g.ev.k),
     t=evTitle(e,g.ev);
-    c+='<p><b>Your decision is needed:</b> '+esc(t)+'</p>'+(g.ev.to!=null?'<div class="bidline">'+clubCrest(g.ev.to,'lg')+'<b>'+esc(cname(g.ev.to))+'</b><span>'+money(g.ev.fee)+'</span></div>':'')+(/\{[PT]\}/.test(e[1])?window.pcard(g.ev.tid!=null?g.ev.tid:g.ev.pid):'')+'<div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+esc(evOpt(o,g.ev))+'</button>').join('')+'</div>';
+    c+='<p><b>Your decision is needed:</b> '+esc(t)+'</p>'+(g.ev.to!=null?'<div class="bidline">'+clubCrest(g.ev.to,'lg')+'<b>'+esc(cname(g.ev.to))+'</b><span>'+money(g.ev.fee)+'</span></div>':'')+(/\{[PT]\}/.test(e[1])||g.ev.k==='risk'?window.pcard(g.ev.tid!=null?g.ev.tid:g.ev.pid):'')+'<div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+esc(evOpt(o,g.ev))+'</button>').join('')+'</div>';
   }
   return c+'</div>'+h;
 };
@@ -9546,6 +9574,14 @@ Players|Игроки
 You won it!|Вы выиграли!
 Finished|Завершён
 Still in|Ещё в турнире
+Current stage|Текущий этап
+Later|Позже
+Won|Победа
+Lost|Поражение
+Bye|Пропуск
+Not played|Не играли
+You skip this round|Вы пропускаете этот раунд
+Opponent not drawn yet|Соперник ещё не определён
 Out in|Вылет:
 Not in this round|Не участвует в этом раунде
 Full|Всё
@@ -10530,6 +10566,13 @@ openPlayer=function(id){
   return r;
 };
 })();
+</script>
+<script id="prospect-popup">
+{ const open = window.mgPopup; window.mgPopup = ask => open((title, text, opts, done) => {
+  ask(title, text, opts, done);
+  const ev = S.mg && S.mg.ev; if (!ev || ev.k !== 'risk' || ev.tid == null) return;
+  const d = document.body.lastElementChild, btn = d && d.querySelector('button'); if (btn) btn.parentNode.insertAdjacentHTML('beforebegin', pcard(ev.tid));
+}); }
 </script>
 </body>
 </html>
