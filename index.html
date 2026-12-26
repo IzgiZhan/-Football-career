@@ -7114,7 +7114,7 @@ const POSFIX = (
  /* left-backs */
  'andrew robertson:LB,milos kerkez:LB,luke shaw:LB,destiny udogie:LB,ben chilwell:LB,marc cucurella:LB,alejandro grimaldo:LB,theo hernandez:LB,alphonso davies:LB,nuno mendes:LB,ferland mendy:LB,david raum:LB,lucas digne:LB,lucas hernandez:LB,riccardo calafiori:LB,piero hincapie:LB,nico o\'reilly:LB,rayan ait-nouri:LB,federico dimarco:LB,alex sandro:LB,ian maatsen:LB,matteo ruggeri:LB,adrien truffert:LB,nathaniel brown:LB,alejandro balde:LB,antonee robinson:LB,vitaliy mykolenko:LB,jordi alba:LB,tyrell malacia:LB,lewis hall:LB,jose gaya:LB,' +
  /* left wingers */
- 'raphinha:LW,bradley barcola:LW,khvicha kvaratskhelia:LW,vinicius junior:LW,nico williams:LW,luis diaz:LW,kingsley coman:LW,jack grealish:LW,jeremy doku:LW,anthony gordon:LW,marcus rashford:LW,alejandro garnacho:LW,pedro neto:LW,jadon sancho:LW,jamie gittens:LW,son heung-min:LW,heung-min son:LW,wilson odobert:LW,ademola lookman:LW,rafael leao:LW,christian pulisic:LW,kenan yildiz:LW,federico chiesa:LW,sadio mane:LW,kaoru mitoma:LW,gabriel martinelli:LW,martinelli:LW,leandro trossard:LW,mikel oyarzabal:LW,harvey barnes:LW,' +
+ 'raphinha:LW,bradley barcola:LW,khvicha kvaratskhelia:LW,vinicius junior:LW,nico williams:LW,luis diaz:LW,kingsley coman:LW,jack grealish:LW,jeremy doku:LW,anthony gordon:LW,marcus rashford:LW,alejandro garnacho:LW,pedro neto:LW,jadon sancho:LW,jamie gittens:LW,son heung-min:LW,heung-min son:LW,wilson odobert:LW,ademola lookman:LW,rafael leao:LW,christian pulisic:LW,kenan yildiz:LW,federico chiesa:LW,sadio mane:LW,kaoru mitoma:LW,gabriel martinelli:LW,martinelli:LW,leandro trossard:LW,mikel oyarzabal:ST,harvey barnes:LW,' +
  /* right wingers */
  'bukayo saka:RW,mohamed salah:RW,lamine yamal:RW,ousmane dembele:RW,desire doue:RW,rodrygo:RW,michael olise:RW,leroy sane:RW,serge gnabry:RW,savinho:RW,bernardo silva:RW,jacob murphy:RW,antoine semenyo:RW,bryan mbeumo:RW,amad diallo:RW,noni madueke:RW,estevao:RW,mohammed kudus:RW,dejan kulusevski:RW,brennan johnson:RW,takefusa kubo:RW,yeremy pino:RW,matias soule:RW,riyad mahrez:RW,anthony elanga:RW,antony:RW,ismaila sarr:RW,yankuba minteh:RW,arda guler:RW,' +
  /* attacking midfielders */
@@ -7128,7 +7128,7 @@ const POSFIX = (
 ).split(',').map(s => { const i = s.lastIndexOf(':'); return [s.slice(0, i), s.slice(i + 1)]; });
 
 /* A few players are good in more than one place (few, on purpose): name -> other positions he plays well. No penalty there. */
-const ALTPOS = [['joshua kimmich','RB,CDM,CM'],['bernardo silva','CM,CAM,RW'],['declan rice','CM,CDM'],['trent alexander-arnold','CM,RM'],['rodri','CB'],['ousmane dembele','LW,ST'],['jamal musiala','LW,CM'],['jude bellingham','CM,CAM'],
+const ALTPOS = [['mikel oyarzabal','LW,RW'],['joshua kimmich','RB,CDM,CM'],['bernardo silva','CM,CAM,RW'],['declan rice','CM,CDM'],['trent alexander-arnold','CM,RM'],['rodri','CB'],['ousmane dembele','LW,ST'],['jamal musiala','LW,CM'],['jude bellingham','CM,CAM'],
  ['phil foden','LW,RW,CAM'],['alejandro grimaldo','LW,LM'],['alphonso davies','LW,LM'],['achraf hakimi','RW,RM'],['jules kounde','RB,CB'],['kyle walker','CB'],['john stones','CDM,RB'],['frenkie de jong','CDM,CM'],['federico valverde','RM,RB,CM'],
  ['aurelien tchouameni','CB,CM'],['eduardo camavinga','CM,LB'],['bukayo saka','LW,RM'],['mohamed salah','ST,CAM'],['kylian mbappe','ST,LW'],['vinicius junior','ST'],['marcus rashford','ST,LM'],['son heung','ST'],['harry kane','CAM'],
  ['bruno fernandes','CM'],['florian wirtz','LW'],['dani olmo','LW,RW'],['pedri','CAM'],['gavi','CAM,LM'],['raphinha','LW,CAM'],['rodrygo','LW,ST'],['denzel dumfries','RM,RW'],['jeremie frimpong','RM,RW'],['nuno mendes','LM,LW'],
@@ -8808,7 +8808,14 @@ let pre=null,seen=null;
 const cl=v=>Math.max(0,Math.min(100,v));
 const sta=g=>g.sta==null?(g.sta=90):g.sta;
 const after=afterMatchday;
-afterMatchday=function(md,res){after.apply(this,arguments);const g=G();g.sta=cl(sta(g)+10-16*res.length);};
+afterMatchday=function(md,res){after.apply(this,arguments);const g=G();g.sta=cl(sta(g)+10-16*res.length);
+  res.forEach(u=>{const r=u.res,h=r.H.key===S.club?0:1;g.last=(g.last||[]).concat(Math.sign(r.sc[h]-r.sc[1-h])).slice(-3);});};
+const first=()=>!S.md;
+const pickScout=()=>rnd(first()?SCOUT.filter((x,i)=>i!==1):SCOUT);
+const pickTalk=()=>{if(first())return ['The first match of the season. The players are excited.',2];
+  const l=G().last||[],p=l[l.length-1],a=[TALK[0]];if(p===1)a.push(TALK[1]);if(l.filter(v=>v<0).length>=2)a.push(TALK[2]);
+  if(p===0||p===1&&a.length<2)a.push(['The next match is important. Everyone is waiting for your words.',2]);return rnd(p===1?a.slice(1):a);};
+const pickPress=()=>first()?rnd([['The season starts today. What is your goal?',[['"We want the title."',12,-8,.55],['"Step by step, match by match."',6,6,1],['"We just want to survive."',-7,-7,1]]],BEFORE[0]]):rnd(BEFORE);
 /* interviews: [question, answers: [text, spirit if it goes well, spirit if it goes badly, chance it goes well]] */
 const BEFORE=[
  ['Are you going to win today?',[['"We will win. Write it down."',14,-12,.5],['"We respect them and we are ready."',5,5,1],['"Honestly, they are favourites."',-7,-7,1]]],
@@ -8841,8 +8848,8 @@ runMatchdays=function(n,live){
       while(document.getElementById('sit'))await new Promise(ok=>setTimeout(ok,200));
     }
   })();
-  const self=this,args=arguments,sc=rnd(SCOUT),tk=rnd(TALK);
-  return new Promise(done=>interview('Press before the match',rnd(BEFORE),()=>ask('Training | stamina '+Math.round(sta(G())),'How do you prepare?',TRAIN.map(x=>x[0]),w=>ask('Scout report',sc[0]+' Your game plan?',PLAN,p=>ask('Team talk',tk[0]+' What do you say?',SAY,t=>{
+  const self=this,args=arguments,sc=pickScout(),tk=pickTalk();
+  return new Promise(done=>interview('Press before the match',pickPress(),()=>ask('Training | stamina '+Math.round(sta(G())),'How do you prepare?',TRAIN.map(x=>x[0]),w=>ask('Scout report',sc[0]+' Your game plan?',PLAN,p=>ask('Team talk',tk[0]+' What do you say?',SAY,t=>{
     const g=G();g.sta=cl(sta(g)+TRAIN[w][2]-(p===1?8:0));
     const v=(p===sc[1]?3.5:-2.5)+(t===tk[1]?2:-1.5)+TRAIN[w][1];
     pre={att:v,def:v*.7};seen=null;
@@ -9088,6 +9095,54 @@ seasonAwards=function(){
     const i=out.findIndex(a=>a[0]==="Ballon d'Or");if(i>=0)out[i]=row;else out.unshift(row);}
   return out;
 };
+})();
+</script>
+<style id="patch-v21-css">
+/* calmer header colour + situation icon */
+.gbox h3{background:linear-gradient(120deg,#0e7490,#1e3a8a)!important}
+.gbox .gico{margin:4px auto 0;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:42px;line-height:1;background:color-mix(in srgb,#22d3ee 16%,transparent);border:2px solid color-mix(in srgb,#22d3ee 55%,transparent)}
+.mgc .gico-in{font-size:26px;vertical-align:middle;margin-right:6px}
+/* players stay visible on the dark theme, also dark skin and black hair */
+html[data-theme=dark] .av.j>svg,html:not([data-theme=light]) .gdlg .av.j>svg{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 2px rgba(255,255,255,.55))!important}
+</style>
+<script id="patch-v21-js">
+(function(){
+/* lighter shades for the darkest skin tones */
+SKIN_HEX[3]='#b47a4c';SKIN_HEX[4]='#80533a';
+const lk=lookOf;
+lookOf=function(id){const L=lk.apply(this,arguments),h=String(L.sk||'').replace('#','');
+  if(h.length===6){const c=[0,2,4].map(i=>parseInt(h.substr(i,2),16));
+    if(c[0]*.3+c[1]*.59+c[2]*.11<92)return Object.assign({},L,{sk:SKIN_HEX[4]});}
+  return L;};
+/* playing out of position costs only a few points */
+const PEN={'CB|LB':3,'CB|RB':3,'LB|RB':3,'CDM|CM':2,'CAM|CM':2,'CAM|CDM':3,'CM|LM':2,'CM|RM':2,'LM|RM':2,'CAM|LM':2,'CAM|RM':2,'CDM|LM':3,'CDM|RM':3,'LW|ST':2,'RW|ST':2,'LW|RW':2,'LM|LW':2,'RM|RW':2,'LM|RW':2,'LW|RM':2,'CAM|ST':2,'CAM|LW':2,'CAM|RW':2,'CB|CDM':3,'LB|LM':2,'RB|RM':2,'LB|LW':3,'RB|RW':3};
+const pen=(a,b)=>PEN[a+'|'+b]??PEN[b+'|'+a];
+effOvr=function(id,sg,dp){
+  const o=pOvr(id)-tire(id),g=grp(id),p=P(id);
+  if(g==='GK'||sg==='GK')return g===sg?o:o-30;
+  if(dp){if(p.pos===dp)return o;if(canPlay(id,dp))return o-1;
+    const k=pen(p.pos,dp)??(g===sg?3:3+2*Math.abs(GORD[g]-GORD[sg]));
+    return o-Math.max(1,Math.round(k*(p.coarse?.5:1)));}
+  return g===sg?o:o-3*Math.abs(GORD[g]-GORD[sg]);
+};
+const ch=chip;
+chip=function(si,id,g){const h=ch.apply(this,arguments);
+  if(id==null)return h;const dp=formPos(S.form)[si]||g;
+  return pOvr(id)-tire(id)-effOvr(id,g,dp)<=3?h.replace('class="chip off','class="chip').replace(' (wrong position)',''):h;};
+/* an icon that shows what each situation is about */
+const ICONS=[[/press |spirit/i,'🎤'],[/training/i,'🏋️'],[/scout/i,'🔍'],[/team talk/i,'📣'],[/tired|energy|breath/i,'🔋'],[/goalkeeper keeps|one on one/i,'🧤'],[/free kick/i,'🎯'],[/corner/i,'🚩'],[/counter-attack/i,'⚡'],[/winger/i,'🏃'],[/striker/i,'👟'],[/captain/i,'😠'],[/rain/i,'🌧️'],[/crowd/i,'🏟️'],[/midfield/i,'🔋'],[/offside/i,'🚧'],[/dangerous attack/i,'⚠️']];
+const iconFor=s=>(ICONS.find(x=>x[0].test(s))||[0,'⚽'])[1];
+const ask=window.gAsk;
+window.gAsk=function(title,text,opts,done){
+  ask.apply(this,arguments);
+  const box=[...document.querySelectorAll('#sit .gbox')].pop();
+  const head=/^(Press|Training|Scout|Team talk)/.test(title)?title:text;
+  if(box)box.querySelector('h3').insertAdjacentHTML('afterend','<div class="gico" aria-hidden="true">'+iconFor(head)+'</div>');
+};
+const EVI={buy:'🛒',sell:'💰',time:'⏱️',loss:'😟',inj:'🤕',bonus:'💵',camp:'🏕️',press:'🎤',night:'🌙',spon:'🤝',board:'👔',risk:'🌟',loan:'🏦',fans:'📢',ref:'🟥',agent:'📝',late:'⏰',cap:'©️'};
+const home=vHome;
+vHome=function(){const h=home.apply(this,arguments),ev=S.mg&&S.mg.ev;
+  return ev&&EVI[ev.k]?h.replace('<p><b>Your decision is needed:</b>','<p><span class="gico-in">'+EVI[ev.k]+'</span><b>Your decision is needed:</b>'):h;};
 })();
 </script>
 <script id="ru-i18n">
@@ -9912,6 +9967,12 @@ Round of 16: 1st plays the winner of 16th-17th, 2nd the winner of 15th-18th and 
 Champions League, league phase|Лига чемпионов, этап лиги
 Europa League, league phase|Лига Европы, этап лиги
 Conference League, league phase|Лига конференций, этап лиги
+The first match of the season. The players are excited.|Первый матч сезона. Игроки в предвкушении.
+The next match is important. Everyone is waiting for your words.|Следующий матч важен. Все ждут ваших слов.
+The season starts today. What is your goal?|Сезон стартует сегодня. Какая у вас цель?
+"We want the title."|«Хотим чемпионство.»
+"Step by step, match by match."|«Шаг за шагом, матч за матчем.»
+"We just want to survive."|«Нам бы просто удержаться.»
 `.split('\n').forEach(l=>{const i=l.indexOf('|');if(i<0)return;const k=l.slice(0,i),v=l.slice(i+1);D.set(k,v);if(k.length>3&&!low.has(k.toLowerCase()))low.set(k.toLowerCase(),v);});
 const MON='January|February|March|April|May|June|July|August|September|October|November|December';
 const SH={Jan:'января',Feb:'февраля',Mar:'марта',Apr:'апреля',May:'мая',Jun:'июня',Jul:'июля',Aug:'августа',Sep:'сентября',Oct:'октября',Nov:'ноября',Dec:'декабря'};
@@ -10057,7 +10118,7 @@ function tr(s){
 }
 window.ruText=tr;
 const done=new WeakMap();
-function text(n){const raw=n.nodeValue;if(done.get(n)===raw)return;const s=raw.replace(/\s+/g,' ').trim();if(!s)return;
+function text(n){if(n.parentElement&&n.parentElement.closest('.crest,svg,[class*=crest]'))return;const raw=n.nodeValue;if(done.get(n)===raw)return;const s=raw.replace(/\s+/g,' ').trim();if(!s)return;
   const x=tr(s);if(x!==s){const out=raw.match(/^\s*/)[0]+x+raw.match(/\s*$/)[0];done.set(n,out);n.nodeValue=out;}}
 function attrs(e){['title','placeholder','aria-label'].forEach(a=>{const v=e.getAttribute&&e.getAttribute(a);if(v){const x=tr(v);if(x!==v)e.setAttribute(a,x);}});}
 function walk(n){
