@@ -5148,36 +5148,19 @@ function compKind(lab){
   if (/cup|pokal|copa|coppa|coupe/i.test(t)) return 'cup';
   return 'league';
 }
-function compArt(lab){
-  const k = compKind(lab);
-  const C = {ucl:['#050b3a','#2438b8','#dfe6ff'], uel:['#1a0d05','#c4560a','#ffb257'], uecl:['#03190f','#0f8a47','#7dffb0'], league:['#1d0730','#6b1f8f','#ffffff'], cup:['#2a0508','#b3122b','#ffd34d'], lcup:['#032326','#0d8b8f','#e8f7ff'], super:['#1f1703','#8a6a0a','#ffe27a']}[k];
-  const c = C[2];
-  const P2 = (d, f) => '<path d="' + d + '" fill="' + (f || c) + '"/>';
-  const L2 = (d, w, o) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" opacity="' + (o || 1) + '"/>';
-  /* our own trophies with a metal shine */
-  const M = {ucl:['#ffffff','#9fb0d8','#4d5c8f'], uel:['#ffe0b0','#e08a2e','#7a3f0a'], uecl:['#d9ffe9','#3fd98a','#0c6b3c'], league:['#fff4c2','#e8b930','#8a5f08'], cup:['#fff1b8','#f0bf2f','#946300'], lcup:['#ffffff','#b9d6de','#527f8c'], super:['#fff6c9','#f2c94c','#8a6410']}[k];
-  const g = 'url(#tm-' + k + ')';
-  const F = d => '<path d="' + d + '" fill="' + g + '" stroke="' + M[2] + '" stroke-width="1" stroke-linejoin="round"/>';
-  const E = (x, y, rx, ry) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + g + '" stroke="' + M[2] + '"/>';
-  const G = (d, w) => '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="' + (w || 2) + '" stroke-linecap="round" opacity=".65"/>';
-  const foot = '<path d="M180 96h40l4 14h-48z" fill="#151a24" stroke="' + M[1] + '"/><rect x="188" y="101" width="24" height="4" rx="1" fill="' + g + '"/>' + E(200, 96, 17, 3);
-  const icon = '<defs><linearGradient id="tm-' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + M[2] + '"/><stop offset=".35" stop-color="' + M[0] + '"/><stop offset=".6" stop-color="' + M[1] + '"/><stop offset="1" stop-color="' + M[2] + '"/></linearGradient></defs>' +
-    '<ellipse cx="200" cy="58" rx="62" ry="54" fill="' + M[0] + '" opacity=".12"/>' + foot + {
-    ucl: F('M190 96C176 76 226 66 210 44L220 40C244 66 188 76 208 96Z') + F('M196 96C222 72 170 64 184 40l10 4C186 62 234 74 204 96Z') + '<circle cx="202" cy="27" r="17" fill="' + g + '" stroke="' + M[2] + '"/>' + G('M191 22q5-8 14-7') + [[196,30],[208,22],[210,34],[200,38]].map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2" fill="' + M[2] + '"/>').join(''),
-    uel: F('M176 18h48l-10 34-14 12-14-12z') + F('M194 64h12l6 32h-24z') + G('M184 23l8 27M200 18v42', 2) + E(200, 18, 24, 4),
-    uecl: F('M200 8c22 22-4 30 14 46 8 8 8 24-4 34l-4 8h-12l-4-8c-22-18 0-30-6-46 14 8 18-4 16-34z') + G('M194 52c-4 12 4 20 0 32M208 62c4 8 2 16-2 22'),
-    league: F('M192 96l3-48h10l3 48z') + F('M194 52C170 48 164 30 168 16c4 18 16 20 30 26zM206 52c24-4 30-22 26-36-4 18-16 20-30 26z') + '<circle cx="200" cy="30" r="15" fill="' + g + '" stroke="' + M[2] + '"/>' + G('M191 25q4-7 12-6') + '<path d="M200 22l7 5-3 9h-8l-3-9z" fill="' + M[2] + '"/>',
-    cup: F('M166 22h68c-4 26-18 36-34 38-16-2-30-12-34-38z') + F('M192 59h16l-4 16 8 21h-24l8-21z') + E(200, 22, 34, 5) + G('M177 30q5 18 18 23') + E(200, 74, 9, 4),
-    lcup: E(200, 92, 14, 4) + F('M196 90V24h8v66z') + E(200, 74, 32, 7) + E(200, 52, 25, 6) + E(200, 32, 17, 5) + '<circle cx="200" cy="15" r="9" fill="' + g + '" stroke="' + M[2] + '"/>' + G('M176 72q10-4 20-4M182 50q8-3 14-3'),
-    super: F('M170 14h60v34c0 24-14 36-30 48-16-12-30-24-30-48z') + '<path d="M200 28l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="' + M[2] + '"/>' + G('M178 22v26q2 14 10 22')
-  }[k];
-  const sky = k === 'league'
-    ? L2('M0 104h400M60 120l40-16M340 120l-40-16', 2, 0.35) + L2('M24 104V62h62v42M376 104V62h-62v42', 3, 0.6)
-    : [[34,26,3],[72,70,2],[112,34,2],[132,88,3],[268,30,2],[292,84,3],[330,48,2],[368,22,3],[52,98,2],[352,96,2]].map(d => '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '" fill="' + c + '" opacity=".6"/>').join('') + L2('M0 8l120 112M400 8L280 120', 14, 0.08);
-  const id = 'cg-' + k;
-  const name = String(lab || '').split(',')[0];
-  return '<figure class="comp-art"><svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + C[0] + '"/><stop offset="1" stop-color="' + C[1] + '"/></linearGradient></defs><rect width="400" height="120" fill="url(#' + id + ')"/>' + sky + icon + '</svg><figcaption>' + esc(name) + '</figcaption></figure>';
+function compChip(lab){
+  const k = compKind(lab), c = String(lab || ''); let x, st = '';
+  if ((x = c.match(/matchday (\d+)/i))) st = 'тур ' + x[1];
+  else if ((x = c.match(/1\/\d+/))) st = x[0];
+  else if ((x = c.match(/Round of (\d+)/i))) st = '1/' + x[1] / 2;
+  else if (/Semi/i.test(c)) st = '1/2';
+  else if (/Quarter/i.test(c)) st = '1/4';
+  else if (/play-?off/i.test(c)) st = 'стыки';
+  else if (/Final/i.test(c)) st = 'финал';
+  const n = {ucl:'ЛЧ', uel:'ЛЕ', uecl:'ЛК', league:'Лига', cup:'Кубок', lcup:'Кубок лиги', super:'Суперкубок'}[k];
+  return '<span class="cchip ' + k + '">' + n + (st ? ' · ' + st : '') + '</span>';
 }
+function compArt(lab){ return '<div class="cchip-row">' + compChip(lab) + '</div>'; }
 function nextMatchCard(){
   for (let m = S.md + 1; m <= S.total; m++) { const h = nextMatchCardAt(m); if (h) return h; }
   return nextMatchCardAt(S.md + 1, true);
@@ -11530,9 +11513,10 @@ body:has(.newsbox) .h2grid{min-height:0!important;flex:0 0 auto!important}
 .newscard .npic .crest.xl{width:62px;height:62px}
 .newscard p{padding:10px 12px;font-size:14px}
 .newscard .npic{position:relative}
-.newscard .npic:has(.nucl){background:radial-gradient(circle,#fff 1.2px,transparent 2px) 0 0/47px 41px,radial-gradient(circle,#9fc0ff 1px,transparent 1.8px) 19px 23px/61px 53px,linear-gradient(160deg,#2643b8,#070d2e 80%);border-bottom-color:#8fb4ff}
-.newscard .nucl{display:flex;flex-direction:column;align-items:center;gap:2px}
-.newscard .nucl svg.trsvg{width:36px;height:43px}
+.cchip{display:inline-block;padding:3px 9px;border-radius:6px;font-family:Roboto,system-ui,sans-serif;font-size:12px;font-weight:700;line-height:1.4;color:#fff;background:#6b2bb5}
+.cchip.ucl{background:#2443c9}.cchip.uel{background:#b4540c}.cchip.uecl{background:#13763f}.cchip.cup{background:#b3122b}.cchip.lcup{background:#0d777b}.cchip.super{background:#80620a}
+.cchip-row{display:flex;justify-content:center;margin:4px 0 8px}
+.newscard .npic .cchip{position:absolute;top:8px;left:8px}
 .newscard .nfee{position:absolute;top:8px;right:8px;padding:4px 10px;border-radius:999px;background:#ffd34d;color:#10222f;font-size:16px;font-weight:900}
 .boughtl{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0 0;font-size:14px}
 </style>
@@ -11560,11 +11544,11 @@ function card(n){
   let text=n.text,art,color;
   const m=text.match(/^(Win on penalties|Loss on penalties|Win|Draw|Loss) (\d+)-(\d+) vs (.+?) \((.+)\)\.$/);
   if(m){const opp=clubBy(m[4]),r=RU[m[1]];color=r[1];
-    art=clubCrest(S.club,'xl')+(/Champions League/.test(m[5])?'<span class="nucl"><b class="nscore">'+m[2]+':'+m[3]+'</b>'+trophySvg('ucl',34)+'</span>':'<b class="nscore">'+m[2]+':'+m[3]+'</b>')+(opp?clubCrest(opp.id,'xl'):'<span class="nemo">⚽</span>');
+    art=clubCrest(S.club,'xl')+'<b class="nscore">'+m[2]+':'+m[3]+'</b>'+(opp?clubCrest(opp.id,'xl'):'<span class="nemo">⚽</span>');
     text=r[0]+' '+m[2]+':'+m[3]+' — '+m[4]+' ('+comp(m[5]).replace(/^Лига чемпионов,?\s*/,'')+')';}
   else{const e=/^Injury/.test(text)?'🚑':icon(text),pid=playerIn(text),c=pid==null&&clubIn(text);color=COL[e]||'#2b4a7e';
     text=window.ruText?window.ruText(text):text;
-    art=(pid!=null?avatar(pid,'xl'):c?clubCrest(c.id,'xl'):'')+'<span class="nemo">'+e+'</span>';
+    art=(pid!=null?avatar(pid,'xl'):c?clubCrest(c.id,'xl'):'')+'<span class="nemo">'+e+(e==='👶'&&pid!=null?['🏻','🏼','🏽','🏾','🏿'][lookOf(pid).skI]||'':'')+'</span>';
     if(pid!=null){
       const by=name=>{const x=name&&clubBy(name);return x?clubCrest(x.id,'xl'):'';};
       const named=re=>{const list=Object.values(DB.clubs).filter(q=>n.text.includes(re+cname(q.id))).sort((a,b)=>cname(b.id).length-cname(a.id).length);return list[0]?clubCrest(list[0].id,'xl'):'';};
@@ -11577,20 +11561,12 @@ function card(n){
     }}
   const fee=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
   if(fee)art+='<b class="nfee">'+fee+'</b>';
-  if(m){const c=m[5];let x,st='';
-    if((x=c.match(/matchday (\d+)/i)))st='Тур '+x[1];
-    else if((x=c.match(/1\/\d+/)))st=x[0];
-    else if((x=c.match(/Round of (\d+)/i)))st='1/'+x[1]/2;
-    else if(/Semi/i.test(c))st='1/2';
-    else if(/Quarter/i.test(c))st='1/4';
-    else if(/play-?off/i.test(c))st='Стыки';
-    else if(/Final/i.test(c))st='Финал';
-    if(st)art+='<b class="nfee">'+st+'</b>';}
+  if(m)art+=compChip(m[5]);
   let stats='';
   const tp=!m&&/^(New player|Sold|Transfer|Young talent)/.test(n.text)?playerIn(n.text):null;
   if(tp!=null&&P(tp)){const q=P(tp),box=(k,v,c)=>'<span'+(c?' class="'+c+'"':'')+'><small>'+k+'</small><b>'+v+'</b></span>';
     stats='<div class="nstats">'+box('Позиция',esc(q.pos))+box('Возраст',pAge(tp))+box('Рейтинг',Math.round(pOvr(tp)),'r')+box('Потенциал',Math.round(pPot(tp)),'t')+'</div>';}
-  if(m){const c=comp(m[5]).split(',')[0];text=[/Лига чемпионов/.test(c)?'':c,/penalties/.test(m[1])?'по пенальти':''].filter(Boolean).join(', ');}
+  if(m){text=/penalties/.test(m[1])?'По пенальти':'';}
   else if(tp!=null&&P(tp)&&/^(New player|Sold)|moves from|joins from/.test(n.text))text=P(tp).name;
   return '<article class="newscard" style="--nc:'+color+'"><div class="npic">'+art+'</div>'+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
 }
