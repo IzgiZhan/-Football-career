@@ -3274,6 +3274,18 @@ function sideOf(key){
 }
 
 /* ---------- Match engine ---------- */
+/* w: how often; n: games missed */
+const INJ_TYPES = [
+  {k:'ham', w:28, n:[2, 5], name:'Hamstring strain'},
+  {k:'ankle', w:22, n:[1, 4], name:'Twisted ankle'},
+  {k:'knock', w:18, n:[1, 1], name:'Knock'},
+  {k:'groin', w:12, n:[1, 3], name:'Groin strain'},
+  {k:'calf', w:10, n:[1, 3], name:'Calf strain'},
+  {k:'head', w:5, n:[1, 2], name:'Head injury'},
+  {k:'knee', w:4, n:[4, 10], name:'Knee ligament damage'},
+  {k:'acl', w:1, n:[18, 28], name:'ACL rupture'}
+];
+const injName = e => { const t = INJ_TYPES.find(x => x.k === e.k); return t ? t.name : 'Injury'; };
 const PREST_K = 0.28;
 function simMatch(H, A, o){
   o = o || {};
@@ -3328,15 +3340,28 @@ function simMatch(H, A, o){
   const subAt = sides.map(() => [58 + randi(0, 8), 68 + randi(0, 8), 78 + randi(0, 7)]);
   const GW = {ATT:7, MID:1.7, DEF:0.45, GK:0.02}, AW = {ATT:2, MID:6, DEF:0.9, GK:0.05};
   const q = id => Math.pow(Math.max(1, pOvr(id) - 45) / 40, 2);
+  const penInfo = () => ({foul:wpick([{k:'trip', w:55}, {k:'push', w:15}, {k:'hand', w:20}, {k:'keeper', w:10}], x => x.w).k,
+    kick:wpick([{k:'low', w:55}, {k:'top', w:22}, {k:'mid', w:15}, {k:'panenka', w:4}], x => x.w).k});
   function goal(s, m){
+    const n0 = ev.length; goalPick(s, m);
+    const e = ev[n0]; if (!e || e.t !== 'goal') return;
+    if (e.pen) { Object.assign(e, penInfo()); return; }
+    if (e.how) return;
+    const scorer = on[s].find(x => x.id === e.pid), def = scorer && scorer.g === 'DEF';
+    const list = e.aid != null
+      ? [['header', def ? 70 : 20], ['tap', 24], ['through', 30], ['curl', 10], ['long', 8], ['volley', 8], ['chip', 5]]
+      : [['solo', 34], ['rebound', 28], ['long', 18], ['curl', 12], ['fk', 8]];
+    e.how = wpick(list, x => x[1])[0];
+  }
+  function goalPick(s, m){
     const pen = R() < 0.08 / 1.5;
     const sc0 = wpick(on[s], x => (pen ? (x.g === 'ATT' ? 6 : x.g === 'MID' ? 4 : x.g === 'DEF' ? 0.04 : 0) * Math.pow(q(x.id), 2.5) : GW[x.g] * (x.g === 'ATT' ? (o.lvl < 0 ? 1.3 : 0.8) : 1) * Math.pow(q(x.id), 1.1))); if (!sc0) return;
     sc[s]++;
     let aid = null;
     const tk = k => (s ? A : H).user && S.mg && on[s].find(x => String(x.id) === String(S.mg[k]));
     if (pen && tk('pk')) { ev.push({m, t:'goal', s, pid:tk('pk').id, aid:null, pen:1}); return; }
-    if (!pen && R() < 0.06 && tk('fk')) { ev.push({m, t:'goal', s, pid:tk('fk').id, aid:null}); return; }
-    if (!pen && R() < 0.15 && tk('ck') && tk('ck').id !== sc0.id) { ev.push({m, t:'goal', s, pid:sc0.id, aid:tk('ck').id}); return; }
+    if (!pen && R() < 0.06 && tk('fk')) { ev.push({m, t:'goal', s, pid:tk('fk').id, aid:null, how:'fk'}); return; }
+    if (!pen && R() < 0.15 && tk('ck') && tk('ck').id !== sc0.id) { ev.push({m, t:'goal', s, pid:sc0.id, aid:tk('ck').id, how:'corner'}); return; }
     if (pen) { ev.push({m, t:'goal', s, pid:sc0.id, aid:null, pen:1}); return; }
     if (R() < 0.62) { // assists: 50% midfielders, 30% forwards, 20% defenders
       const pool = on[s].filter(x => x.id !== sc0.id), r0 = R(), gname = r0 < 0.5 ? 'MID' : r0 < 0.8 ? 'ATT' : 'DEF';
@@ -3355,8 +3380,10 @@ function simMatch(H, A, o){
   function gkCover(s, x){ if (x.g !== 'GK') return; const k = bench[s].find(id => grp(id) === 'GK'), o = on[s].find(p => p.g === 'ATT') || on[s].find(p => p.g === 'MID'); if (k != null && o) sub(s, mNow, o.id, k, 'tactic', 'GK'); }
   function redCard(s, m){ mNow = m; const x = wpick(on[s], x => x.g === 'GK' ? 0.1 : x.g === 'ATT' ? 0.4 : x.g === 'MID' ? 1 : 2); if (!x) return; ev.push({m, t:'r', s, pid:x.id}); red[s]++; remove(s, x.id); gkCover(s, x); }
   function injury(s, m){
-    const x = pick(on[s]); if (!x) return;
-    ev.push({m, t:'inj', s, pid:x.id});
+    // tired and older players break down more often, keepers rarely
+    const x = wpick(on[s], x => (x.g === 'GK' ? 0.25 : 1) * (1 + (100 - fitOf(x.id)) / 25 + (pAge(x.id) >= 32 ? 0.5 : 0))); if (!x) return;
+    const it = wpick(INJ_TYPES, t => t.w);
+    ev.push({m, t:'inj', s, pid:x.id, k:it.k, n:randi(it.n[0], it.n[1])});
     const c = bench[s].filter(id => x.g === 'GK' ? grp(id) === 'GK' : grp(id) !== 'GK'), same = c.filter(id => grp(id) === x.g);
     if (!(c.length && sub(s, m, x.id, (same.length ? bestOf(same) : c.slice().sort((p, q) => effOvr(q, x.g) - effOvr(p, x.g))[0]), 'inj'))) { remove(s, x.id); red[s]++; }
   }
@@ -3378,7 +3405,7 @@ function simMatch(H, A, o){
       if (R() < lam[s] / 90 * f && gapOk(m, x)) { const g0 = sc[0] + sc[1]; goal(s, m); if (sc[0] + sc[1] > g0) lastGoal = mmin(m, x); }
       else if (R() < lam[s] / 90 * f * 1.3) chance(s, m);
       if (R() < 0.3 / 90) card(s, m);
-      if (R() < 0.07 / 2.5 / 90) { const x = wpick(on[s], x => (x.g === 'ATT' ? 6 : x.g === 'MID' ? 4 : x.g === 'DEF' ? 0.04 : 0) * Math.pow(q(x.id), 2.5)); if (x) ev.push({m, t:'penmiss', s, pid:x.id, how:pick(['save', 'save', 'post', 'wide'])}); }
+      if (R() < 0.07 / 2.5 / 90) { const x = wpick(on[s], x => (x.g === 'ATT' ? 6 : x.g === 'MID' ? 4 : x.g === 'DEF' ? 0.04 : 0) * Math.pow(q(x.id), 2.5)); if (x) ev.push(Object.assign({m, t:'penmiss', s, pid:x.id, how:pick(['save', 'save', 'post', 'wide'])}, penInfo())); }
       if (R() < 0.045 / 2 / 90) redCard(s, m);
       if (R() < 0.10 / 90) injury(s, m);
       if (!x && m <= 90 && subAt[s].indexOf(m) >= 0) plannedSub(s, m);
@@ -3399,10 +3426,15 @@ function simMatch(H, A, o){
     }
   }
   ev.forEach(e => {
-    if (e.t !== 'goal' || e.pen || R() >= 0.04) return;
-    const gone = id => ev.some(x => x.m <= e.m && ((x.t === 'sub' && x.out === id) || ((x.t === 'r' || x.t === 'r2' || x.t === 'inj') && x.pid === id)));
-    const def = sides[1 - e.s].xi.filter(id => id != null && grp(id) === 'DEF' && !gone(id));
-    if (def.length) { e.og = def[Math.floor(R() * def.length)]; e.aid = null; }
+    if (e.t !== 'goal' || e.pen || e.how === 'fk' || R() >= 0.035) return;
+    const d = 1 - e.s, at = x => x.m + (x.x || 0) / 100, t = at(e);
+    const there = id => !ev.some(x => at(x) <= t && ((x.t === 'sub' && x.out === id) || ((x.t === 'r' || x.t === 'r2' || x.t === 'inj') && x.pid === id)))
+      && (inMin[id] == null || inMin[id] <= e.m);
+    const pool = played[d].filter(there);
+    const id = wpick(pool, id => ({DEF:10, MID:2, GK:0.7, ATT:0.5})[grp(id)] || 1); if (id == null) return;
+    e.og = id; e.aid = null;
+    e.how = grp(id) === 'GK' ? wpick([['parry', 6], ['backpass', 4]], x => x[1])[0]
+      : wpick([['cross', 35], ['header', 25], ['defl', 25], ['clear', 10], ['backpass', 5]], x => x[1])[0];
   });
   const ratings = {}, mins = {}, end = et ? 120 : 90;
   let motm = null, best = -1;
@@ -3447,7 +3479,7 @@ function applyStats(res, comp, md){
     if (e.t === 'goal' && !e.og) { t(e.pid)[1]++; if (e.aid) t(e.aid)[2]++; }
     if (e.t === 'y') { const a = t(e.pid); a[4]++; if (a[4] % 5 === 0) setOut(e.pid, 1, 'banned', md); }
     if (e.t === 'r' || e.t === 'r2') { t(e.pid)[5]++; setOut(e.pid, e.t === 'r' ? 2 : 1, 'banned', md); }
-    if (e.t === 'inj') { const n = R() < 0.75 ? randi(1, 3) : randi(4, 10); setOut(e.pid, n, 'injured', md); if (pClub(e.pid) === S.club) addNews('Injury: ' + P(e.pid).name + ' will miss ' + s_(n, 'game') + '.'); }
+    if (e.t === 'inj') { const n = e.n || randi(1, 3); setOut(e.pid, n, 'injured', md); if (pClub(e.pid) === S.club) addNews('Injury: ' + P(e.pid).name + ' (' + injName(e).toLowerCase() + ') will miss ' + s_(n, 'game') + '.'); }
   });
 }
 function setOut(id, n, why, md){ const cur = S.out[id]; if (cur && cur.n >= n) return; if (why === 'injured') { S.injD = S.injD || {}; S.injD[id] = (S.injD[id] || 0) + n; } S.out[id] = {n, why, since:md}; }
@@ -4848,6 +4880,7 @@ const SVGI = (p, c) => '<svg class="i ' + (c || '') + '" viewBox="0 0 24 24" ari
 const BALL_P = '<circle cx="12" cy="12" r="9.5"/><path d="M12 8l3.6 2.6-1.4 4.2H9.8L8.4 10.6z"/><path d="M12 8V2.8M15.6 10.6l5-1.6M14.2 14.8l3 4.2M9.8 14.8l-3 4.2M8.4 10.6l-5-1.6"/>';
 const ICON_PEN_MISS = '<svg class="ico penmiss" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#e5334b" stroke="#e5334b"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const ICON_BALL = '<span class="emo">\u26BD</span>';
+const ICON_OG = '<svg class="ogball" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-.2em" aria-label="Own goal"><circle cx="12" cy="12" r="10.5" fill="#e11d2e" stroke="#fff" stroke-width="1.5"/><path d="M12 7.5l4.3 3.1-1.6 5H9.3l-1.6-5zM12 7.5V2M16.3 10.6l5-1.7M14.7 15.6l3.2 4.4M9.3 15.6L6.1 20M7.7 10.6l-5-1.7" fill="none" stroke="#fff" stroke-width="1.4"/></svg>';
 const ICON_PEN_GOAL = '<span class="pgoal" title="Penalty scored">' + SVGI(BALL_P, 'ibk') + '</span>';
 const ICON_SUN = SVGI('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>');
 const ICON_MOON = SVGI('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>');
@@ -5735,11 +5768,11 @@ function mtBenchSub(mt, e){
 function mtTick(mt, e){
   const el = $('#lvTick'); if (!el) return;
   const nm = id => esc(pShort(id) || ''), club = cname(e.s === 0 ? mt.r.H.key : mt.r.A.key); let ic, tx;
-  if (e.t === 'goal') { ic = '\u26BD'; tx = '<b>' + nm(e.og || e.pid) + '</b>' + (e.og ? ' (OG)' : '') + (e.pen ? ' \uD83E\uDD45' : '') + (e.aid != null ? ' \u00B7 \uD83C\uDD70\uFE0F ' + nm(e.aid) : ''); }
+  if (e.t === 'goal') { ic = e.og ? ICON_OG : '\u26BD'; tx = '<b>' + nm(e.og || e.pid) + '</b>' + (e.og ? ' (OG)' : '') + (e.pen ? ' \uD83E\uDD45' : '') + (e.aid != null ? ' \u00B7 \uD83C\uDD70\uFE0F ' + nm(e.aid) : ''); }
   else if (e.t === 'y') { ic = ICO.cy; tx = nm(e.pid); }
   else if (e.t === 'r') { ic = ICO.cr; tx = nm(e.pid); }
   else if (e.t === 'r2') { ic = ICO.cyr; tx = nm(e.pid); }
-  else if (e.t === 'inj') { ic = ICO.inj; tx = nm(e.pid); }
+  else if (e.t === 'inj') { ic = ICO.inj; tx = nm(e.pid) + ' \u00B7 ' + injName(e); }
   else if (e.t === 'sub') { ic = ICO.sub; tx = '\u25B2 ' + nm(e.pid) + ' \u00B7 \u25BC ' + nm(e.out); }
   else if (e.t === 'penmiss') { ic = '\u274C'; tx = '\uD83E\uDD45 ' + nm(e.pid); }
   else { ic = '\u26A1'; tx = nm(e.pid) + ' ' + ({save:'\uD83E\uDDE4', miss:'\uD83D\uDCA8', post:'\uD83E\uDD45', block:'\uD83D\uDEE1\uFE0F'}[e.how] || ''); }
@@ -5809,7 +5842,7 @@ function mtKick(mt, s){
   mt.ball.x = MT_W / 2; mt.ball.y = MT_L / 2; mt.ball.tw = null;
   if (c) { c.x = MT_W / 2 + (s ? 0.8 : -0.8); c.y = MT_L / 2 + (s ? -1.6 : 1.6); mtHold(mt, c); } mt.poss = s; mt.pt = 0.9;
 }
-function mtFree(mt){ mt.pl.forEach(a => a.forEach(p => { if (!p.exit) p.go = null; })); }
+function mtFree(mt){ mt.stop = false; mt.pl.forEach(a => a.forEach(p => { if (!p.exit) p.go = null; })); }
 function mtConfetti(mt, x, y, cols){ for (let i = 0; i < 70; i++) mt.conf.push({x, y, vx:(R() - 0.5) * 34, vy:-R() * 26 - 6, c:cols[i % cols.length], l:1.6 + R() * 1.1, w:0.5 + R() * 0.7, a:R() * 6}); }
 function mtGoalCard(mt, e, p){
   const ov = $('#lvOv'); if (!ov) return;
@@ -5921,48 +5954,190 @@ function* mtGShot(mt, s, shooter, how, opt){
   }
 }
 /* penalty: a real foul in the box first, then the kick */
-function* mtGPenAward(mt, s, taker){
+function* mtGPenAward(mt, s, taker, e){
   const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, att = mtOn(mt, s).filter(p => !p.gk && p.state === 'on' && !p.lie);
+  const foul = e.foul || 'trip';
   const vic = (R() < 0.45 ? taker : mtNear(att.filter(p => p !== taker && mtBand(p.pos) >= 3), mtG(MT_W / 2, goalV))[0]) || taker;
-  const def = mtNear(mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on'), mtG(MT_W / 2, goalV - dir * 10))[0];
+  const keeper = mtOn(mt, 1 - s).find(p => p.gk);
+  const def = foul === 'keeper' ? keeper : mtNear(mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on'), mtG(MT_W / 2, goalV - dir * 10))[0];
   mt.pt = 99; mtFree(mt); mt.poss = s;
   mtBallTo(mt, vic.x, vic.y, 0.45, 0.4, vic); yield 0.5;
-  const dst = mtG(mtCX(MT_W / 2 + (R() - 0.5) * 14), goalV - dir * 12.5); vic.go = dst; if (def) def.go = mtG(dst.x - 1, dst.y - dir * 3.2);
-  mtMark(mt, s, [dst]); mtBanner(mt, '\uD83E\uDD45 \u25A3', 'sub'); yield 1.5;
-  if (def) def.go = mtG(dst.x, dst.y); yield 0.3;
-  mtFx(mt, 'hit', vic.x, vic.y); mtBanner(mt, '\uD83D\uDCE3 \u25A3', 'warn'); mtSfx('whistle'); vic.lie = 1; vic.ph = R() * 6.28; vic.go = null; mtHold(mt, null);
-  mtBallTo(mt, vic.x + (R() - 0.5) * 3, vic.y + dir * -2.5, 0.35, 0, null);
+  const dst = mtG(mtCX(MT_W / 2 + (R() - 0.5) * 14), goalV - dir * (foul === 'keeper' ? 8 : 12.5)); vic.go = dst;
+  if (def && foul !== 'keeper') def.go = mtG(dst.x - 1, dst.y - dir * 3.2);
+  mtMark(mt, s, [dst]); mtBanner(mt, '\uD83D\uDCA8', 'sub'); yield 1.5;
+  const label = {trip:'FOUL IN THE BOX', push:'PUSH IN THE BOX', hand:'HANDBALL', keeper:'KEEPER BRINGS HIM DOWN'}[foul];
+  if (foul === 'hand' && def) {
+    /* the shot or cross hits the defender's arm */
+    mtFx(mt, 'kick', vic.x, vic.y); mtBallTo(mt, def.x, def.y, 0.3, 1.1, null); yield 0.32;
+    mtFx(mt, 'hit', def.x, def.y); mtBallTo(mt, def.x + (R() - 0.5) * 4, def.y - dir * 2.5, 0.35, 0.6, null);
+  } else {
+    if (def) def.go = mtG(dst.x, dst.y); yield 0.3;
+    mtFx(mt, 'hit', vic.x, vic.y); vic.lie = 1; vic.ph = R() * 6.28; vic.go = null;
+    if (foul === 'keeper' && def) { def.dive = 0.8; def.go = mtG(vic.x, vic.y); }
+    mtHold(mt, null); mtBallTo(mt, vic.x + (R() - 0.5) * 3, vic.y + dir * -2.5, 0.35, 0, null);
+  }
+  mtBanner(mt, '\uD83D\uDCE3 PENALTY! \u00B7 ' + label, 'warn'); mtSfx('whistle');
   mt.ref.tx = MT_W / 2 + 6; mt.ref.ty = goalV - dir * 15;
   mtOn(mt, 1 - s).filter(p => !p.gk && p !== def && p.state === 'on').slice(0, 2).forEach(p => { p.go = mtG(mt.ref.tx - 2 + R() * 3, mt.ref.ty + dir * 1.5); });
-  yield 1.3; mtBanner(mt, '\u26BD \uD83E\uDD45', 'warn'); mt.ref.ty = goalV - dir * 11; yield 1.0;
-  vic.lie = 0; mtFree(mt);
-  // everyone leaves the area
+  yield 1.3; mt.ref.ty = goalV - dir * 11; yield 1.0;
+  vic.lie = 0; mtFree(mt); if (keeper) keeper.dive = 0;
+  /* everyone leaves the area */
   const all = mtOn(mt, 0).concat(mtOn(mt, 1)).filter(p => !p.gk && p !== taker && p.state === 'on');
   all.forEach((p, i) => { p.go = mtG(8 + (i + 0.5) * (MT_W - 16) / all.length, goalV - dir * (20.5 + (i % 2) * 1.6)); });
-  taker.go = mtG(MT_W / 2 - 2.5, goalV - dir * 17); mtHold(mt, null); mt.ball.x = MT_W / 2; mt.ball.y = goalV - dir * 11; mt.ball.tw = null; yield 1.1;
+  taker.go = mtG(MT_W / 2 - 2.5, goalV - dir * 17); if (keeper) keeper.go = mtG(MT_W / 2, goalV - dir * 0.8);
+  mtHold(mt, null); mt.ball.x = MT_W / 2; mt.ball.y = goalV - dir * 11; mt.ball.tw = null; yield 1.4;
 }
-function* mtGPenKick(mt, s, sh, how, card){
-  const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, gk = mtOn(mt, 1 - s).find(p => p.gk), side = R() < 0.5 ? -1 : 1;
-  sh.go = mtG(MT_W / 2 - 0.4, goalV - dir * 12.6); yield 0.45; mtFx(mt, 'kick', MT_W / 2, goalV - dir * 11); mtSfx('whistle'); if (card) mtEvCard(mt, card);
-  const gx = MT_W / 2 + side * (how === 'post' ? 3.66 : how === 'wide' ? 6 : 2.6);
-  if (gk) { gk.go = mtG(MT_W / 2 + (how === 'save' ? side : -side) * 2.4, gk.y); gk.dive = 0.8; }
-  mtBallTo(mt, gx, goalV, 0.35, 1.2, null, () => {
-    if (how === 'goal') { mtScore(mt, s); mt.fx.push({k:'net', s, t:0, x:gx}); mtBallTo(mt, gx + (R() - 0.5) * 2, goalV + dir * 2, 0.25, 0, null); }
-    else if (how === 'post') mt.fx.push({k:'post', s, t:0, x:gx});
+/* one kick from the spot, used in the match and in the shoot-out: the ball and the keeper always agree with the result */
+function* mtSpotKick(mt, s, sh, how, style, done, keeper){
+  const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, gk = keeper || mtOn(mt, 1 - s).find(p => p.gk), side = R() < 0.5 ? -1 : 1;
+  const panenka = style === 'panenka' && (how === 'goal' || how === 'save');
+  sh.go = mtG(MT_W / 2 - side * 1.6, goalV - dir * 14.5); yield 0.35; /* stutter in the run-up */
+  sh.go = mtG(MT_W / 2 - side * 0.4, goalV - dir * 11.8); yield 0.4;
+  mtFx(mt, 'kick', MT_W / 2, goalV - dir * 11);
+  let gx, z = 0.4, t = 0.4;
+  if (panenka) { gx = MT_W / 2; z = 4; t = 0.8; }
+  else {
+    z = style === 'top' ? 2.6 : style === 'mid' ? 1.2 : 0.2;
+    gx = MT_W / 2 + side * (how === 'post' ? 3.66 : how === 'wide' ? 5.6 : style === 'mid' ? 1.9 : 2.9);
+  }
+  /* goal: the keeper guesses wrong (or is beaten at full stretch); save: he goes the right way */
+  const guess = how === 'save' ? gx : panenka ? MT_W / 2 + side * 2.6 : how === 'goal' && R() < 0.25 ? MT_W / 2 + side * 1.3 : MT_W / 2 - side * 2.4;
+  if (gk && !(panenka && how === 'save')) { gk.go = mtG(guess, gk.y); gk.dive = 0.8; }
+  const ty = how === 'save' ? goalV - dir * 1.1 : how === 'wide' ? goalV + dir * 3 : goalV;
+  mtBallTo(mt, gx, ty, t, how === 'wide' ? 1.8 : z, null, () => {
+    if (how === 'goal') { mt.fx.push({k:'net', s, t:0, x:gx}); mtBallTo(mt, gx + (R() - 0.5), goalV + dir * 2, 0.25, 0, null); }
+    else if (how === 'post') { mt.fx.push({k:'post', s, t:0, x:gx}); mtBallTo(mt, gx + side * 3, goalV - dir * 7, 0.4, 0.8, null); }
+    else if (how === 'save') { mtSfx('save'); if (panenka && gk) mtHold(mt, gk); else mtBallTo(mt, gx + side * 5, goalV - dir * 6, 0.4, 0.9, null); }
+    if (done) done();
   });
-  yield 0.5;
-  if (how !== 'goal') { mtBanner(mt, how === 'save' ? '\uD83E\uDDE4 SAVED!' : how === 'post' ? '\uD83D\uDE31 POST!' : '\uD83D\uDE2C MISSED!', 'warn'); yield 1.0; mtGoalCardOff(mt); mtFree(mt); if (gk) { gk.dive = 0; mtHold(mt, gk); } mt.pt = 0.6; }
+  yield t + 0.15; sh.go = null;
+}
+function* mtGPenKick(mt, s, sh, how, card, style){
+  const gk = mtOn(mt, 1 - s).find(p => p.gk);
+  mtBanner(mt, '\u26BD ' + esc(pShort(sh.id)) + ' steps up', 'warn'); mtSfx('whistle'); yield 1.2;
+  if (card) mtEvCard(mt, card);
+  yield* mtSpotKick(mt, s, sh, how, style, how === 'goal' ? () => mtScore(mt, s) : null);
+  if (how !== 'goal') { mtBanner(mt, how === 'save' ? '\uD83E\uDDE4 SAVED!' : how === 'post' ? '\uD83D\uDE31 POST!' : '\uD83D\uDE2C MISSED!', 'warn'); mtSfx('ooh'); yield 1.2; mtGoalCardOff(mt); mtFree(mt); if (gk) { gk.dive = 0; mtHold(mt, gk); } mt.pt = 0.6; }
+}
+/* the ball goes into the net from wherever it is now */
+function mtIntoNet(mt, s, gx, t, arc){
+  const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1;
+  mtBallTo(mt, gx, goalV, t, arc, null, () => { mtScore(mt, s); mt.fx.push({k:'net', s, t:0, x:gx}); mtBallTo(mt, gx + (R() - 0.5), goalV + dir * 2, 0.25, 0, null); });
+}
+/* a winger (or the assist-maker) gets wide and everybody attacks the box */
+function* mtGWide(mt, s, crosser, runner, depth){
+  const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, side = crosser.x < MT_W / 2 ? -1 : 1;
+  mt.pt = 99; mtFree(mt); mt.poss = s;
+  mtBallTo(mt, crosser.x, crosser.y, 0.5, 0.4, crosser); yield 0.55;
+  crosser.go = mtG(MT_W / 2 + side * 23, goalV - dir * depth);
+  if (runner !== crosser) runner.go = mtG(MT_W / 2 + side * 2, goalV - dir * 9);
+  mtMark(mt, s, runner !== crosser ? [runner.go] : []); yield 1.7;
+  return side;
+}
+const mtOther = (mt, s, not) => mtNear(mtOn(mt, s).filter(p => !p.gk && p.state === 'on' && !p.lie && p !== not), mtG(not.x < MT_W / 2 ? MT_W : 0, mtGoalV(s) === 0 ? 25 : MT_L - 25))[0] || not;
+/* own goals: five different mistakes; returns the player who forced it */
+function* mtGOwnGoal(mt, e, runner){
+  const s = e.s, goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, gk = mtOn(mt, 1 - s).find(p => p.gk);
+  const def = mtPlayer(mt, 1 - s, e.og), how = e.how || 'cross';
+  const forcer = mtOther(mt, s, runner);
+  let side = forcer.x < MT_W / 2 ? -1 : 1;
+  const post = k => MT_W / 2 + k * (2 + R()); /* a point inside the posts */
+  if (how === 'cross' || how === 'header' || how === 'parry') {
+    side = yield* mtGWide(mt, s, forcer, runner, how === 'header' ? 3 : 12);
+    if (def !== gk) def.go = mtG(MT_W / 2 - side, goalV - dir * (how === 'header' ? 7 : 5.5));
+    yield 0.35; mtFx(mt, 'kick', forcer.x, forcer.y);
+    if (how === 'parry') {
+      mtBallTo(mt, MT_W / 2 + side * 3, goalV - dir * 3, 0.7, 2.5, null); if (gk) { gk.go = mtG(MT_W / 2 + side * 2.6, goalV - dir * 2.6); gk.dive = 0.8; }
+      yield 0.72; mtFx(mt, 'hit', MT_W / 2 + side * 3, goalV - dir * 3); mtIntoNet(mt, s, post(side), 0.6, 1.4);
+    } else {
+      const tx = def.go ? def.go.x : def.x, ty = def.go ? def.go.y : def.y;
+      mtBallTo(mt, tx, ty, how === 'header' ? 0.9 : 0.55, how === 'header' ? 4 : 0.3, null); yield how === 'header' ? 0.9 : 0.55;
+      def.go = null; if (how === 'cross') { def.lie = 1; def.ph = 0; } mtFx(mt, 'hit', def.x, def.y);
+      if (gk) { gk.go = mtG(MT_W / 2 + side * 2, gk.y); gk.dive = 0.8; }
+      mtIntoNet(mt, s, post(-side), 0.55, how === 'header' ? 2.4 : 0.6);
+    }
+  } else if (how === 'defl') {
+    mt.pt = 99; mtFree(mt); mt.poss = s;
+    mtBallTo(mt, runner.x, runner.y, 0.5, 0.4, runner); yield 0.55;
+    runner.go = mtG(mtCX(MT_W / 2 + (R() - 0.5) * 18), goalV - dir * 21); def.go = mtG(runner.go.x * 0.6 + MT_W * 0.2, goalV - dir * 14); yield 1.6;
+    side = R() < 0.5 ? -1 : 1; mtFx(mt, 'kick', runner.x, runner.y);
+    if (gk) { gk.go = mtG(MT_W / 2 - side * 2.4, gk.y); gk.dive = 0.8; } /* he dives for the original shot */
+    mtBallTo(mt, def.x, def.y, 0.3, 0.6, null); yield 0.3; mtFx(mt, 'hit', def.x, def.y); mtBanner(mt, '\u21AA DEFLECTION!', 'warn');
+    mtIntoNet(mt, s, post(side), 0.65, 3);
+    forcer.go = null;
+  } else if (how === 'clear') {
+    side = yield* mtGWide(mt, s, forcer, runner, 8);
+    def.go = mtG(MT_W / 2 + side * 3, goalV - dir * 7); yield 0.3; mtFx(mt, 'kick', forcer.x, forcer.y);
+    mtBallTo(mt, def.go.x, def.go.y, 0.6, 0.5, null); yield 0.6;
+    def.go = null; mtFx(mt, 'kick', def.x, def.y); mtBanner(mt, '\uD83D\uDE35 SLICED CLEARANCE!', 'warn');
+    if (gk) { gk.go = mtG(MT_W / 2 - side * 2, gk.y); gk.dive = 0.8; }
+    mtIntoNet(mt, s, post(-side), 0.75, 4.5);
+  } else { /* a back pass nobody was ready for */
+    mt.pt = 99; mtFree(mt); mt.poss = 1 - s;
+    const back = def.gk ? mtOther(mt, 1 - s, runner) : def;
+    back.go = mtG(mtCX(MT_W / 2 + (R() - 0.5) * 20), goalV - dir * 27); mtHold(mt, back); yield 1.3;
+    runner.go = mtG(back.x, back.y - dir * 3); if (gk) gk.go = mtG(MT_W / 2 + 5 * (back.x < MT_W / 2 ? 1 : -1), goalV - dir * 7); yield 0.6;
+    mtFx(mt, 'kick', back.x, back.y); mtBanner(mt, def.gk ? '\uD83D\uDE31 KEEPER MISCONTROLS!' : '\uD83D\uDE31 BACK PASS!', 'warn');
+    if (def.gk && gk) { mtBallTo(mt, gk.go.x, gk.go.y, 0.8, 0.2, null); yield 0.85; mtFx(mt, 'hit', gk.x, gk.y); mtIntoNet(mt, s, MT_W / 2 + (R() - 0.5) * 3, 0.8, 0); }
+    else mtIntoNet(mt, s, MT_W / 2 + (R() - 0.5) * 4, 1.2, 0);
+  }
+  yield 1.2; def.lie = 0; runner.go = null; forcer.go = null;
+  return forcer;
+}
+/* open-play goals by type */
+function* mtGFinish(mt, e, sc, as){
+  const s = e.s, goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, gk = mtOn(mt, 1 - s).find(p => p.gk), how = e.how;
+  const corner = R() < 0.5 ? -1 : 1, gx = MT_W / 2 + corner * (1.8 + R() * 1.5);
+  const beat = () => { if (gk) { gk.go = mtG(MT_W / 2 + corner * 1.4, gk.y); gk.dive = 0.8; } };
+  const mate = as && as !== sc ? as : null;
+  if (how === 'header' || how === 'tap' || how === 'volley') {
+    const cr = mate || mtOther(mt, s, sc);
+    const side = yield* mtGWide(mt, s, cr, sc, how === 'tap' ? 5 : 13);
+    const spot = mtG(MT_W / 2 + (R() - 0.5) * 4 - (how === 'tap' ? side * 2 : 0), goalV - dir * (how === 'tap' ? 3.5 : how === 'header' ? 7 : 11));
+    sc.go = spot; yield 0.4; mtFx(mt, 'kick', cr.x, cr.y);
+    const t = how === 'tap' ? 0.55 : 0.95; mtBallTo(mt, spot.x, spot.y, t, how === 'tap' ? 0.1 : how === 'header' ? 4.5 : 3, null); yield t;
+    mtFx(mt, how === 'header' ? 'hit' : 'kick', sc.x, sc.y); beat();
+    mtBanner(mt, how === 'header' ? 'HEADER!' : how === 'tap' ? 'TAP-IN!' : 'VOLLEY!', 'goal');
+    mtIntoNet(mt, s, gx, how === 'tap' ? 0.2 : 0.4, how === 'header' ? 1.6 : 0.5); sc.go = null; yield 0.6;
+  } else if (how === 'fk') {
+    mt.pt = 99; mtFree(mt); mt.poss = s;
+    const spot = mtG(MT_W / 2 + (R() - 0.5) * 18, goalV - dir * (20 + R() * 6));
+    mtBallTo(mt, spot.x, spot.y, 0.5, 0.2, null); mtSfx('whistle'); mtBanner(mt, '\uD83C\uDFAF FREE KICK', 'warn');
+    sc.go = mtG(spot.x - 2.2, spot.y - dir * 3);
+    const wall = mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie).slice(0, 4), ux = (MT_W / 2 - spot.x) / Math.hypot(MT_W / 2 - spot.x, goalV - spot.y), uy = (goalV - spot.y) / Math.hypot(MT_W / 2 - spot.x, goalV - spot.y);
+    wall.forEach((p, i) => { p.go = mtG(spot.x + ux * 9.15 + (i - 1.5) * 1.3, spot.y + uy * 9.15); });
+    if (gk) gk.go = mtG(MT_W / 2 - corner * 1.2, gk.y); yield 2.2;
+    sc.go = mtG(spot.x, spot.y - dir * 0.4); yield 0.5; mtFx(mt, 'kick', spot.x, spot.y); beat();
+    mtIntoNet(mt, s, MT_W / 2 + corner * 3, 0.65, 4.5); sc.go = null; yield 0.9;
+  } else if (how === 'rebound') {
+    yield* mtGAttack(mt, s, sc, null, 'through'); yield* mtGShot(mt, s, sc, 'goal', {rebound:true});
+  } else if (how === 'long' || how === 'curl') {
+    mt.pt = 99; mtFree(mt); mt.poss = s;
+    if (mate) { mtBallTo(mt, mate.x, mate.y, 0.45, 0.4, mate); yield 0.55; }
+    mtBallTo(mt, sc.x, sc.y, 0.5, 0.3, sc); yield 0.55;
+    sc.go = how === 'long' ? mtG(mtCX(MT_W / 2 + (R() - 0.5) * 16), goalV - dir * (23 + R() * 5)) : mtG(MT_W / 2 - corner * 13, goalV - dir * 17);
+    mtMark(mt, s, [sc.go]); yield 1.8;
+    mtFx(mt, 'kick', sc.x, sc.y); beat(); mtBanner(mt, how === 'long' ? '\uD83D\uDE80 FROM DISTANCE!' : '\uD83C\uDF00 CURLER!', 'goal');
+    mtIntoNet(mt, s, gx, how === 'long' ? 0.55 : 0.75, how === 'long' ? 1.8 : 3.5); sc.go = null; yield 0.9;
+  } else if (how === 'chip') {
+    yield* mtGAttack(mt, s, sc, mate, 'through');
+    if (gk) gk.go = mtG(mtCX(sc.x), goalV - dir * 8); yield 0.4;
+    mtFx(mt, 'kick', sc.x, sc.y); mtBanner(mt, '\uD83C\uDF08 CHIP!', 'goal'); mtIntoNet(mt, s, gx, 0.9, 5); yield 1.1;
+  } else {
+    yield* mtGAttack(mt, s, sc, mate, how === 'corner' ? 'corner' : how === 'through' ? 'through' : how === 'solo' ? 'solo' : undefined);
+    yield* mtGShot(mt, s, sc, 'goal');
+  }
 }
 function* mtGGoal(mt, e){
-  const s = e.s, goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, sc = mtPlayer(mt, s, e.pid), as = e.aid != null ? mtPlayer(mt, s, e.aid) : null;
-  const gk = mtOn(mt, 1 - s).find(p => p.gk), k = mt.kits[s];
-  if (e.pen) { yield* mtGPenAward(mt, s, sc); yield* mtGPenKick(mt, s, sc, 'goal'); yield 0.3; }
-  else { yield* mtGAttack(mt, s, sc, as && as !== sc ? as : null); yield* mtGShot(mt, s, sc, 'goal', {rebound:!as && R() < 0.3}); }
+  const s = e.s, sc = mtPlayer(mt, s, e.pid), as = e.aid != null ? mtPlayer(mt, s, e.aid) : null;
+  if (e.pen) { yield* mtGPenAward(mt, s, sc, e); yield* mtGPenKick(mt, s, sc, 'goal', null, e.kick); yield 0.4; }
+  else if (e.og) { yield* mtGCel(mt, e, yield* mtGOwnGoal(mt, e, sc)); return; }
+  else yield* mtGFinish(mt, e, sc, as);
   yield* mtGCel(mt, e, sc);
 }
 function* mtGCel(mt, e, sc){
   const s = e.s, goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, gk = mtOn(mt, 1 - s).find(p => p.gk), k = mt.kits[s];
-  mtBanner(mt, '\u26BD', 'goal');
+  mtBanner(mt, e.og ? ICON_OG : '\u26BD', 'goal');
   mt.cel = {p:sc, t:0}; sc.hop = 1;
   mtConfetti(mt, sc.x, sc.y, [k.c1, k.c2, '#ffffff', '#ffb400']);
   mtGoalCard(mt, e, sc);
@@ -5982,8 +6157,8 @@ function* mtGChance(mt, e){
 }
 function* mtGPen(mt, e){
   const s = e.s, sh = mtPlayer(mt, s, e.pid);
-  const how = e.how === 'wide' ? 'wide' : e.how || 'save'; yield* mtGPenAward(mt, s, sh);
-  yield* mtGPenKick(mt, s, sh, how, {c:'#b45309', ink:'#fff', title:'\u274C \uD83E\uDD45', pid:e.pid, m:e.m, s, line:{save:'\uD83E\uDDE4', post:'\uD83E\uDD45', wide:'\uD83D\uDCA8'}[how]}); yield 0.3;
+  const how = e.how === 'wide' ? 'wide' : e.how || 'save'; yield* mtGPenAward(mt, s, sh, e);
+  yield* mtGPenKick(mt, s, sh, how, {c:'#b45309', ink:'#fff', title:'\u274C \uD83E\uDD45', pid:e.pid, m:e.m, s, line:{save:'\uD83E\uDDE4', post:'\uD83E\uDD45', wide:'\uD83D\uDCA8'}[how]}, e.kick); yield 0.3;
 }
 /* a foul you can see: the other team's player carries the ball, the defender goes in, whistle, referee, card */
 function* mtGCard(mt, e){
@@ -6020,19 +6195,35 @@ function* mtGInj(mt, e){
   const p = mtPlayer(mt, e.s, e.pid); if (!p) return;
   mt.pt = 99; mtFree(mt);
   const opp = mtNear(mtOn(mt, 1 - e.s).filter(q => !q.gk && q.state === 'on' && !q.lie), p)[0];
-  if (opp && R() < 0.6) {
+  const kind = e.k || 'ham', dir = p.s === 0 ? -1 : 1;
+  const down = () => { p.lie = 1; p.ph = R() * 6.28; p.go = null; mtHold(mt, null); };
+  if (opp && kind === 'head') { /* two heads go for one high ball */
     const spot = mtG(mtCX((p.x + opp.x) / 2), (p.y + opp.y) / 2);
-    mtBallTo(mt, spot.x, spot.y, 1.0, 4.5, null); p.go = mtG(spot.x - 1, spot.y + (e.s === 0 ? 0.8 : -0.8)); opp.go = mtG(spot.x + 1, spot.y + (e.s === 0 ? -0.8 : 0.8));
-    yield 1.05; mtFx(mt, 'hit', spot.x, spot.y); mtBanner(mt, '\uD83D\uDCA5', 'warn'); mtSfx('whistle'); p.lie = 1; opp.lie = 1; p.ph = R() * 6.28; opp.ph = R() * 6.28; p.go = null; opp.go = null; mtHold(mt, null); yield 0.9; opp.lie = 0; yield 0.3;
-  } else {
-    mtHold(mt, p); mt.poss = p.s; const dir = p.s === 0 ? -1 : 1; p.go = mtG(mtCX(p.x + (R() - 0.5) * 6), Math.max(10, Math.min(MT_L - 10, p.y + dir * 12)));
-    mtBanner(mt, '\uD83D\uDCA8', 'sub'); yield 1.1; mtBanner(mt, '\uD83E\uDD15', 'warn'); mtSfx('whistle'); p.go = null; p.lie = 1; p.ph = R() * 6.28; mtHold(mt, null); yield 0.6;
+    mtBallTo(mt, spot.x, spot.y, 1.0, 4.5, null); p.go = mtG(spot.x - 0.7, spot.y); opp.go = mtG(spot.x + 0.7, spot.y);
+    yield 1.05; mtFx(mt, 'hit', spot.x, spot.y); mtBanner(mt, '\uD83D\uDCA5 CLASH OF HEADS', 'warn'); mtSfx('whistle'); down(); opp.lie = 1; opp.ph = R() * 6.28; opp.go = null; yield 1.2; opp.lie = 0;
+  } else if (opp && (kind === 'ankle' || kind === 'knee' || kind === 'knock')) { /* a late tackle */
+    mtBallTo(mt, p.x, p.y, 0.4, 0, p); mt.poss = p.s; yield 0.45;
+    p.go = mtG(mtCX(p.x + (R() - 0.5) * 8), Math.max(10, Math.min(MT_L - 10, p.y + dir * 9))); opp.go = mtG(p.go.x, p.go.y + dir * 3); yield 1.0;
+    opp.go = mtG(p.x, p.y); yield 0.35; mtFx(mt, 'hit', p.x, p.y); mtBanner(mt, '\uD83D\uDCA5 HEAVY TACKLE', 'warn'); mtSfx('whistle'); down(); opp.go = null;
+    mtBallTo(mt, p.x + (R() - 0.5) * 5, p.y + dir * 3, 0.4, 0, null); yield 1.1;
+  } else { /* no contact: a sprint or a bad landing */
+    mtHold(mt, p); mt.poss = p.s; p.go = mtG(mtCX(p.x + (R() - 0.5) * 6), Math.max(10, Math.min(MT_L - 10, p.y + dir * 14)));
+    mtBanner(mt, '\uD83D\uDCA8', 'sub'); yield 1.1;
+    mtBallTo(mt, p.x + (R() - 0.5) * 3, p.y + dir * 6, 0.5, 0, null); p.go = mtG(p.x, p.y + dir * 1.5);
+    mtBanner(mt, '\uD83E\uDD15 PULLS UP, NO CONTACT', 'warn'); yield 0.7; mtSfx('whistle'); down(); yield 0.9;
   }
-  p.state = 'hurt'; p.hurt = 1; mtBanner(mt, ICO.inj + ' ' + esc(pShort(e.pid)), 'red');
-  mtEvCard(mt, {c:'#e5334b', ink:'#fff', title:'\uD83E\uDD15', pid:e.pid, m:e.m, s:e.s, line:''});
+  mt.stop = true;
+  p.state = 'hurt'; p.hurt = 1; mtBanner(mt, ICO.inj + ' ' + esc(pShort(e.pid)) + ' \u00B7 ' + injName(e), 'red');
+  mtEvCard(mt, {c:'#e5334b', ink:'#fff', title:'\uD83E\uDD15', pid:e.pid, m:e.m, s:e.s, line:injName(e) + (e.n ? ' \u00B7 out ' + s_(e.n, 'game') : '')});
   const sx = p.x < MT_W / 2 ? -3.5 : MT_W + 3.5;
   mt.medics = [{x:sx, y:p.y - 6, tx:p.x + 2.2, ty:p.y - 1.2}, {x:sx, y:p.y + 6, tx:p.x + 2.2, ty:p.y + 1.2}, {x:sx, y:p.y, tx:p.x - 2.6, ty:p.y, st:1}];
-  yield 2.4; mtGoalCardOff(mt); p.lie = 0; mt.medics.forEach(m => { m.tx = sx; m.ty = p.y; }); p.go = mtG(sx, p.y); p.exit = 1; yield 1.5;
+  yield 2.6; mtGoalCardOff(mt);
+  const x0 = p.x, steps = 32;
+  for (let i = 1; i <= steps; i++) { /* the stretcher and both medics move together */
+    const x = x0 + (sx - x0) * i / steps; p.x = x;
+    mt.medics.forEach(m => { const off = m.st ? 0 : m.ty < p.y ? -2.6 : 2.6; m.x = m.tx = x + off; m.y = m.ty = p.y; });
+    yield 0.1;
+  }
   p.state = 'gone'; mt.medics = null; mtFree(mt); mt.pt = 0.4;
   if (liveMine() === e.s) mt.injAsk = e;
 }
@@ -6057,11 +6248,12 @@ function* mtGPens(mt){
   for (let i = 0; i < n; i++) for (let s = 0; s < 2; s++) {
     const arr = s ? k1 : k0; if (i >= arr.length) continue;
     const ok = !!arr[i], goalV = mtGoalV(1 - s), dir = goalV === 0 ? -1 : 1, sh = takers[s][i % takers[s].length], gk = mtOn(mt, 1 - s).find(p => p.gk);
-    mt.pkTaker = sh; sh.go = {x:MT_W / 2, y:goalV - dir * 13}; mt.ball.x = MT_W / 2; mt.ball.y = goalV - dir * 11; mt.ball.tw = null; mt.ball.hold = null;
-    yield 0.9; const side = R() < 0.5 ? -1 : 1;
-    if (gk) { gk.go = {x:MT_W / 2 + (ok ? -side : side) * 2.4, y:gk.y}; gk.dive = 0.8; }
-    mtBallTo(mt, MT_W / 2 + side * (ok ? 2.4 : R() < 0.5 ? 2.6 : 6), goalV, 0.3, 1, null); yield 0.4;
-    mt.pk.k[s].push(ok); mtPkHud(mt); mtBanner(mt, ok ? '\u2705' : '\u274C', ok ? 'goal' : 'warn'); if (ok) mt.fx.push({k:'net', s:1 - s, t:0, x:mt.ball.x});
+    mt.pkTaker = sh; sh.go = {x:MT_W / 2, y:goalV - dir * 14}; mt.ball.x = MT_W / 2; mt.ball.y = goalV - dir * 11; mt.ball.tw = null; mt.ball.hold = null;
+    yield 1.0;
+    const res = ok ? 'goal' : wpick([['save', 65], ['post', 18], ['wide', 17]], x => x[1])[0];
+    const style = wpick([['low', 55], ['top', 22], ['mid', 17], ['panenka', 4]], x => x[1])[0];
+    yield* mtSpotKick(mt, 1 - s, sh, res, style, null, gk);
+    mt.pk.k[s].push(ok); mtPkHud(mt); mtBanner(mt, ok ? '\u2705' : res === 'save' ? '\uD83E\uDDE4 SAVED!' : res === 'post' ? '\uD83D\uDE31 POST!' : '\uD83D\uDE2C MISSED!', ok ? 'goal' : 'warn');
     yield 1.0; if (gk) { gk.dive = 0; gk.go = {x:MT_W / 2, y:gk.y}; } sh.go = null; mt.pkTaker = null;
   }
   mt.pkMode = false; mtFree(mt);
@@ -6087,7 +6279,7 @@ function mtSteer(mt, p, dg){
   if (!p.go && !p.gk) for (let s = 0; s < 2; s++) for (const q of mt.pl[s]) {
     if (q === p || q.state === 'gone') continue;
     const ax = p.x - q.x, ay = p.y - q.y, l = ax * ax + ay * ay;
-    if (l < 9 && l > 0.001) { const k = (3 - Math.sqrt(l)) * 1.6 / Math.sqrt(l); wx += ax * k; wy += ay * k; }
+    if (l < 30 && l > 0.001) { const k = (5.5 - Math.sqrt(l)) * 2.2 / Math.sqrt(l); wx += ax * k; wy += ay * k; }
   }
   const k = 1 - Math.exp(-dg * 8);
   p.vx = (p.vx || 0) + (wx - (p.vx || 0)) * k; p.vy = (p.vy || 0) + (wy - (p.vy || 0)) * k;
@@ -6155,31 +6347,7 @@ function mtUpdate(mt, dg){
   }
   // targets and movement
   const sp = (dir, f) => dir * f;
-  [0, 1].forEach(s => {
-    const dir = s === 0 ? -1 : 1, adv = s === 0 ? (MT_L - b.y) / MT_L : b.y / MT_L;
-    let shift = (adv - 0.5) * 26 + (mt.poss === s ? 6 : -4); shift = Math.max(-16, Math.min(16, shift));
-    const near = mtOn(mt, s).filter(p => !p.gk && !p.go && !p.lie).sort((p, q) => (mtDist(p, b) - (p.chase ? 4 : 0)) - (mtDist(q, b) - (q.chase ? 4 : 0))).slice(0, mt.poss === s ? 1 : 2);
-    mt.pl[s].forEach(p => p.chase = near.indexOf(p) >= 0 && mt.ball.hold !== p);
-    mt.pl[s].forEach((p, i) => {
-      if (p.state === 'gone') return;
-      if (p.lie) { p.vx = p.vy = 0; p.tx = p.x; p.ty = p.y; if (p.alpha < 1) p.alpha = Math.min(1, p.alpha + dg * 1.4); if (p.card) p.card.t += dg; return; }
-      if (mt.pkMode) {
-        if (p.gk) { p.tx = MT_W / 2; p.ty = p.go ? p.go.y : (s === 0 ? MT_L - 1.6 : 1.6); }
-        else { const idx = mt.pl[s].indexOf(p), a = idx / 11 * Math.PI * 2; p.tx = MT_W / 2 + Math.cos(a) * 8 + (s ? 3 : -3); p.ty = MT_L / 2 + Math.sin(a) * 6 + (s ? -2 : 2); }
-      } else if (p.gk) { p.tx = MT_W / 2 + (b.x - MT_W / 2) * 0.12; p.ty = s === 0 ? MT_L - 1.6 : 1.6; }
-      else {
-        const dep = mtBand(p.pos) === 1 ? 0.7 : 1;
-        p.tx = p.hx + (b.x - MT_W / 2) * 0.22 + Math.sin(mt.t * 0.9 + p.ph) * 2.2;
-        p.ty = p.hv + dir * shift * dep + Math.cos(mt.t * 0.7 + p.ph * 1.7) * 2;
-        if (p.chase) { const n = near.indexOf(p); p.tx = b.x + (n ? -4 : 1.5); p.ty = b.y + dir * (n ? -4 : 1.2); }
-        if (mt.ball.hold === p) { p.tx = p.x + Math.sin(mt.t + p.ph) * 3; p.ty = p.y + dir * 5; }
-      }
-      if (p.go) { p.tx = p.go.x; p.ty = p.go.y; }
-      mtSteer(mt, p, dg);
-      if (p.exit) p.alpha = Math.max(0, p.alpha - dg * 0.7); else if (p.alpha < 1) p.alpha = Math.min(1, p.alpha + dg * 1.4);
-      if (p.card) p.card.t += dg;
-    });
-  });
+  mtShapePlay(mt, dg);
   // ball
   if (b.tw) {
     const w = b.tw; if (w.to) { w.x1 = w.to.x; w.y1 = w.to.y; }
@@ -6199,6 +6367,73 @@ function mtUpdate(mt, dg){
   mt.conf.forEach(c => { c.vy += 36 * dg; c.x += c.vx * dg; c.y += c.vy * dg; c.l -= dg; c.a += dg * 8; }); mt.conf = mt.conf.filter(c => c.l > 0);
   if (mt.cel) mt.cel.t += dg;
   if (mt.bn) { mt.bn.t += dg; }
+}
+/* open play: both teams keep their lines, one player presses the ball, every other defender has his own man */
+function mtBlock(mt, s){
+  const b = mt.ball, has = mt.poss === s, out = new Map();
+  const list = mtOn(mt, s).filter(p => !p.gk), depth = p => s === 0 ? MT_L - p.hv : p.hv;
+  const lo = Math.min(...list.map(depth)), hi = Math.max(...list.map(depth));
+  const ballD = s === 0 ? MT_L - b.y : b.y; /* metres from our own goal */
+  const back = has ? mtClamp(ballD - 28, 16, 52) : mtClamp(ballD - 20, 9, 40), span = has ? 46 : 34;
+  list.forEach(p => {
+    const d = back + (hi > lo ? (depth(p) - lo) / (hi - lo) : 0.5) * span;
+    const x = MT_W / 2 + (p.hx - MT_W / 2) * (has ? 1.08 : 0.82) + (b.x - MT_W / 2) * (has ? 0.12 : 0.28);
+    out.set(p, {x:mtClamp(x, 4, MT_W - 4), y:s === 0 ? MT_L - d : d});
+  });
+  return out;
+}
+function mtShapePlay(mt, dg){
+  const b = mt.ball, att = mt.poss, def = 1 - att;
+  const blocks = [mtBlock(mt, 0), mtBlock(mt, 1)];
+  const men = [...blocks[att].keys()], guards = [...blocks[def].keys()].filter(p => !p.lie && !p.go);
+  const carrier = b.hold && b.hold.s === att ? b.hold : men.slice().sort((p, q) => mtDist(p, b) - mtDist(q, b))[0];
+  /* one presser only; he keeps the job until a team-mate is clearly closer */
+  let press = guards.slice().sort((p, q) => mtDist(p, b) - mtDist(q, b))[0] || null;
+  if (mt.press && guards.indexOf(mt.press) >= 0 && press && mtDist(mt.press, b) < mtDist(press, b) + 5) press = mt.press;
+  mt.press = press;
+  /* marking pairs: closest places in the two shapes, each attacker taken once */
+  mt.markT = (mt.markT || 0) - dg;
+  if (!mt.marks || mt.markSide !== att || mt.markT <= 0) {
+    const pairs = [];
+    guards.forEach(g => men.forEach(m => { const u = blocks[def].get(g), v = blocks[att].get(m); pairs.push({g, m, d:Math.hypot(u.x - v.x, u.y - v.y) - (mt.marks && mt.marks.get(g) === m ? 5 : 0)}); }));
+    pairs.sort((p, q) => p.d - q.d);
+    const map = new Map(), taken = new Set();
+    pairs.forEach(q => { if (!map.has(q.g) && !taken.has(q.m)) { map.set(q.g, q.m); taken.add(q.m); } });
+    mt.marks = map; mt.markSide = att; mt.markT = 2.5;
+  }
+  [0, 1].forEach(s => {
+    const dir = s === 0 ? -1 : 1, ownGoal = s === 0 ? MT_L : 0;
+    mt.pl[s].forEach(p => {
+      p.chase = false;
+      if (p.state === 'gone') return;
+      if (p.lie) { p.vx = p.vy = 0; p.tx = p.x; p.ty = p.y; if (p.alpha < 1) p.alpha = Math.min(1, p.alpha + dg * 1.4); if (p.card) p.card.t += dg; return; }
+      if (mt.pkMode) {
+        if (p.gk) { p.tx = MT_W / 2; p.ty = p.go ? p.go.y : (s === 0 ? MT_L - 1.6 : 1.6); }
+        else { const idx = mt.pl[s].indexOf(p), a = idx / 11 * Math.PI * 2; p.tx = MT_W / 2 + Math.cos(a) * 8 + (s ? 3 : -3); p.ty = MT_L / 2 + Math.sin(a) * 6 + (s ? -2 : 2); }
+      } else if (p.gk) { p.tx = MT_W / 2 + (b.x - MT_W / 2) * 0.12; p.ty = s === 0 ? MT_L - 1.6 : 1.6; }
+      else {
+        const home = blocks[s].get(p) || {x:p.hx, y:p.hv};
+        p.tx = home.x + Math.sin(mt.t * 0.7 + p.ph) * 1.2; p.ty = home.y + Math.cos(mt.t * 0.6 + p.ph * 1.7) * 1.2;
+        if (s === att && p === carrier && b.hold === p) { p.tx = p.x + Math.sin(mt.t + p.ph) * 2; p.ty = p.y + dir * 5; }
+        else if (s === def && p === press && carrier) { p.chase = true; p.tx = b.x; p.ty = b.y - dir * 3.5; }
+        else if (s === def) {
+          const m = mt.marks.get(p);
+          if (m) {
+            /* stand between your man and your own goal, but never leave your zone */
+            let x = m.x + (b.x - m.x) * 0.08, y = m.y + Math.sign(ownGoal - m.y) * 6;
+            const dx = x - home.x, dy = y - home.y, l = Math.hypot(dx, dy);
+            if (l > 13) { x = home.x + dx / l * 13; y = home.y + dy / l * 13; }
+            p.tx = x; p.ty = y;
+          }
+        }
+      }
+      if (mt.stop && !p.go) { p.tx = p.x; p.ty = p.y; p.chase = false; }
+      if (p.go) { p.tx = p.go.x; p.ty = p.go.y; }
+      mtSteer(mt, p, dg);
+      if (p.exit) p.alpha = Math.max(0, p.alpha - dg * 0.7); else if (p.alpha < 1) p.alpha = Math.min(1, p.alpha + dg * 1.4);
+      if (p.card) p.card.t += dg;
+    });
+  });
 }
 function mtIdlePass(mt){
   const b = mt.ball; let h = b.hold;
@@ -6369,12 +6604,12 @@ function mtInit(r, it){
 let LIVE = null;
 function evText(e){
   const nm = id => esc(P(id) ? P(id).name : '');
-  if (e.t === 'goal') return '<span class="goal">' + ICON_BALL + ' ' + nm(e.og || e.pid) + (e.og ? ' (OG)' : e.pen ? ' (P)' : '') + '</span>' + (e.aid ? '<div class="small muted">' + ic('assist') + ' ' + nm(e.aid) + '</div>' : '');
+  if (e.t === 'goal') return '<span class="goal">' + (e.og ? ICON_OG : ICON_BALL) + ' ' + nm(e.og || e.pid) + (e.og ? ' (OG)' : e.pen ? ' (P)' : '') + '</span>' + (e.aid ? '<div class="small muted">' + ic('assist') + ' ' + nm(e.aid) + '</div>' : '');
   if (e.t === 'chance') return '<span class="ch">' + ic('target') + ({save:'Chance for ' + nm(e.pid) + '. Great save!', miss:nm(e.pid) + ' shoots... just wide.', post:nm(e.pid) + ' hits the post!', block:nm(e.pid) + ' shoots, a defender blocks it.'})[e.how] + '</span>';
   if (e.t === 'y') return '<span class="evx">' + ICO.cy + 'Yellow card: ' + nm(e.pid) + '</span>';
   if (e.t === 'r') return '<span class="evx">' + ICO.cr + 'Red card! ' + nm(e.pid) + ' must leave.</span>';
   if (e.t === 'r2') return '<span class="evx">' + ICO.cyr + 'Second yellow for ' + nm(e.pid) + '. Red card!</span>';
-  if (e.t === 'inj') return '<span class="evx">' + ICO.inj + nm(e.pid) + ' is hurt and cannot go on.</span>';
+  if (e.t === 'inj') return '<span class="evx">' + ICO.inj + nm(e.pid) + ' is hurt and cannot go on: ' + injName(e).toLowerCase() + '.</span>';
   if (e.t === 'sub') return '<span class="evx">' + ICO.sub + '<span><b>' + nm(e.pid) + '</b> on<div class="small muted">' + nm(e.out) + ' off' + (e.why === 'inj' ? ' (injury)' : '') + '</div></span></span>';
   return '';
 }
@@ -6478,10 +6713,10 @@ function liveFinish(){
   const nm = id => esc(P(id) ? P(id).name : '');
   const key = r.ev.filter(e => e.t === 'goal' || e.t === 'y' || e.t === 'r' || e.t === 'r2');
   const goals = r.ev.filter(e => e.t === 'goal' || e.t === 'penmiss'), cards = r.ev.filter(e => e.t === 'y' || e.t === 'r' || e.t === 'r2');
-  const gl1 = e => { const miss = e.t === 'penmiss'; return '<div class="ev1' + (miss ? ' miss' : '') + '"><span class="ic">' + (miss ? '<b class="xmark">\u2715</b>' : ICON_BALL) + '</span><span class="en">' + esc(pShort(e.pid)) + ' ' + mt(e) + "'" + (e.pen || miss ? ' (P)' : '') + (e.aid && !miss ? ' <span class="ea">(' + esc(pShort(e.aid)) + ic('assist') + ')</span>' : '') + '</span></div>'; };
+  const gl1 = e => { const miss = e.t === 'penmiss'; return '<div class="ev1' + (miss ? ' miss' : '') + '"><span class="ic">' + (miss ? '<b class="xmark">\u2715</b>' : e.og ? ICON_OG : ICON_BALL) + '</span><span class="en">' + esc(pShort(e.pid)) + ' ' + mt(e) + "'" + (e.pen || miss ? ' (P)' : '') + (e.aid && !miss ? ' <span class="ea">(' + esc(pShort(e.aid)) + ic('assist') + ')</span>' : '') + '</span></div>'; };
   const cd1 = e => '<span class="cd">' + (e.t === 'y' ? ICO.cy : e.t === 'r' ? ICO.cr : ICO.cyr) + esc(pShort(e.pid)) + ' ' + mt(e) + "'" + '</span>';
   const tl1 = e => (e.t === 'goal' || e.t === 'penmiss') ? gl1(e) : e.t === 'inj'
-    ? '<div class="ev1"><span class="ic">' + ICO.inj + '</span><span class="en">' + esc(pShort(e.pid)) + ' ' + mt(e) + "'" + ' <span class="ea">(injury)</span></span></div>'
+    ? '<div class="ev1"><span class="ic">' + ICO.inj + '</span><span class="en">' + esc(pShort(e.pid)) + ' ' + mt(e) + "'" + ' <span class="ea">(' + injName(e).toLowerCase() + ')</span></span></div>'
     : '<div class="ev1"><span class="ic">' + (e.t === 'y' ? ICO.cy : e.t === 'r' ? ICO.cr : ICO.cyr) + '</span><span class="en">' + esc(pShort(e.pid)) + ' ' + mt(e) + "'" + '</span></div>';
   const col = sd => '<div class="evc">' + r.ev.filter(e => e.s === sd && (e.t === 'goal' || e.t === 'penmiss' || e.t === 'y' || e.t === 'r' || e.t === 'r2' || e.t === 'inj')).sort((x, y) => (x.m - y.m) || ((x.x || 0) - (y.x || 0))).map(tl1).join('') + '</div>';
   const cds = sd => '';
@@ -6498,7 +6733,8 @@ function liveFinish(){
     const ot = [0, 1].map(i => clamp(Math.round(gl[i] + (sh[i] - gl[i]) * 0.34 + rs('o' + i)), gl[i], sh[i]));
     const ph = r.posT && r.posT[0] + r.posT[1] > 20 ? Math.round(r.posT[0] / (r.posT[0] + r.posT[1]) * 100) : Math.round(clamp(50 + d * 0.45 + (sh[0] - sh[1]) * 0.9 + (rs('p') - 0.5) * 6, 28, 72));
     const co = [0, 1].map(i => Math.max(0, Math.round(sh[i] * 0.45 + rs('c' + i) * 3 - 1))), fo = [0, 1].map(i => Math.round(9 + rs('f' + i) * 7 + yc[i] * 0.8));
-    const sx = [['Possession %', ph, 100 - ph], ['Shots', sh[0], sh[1]], ['Corners', co[0], co[1]], ['Fouls', fo[0], fo[1]]];
+    const poss = possPct(r.sc[0], r.sc[1], ph);
+    const sx = [['Possession %', poss, 100 - poss], ['Shots', sh[0], sh[1]], ['Corners', co[0], co[1]], ['Fouls', fo[0], fo[1]]];
     let hcl = keyColor(r.H.key), acl = keyColor(r.A.key);
     { const rgb = c => { const m = /^#([0-9a-f]{6})$/i.exec(String(c).trim()); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
       const dist = (a, b) => { const x = rgb(a), y = rgb(b); return x && y ? Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) : 999; };
@@ -7906,7 +8142,7 @@ function liveInfo(s, id){
 function liveSubRow(id, kind, sel, dis, best){
   const i = liveInfo(LIVE.sub.s, id), fc = i.st >= 70 ? '#22c55e' : i.st >= 45 ? '#eab308' : '#ef4444', p = P(id);
   const marks = (i.g ? ' \u26BD' + i.g : '') + (i.y ? ' \uD83D\uDFE8' : '') + (i.red ? ' \uD83D\uDFE5' : '') + (i.inj ? ' \uD83E\uDD15' : '');
-  return '<button class="sbc' + (sel ? ' sel' : '') + '" data-ic="1" data-a="subPick" data-k="' + kind + '" data-id="' + id + '"' + (dis ? ' disabled' : '') + '>' + avatar(id, 'xl') +
+  return '<button class="sx' + (sel ? ' sel' : '') + '" data-ic="1" data-a="subPick" data-k="' + kind + '" data-id="' + id + '"' + (dis ? ' disabled' : '') + '>' + avatar(id, 'xl') +
     '<span class="sbn"><b>' + esc(pShort(id)) + marks + '</b><span><em class="sbp">' + esc((p && p.pos) || '') + '</em>' + (best ? '<em class="sbbest">Best choice</em>' : '') + '</span>' +
     '<u><s style="width:' + i.st + '%;background:' + fc + '"></s></u><small>Fitness ' + i.st + '%</small></span><strong title="Rating">' + pOvr(id) + '</strong></button>';
 }
@@ -7916,14 +8152,10 @@ function liveSubList(U, st, benchOk){
   const score = id => (out && P(id).pos === out.pos ? 100 : 0) + pOvr(id) + liveInfo(U.s, id).st / 20;
   const best = out ? st.bench.filter(id => benchOk(id) && grp(id) === og).sort((a, b) => score(b) - score(a))[0] : null;
   const rank = g => g === og ? 0 : og && g === 'GK' ? 2 : 1; const order = SUB_GRP.slice().sort((a, b) => rank(a[0]) - rank(b[0]));
-  let head = '';
-  if (!U.forced) {
-    if (!out) return '<h4>Who goes off?</h4>' + SUB_GRP.map(g => { const ids = st.on.filter(id => grp(id) === g[0]);
-      return ids.length ? '<h4>' + g[1] + '</h4><div class="sbg">' + ids.map(id => liveSubRow(id, 'out', false, !st.canSwap)).join('') + '</div>' : ''; }).join('');
-    head = '<h4>Going off (tap to change)</h4><div class="sbg">' + liveSubRow(U.out, 'out', true, false) + '</div>';
-  }
-  return head + order.map(g => { const ids = st.bench.filter(id => grp(id) === g[0]).sort((a, b) => score(b) - score(a));
-    return ids.length ? '<h4>' + g[1] + '</h4><div class="sbg">' + ids.map(id => liveSubRow(id, 'in', U.inn === id, !benchOk(id), id === best)).join('') + '</div>' : ''; }).join('');
+  const order2 = ids => ids.slice().sort((x, y) => GORD[grp(x)] - GORD[grp(y)]);
+  const left = U.forced ? liveSubRow(U.out, 'out', true, true) : order2(st.on).map(id => liveSubRow(id, 'out', U.out === id, !st.canSwap)).join('');
+  const right = order.map(g => st.bench.filter(id => grp(id) === g[0]).sort((a, b) => score(b) - score(a)).map(id => liveSubRow(id, 'in', U.inn === id, !benchOk(id), id === best)).join('')).join('');
+  return {left, right};
 }
 function liveSubRender(){
   const U = LIVE.sub, el = document.getElementById('lvSubs'); if (!U || !el) return;
@@ -7936,12 +8168,13 @@ function liveSubRender(){
     const y = U.s ? MT_L - p.hv : p.hv, x = U.s ? MT_W - p.hx : p.hx;
     return '<button data-ic="1" data-a="subPick" data-k="out" data-id="' + p.id + '" class="' + (U.out === p.id ? 'sel' : '') + '" style="left:' + mtClamp(x / MT_W * 100, 9, 91) + '%;top:' + mtClamp(y / MT_L * 100, 6, 93) + '%"' + (U.forced || !st.canSwap ? ' disabled' : '') + '><b>' + p.num + '</b>' + esc(p.name) + ' ' + liveInfo(U.s, p.id).st + '% \u2605' + liveInfo(U.s, p.id).r + '</button>';
   }).join('');
-  const old = el.querySelector('nav'), top = old ? old.scrollTop : 0;
-  el.innerHTML = '<div class="f2"><header><b>' + (U.forced ? '\uD83E\uDD15 ' + esc(pShort(U.out)) + ' is injured' : 'Substitutions') + '</b><span>' + st.left + ' subs left</span>' + (U.forced ? '' : '<button class="btn sm" data-ic="1" data-a="subClose">\u2715</button>') + '</header><nav>' +
-    liveSubList(U, st, benchOk) +
-    (gone.length ? '<h4>Out of the match</h4><div class="sbg">' + gone.map(id => liveSubRow(id, 'out', false, true)).join('') + '</div>' : '') +
-    '</nav><div class="pf">' + dots + '</div><footer><span>' + (U.out != null ? '\u25BC ' + esc(pShort(U.out)) : '\u25BC \u2014') + ' / ' + (U.inn != null ? '\u25B2 ' + esc(pShort(U.inn)) : '\u25B2 \u2014') + '</span><button class="btn primary" data-ic="1" data-a="subOk"' + (ok && st.left > 0 ? '' : ' disabled') + '>Confirm</button></footer></div>';
-  el.querySelector('nav').scrollTop = top;
+  const tops = [...el.querySelectorAll('.sxlist')].map(x => x.scrollTop);
+  const list = liveSubList(U, st, benchOk);
+  el.innerHTML = '<div class="sxw"><div class="sxbox"><div class="sxhead"><b>' + (U.forced ? '\uD83E\uDD15 ' + esc(pShort(U.out)) + ' is injured' : 'Substitutions') + '</b><span>' + st.left + ' subs left</span>' + (U.forced ? '' : '<button class="btn sm" data-ic="1" data-a="subClose">\u2715</button>') + '</div>' +
+    '<div class="sxcols"><div class="sxcol"><h4>Going off</h4><div class="sxlist">' + list.left + (gone.length ? '<h4>Out of the match</h4>' + gone.map(id => liveSubRow(id, 'out', false, true)).join('') : '') + '</div></div>' +
+    '<div class="sxcol"><h4>Coming on</h4><div class="sxlist">' + list.right + '</div></div></div>' +
+    '<div class="sxfoot"><span><b class="off">\u25BC</b> ' + (U.out != null ? esc(pShort(U.out)) : '\u2014') + ' &nbsp; <b class="on">\u25B2</b> ' + (U.inn != null ? esc(pShort(U.inn)) : '\u2014') + '</span><button class="btn primary" data-ic="1" data-a="subOk"' + (ok && st.left > 0 ? '' : ' disabled') + '>Confirm</button></div></div></div>';
+  el.querySelectorAll('.sxlist').forEach((x, i) => x.scrollTop = tops[i] || 0);
 }
 let SQ = {out:null, inn:null, was:false, timer:0, html:{}};
 function sqPause(on){
@@ -7950,14 +8183,22 @@ function sqPause(on){
   const b = document.querySelector('[data-a="livePause"]'); if (b) b.innerHTML = sqIc(LIVE.paused ? 'play' : 'pause');
 }
 function sqCancel(){ if (SQ.inn == null && SQ.out == null) return; SQ.inn = SQ.out = null; sqPause(false); }
+/* possession follows the score: whoever has scored more has had more of the ball */
+function possPct(hg, ag, level){
+  const d = hg - ag;
+  if (d) return 50 + Math.sign(d) * Math.min(22, 1 + 5 * Math.abs(d));
+  return Math.max(47, Math.min(53, Math.round(level)));
+}
 function sqStats(){
+  const goals = [0, 0];
   const mt = MTS, n = mt.act ? mt.evI - 1 : mt.evI, v = [[0,0],[0,0],[0,0],[0,0]];
   mt.evs.slice(0, Math.max(0, n)).forEach(e => {
+    if (e.t === 'goal') goals[e.s]++;
     if (e.t === 'goal' || e.t === 'chance' || e.t === 'penmiss') { v[0][e.s]++; if (e.t === 'goal' || e.how === 'save') v[1][e.s]++; }
     if (e.t === 'y') v[2][e.s]++;
     if (e.t === 'r' || e.t === 'r2') v[3][e.s]++;
   });
-  const pt = mt.r.posT || [0, 0], ph = Math.round((pt[0] + 4) / (pt[0] + pt[1] + 8) * 100);
+  const pt = mt.r.posT || [0, 0], ph = possPct(goals[0], goals[1], (pt[0] + 4) / (pt[0] + pt[1] + 8) * 100);
   const rows = [['Possession', sqIc('ball'), ph, 100 - ph, '%']].concat([['Shots', sqIc('shot')], ['On target', sqIc('goal')], ['Yellow cards', '<span class="sqcd y"></span>'], ['Red cards', '<span class="sqcd r"></span>']].map((t, i) => [t[0], t[1], v[i][0], v[i][1], '']));
   return rows.map(x => { const a = x[2], b = x[3], w = a + b ? a / (a + b) * 100 : 50;
     return '<div class="sqst" title="' + x[0] + '"><b>' + a + x[4] + '</b><span>' + x[1] + '</span><b>' + b + x[4] + '</b><u class="' + (a + b ? '' : 'none') + '"><i style="width:' + w + '%"></i></u></div>'; }).join('');
@@ -9585,6 +9826,8 @@ Finished|Завершён
 Still in|Ещё в турнире
 Current stage|Текущий этап
 Exact position|Точная позиция
+Going off|Уходит
+Coming on|Выходит
 Max|Макс.
 Later|Позже
 Won|Победа
@@ -10585,5 +10828,30 @@ openPlayer=function(id){
   const d = document.body.lastElementChild, btn = d && d.querySelector('button'); if (btn) btn.parentNode.insertAdjacentHTML('beforebegin', pcard(ev.tid));
 }); }
 </script>
+<style id="subs-two-columns">
+html body #lvSubs .sxw{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;background:rgba(3,14,10,.96);color:#fff;padding:12px}
+html body #lvSubs .sxbox{width:100%;max-width:900px;display:flex;flex-direction:column;gap:10px;min-height:0}
+html body #lvSubs .sxhead,html body #lvSubs .sxfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+html body #lvSubs .sxfoot{background:#17261d;border-radius:12px;padding:10px 14px}
+html body #lvSubs .sxfoot b.off{color:#ff5468}html body #lvSubs .sxfoot b.on{color:#35d07f}
+html body #lvSubs .sxcols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+html body #lvSubs .sxcol{display:flex;flex-direction:column;min-height:0}
+html body #lvSubs h4{margin:0 0 6px;font-size:14px}
+html body #lvSubs .sxlist{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+html body #lvSubs .sx{flex:1 0 46px;max-height:62px;display:grid;grid-template-columns:36px minmax(0,1fr) 30px;gap:10px;align-items:center;width:100%;padding:3px 10px;text-align:left;background:#17261d;color:#fff;border:2px solid transparent;border-radius:10px;cursor:pointer}
+html body #lvSubs .sx.sel{border-color:#facc15;background:#2a3318}
+html body #lvSubs .sx:disabled{opacity:.45;cursor:default}
+html body #lvSubs .sx .av.j{width:36px!important;height:40px!important}
+html body #lvSubs .sx .sbn{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;min-width:0}
+html body #lvSubs .sx .sbn>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+html body #lvSubs .sx .sbn>span{display:flex;gap:4px;justify-content:flex-end}
+html body #lvSubs .sx em{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:#2c4535}
+html body #lvSubs .sx em.sbbest{background:#facc15;color:#111}
+html body #lvSubs .sx u{display:block;height:4px;border-radius:2px;background:#33463a;overflow:hidden}
+html body #lvSubs .sx s{display:block;height:100%}
+html body #lvSubs .sx small{font-size:11px;opacity:.7;text-align:right}
+html body #lvSubs .sx strong{font-size:17px;text-align:right}
+@media (max-width:600px){html body #lvSubs .sxw{padding:8px}html body #lvSubs .sxcols{gap:6px}html body #lvSubs .sx{grid-template-columns:minmax(0,1fr) 24px;gap:6px;padding:3px 6px}html body #lvSubs .sx .av{display:none}html body #lvSubs .sx .sbn{grid-template-columns:1fr}html body #lvSubs .sx .sbn>span{justify-content:flex-start}html body #lvSubs .sx small,html body #lvSubs .sx em.sbbest{display:none}}
+</style>
 </body>
 </html>
