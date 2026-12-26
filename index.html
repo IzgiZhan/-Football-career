@@ -8756,7 +8756,7 @@ const demo=LOCAL.getData;
 const mail=l=>{l=String(l||'').trim().toLowerCase();return l.includes('@')?l:clean(l)+'@fc-game.app';};
 Object.assign(LOCAL,{
   async getData(){try{const r=await fetch('data.json',{cache:'no-cache'});if(r.ok)return await r.text();}catch(e){}return demo();},
-  async register(l,p){const m=mail(l);l=m.split('@')[0];const d=ok(await db.auth.signUp({email:m,password:p}));if(!d.session)throw new Error('Turn off "Confirm email" in Supabase.');return me(l);},
+  async register(l,p,e){e=String(e||'').trim().toLowerCase();if(!e.includes('@'))throw new Error('Enter your real email.');const m=mail(e);l=m.split('@')[0];const d=ok(await db.auth.signUp({email:m,password:p}));if(!d.session)throw new Error('Turn off "Confirm email" in Supabase.');return me(l);},
   async login(l,p){const m=mail(l);l=m.split('@')[0];ok(await db.auth.signInWithPassword({email:m,password:p}));return me(l);},
   async session(){return JSON.stringify({login:(await user()).email.split('@')[0]});},
   async listSaves(){await user();return JSON.stringify(ok(await db.from('saves').select('slot,info,ts')).map(r=>({slot:r.slot,info:r.info,ts:r.ts,updated:new Date(r.ts).toLocaleString()})));},
