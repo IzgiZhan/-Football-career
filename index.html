@@ -9557,7 +9557,14 @@ const pickScout=()=>rnd(first()?SCOUT.filter((x,i)=>i!==1):SCOUT);
 const pickTalk=()=>{if(first())return ['The first match of the season. The players are excited.',2];
   const l=G().last||[],p=l[l.length-1],a=[TALK[0]];if(p===1)a.push(TALK[1]);if(l.filter(v=>v<0).length>=2)a.push(TALK[2]);
   if(p===0||p===1&&a.length<2)a.push(['The next match is important. Everyone is waiting for your words.',2]);return rnd(p===1?a.slice(1):a);};
-const pickPress=()=>first()?rnd([['The season starts today. What is your goal?',[['"We want the title."',12,-8,.55],['"Step by step, match by match."',6,6,1],['"We just want to survive."',-7,-7,1]]],BEFORE[0]]):rnd(BEFORE);
+/* name the star: of your five best players, the one with the lowest average rating so far */
+function starName(){
+  const st=(S.st&&S.st.L)||{},avg=id=>st[id]&&st[id][0]?st[id][3]/st[id][0]/10:6.5;
+  const top=(ROSTER[S.club]||[]).filter(id=>P(id)&&!isOut(id)).sort((a,b)=>pOvr(b)-pOvr(a)).slice(0,5);
+  return top.length?P(top.sort((a,b)=>avg(a)-avg(b))[0]).name:'your star player';
+}
+const named=q=>/star player is out of form/.test(q[0])?['People say '+starName()+' is out of form.',q[1]]:q;
+const pickPress=()=>named(first()?rnd([['The season starts today. What is your goal?',[['"We want the title."',12,-8,.55],['"Step by step, match by match."',6,6,1],['"We just want to survive."',-7,-7,1]]],BEFORE[0]]):rnd(BEFORE));
 /* interviews: [question, answers: [text, spirit if it goes well, spirit if it goes badly, chance it goes well]] */
 const BEFORE=[
  ['Are you going to win today?',[['"We will win. Write it down."',14,-12,.5],['"We respect them and we are ready."',5,5,1],['"Honestly, they are favourites."',-7,-7,1]]],
@@ -11278,6 +11285,7 @@ r(/^Training \| stamina (\d+)$/,(m,a)=>'🏋️ Тренировка   🔋 '+a)
 r(/^(.+?) Your game plan\?$/,(m,a)=>T(a)+' Какой план на игру?');
 r(/^(.+?) What do you say\?$/,(m,a)=>T(a)+' Что скажете?');
 r(/^A club offers to sell you (.+) \(price about (.+)\)\.$/,(m,a,b)=>'Клуб предлагает вам купить игрока '+a+' (цена около '+b+').');
+r(/^People say (.+) is out of form\.$/,(m,a)=>'Говорят, '+a+' не в форме.');
 r(/^A big bid arrives for your star (.+)\.$/,(m,a)=>'Крупное предложение по вашей звезде: '+a+'.');
 r(/^(.+) is unhappy with his playing time\.$/,(m,a)=>a+' недоволен игровым временем.');
 r(/^(.+?) has caught the flu\.$/,(m,a)=>a+" заболел гриппом.");
