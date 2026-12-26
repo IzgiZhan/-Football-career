@@ -9660,7 +9660,7 @@ const SIT = (function(){
     dress: () => sky(shade(X.us.c1,0.62),shade(X.us.c1,0.8),'sg_dr') + R_(0,0,400,8,X.us.c1) + R_(0,8,400,3,X.us.c2) + [8,86,164,242,320].map((x,i)=>R_(x,14,72,128,'#4d4066',4)+P_('M'+(x+22)+' 46l10 -8h8l10 8l-6 8l-3 -3v30h-22v-30l-3 3z',[fill('sg_ku',X.us),fill('sg_ka',X.away),fill('sg_ku',X.us),fill('sg_ka',X.away),fill('sg_ku',X.us)][i], 'stroke="rgba(255,255,255,.5)"')).join('') + R_(0,142,400,12,'#b98a56') + R_(0,166,400,34,'#2f2840'),
     pitch: () => sky('#4aa3e8','#bfe3ff','sg_pi') + R_(0,62,400,44,'#2b3550') + Array.from({length:70},(_,i)=>C(8+(i%24)*17+(i%3)*4, 70+((i*7)%4)*9, 4, [X.us.c1,X.us.c2,X.us.c1,'#fff'][i%4])).join('') + hoarding(62) + R_(0,106,400,94,'#2f8a46') + [0,2,4,6].map(i=>R_(i*57,106,57,94,'#35994f')).join('') + L('M0 134H400','#e8ffe8',3),
     night: () => sky('#0b1233','#27306b','sg_ni') + C(340,38,22,'#fff1a8') + C(350,31,20,'#0f1740') + Array.from({length:30},(_,i)=>C((i*67)%390+5,(i*29)%80+6,1.4,'#fff')).join('') + [[10,90,60],[76,60,50],[132,104,46],[300,76,54],[356,96,44]].map(b=>R_(b[0],b[1],b[2],170-b[1],'#141a3d')+R_(b[0]+10,b[1]+12,9,12,'#ffcf5c')+R_(b[0]+28,b[1]+34,9,12,'#ffcf5c')).join('') + R_(0,168,400,32,'#20233a'),
-    press: () => sky('#14304f','#0c1a2e','sg_pr') + Array.from({length:18},(_,i)=>R_(10+(i%6)*66,10+Math.floor(i/6)*36,52,22,i%2?X.us.c1:'#eef2f8',4)+(i%2 ? T(36+(i%6)*66,24+Math.floor(i/6)*36,esc(X.name.slice(0,9)),9,inkOn(X.us.c1)) : badge(36+(i%6)*66,21+Math.floor(i/6)*36,18))).join(''),
+    press: () => sky('#14304f','#0c1a2e','sg_pr') + Array.from({length:18},(_,i)=>R_(10+(i%6)*66,10+Math.floor(i/6)*36,52,22,i%2?X.us.c1:'#eef2f8',4)+(i%2 ? T(36+(i%6)*66,24+Math.floor(i/6)*36,esc(X.name),9,inkOn(X.us.c1),X.name.length>9?'textLength="48" lengthAdjust="spacingAndGlyphs"':'') : badge(36+(i%6)*66,21+Math.floor(i/6)*36,18))).join(''),
     street: () => sky('#ffb36b','#ffe2b8','sg_st') + R_(40,44,320,124,'#8b95a8') + P_('M28 46L200 6L372 46Z','#6b7488') + [66,120,262,316].map(x=>R_(x,60,20,100,'#e8ebf2')).join('') + R_(0,166,400,34,'#59606e')
   };
   const desk = (x,w) => R_(x,130,w,12,'#a8703f',3) + R_(x+10,142,w-20,40,'#7c4f2a',3);
@@ -9672,7 +9672,7 @@ const SIT = (function(){
     inj: () => BG.pitch() + G(172,166,1.15,L('M30 -6L84 -2','#1c2433',13)+L('M28 -10L60 -34L78 -6','#1c2433',13)+P_('M-36 -40Q-10 -52 34 -20L22 6L-30 -8Z','#e5334b')+C(-48,-40,16,'#e8b58c')+P_('M-64 -40Q-64 -60 -46 -56Q-32 -54 -34 -42Q-46 -52 -64 -40Z','#3a281c')+L('M-56 -34Q-50 -40 -42 -34','#5b2a22',2)+L('M-12 -30L40 -30L60 -34','#e5334b',9)+R_(52,-38,18,16,'#fff',4)+C(66,-34,17,'none','stroke="#ff2d55" stroke-width="4" stroke-dasharray="5 5"')) + man(338,184,{shirt:'#fff',pants:'#c8102e',a:'reach',m:'sad'}) + R_(326,118,24,24,'#c8102e',4) + R_(335,122,6,16,'#fff') + R_(330,127,16,6,'#fff') + ball(52,170,13) + bubble(96,42,'Ай!',60,'#ff5c7a','#fff'),
     bonus: () => BG.dress() + man(70,184,{shirt:'#e5334b',num:'9',a:'up',m:'happy'}) + man(130,184,{shirt:'#e5334b',num:'6',a:'give',m:'happy',sk:'#8d5a3b',hair:'#111'}) + man(330,184,{shirt:'#26334d',tie:'#ffd400',a:'shrug',hair:'#999',s:1.15}) + bag(230,128,1.5) + coins(190,176) + coins(276,176) + bill(206,66,-16) + bill(264,56,18) + bubble(122,34,'Бонус?',96),
     camp: () => BG.pitch() + [40,86,132].map(x=>P_('M'+x+' 144l14 34h-28z','#ff8a1f')+R_(x-9,160,18,5,'#fff')).join('') + man(196,180,{shirt:'#ffd400',a:'up',walk:1,m:'happy'}) + ball(236,170,13) + G(318,124,1,P_('M-52 6L40 -4Q60 -4 58 4Q56 10 40 10L-44 16Z','#fff','stroke="#8794a8" stroke-width="2"')+P_('M-6 2L-26 -30L-14 -30L18 0Z','#e5334b')+P_('M0 8L-18 36L-6 36L24 8Z','#e5334b')+P_('M-46 8L-58 -14L-48 -14L-34 8Z','#e5334b'),-8) + C(352,38,22,'#ffd34d') + bubble(106,44,'Выходные?',106),
-    press: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#e5334b',m:'flat',s:1.2}) + R_(70,130,260,52,'#1b2436',6) + R_(70,130,260,8,'#3f567e',3) + mic(150,112,28,'#e5334b') + mic(182,106,10,'#ffd400') + mic(222,106,-10,'#22d3ee') + mic(254,112,-28,'#22c55e') + T(200,166,'ПРЕСС-КОНФЕРЕНЦИЯ',14,'#fff') + bubble(316,40,'Чемпионы?',108) + C(46,44,20,'#fff','opacity=".85"') + C(46,44,34,'#fff','opacity=".25"'),
+    press: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#e5334b',m:'flat',s:1.2}) + R_(70,130,260,52,'#1b2436',6) + R_(70,130,260,8,'#3f567e',3) + mic(150,112,28,'#e5334b') + mic(182,106,10,'#ffd400') + mic(222,106,-10,'#22d3ee') + mic(254,112,-28,'#22c55e') + T(200,166,'ПРЕСС-КОНФЕРЕНЦИЯ',14,'#fff') + bubble(316,40,'Чемпионы?',108),
     night: () => BG.night() + R_(150,68,120,100,'#3a1457',6) + R_(160,78,100,20,'#ff2d95',5) + T(210,93,'НОЧНОЙ КЛУБ',12,'#fff') + R_(188,112,44,56,'#120a22',20) + man(108,186,{shirt:'#7b3ff2',pants:'#111',a:'up',walk:1,m:'happy'}) + G(322,126,1,C(0,0,30,'#fff','stroke="#e5334b" stroke-width="6"')+L('M0 -16V0L13 8','#1c2433',5)) + T(322,182,'03:00',20,'#ffd34d') + T(66,62,'♪ ♫',26,'#ff9be0'),
     spon: () => BG.office() + desk(110,180) + doc(200,104,4,1,'SPONSOR DEAL') + man(70,184,{coach:1,shirt:'#0ea5a0',tie:'#fff',a:'give',m:'happy',s:1.15}) + man(332,184,{shirt:'#e5334b',num:'7',a:'shrug',m:'sad',s:1.15}) + R_(246,148,34,28,'#7a4f17',4) + L('M255 148v-7h16v7','#7a4f17',4) + bill(146,116,-12) + G(150,44,1,P_('M-40 4L32 -3Q46 -3 44 3L-34 12Z','#fff')+P_('M-4 2L-20 -22L-10 -22L14 0Z','#fff'),-10) + bubble(284,32,'€€€ + тур',104),
     board: () => BG.office() + [90,200,310].map((x,i)=>man(x,160,{shirt:['#26334d','#2f2f36','#3b2f4f'][i],tie:'#e5334b',a:'cross',m:'angry',hair:['#999','#3a281c','#ccc'][i]})).join('') + desk(30,340) + G(200,100,1,'') + G(128,152,.62,doc(0,0,-10,1,'BUDGET')) + G(276,154,1,L('M-14 -14L14 8M-14 8L14 -14','#e8ebf2',5)+C(-18,-17,7,'none','stroke="#e8ebf2" stroke-width="4"')+C(-18,11,7,'none','stroke="#e8ebf2" stroke-width="4"')) + bubble(200,28,'ЭКОНОМИТЬ!',130,'#ff5c7a','#fff'),
@@ -9719,7 +9719,7 @@ const SIT = (function(){
     danger: () => BG.pitch() + goalNet(12,58,116,104) + gk(70,164,{s:.9,m:'sad'}) + them(286,184,{walk:1,num:'9',flip:1,s:1.15,m:'happy'}) + ball(244,176,11) + G(176,170,.9,L('M16 -12L54 -2','#1c2433',13)+L('M6 -10L40 -30','#1c2433',13)+P_('M-30 -44Q-4 -46 22 -20L6 -4L-32 -20Z','#e5334b')+C(-38,-50,15,'#e8b58c')+P_('M-52 -54Q-48 -72 -32 -64Q-24 -58 -24 -48Q-36 -62 -52 -54Z','#3a281c')) + arrow('M250 118Q190 90 130 112','#ff5c7a') + T(330,52,'⚠️',40,'#000'),
     tired: () => BG.pitch() + us(130,190,{a:'head',m:'sad',s:1.25,num:'6'}) + T(176,76,'💦',26,'#000') + us(300,190,{walk:1,a:'up',m:'happy',s:1.1,num:'14',sk:'#8d5a3b'}) + R_(186,104,62,74,'#111722',8) + T(217,132,'▼ 6',20,'#ff5468') + T(217,164,'▲ 14',20,'#35d07f') + man(52,190,{shirt:'#ffd400',pants:'#111',a:'point',s:.9}),
     training: () => BG.pitch() + [150,190,230,270].map(x=>P_('M'+x+' 150l12 30h-24z','#ff8a1f')+R_(x-8,164,16,5,'#fff')).join('') + us(92,188,{walk:1,a:'up',num:'7',shirt:'#ffd400'}) + us(318,188,{walk:1,num:'11',shirt:'#ffd400',sk:'#8d5a3b'}) + man(46,184,{coach:1,shirt:'#20262f',a:'point',hair:'#888'}) + ball(128,178,11) + T(210,70,'⏱️',40,'#000'),
-    scout: () => BG.office() + R_(108,26,184,112,'#2f8a46',8,'stroke="#fff" stroke-width="5"') + L('M200 30V134','#ffffff88',2) + C(200,82,22,'none','stroke="#ffffff88" stroke-width="2"') + [[140,56],[150,104],[176,80]].map(p=>L('M'+(p[0]-6)+' '+(p[1]-6)+'l12 12m0 -12l-12 12','#fff',3)).join('') + [[240,54],[258,108],[228,86]].map(p=>C(p[0],p[1],7,'none','stroke="#ffd34d" stroke-width="3"')).join('') + arrow('M172 66Q214 20 262 62') + man(62,188,{shirt:'#20262f',a:'give',s:1.15,hair:'#888'}) + man(344,188,{shirt:'#26334d',tie:'#22d3ee',a:'reach',s:1.1}) + G(322,56,1,C(0,0,17,'#ffffff44','stroke="#fff" stroke-width="5"')+L('M11 13L24 28','#fff',7)),
+    scout: () => BG.office() + R_(108,26,184,112,'#2f8a46',8,'stroke="#fff" stroke-width="5"') + L('M200 30V134','#ffffff88',2) + C(200,82,22,'none','stroke="#ffffff88" stroke-width="2"') + [[140,56],[150,104],[176,80]].map(p=>L('M'+(p[0]-6)+' '+(p[1]-6)+'l12 12m0 -12l-12 12','#fff',3)).join('') + [[240,54],[258,108],[228,86]].map(p=>C(p[0],p[1],7,'none','stroke="#ffd34d" stroke-width="3"')).join('') + arrow('M172 66Q214 20 262 62') + man(62,188,{shirt:'#20262f',a:'give',s:1.15,hair:'#888'}) + man(344,188,{shirt:'#26334d',tie:'#22d3ee',a:'reach',s:1.1}),
     teamtalk: () => BG.dress() + man(200,190,{coach:1,shirt:'#20262f',tie:'#e5334b',a:'up',m:'angry',s:1.3,hair:'#888'}) + [48,108,292,352].map((x,i)=>us(x,192,{a:'down',num:['4','8','9','10'][i],s:.85,sk:i%2?'#8d5a3b':'#e8b58c'})).join('') + bubble(286,40,'Вперёд!',100,'#ffd34d'),
     won: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#22c55e',m:'happy',s:1.2,a:'up'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'🎉',42,'#000') + T(330,96,'🏆',42,'#000'),
     lost: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#64748b',m:'sad',s:1.2,a:'head'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee') + T(70,96,'💔',42,'#000') + T(330,96,'📉',42,'#000'),
@@ -9752,13 +9752,53 @@ const SIT = (function(){
   function art(k){ const f = SCENE[k]; if (!f) return ''; const n = ++uid.n; X = context(); const defs = '<defs>' + kitDef('sg_ku', X.us) + kitDef('sg_kt', X.them) + kitDef('sg_ka', X.away) + '</defs>'; return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + (HEAD[k] ? HEAD[k][0] : k) + '">' + (defs + f()).replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg>'; }
   function coach(cid){ if (!coachOf(cid)) return ''; const l = coachLook(cid), k = kitOf(cid);
     return '<span class="av coach"><svg viewBox="0 0 40 40" aria-hidden="true">' + C(20,16,9,l.sk) + (l.bald ? '' : P_('M10 16Q10 4 22 6Q31 8 30 15Q24 8 10 16Z', l.hc)) + C(17,16,1.2,'#1b1b1b') + C(23,16,1.2,'#1b1b1b') + P_('M4 40Q6 26 20 26Q34 26 36 40Z','#1c2430') + P_('M15 27L20 34L25 27Z','#fff') + P_('M19 29h2l1 9l-2 2l-2 -2z', k.c1) + '</svg></span>'; }
+  SCENE.sick = () => BG.night() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(320,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'give',m:'sad'}) + T(96,108,'🤒',34,'#000') + T(180,120,'💊',30,'#000') + bubble(200,30,'Апчхи!',82);
+  HEAD.sick = ["Болезнь", "Нужен покой"]; OPT.sick = ["🛌", "⚽"];
+  SCENE.dad = () => BG.office() + man(120,184,{shirt:'#2563eb',num:'10',a:'up',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + T(204,140,'👶',52,'#000') + T(230,70,'🎈',40,'#000') + T(175,60,'🎉',28,'#000') + bubble(200,30,'Я папа!',91);
+  HEAD.dad = ["Пополнение в семье", "Счастливый день"]; OPT.dad = ["🏠", "⚽"];
+  SCENE.grief = () => BG.night() + man(150,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad'}) + man(240,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'sad'}) + T(70,160,'🕯️',44,'#000') + T(330,160,'💐',44,'#000');
+  HEAD.grief = ["Горе в семье", "Команда рядом"]; OPT.grief = ["🏠", "🤝", "⚽"];
+  SCENE.tired = () => BG.pitch() + man(200,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad',s:1.25}) + T(258,80,'💦',30,'#000') + T(100,166,'🥤',34,'#000') + R_(290,120,64,28,'none',5,'stroke="#fff" stroke-width="4"')+R_(295,125,12,18,'#ef4444',2) + bubble(200,30,'Нет сил…',100);
+  HEAD.tired = ["Новости: усталость", "Пора восстановиться"]; OPT.tired = ["🛌", "⚽"];
+  SCENE.wed = () => BG.office() + man(150,184,{shirt:'#2563eb',num:'10',a:'give',m:'happy'}) + man(244,184,{shirt:'#ffffff',pants:'#ffffff',hair:'#5b3a22',m:'happy',a:'reach'}) + T(197,70,'💍',36,'#000') + T(70,110,'💐',42,'#000') + T(330,80,'🎊',34,'#000') + bubble(200,30,'Горько!',91);
+  HEAD.wed = ["Свадьба", "Большой праздник"]; OPT.wed = ["🎉", "⚽"];
+  SCENE.mum = () => BG.office() + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(300,184,{shirt:'#2563eb',num:'10',a:'give',m:'sad'}) + R_(176,30,48,48,'#fff',8)+R_(194,38,12,32,'#ef4444')+R_(184,48,32,12,'#ef4444') + T(246,140,'💐',34,'#000');
+  HEAD.mum = ["Тревожная новость", "Нужен близкий человек"]; OPT.mum = ["🚗", "⚽"];
+  SCENE.sleep = () => BG.night() + man(200,184,{shirt:'#2563eb',num:'10',a:'head',m:'flat',s:1.2}) + T(90,160,'👶',44,'#000') + T(125,100,'📢',30,'#000') + T(310,160,'☕',44,'#000') + T(290,60,'💤',36,'#000') + bubble(200,30,'Уа-а!',73);
+  HEAD.sleep = ["Бессонные ночи", "Ночь без сна"]; OPT.sleep = ["🛌", "☕"];
+  SCENE.tooth = () => BG.office() + man(120,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad'}) + man(290,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'flat',shirt:'#ffffff'}) + T(205,110,'🦷',52,'#000') + T(345,120,'🪥',30,'#000') + bubble(200,30,'Ой-ой!',82);
+  HEAD.tooth = ["Зубная боль", "Срочно к врачу"]; OPT.tooth = ["🩺", "💊"];
+  SCENE.virus = () => BG.dress() + man(100,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad'}) + man(200,184,{shirt:'#2563eb',num:'10',a:'cross',m:'sad',sk:'#8d5a3b'}) + man(310,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'shrug',m:'flat'}) + T(56,60,'🦠',40,'#000') + T(250,70,'🦠',30,'#000') + T(160,46,'🦠',24,'#000');
+  HEAD.virus = ["Вирус в команде", "Берегите состав"]; OPT.virus = ["🛌", "🏋️"];
+  SCENE.crash = () => BG.pitch() + man(290,184,{shirt:'#2563eb',num:'10',a:'shrug',m:'flat'}) + R_(50,120,150,42,'#e5334b',14)+R_(80,94,86,34,'#e5334b',14)+R_(92,102,30,22,'#bfe3ff',4)+R_(128,102,28,22,'#bfe3ff',4)+C(86,164,17,'#111827')+C(168,164,17,'#111827') + T(212,112,'💥',44,'#000') + bubble(200,30,'Я цел!',82);
+  HEAD.crash = ["Происшествие", "Нужен осмотр"]; OPT.crash = ["🩺", "⚽"];
+  SCENE.home = () => BG.night() + man(250,184,{shirt:'#2563eb',num:'10',a:'cross',m:'sad',s:1.2}) + R_(48,96,110,76,'#f4d9a6',4)+P_('M38 100L103 52L168 100Z','#b5473a')+R_(90,130,26,42,'#7c4f2a',3)+R_(60,112,22,20,'#ffd34d',3) + T(325,70,'✈️',40,'#000') + bubble(200,30,'Домой бы…',109);
+  HEAD.home = ["Тоска по дому", "Поддержите его"]; OPT.home = ["✈️", "🗣️", "🙈"];
+  SCENE.flood = () => BG.night() + man(270,184,{shirt:'#2563eb',num:'10',a:'head',m:'sad'}) + P_('M46 96L111 50L176 96Z','#b5473a')+R_(56,94,110,70,'#f4d9a6',4) + P_('M0 140Q50 122 100 140T200 140T300 140T400 140V200H0Z','#2f7fc1') + T(330,70,'🌧️',42,'#000');
+  HEAD.flood = ["Беда дома", "Беда в родном городе"]; OPT.flood = ["💰", "🏠", "⚽"];
+  SCENE.gform = () => BG.pitch() + man(200,184,{shirt:'#2563eb',num:'10',a:'up',m:'happy',s:1.3}) + T(100,120,'🔥',52,'#000') + T(304,120,'🔥',52,'#000') + ball(260,168,14) + bubble(200,30,'Не остановить!',154);
+  HEAD.gform = ["Отличная форма", "Он горит игрой"]; OPT.gform = ["⭐", "🛌"];
+  SCENE.gback = () => BG.pitch() + man(170,184,{shirt:'#2563eb',num:'10',a:'up',m:'happy',walk:1,s:1.2}) + man(320,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'happy'}) + ball(225,168,14) + T(80,90,'💪',50,'#000') + bubble(200,30,'Я готов!',100);
+  HEAD.gback = ["Возвращение", "Снова в строю"]; OPT.gback = ["⚽", "🏃"];
+  SCENE.gaward = () => BG.office() + man(180,184,{shirt:'#2563eb',num:'10',a:'give',m:'happy',s:1.2}) + man(310,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'up',m:'happy'}) + T(238,128,'🏆',54,'#000') + T(90,80,'✨',40,'#000') + bubble(200,30,'Спасибо!',100);
+  HEAD.gaward = ["Награда", "Лучший в месяце"]; OPT.gaward = ["🎉", "🎯"];
+  SCENE.gspon = () => BG.office() + man(100,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'give',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + doc(200,100,-5,1,'КОНТРАКТ') + T(70,60,'💎',34,'#000') + T(330,60,'💰',34,'#000') + bubble(200,30,'Договорились?',145);
+  HEAD.gspon = ["Щедрый спонсор", "Выгодное предложение"]; OPT.gspon = ["💰", "🏋️"];
+  SCENE.gfans = () => BG.pitch() + man(200,184,{shirt:'#2563eb',num:'10',a:'up',m:'happy',s:1.2}) + [0,1,2,3,4,5,6,7,8,9,10,11].map(i=>C(20+i*33,74+(i%2)*12,13,'#e8b58c')+R_(7+i*33,86+(i%2)*12,26,26,i%3?'#2563eb':'#ffffff',8)).join('') + T(60,50,'🎉',32,'#000') + T(340,50,'📣',32,'#000') + bubble(200,30,'Вперёд!',91);
+  HEAD.gfans = ["Болельщики с нами", "Трибуны гудят"]; OPT.gfans = ["👏", "🔥"];
+  SCENE.gyouth = () => BG.pitch() + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'point',m:'happy'}) + man(90,184,{shirt:'#22c55e',num:'16',a:'up',m:'happy',s:.8}) + man(170,184,{shirt:'#22c55e',num:'18',a:'up',m:'happy',s:.8,sk:'#8d5a3b'}) + ball(130,170,11) + T(130,60,'🌱',40,'#000') + bubble(200,30,'Смена растёт!',145);
+  HEAD.gyouth = ["Успех академии", "Талантливая молодёжь"]; OPT.gyouth = ["🤝", "📣"];
+  SCENE.gboard = () => BG.office() + man(110,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + man(290,184,{coach:1,shirt:'#20262f',tie:'#22c55e',a:'give',m:'happy',hair:'#999'}) + T(200,100,'🤝',56,'#000') + T(200,46,'👍',32,'#000') + bubble(200,30,'Отличная работа!',172);
+  HEAD.gboard = ["Доверие растёт", "Руководство довольно"]; OPT.gboard = ["💵", "🎁"];
+  SCENE.gcharity = () => BG.office() + man(150,184,{shirt:'#2563eb',num:'10',a:'give',m:'happy'}) + man(260,184,{shirt:'#f59e0b',a:'up',m:'happy',s:.75}) + man(320,184,{shirt:'#ec4899',a:'reach',m:'happy',s:.7}) + T(205,130,'🧸',40,'#000') + T(70,90,'❤️',46,'#000') + bubble(200,30,'Ура!',64);
+  HEAD.gcharity = ["Доброе дело", "Доброе дело"]; OPT.gcharity = ["🚌", "🙂"];
   function banner(k, pid){ const h = HEAD[k] || ['', '']; let who = ''; try { if (pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
     return '<figure class="sit-pic">' + art(k) + who + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
   const emo = (k, i) => '<span class="emo sit-emo">' + ((OPT[k] || [])[i] || '⚽') + '</span>';
   return {art, banner, emo, byWords, keyFor, coach, keys:Object.keys(SCENE)};
 })();
 /* whose face belongs on the picture */
-const sitWho = ev => (ev.k === 'buy' || ev.k === 'risk') ? ev.tid : ['sell','time','inj','night','agent','late','cap'].indexOf(ev.k) >= 0 ? ev.pid : null;
+const sitWho = ev => (ev.k === 'buy' || ev.k === 'risk') ? ev.tid : ['sell','time','inj','night','agent','late','cap','sick','dad','grief','tired','wed','mum','sleep','tooth','crash','home','flood','gform','gback','gaward','gcharity'].indexOf(ev.k) >= 0 ? ev.pid : null;
 window.SIT=SIT;window.sitWho=sitWho;
 
 window.gAsk=function(title,text,opts,done){
@@ -11247,17 +11287,15 @@ window.gAsk=function(title,text,opts,done){
 #sit .gbox.split>h3{align-self:stretch;height:auto!important;min-height:0!important}
 #sit .gbox.split>.sit-split{margin:0;align-self:stretch}
 .sit-split>.sit-side{align-content:start;align-self:flex-start}
+.sit-split>.sit-pic{flex:0 1 440px!important}
+.sit-split>.sit-side{flex:1 1 280px}
+.sit-split .sit-side .mgrow{display:grid!important;grid-template-columns:1fr;gap:10px;max-width:none}
+.sit-split .sit-side .mgrow>.btn{min-height:64px;font-size:16px;max-width:none;width:100%}
 </style>
 <script id="life-events">
 (function(){
 const M={"sick": {"e": "🤒", "c": "#1f6f8b", "t": "Болезнь", "o": ["🛌", "⚽"]}, "dad": {"e": "👶", "c": "#b5477a", "t": "Пополнение в семье", "o": ["🏠", "⚽"]}, "grief": {"e": "🕊️", "c": "#3d4a66", "t": "Горе в семье", "o": ["🏠", "🤝", "⚽"]}, "tired": {"e": "😮‍💨", "c": "#6b5b95", "t": "Новости: усталость", "o": ["🛌", "⚽"]}, "wed": {"e": "💍", "c": "#a06a2c", "t": "Свадьба", "o": ["🎉", "⚽"]}, "mum": {"e": "🏥", "c": "#2e7d6b", "t": "Тревожная новость", "o": ["🚗", "⚽"]}, "sleep": {"e": "😴", "c": "#2b3a67", "t": "Бессонные ночи", "o": ["🛌", "☕"]}, "tooth": {"e": "🦷", "c": "#3a7ca5", "t": "Зубная боль", "o": ["🩺", "💊"]}, "virus": {"e": "🦠", "c": "#4f772d", "t": "Вирус в команде", "o": ["🛌", "🏋️"]}, "crash": {"e": "🚗", "c": "#8a3b3b", "t": "Происшествие", "o": ["🩺", "⚽"]}, "home": {"e": "🏡", "c": "#7a6a3a", "t": "Тоска по дому", "o": ["✈️", "🗣️", "🙈"]}, "flood": {"e": "🌊", "c": "#1d5c7d", "t": "Беда дома", "o": ["💰", "🏠", "⚽"]}};
 Object.assign(M,{"gform": {"e": "🔥", "c": "#c2561f", "t": "Отличная форма", "o": ["⭐", "🛌"]}, "gback": {"e": "💪", "c": "#1f8a5b", "t": "Возвращение", "o": ["⚽", "🏃"]}, "gaward": {"e": "🏆", "c": "#a8841a", "t": "Награда", "o": ["🎉", "🎯"]}, "gspon": {"e": "💎", "c": "#2563a8", "t": "Щедрый спонсор", "o": ["💰", "🏋️"]}, "gfans": {"e": "🥳", "c": "#8b3fb0", "t": "Болельщики с нами", "o": ["👏", "🔥"]}, "gyouth": {"e": "🌱", "c": "#3f7d20", "t": "Успех академии", "o": ["🤝", "📣"]}, "gboard": {"e": "👔", "c": "#0f6e78", "t": "Доверие растёт", "o": ["💵", "🎁"]}, "gcharity": {"e": "❤️", "c": "#b83a4b", "t": "Доброе дело", "o": ["🚌", "🙂"]}});
-const banner=SIT.banner, emo=SIT.emo;
-SIT.banner=function(k,pid){const m=M[k];if(!m)return banner(k,pid);
-  const ev=S&&S.mg&&S.mg.ev;if(pid==null&&ev&&ev.k===k)pid=ev.pid;
-  let who='';try{if(P(pid))who='<div class="sit-who">'+avatar(pid,'xl')+'<span>'+esc(pShort(pid))+'</span></div>';}catch(e){}
-  return '<figure class="sit-pic"><svg viewBox="0 0 320 220" style="aspect-ratio:320/220" aria-hidden="true"><rect width="320" height="220" fill="'+m.c+'"/><circle cx="150" cy="105" r="78" fill="#fff" opacity=".14"/><path d="M0 180Q160 145 320 180V220H0Z" fill="#000" opacity=".25"/><text x="150" y="140" font-size="100" text-anchor="middle">'+m.e+'</text></svg>'+who+'<figcaption><b>'+m.t+'</b></figcaption></figure>';};
-SIT.emo=(k,i)=>M[k]?'<span class="emo sit-emo">'+M[k].o[i]+'</span>':emo(k,i);
 function split(){document.querySelectorAll('#sit .gbox:not(.split)').forEach(box=>{
   const pic=box.querySelector(':scope>.sit-pic');if(!pic)return;box.classList.add('split');
   const wrap=document.createElement('div'),side=document.createElement('div');wrap.className='sit-split';side.className='sit-side';
@@ -11270,7 +11308,7 @@ new MutationObserver(split).observe(document.body,{childList:true,subtree:true})
 .newscards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:8px}
 .newscard{border:1px solid var(--stroke);border-radius:12px;overflow:hidden}
 .newscard svg{display:block;width:100%;height:auto}
-.npic{display:flex;align-items:center;justify-content:center;gap:18px;height:170px;background-image:linear-gradient(to top,#0006 0 22%,transparent 22%)}
+.npic{background-color:#16324a;display:flex;align-items:center;justify-content:center;gap:18px;height:170px;background-image:linear-gradient(to top,#0006 0 22%,transparent 22%)}
 .nscore{font-size:44px;color:#fff;font-weight:900}
 .nemo{font-size:72px;line-height:1}
 body:has(.newsbox) .h2{height:auto!important}
@@ -11301,7 +11339,7 @@ function card(n){
     text=r[0]+' '+m[2]+':'+m[3]+' — '+m[4]+' ('+comp(m[5])+')';}
   else{const e=/^Injury/.test(text)?'🚑':icon(text),pid=playerIn(text),c=pid==null&&clubIn(text);color=COL[e]||'#2b4a7e';
     art=(pid!=null?avatar(pid,'xl'):c?clubCrest(c.id,'xl'):'')+'<span class="nemo">'+e+'</span>';}
-  return '<article class="newscard"><div class="npic" style="background-color:'+color+'">'+art+'</div><p>'+esc(text)+'</p></article>';
+  return '<article class="newscard"><div class="npic">'+art+'</div><p>'+esc(text)+'</p></article>';
 }
 const home=vHome;
 vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
