@@ -11701,7 +11701,8 @@ lookOf = function(id){
   const L = prevLook.apply(this, arguments), p = typeof id === 'number' ? P(id) : null;
   if (!p) return L;
   const n = String(p.full || p.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  if (/virgil.*van dijk/.test(n)) return Object.assign({}, L, {st:5});
+  if (/virgil.*van dijk/.test(n)) return Object.assign({}, L, {st:8});
+  if (/szoboszlai/.test(n)) return Object.assign({}, L, {hc:HCOL.k, beard:2});
   if (/ronald.*araujo/.test(n)) return Object.assign({}, L, {hc:'#b08a4c', st:4});
   return L;
 };
