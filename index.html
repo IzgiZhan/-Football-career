@@ -10106,7 +10106,7 @@ const SIT = (function(){
   /* a person standing with feet at (0,0), 110 tall. a: arm pose, m: face */
   let WHO = null;
   function man(x,y,o){
-    o = o || {}; const face = WHO && o.num === '10' ? WHO.pid : null; if (WHO && o.num === '10') o = Object.assign({}, o, {sk:WHO.sk, hair:WHO.st === 3 ? WHO.sk : WHO.hc}); const coach = o.coach && X.coach, s = o.s || 1, sk = coach ? coach.sk : o.sk || '#e8b58c', base = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = coach ? coach.hc : o.hair || '#3a281c';
+    o = o || {}; const star = WHO && !o.coach && o.num && !WHO.used, face = star ? WHO.pid : null; if (star) { WHO.used = 1; o = Object.assign({}, o, {num:String(shirtNo(WHO.pid))}); } if (star) o = Object.assign({}, o, {sk:WHO.sk, hair:WHO.st === 3 ? WHO.sk : WHO.hc}); const coach = o.coach && X.coach, s = o.s || 1, sk = coach ? coach.sk : o.sk || '#e8b58c', base = o.shirt || '#e5334b', pa = o.pants || '#1c2433', hair = coach ? coach.hc : o.hair || '#3a281c';
     const kit = base === '#e5334b' ? X.us : base === '#2563eb' ? X.them : null, kid = base === '#e5334b' ? 'sg_ku' : 'sg_kt';
     const sh = kit ? kit.sl || kit.c1 : base, torso = kit ? fill(kid, kit) : base, tie = o.tie && (coach ? X.us.c1 : o.tie);
     const arms = {down:['M-14 -72L-24 -44','M14 -72L24 -44'], up:['M-14 -72L-30 -102','M14 -72L30 -102'], cross:['M-15 -72L-8 -52L12 -58','M15 -72L8 -52L-12 -58'],
@@ -11970,14 +11970,14 @@ function card(n){
     const main=art.replace(/<span class="nemo">[\s\S]*?<\/span>/,'');
     const sum=/^Sponsor /.test(n.text)&&(n.text.match(/€\s?[\d.,]+\s?[MKB]?/)||[])[0];
     const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+t[4]+'</svg>';
-    return '<article class="newscard nx" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="npic"><span class="nx-wm">'+svg+'</span><span class="nx-tag">'+svg+esc(t[1])+'</span><div class="nx-art">'+scene+'</div><div class="nx-mini">'+(/<(img|svg)|class="[^"]*(av|crest)/.test(main)?main:clubCrest(S.club,'xl'))+'</div>'+(sum?'<b class="nfee">+'+sum+'</b>':(fee?'<b class="nfee">'+fee+'</b>':''))+'</div>'+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
+    return '<article class="newscard nx" style="--a:'+t[2]+';--b:'+t[3]+'"><div class="npic"><span class="nx-wm">'+svg+'</span><span class="nx-tag">'+svg+esc(t[1])+'</span><div class="nx-art">'+scene+'</div><div class="nx-mini">'+(/<(img|svg)|class="[^"]*(av|crest)/.test(main)?main:clubCrest(S.club,'xl'))+'</div>'+(sum?'<b class="nfee">+'+sum+'</b>':(fee?'<b class="nfee">'+fee+'</b>':''))+'</div>'+stats+(text?'<p>'+esc(text.replace('He rejected your salary offers.','Он отклонил ваши предложения по зарплате.'))+'</p>':'')+'</article>';
   }
   return '<article class="newscard" style="--nc:'+color+'">'+scene+'<div class="npic">'+art+'</div>'+(m?'<div class="cchip-row">'+compChip(m[5])+'</div>':'')+stats+(text?'<p>'+esc(text)+'</p>':'')+'</article>';
 }
 const home=vHome;
 vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
   syncScores();
-  const main=S.news.filter(n=>!/^(Decision|Progress|Decline|Contract ended|New youth)/.test(n.text)).filter((n,i,a)=>{const k=t=>(t.text.match(/^(?:Win|Draw|Loss)[^\d]*\d+-\d+ (vs .+)$/)||[])[1];return !k(n)||a.findIndex(x=>x.y===n.y&&k(x)===k(n))===i;}).slice(0,3);
+  const main=S.news.filter(n=>!/^(Decision|Progress|Decline|Contract ended|New youth)/.test(n.text)).filter((n,i,a)=>{const k=t=>(t.text.match(/^(?:Win|Draw|Loss)[^\d]*\d+-\d+ (vs .+)$/)||[])[1];return !k(n)||a.findIndex(x=>x.y===n.y&&k(x)===k(n))===i;}).filter((n,i,a)=>n.y===a[0].y&&n.md===a[0].md).slice(0,3);
   const top=main.map(card).join('');
   const box='<section class="newsbox"><h3>Последние новости</h3>'+(top?'<div class="newscards">'+top+'</div>':'<p>Новостей пока нет.</p>')+'</section>';
   return h+box;};
@@ -12012,7 +12012,7 @@ html body .sit-pic>.bidline{margin:0!important;border-radius:0;justify-content:c
 </script>
 <style id="news-clean-css">
 /* news cards: the drawing fills the top, nothing lies on top of it */
-html body .newscard .sit-who,html body .newscard .sit-nat,html body .newscard .narr,html body .newscard.nx .nx-wm{display:none!important}
+html body .newscard.nx .nx-mini .nfee,html body .newscard .sit-who,html body .newscard .sit-nat,html body .newscard .narr,html body .newscard.nx .nx-wm{display:none!important}
 html body .newscard.nx .npic{display:flex!important;flex-direction:column;align-items:stretch;overflow:hidden}
 html body .newscard.nx .nx-tag{position:static!important;order:-2;align-self:flex-start;margin:10px 12px!important}
 html body .newscard.nx .nfee{position:static!important;order:3;align-self:center;margin:0 0 10px!important}
