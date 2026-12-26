@@ -4776,7 +4776,7 @@ function headPart(id){
     ,23:'<path d="M21.4 17 C20.6 9 25 5 32 5 C39 5 43.4 9 42.6 17 C41.4 11.6 37.4 9.6 32 9.6 C26.6 9.6 22.6 11.6 21.4 17Z" fill="' + hc + '" opacity=".35"/><path d="M28 9.6 L27 2.4 L30.2 4 L32 .8 L33.8 4 L37 2.4 L36 9.6Z" fill="' + hc + '"/>'
     ,24:'<path d="M20.8 21 C19.2 6 26 1.4 32 1.4 C38 1.4 44.8 6 43.2 21 C42.6 14.6 41 10.8 38.4 8.8 C36 7 34 6.4 32 6.4 C30 6.4 28 7 25.6 8.8 C23 10.8 21.4 14.6 20.8 21Z" fill="' + hc + '"/><path d="M32 6.6 C31 4.6 29.6 3.4 27.6 2.8 M33.4 6.6 C34.6 4.6 36.4 3.4 38.4 3 M26.4 9.4 C25 7.4 23.6 6 22.2 5.4 M37.8 9.4 C39.2 7.4 40.6 6 42 5.4 M22.4 16 C22.2 13 22.6 11 23.4 9.4 M41.6 16 C41.8 13 41.4 11 40.6 9.4" stroke="' + hl + '" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".85"/>'
   };
-  const top = topX[L.st] || [
+  const top = L.st === 22 ? '<path d="M32 5 C23 0 16.6 8 18 24 L17.6 37 C22.6 34 24.4 27 24.4 20 C28.6 17.6 31.6 11 32 5Z M32 5 C41 0 47.4 8 46 24 L46.4 37 C41.4 34 39.6 27 39.6 19 C35.4 15.6 32.8 10.6 32 5Z" fill="' + hc + '"/><path d="M32 5 L32 9" stroke="' + sd2 + '" stroke-width=".9"/>' : topX[L.st] || [
     CAP(),
     '<path d="M21.7 17.5 C21.5 6.5 26.5 3 32 3 C37.5 3 42.5 6.5 42.3 17.5 C40.8 12.2 37 10.6 32 10.6 C27 10.6 23.2 12.2 21.7 17.5Z" fill="' + hc + '" opacity=".9"/>',
     '',
@@ -5150,15 +5150,14 @@ function compKind(lab){
 }
 function compChip(lab){
   const k = compKind(lab), c = String(lab || ''); let x, st = '';
-  if ((x = c.match(/matchday (\d+)/i))) st = 'тур ' + x[1];
+  if (/matchday \d+/i.test(c)) st = '';
   else if ((x = c.match(/1\/\d+/))) st = x[0];
   else if ((x = c.match(/Round of (\d+)/i))) st = '1/' + x[1] / 2;
   else if (/Semi/i.test(c)) st = '1/2';
   else if (/Quarter/i.test(c)) st = '1/4';
   else if (/play-?off/i.test(c)) st = 'стыки';
   else if (/Final/i.test(c)) st = 'финал';
-  const n = {ucl:'ЛЧ', uel:'ЛЕ', uecl:'ЛК', league:'Лига', cup:'Кубок', lcup:'Кубок лиги', super:'Суперкубок'}[k];
-  return '<span class="cchip ' + k + '">' + n + (st ? ' · ' + st : '') + '</span>';
+  return '<span class="cchip ' + k + '">' + st + '</span>';
 }
 function compArt(lab){ return '<div class="cchip-row">' + compChip(lab) + '</div>'; }
 function nextMatchCard(){
@@ -5755,7 +5754,7 @@ function vFriendly(){
     '<div class="actions" style="justify-content:center"><button class="btn primary lg" data-a="playFriendly">Play</button></div></div>';
 }
 
-const HSTY = ['Crop','Buzz','Afro','Bald','Quiff','Bun','Curly','Slick','Long','Side part','High top','Receding','Braids','Mohawk','Long curly','Curly fade','Textured crop','Messy swept','Wavy medium','Dreads','Twists','Short wave'];
+const HSTY = ['Crop','Buzz','Afro','Bald','Quiff','Bun','Curly','Slick','Long','Side part','High top','Receding','Braids','Mohawk','Long curly','Curly fade','Textured crop','Messy swept','Wavy medium','Dreads','Twists','Short wave','Curtains'];
 const BRD = ['None','Stubble','Beard','Moustache','Goatee'];
 function lookEditor(id){
   const L = lookOf(id), dot = (c, on, a) => '<button class="ldot' + (on ? ' on' : '') + '" style="background:' + c + '" data-a="lookSet" data-id="' + id + '" ' + a + ' aria-label="' + c + '"></button>';
@@ -11517,6 +11516,8 @@ body:has(.newsbox) .h2grid{min-height:0!important;flex:0 0 auto!important}
 .cchip.ucl{background:#2443c9}.cchip.uel{background:#b4540c}.cchip.uecl{background:#13763f}.cchip.cup{background:#b3122b}.cchip.lcup{background:#0d777b}.cchip.super{background:#80620a}
 .cchip-row{display:flex;justify-content:center;margin:4px 0 8px}
 .newscard .npic .cchip{position:absolute;top:8px;left:8px}
+.cchip:empty{width:28px;height:8px;padding:0;border-radius:4px}
+html .newscard:has(.cchip.ucl){background:#15307e}
 .newscard .nfee{position:absolute;top:8px;right:8px;padding:4px 10px;border-radius:999px;background:#ffd34d;color:#10222f;font-size:16px;font-weight:900}
 .boughtl{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0 0;font-size:14px}
 </style>
@@ -11689,8 +11690,8 @@ lookOf = function(id){
   if (!p) return L;
   const n = String(p.full || p.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (/virgil.*van dijk/.test(n)) return Object.assign({}, L, {st:8});
-  if (/szoboszlai/.test(n)) return Object.assign({}, L, {hc:HCOL.k, beard:2});
-  if (/ronald.*araujo/.test(n)) return Object.assign({}, L, {hc:'#b08a4c', st:4});
+  if (/szoboszlai/.test(n)) return Object.assign({}, L, {hc:HCOL.k, beard:2, st:22});
+  if (/ronald.*araujo/.test(n)) return Object.assign({}, L, {hc:HCOL.k, st:4});
   return L;
 };
 })();
