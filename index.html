@@ -4815,7 +4815,7 @@ function headPart(id){
     '<path d="M21.4 17 C20.6 10 22.8 6.2 26.6 5.8 C25.2 8.6 24.5 12.4 24.8 17Z M42.6 17 C43.4 10 41.2 6.2 37.4 5.8 C38.8 8.6 39.5 12.4 39.2 17Z" fill="' + hc + '"/><path d="M26.6 5.8 C29 4.2 35 4.2 37.4 5.8" stroke="' + hc + '" stroke-width="1" fill="none" opacity=".7"/>',
     CAP('.92') + '<path d="M24.4 4.6 C23.4 7 22.8 10 22.6 13 M28.4 3 L27.6 10 M32 2.6 L32 9.6 M35.6 3 L36.4 10 M39.6 4.6 C40.6 7 41.2 10 41.4 13" stroke="' + hl + '" stroke-width=".7" fill="none" opacity=".8"/>',
     '<path d="M21.6 16.5 C21 9 23.6 6 26 5.8 L26 14 Z M42.4 16.5 C43 9 40.4 6 38 5.8 L38 14Z" fill="' + hc + '" opacity=".55"/><path d="M28.6 1.4 C31 .2 33 .2 35.4 1.4 L36 11.6 L28 11.6Z" fill="' + hc + '"/>'
-  ][L.st] || (L.st === 14 ? CAP() + curls([[23.4,9,3.6],[25.6,4.6,4],[30,2.4,4.2],[35,2.6,4.2],[39.4,5,4],[41,9.4,3.4]]) : CAP());
+  ][L.st] || (L.st === 99 ? CAP() + curls([[21.6,14,3.2],[20.6,10,4],[22,6,4.4],[25.6,3.4,4.6],[30,2.2,4.6],[35,2.4,4.6],[39.4,4,4.6],[42.4,7,4.2],[43.4,11,3.8],[42.4,14.6,3.2],[27,7,4],[32.5,6.2,4.2],[38,7.4,3.8]]) : L.st === 14 ? CAP() + curls([[23.4,9,3.6],[25.6,4.6,4],[30,2.4,4.2],[35,2.6,4.2],[39.4,5,4],[41,9.4,3.4]]) : CAP());
   const beard = L.beard === 2 ? '<path d="M21.8 19.5 C22 28 26 33.5 32 33.5 C38 33.5 42 28 42.2 19.5 C41 23.5 38 25 32 25 C26 25 23 23.5 21.8 19.5Z" fill="' + hc + '" opacity=".92"/><path d="M29 26.8 Q32 25.6 35 26.8" stroke="' + sd2 + '" stroke-width="1" fill="none" stroke-linecap="round"/>'
     : L.beard === 1 ? '<path d="M21.8 19.5 C22 28 26 33.5 32 33.5 C38 33.5 42 28 42.2 19.5 C41 23.5 38 25.5 32 25.5 C26 25.5 23 23.5 21.8 19.5Z" fill="' + hc + '" opacity=".2"/>'
     : L.beard === 4 ? '<path d="M28.6 28 C29.6 33 34.4 33 35.4 28 C34.4 29.6 29.6 29.6 28.6 28Z" fill="' + hc + '"/>' : '';
@@ -11855,6 +11855,21 @@ setInterval(()=>{
 },300);
 })();
 </script>
+<script id="balde-and-buttons">
+(function(){
+const prev=lookOf;
+lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p)return L;
+  const n=((p.full||'')+' '+(p.name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return /(^|\s)(a\.? ?|alejandro )balde(\s|$)/.test(n)?Object.assign({},L,{skI:3,sk:SKIN_HEX[3],st:99,hc:'#0d0a09',beard:0,known:true}):L;};
+/* кнопки решения стоят в пустом поле справа от картинки */
+const move=()=>document.querySelectorAll('.mgc .mgrow.evrow').forEach(row=>{
+  const side=row.parentNode.querySelector('.sit-split>.sit-side');if(side&&row.parentNode!==side)side.appendChild(row);});
+new MutationObserver(move).observe(document.body,{childList:true,subtree:true});move();
+})();
+</script>
+<style>
+html body .mgc .sit-side>.mgrow.evrow{grid-template-columns:1fr!important;grid-auto-rows:auto;max-width:520px!important;margin:0!important}
+</style>
 </body>
 </html>
 <style id="evrow-css">
