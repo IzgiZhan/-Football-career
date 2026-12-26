@@ -6360,7 +6360,8 @@ function mtFinishNow(){ if (!LIVE) return; mtStop(); liveFinish(); }
 function mtInit(r, it){
   mtStop();
   const mt = mtSetup(r); MTS = mt; mt.cv = $('#lvCv');
-  mt.snow = [11, 0, 1].includes((it && it.md ? mdDate(it.md) : nowDate()).getUTCMonth()); // December, January, February sqMount(); mtResize(); window.addEventListener('resize', mtResize);
+  mt.snow = [11, 0, 1].includes((it && it.md ? mdDate(it.md) : nowDate()).getUTCMonth()); /* December, January, February */
+  sqMount(); mtResize(); window.addEventListener('resize', mtResize);
   mtKick(mt, 0); mt.pt = 0.8;
   mt.raf = requestAnimationFrame(mtFrame);
 }
