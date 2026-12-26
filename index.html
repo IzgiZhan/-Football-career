@@ -8433,7 +8433,7 @@ function liveSubList(U, st, benchOk){
   const on = U.forced && st.on.indexOf(U.out) < 0 ? st.on.concat(U.out) : st.on;
   const placed = [], pos = {};
   on.map(id => MTS.pl[U.s].find(q => q.id === id && q.state !== 'gone')).filter(p => p && !p.gk)
-    .map(p => ({id:p.id, x:clamp((U.s ? MT_W - p.hx : p.hx) / MT_W * 100, 10, 90), y:clamp((U.s ? MT_L - p.hv : p.hv) / MT_L * 100, 12, 69), band:mtBand(p.pos)}))
+    .map(p => ({id:p.id, x:clamp((U.s ? MT_W - p.hx : p.hx) / MT_W * 100, 10, 90), y:clamp((U.s ? MT_L - p.hv : p.hv) / MT_L * 100, 12, 69), band:[0,1,2,2,2,3][mtBand(p.pos)]}))
     .sort((a, b) => b.band - a.band).forEach(q => { const r = placed[placed.length - 1]; if (r && r[0].band === q.band) r.push(q); else placed.push([q]); });
   placed.forEach((r, k) => r.sort((a, b) => a.x - b.x).forEach((q, i) => { pos[q.id] = {x:(i + 1) / (r.length + 1) * 100, y:placed.length > 1 ? 11 + k * 58 / (placed.length - 1) : 40}; }));
   const left = '<div class="pitch">' + on.map(id => {
@@ -9729,12 +9729,26 @@ const MOM=[
  ['One on one with the goalkeeper!',[['Chip him',.3,.02],['Low to the corner',.45,.02],['Go around him',.36,.05]]],
  ['A dangerous attack is coming at you.',[['Tactical foul',0,.08],['Stay on your feet',0,.16],['Dive into the tackle',.08,.28]]]
 ];
+/* a situation appears only when the match really looks like it: c = {our: we have the ball, d: carrier's distance to the goal he attacks} */
+const WHEN=[
+ c=>!c.our&&c.h.gk,
+ c=>c.our&&c.d>=17&&c.d<=31,
+ c=>!c.our&&c.d<45&&Math.abs(c.h.x-MT_W/2)>18,
+ c=>c.our&&c.d>25&&c.d<60&&mtOn(MTS,1-c.s).filter(q=>!q.gk&&Math.abs(q.y-mtGoalV(c.s))<c.d).length<=3,
+ c=>c.our&&c.d<16,
+ c=>!c.our&&c.d<16,
+ c=>c.our&&c.d>35&&c.d<65,
+ c=>MTS.evs.slice(0,MTS.evI).some(e=>e.t==='y'&&e.s!==c.s),
+ c=>!!(MTS.rain||MTS.snow),
+ c=>c.our&&c.d<50&&LIVE.score[c.s]>=LIVE.score[1-c.s],
+ c=>{const m=liveState(c.s).on.filter(id=>grp(id)==='MID');return m.length>0&&m.reduce((a,id)=>a+liveInfo(c.s,id).st,0)/m.length<70;},
+ c=>c.our&&c.d>30&&c.d<55,
+ c=>c.our&&mtClear(MTS,c.h),
+ c=>!c.our&&c.d<35
+];
 function plan(it){
-  const g=G(),used=g.used||[];
-  let pool=MOM.map((m,i)=>i).filter(i=>!used.includes(i));
-  const ids=shuffle(pool).slice(0,5);g.used=ids;
   const from=it.res.et?91:8,step=it.res.et?5:16;
-  return ids.map((id,n)=>({m:from+n*step+Math.floor(Math.random()*(it.res.et?3:9)),text:MOM[id][0],opts:shuffle(MOM[id][1].slice())}));
+  return [0,1,2,3,4].map(n=>({m:from+n*step+Math.floor(Math.random()*(it.res.et?3:9)),used:null}));
 }
 setInterval(()=>{
   if(typeof LIVE==='undefined'||!LIVE||!MTS||!MTS.go||LIVE.sub||LIVE.paused||document.getElementById('sit'))return;
@@ -9742,9 +9756,16 @@ setInterval(()=>{
   if(s<0||!it.sk||MTS.r!==it.res)return;
   it.plan=it.plan||plan(it);
   const M=it.plan[0];if(!M||MTS.min<M.m)return;
+  if(MTS.min>M.m+9){it.plan.shift();return;}
+  const h=MTS.ball.hold;if(!h)return;
+  const c={s,h,our:h.s===s,d:Math.abs(h.y-mtGoalV(h.s))},done=it.done||(it.done=[]);
+  const fit=MOM.map((m,i)=>i).filter(i=>!done.includes(i)&&WHEN[i](c));
+  if(!fit.length)return;
+  const id=fit[Math.floor(Math.random()*fit.length)];
+  M.text=MOM[id][0];M.opts=shuffle(MOM[id][1].slice());
   const corn=/^Corner (for|from)? ?/.test(M.text);
   if(MTS.cornerBusy||((corn||/^Free kick/.test(M.text))&&(MTS.act||MTS.hold>0||MTS.koff>0)))return;
-  it.plan.shift();if(MTS.min>M.m+6)return;
+  it.plan.shift();done.push(id);
   if(/pouring with rain/i.test(M.text)){if(MTS.snow)M.text='The snow is getting heavier.';else MTS.rain=true;}
   if(/crowd is roaring/i.test(M.text)&&LIVE.score[s]<LIVE.score[1-s])M.text='The crowd is whistling: your team is behind.';
   if(/^Free kick/.test(M.text)){const d=17+Math.floor(Math.random()*14),f=(23.5-d)/6.5*.45+1;
