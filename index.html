@@ -5925,13 +5925,16 @@ function* mtGAttack(mt, s, shooter, assister, pref){
     shooter.go = mtG(mtCX(MT_W / 2 + (R() - 0.5) * 14), goalV - dir * 16); mtMark(mt, s, [shooter.go]);
     yield 0.3; mtBallTo(mt, shooter.go.x, goalV - dir * 22, 1.1, 4, shooter); yield 1.5;
   } else { // corner
-    const tk = assister || mid || shooter, cx = R() < 0.5 ? 1.2 : MT_W - 1.2;
+    const tk = [assister, mid].concat(spare).find(p => p && p !== shooter) || shooter, cx = R() < 0.5 ? 1.2 : MT_W - 1.2;
     mtBanner(mt, '\uD83D\uDEA9', 'sub'); tk.go = mtG(cx, goalV - dir * 1.2); mtBallTo(mt, cx, goalV - dir * 0.6, 0.9, 0.2, null);
     const box = mtG(MT_W / 2 + (R() - 0.5) * 5, goalV - dir * 8); shooter.go = box;
     const att = spare.slice(0, 3), def = mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie).slice(0, 5);
     att.forEach((p, i) => { p.go = mtG(MT_W / 2 + (i - 1) * 6, goalV - dir * (11 + (i % 2) * 3)); });
     def.forEach((p, i) => { p.go = mtG(MT_W / 2 + (i - 2) * 4.2 + (R() - 0.5), goalV - dir * (6 + (i % 2) * 3)); });
-    yield 1.6; mtBallTo(mt, box.x, box.y, 0.95, 4, shooter); yield 1.0;
+    yield 0.9;
+    for (let i = 0; i < 25 && Math.hypot(tk.x - cx, tk.y - (goalV - dir * 1.2)) > 1.2; i++) { tk.go = mtG(cx, goalV - dir * 1.2); yield 0.2; }
+    tk.x = cx; tk.y = goalV - dir * 1.2; mt.ball.x = cx; mt.ball.y = goalV - dir * 0.6; mtFx(mt, 'kick', cx, mt.ball.y); yield 0.4;
+    mtBallTo(mt, box.x, box.y, 0.95, 4, shooter); yield 1.0;
   }
   if (mt.ball.hold !== shooter) mtHold(mt, shooter);
 }
@@ -6344,6 +6347,15 @@ function mtLabel(g, text, x, y, fs){
   }
   g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
 }
+function mtApart(mt){
+  const all = mtOn(mt, 0).concat(mtOn(mt, 1)).filter(p => p.state === 'on' && !p.lie), min = MT_RAD * 1.9;
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const a = all[i], c = all[j]; let dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy);
+    if (d >= min) continue;
+    if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+    const k = (min - d) / d / 2; a.x -= dx * k; a.y -= dy * k; c.x += dx * k; c.y += dy * k;
+  }
+}
 function mtUpdate(mt, dg){
   const r = mt.r, b = mt.ball;
   if (mt.injAsk && !mt.act) { const ie = mt.injAsk; mt.injAsk = null; if (liveSubOpen(ie)) return; }
@@ -6368,6 +6380,7 @@ function mtUpdate(mt, dg){
   // targets and movement
   const sp = (dir, f) => dir * f;
   mtShapePlay(mt, dg);
+  if (!mt.cel && !mt.pkMode) mtApart(mt);
   // ball
   if (b.tw) {
     const w = b.tw; if (w.to) { w.x1 = w.to.x; w.y1 = w.to.y; }
@@ -8192,12 +8205,13 @@ function liveSubList(U, st, benchOk){
   const placed = [], pos = {};
   on.map(id => MTS.pl[U.s].find(q => q.id === id && q.state !== 'gone')).filter(p => p && !p.gk)
     .map(p => ({id:p.id, x:clamp((U.s ? MT_W - p.hx : p.hx) / MT_W * 100, 10, 90), y:clamp((U.s ? MT_L - p.hv : p.hv) / MT_L * 100, 12, 69)}))
-    .sort((a, b) => b.y - a.y).forEach(q => { while (q.y > 9 && placed.some(o => Math.abs(o.x - q.x) < 17 && Math.abs(o.y - q.y) < 18)) q.y--; placed.push(q); pos[q.id] = q.y; });
+    .sort((a, b) => a.y - b.y).forEach(q => { const r = placed[placed.length - 1]; if (r && q.y - r[r.length - 1].y < 8 && r.length < 5) r.push(q); else placed.push([q]); });
+  placed.forEach((r, k) => r.sort((a, b) => a.x - b.x).forEach((q, i) => { pos[q.id] = {x:(i + 1) / (r.length + 1) * 100, y:placed.length > 1 ? 11 + k * 58 / (placed.length - 1) : 40}; }));
   const left = '<div class="pitch">' + on.map(id => {
     const p = MTS.pl[U.s].find(q => q.id === id && q.state !== 'gone'); if (!p) return '';
     const x = (U.s ? MT_W - p.hx : p.hx) / MT_W, y = (U.s ? MT_L - p.hv : p.hv) / MT_L, keeper = p.gk;
     const off = U.forced;
-    return '<span class="sxat" style="left:' + clamp(x * 100, 10, 90) + '%;top:' + (keeper ? 90 : pos[id] != null ? pos[id] : clamp(y * 100, 9, 69)) + '%">' + liveSubChip(id, U.out === id || U.swap === id, off) + '</span>';
+    return '<span class="sxat" style="left:' + (keeper ? 50 : pos[id] ? pos[id].x : clamp(x * 100, 10, 90)) + '%;top:' + (keeper ? 90 : pos[id] ? pos[id].y : clamp(y * 100, 9, 69)) + '%">' + liveSubChip(id, U.out === id || U.swap === id, off) + '</span>';
   }).join('') + '</div>';
   const right = order.map(g => st.bench.filter(id => grp(id) === g[0]).sort((a, b) => score(b) - score(a)).map(id => liveSubRow(id, 'in', U.inn === id, !benchOk(id), id === best)).join('')).join('');
   return {left, right};
@@ -9799,7 +9813,8 @@ const SIT = (function(){
   SCENE.crowdsad = () => SCENE.crowd().replace(/📣|🔥/g,'') + R_(0,142,400,58,'#2f8a46') + man(140,192,{shirt:'#e5334b',num:'9',a:'head',m:'sad'}) + man(262,192,{shirt:'#e5334b',num:'10',a:'head',m:'sad'}) + T(200,42,'👎',36,'#000');
   HEAD.crowdsad = ["Трибуны свистят", "Вы проигрываете"];
   function banner(k, pid){ const h = HEAD[k] || ['', '']; let who = ''; try { if (pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
-    return '<figure class="sit-pic">' + art(k) + who + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
+    let pic = art(k); try { if (pid != null && P(pid)) pic = pic.replace(/>10<\/text>/g, '>' + shirtNo(pid) + '</text>'); } catch (e) {}
+    return '<figure class="sit-pic">' + pic + who + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
   const emo = (k, i) => '<span class="emo sit-emo">' + ((OPT[k] || [])[i] || '⚽') + '</span>';
   return {art, banner, emo, byWords, keyFor, coach, keys:Object.keys(SCENE)};
 })();
@@ -9821,8 +9836,8 @@ window.pcard=function(id){
   const p=P(id);if(!p)return '';
   const t=seasonTot(id),c=pClub(id),box=(k,v)=>'<span><small>'+k+'</small><b>'+v+'</b></span>';
   return '<div class="pcd" data-a="player" data-id="'+id+'">'+avatar(id,'xl')+'<div class="pcn"><b>'+esc(p.name)+'</b><div>'+(c>0?clubCrest(c,'sm')+'<span>'+esc(cname(c))+'</span>':'')+'</div></div><div class="pcs">'+
-    box('Position',p.pos)+box('Age',pAge(id))+box('Rating',pOvr(id))+box('Potential',pPot(id))+
-    box('Games',t[0])+box('Goals',t[1])+box('Assists',t[2])+box('Value',money(pValue(id)))+'</div></div>';
+    box('Позиция',p.pos)+box('Возраст',pAge(id))+box('Рейтинг',pOvr(id))+box('Потенциал',pPot(id))+
+    box('Матчи',t[0])+box('Голы',t[1])+box('Пасы',t[2])+box('Цена',money(pValue(id)))+'</div></div>';
 };
 /* offers: only while the window is open, with full player details */
 offersCard=function(){
@@ -11344,6 +11359,14 @@ const comp=c=>c.replace(/Champions League/,'Лига чемпионов').replac
 const clubBy=name=>Object.values(DB.clubs).find(c=>cname(c.id)===name);
 const playerIn=t=>{let best=null,len=0;for(const id in DB.players){const n=DB.players[id].name;if(n.length>len&&t.includes(n)){best=+id;len=n.length;}}return best;};
 const clubIn=t=>Object.values(DB.clubs).filter(c=>t.includes(cname(c.id))).sort((a,b)=>cname(b.id).length-cname(a.id).length)[0];
+function syncScores(){
+  S.news.forEach(n=>{if(n.y!==S.year)return;
+    const m=n.text.match(/^(?:Win|Draw|Loss) \d+-\d+ vs (.+?) \((.*matchday.*)\)\.$/);
+    if(!m||/league phase/i.test(m[2]))return;
+    const f=S.fx.find(f=>f[0]===n.md&&f[3]!=null&&((f[1]===S.club&&cname(f[2])===m[1])||(f[2]===S.club&&cname(f[1])===m[1])));
+    if(!f)return;const h=f[1]===S.club,a=f[h?3:4],b=f[h?4:3];
+    n.text=(a>b?'Win':a<b?'Loss':'Draw')+' '+a+'-'+b+' vs '+m[1]+' ('+m[2]+').';});
+}
 function card(n){
   let text=n.text,art,color;
   const m=text.match(/^(Win on penalties|Loss on penalties|Win|Draw|Loss) (\d+)-(\d+) vs (.+?) \((.+)\)\.$/);
@@ -11357,6 +11380,7 @@ function card(n){
 }
 const home=vHome;
 vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.ev)||(S.offers&&S.offers.length))return h;
+  syncScores();
   const main=S.news.filter(n=>!/^(Decision|Progress|Decline|Contract ended|New youth)/.test(n.text)).filter((n,i,a)=>{const k=t=>(t.text.match(/^(?:Win|Draw|Loss)[^\d]*\d+-\d+ (vs .+)$/)||[])[1];return !k(n)||a.findIndex(x=>x.y===n.y&&k(x)===k(n))===i;}).slice(0,3);
   const top=main.map(card).join('');
   const box='<section class="newsbox"><h3>Последние новости</h3>'+(top?'<div class="newscards">'+top+'</div>':'<p>Новостей пока нет.</p>')+'</section>';
@@ -11421,5 +11445,13 @@ vSeasonEnd=function(){const h=end.apply(this,arguments);
   return '<button type="button" class="btn" onclick="showGala()">Watch the ceremony</button>'+h;};
 })();
 </script>
+<style id="choice-align">
+.mgc .sit-split{display:grid!important;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;align-items:start;max-width:1120px}
+.mgc .sit-split>.sit-pic{width:100%;max-width:none!important;margin:0!important}
+.mgc .sit-split>.sit-side{width:100%;gap:10px}
+.mgc .sit-split .sit-side>*{width:100%;max-width:none!important;margin:0!important;box-sizing:border-box}
+.mgc .sit-split:has(.pcd) .sit-who{display:none}
+@media(max-width:760px){.mgc .sit-split{grid-template-columns:minmax(0,1fr)}}
+</style>
 </body>
 </html>
