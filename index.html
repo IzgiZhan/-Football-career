@@ -6381,6 +6381,7 @@ function mtUpdate(mt, dg){
   const sp = (dir, f) => dir * f;
   mtShapePlay(mt, dg);
   if (!mt.cel && !mt.pkMode) mtApart(mt);
+  [0, 1].forEach(s => mt.pl[s].forEach(p => { if (p.state === 'on') { p.x = mtClamp(p.x, 1.8, MT_W - 1.8); p.y = mtClamp(p.y, 1.8, MT_L - 1.8); } }));
   // ball
   if (b.tw) {
     const w = b.tw; if (w.to) { w.x1 = w.to.x; w.y1 = w.to.y; }
@@ -6390,7 +6391,7 @@ function mtUpdate(mt, dg){
   } else if (b.hold) {
     const h = b.hold, dir = h.s === 0 ? -1 : 1;
     if (h.state === 'gone') b.hold = null;
-    else { b.x += (h.x + 0.6 - b.x) * Math.min(1, dg * 14); b.y += (h.y + dir * 1.5 - b.y) * Math.min(1, dg * 14); b.z = 0; }
+    else { b.x += (mtClamp(h.x + 0.6, 0.6, MT_W - 0.6) - b.x) * Math.min(1, dg * 14); b.y += (mtClamp(h.y + dir * 1.5, 0.6, MT_L - 0.6) - b.y) * Math.min(1, dg * 14); b.z = 0; }
   }
   // referee, medics, coaches
   mtRefMove(mt, dg);
@@ -6543,7 +6544,7 @@ function mtDraw(mt){
   });
   // corner flags
   [[0, 0], [MT_W, 0], [0, MT_L], [MT_W, MT_L]].forEach(q => {
-    const [fx, fy] = V(X(q[0]), Y(q[1])), h = 3.4 * sc, d = fx > cv.width / 2 ? -1 : 1, w = Math.sin(mt.t * 4 + fx) * 0.25 * sc;
+    const [fx, fy] = V(X(q[0]), Y(q[1])), h = 3.4 * sc, d = fx > cv.width / 2 ? -1 : 1, w = 0;
     g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.5, 0.28 * sc); g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - h); g.stroke();
     g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(fx, fy - h); g.lineTo(fx + d * 1.9 * sc, fy - h + 0.7 * sc + w); g.lineTo(fx, fy - h + 1.5 * sc); g.fill();
   });
@@ -9093,14 +9094,14 @@ lookOf=function(id){const L=look.apply(this,arguments),p=typeof id==='number'?P(
 const TAC={att:['Attack',1.45,1.35],bal:['Balanced',1,1],def:['Defend',.65,.65]};
 function onPitch(r,s,m){let on=(s?r.A:r.H).xi.filter(x=>x!=null);
   r.ev.forEach(e=>{if(e.s!==s||e.m>m)return;if(e.t==='sub')on=on.filter(x=>x!==e.out).concat(e.pid);if(e.t==='r'||e.t==='r2')on=on.filter(x=>x!==e.pid);});return on;}
-function stat(e,d){const st=S.st.L||(S.st.L={});[[e.og?null:e.pid,1],[e.aid,2]].forEach(a=>{if(a[0]!=null&&st[a[0]])st[a[0]][a[1]]=Math.max(0,st[a[0]][a[1]]+d);});}
+function stat(e,d){const k=(LIVE&&LIVE.items[LIVE.i].sk)||'L',st=S.st[k]||(S.st[k]={});[[e.og?null:e.pid,1],[e.aid,2]].forEach(a=>{if(a[0]!=null&&st[a[0]])st[a[0]][a[1]]=Math.max(0,st[a[0]][a[1]]+d);});}
 window.mgLive=tac=>{
   const it=LIVE.items[LIVE.i],r=it.res,m=LIVE.min,c=m+3;
   if(!m||m>=85||it.tac===tac||(it.changes||0)>=3)return;
-  const f=S.fx.find(x=>x[0]===it.md&&x[1]===r.H.key&&x[2]===r.A.key); if(!f)return;
+  const lg=it.ck==='league',f=lg?S.fx.find(x=>x[0]===it.md&&x[1]===r.H.key&&x[2]===r.A.key):null; if(lg&&!f)return;
   it.tac=tac;it.changes=(it.changes||0)+1;
   const u=r.H.user?0:1,old=r.sc.slice();
-  r.ev.filter(e=>e.t==='goal'&&e.m>c).forEach(e=>{stat(e,-1);r.sc[e.s]--;r.ev.splice(r.ev.indexOf(e),1);});
+  r.ev.filter(e=>e.t==='goal'&&e.m>c&&e.m<=90).forEach(e=>{stat(e,-1);r.sc[e.s]--;r.ev.splice(r.ev.indexOf(e),1);});
   const edge=(u?r.A.p.ovr-r.H.p.ovr:r.H.p.ovr-r.A.p.ovr)||0;
   [0,1].forEach(s=>{const mine=s===u,lam=1.35*Math.exp((mine?edge:-edge)/12)*TAC[tac][mine?1:2]*(90-c)/90;
     let n=0,p=1,L=Math.exp(-lam);while((p*=Math.random())>L&&n<5)n++;
@@ -9111,7 +9112,10 @@ window.mgLive=tac=>{
       r.ev.push(e);r.sc[s]++;stat(e,1);}
   });
   r.ev.sort((a,b)=>a.m-b.m);
-  f[3]=r.sc[0];f[4]=r.sc[1];CACHE.v++;
+  if(f){f[3]=r.sc[0];f[4]=r.sc[1];}
+  else{it.dirty=true;const k=it.kc&&it.kc.calls.find(x=>x.it===it);
+    if(k&&k.w!=null){if(r.sc[0]!==r.sc[1]){r.pens=null;r.pk=null;}else if(!r.pens){const h=Math.random()<.5;r.pens=h?[5,4]:[4,5];r.pk=h?[[1,1,1,1,1],[1,1,1,1,0]]:[[1,1,1,1,0],[1,1,1,1,1]];}}}
+  CACHE.v++;
   const g=S.mg||{},res=sc=>Math.sign(sc[u]-sc[1-u]),dif=res(r.sc)-res(old);
   if(g.mor!=null){g.mor=Math.max(0,Math.min(100,g.mor+dif*3));g.board=Math.max(0,Math.min(100,g.board+dif*2));}
   addNews('You switched to '+TAC[tac][0]+' in the '+m+'th minute against '+cname(u?r.H.key:r.A.key)+'.');
@@ -9121,8 +9125,8 @@ const start=liveStart;
 liveStart=function(){
   start.apply(this,arguments);
   const it=LIVE.items[LIVE.i],r=it.res,box=$('#lvCtl');
-  if(!box||it.ck!=='league'||!(r.H.user||r.A.user)||S.phase==='end')return;
-  Object.keys(TAC).forEach(k=>{const b=document.createElement('button');b.className='btn sm';b.textContent=TAC[k][0];b.onclick=()=>mgLive(k);box.appendChild(b);});
+  if(!box||!(r.H.user||r.A.user)||S.phase==='end')return;
+  Object.keys(TAC).forEach(k=>{const b=document.createElement('button');b.className='btn sm';b.textContent={att:'⚔️ Атака',bal:'⚖️ Баланс',def:'🛡️ Защита'}[k];b.dataset.tac=k;b.setAttribute('aria-pressed',(it.tac||'bal')===k);b.onclick=()=>{mgLive(k);box.querySelectorAll('[data-tac]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tac===(it.tac||'bal')));};box.appendChild(b);});
 };
 /* salary talks: a signing is final only after the wage is agreed */
 function talks(id,from,fee){
@@ -11445,6 +11449,11 @@ vSeasonEnd=function(){const h=end.apply(this,arguments);
   return '<button type="button" class="btn" onclick="showGala()">Watch the ceremony</button>'+h;};
 })();
 </script>
+<style id="flag-fix">
+html body .av.j .b{aspect-ratio:3/2!important;height:auto!important;right:-4px!important;bottom:0!important;animation:none!important;transition:none!important;transform:none!important}
+html body .av.j .b img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover}
+#lvCtl [data-tac][aria-pressed="true"]{background:#facc15;color:#1a1a1a}
+</style>
 <style id="choice-align">
 .mgc .sit-split{display:grid!important;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;align-items:start;max-width:1120px}
 .mgc .sit-split>.sit-pic{width:100%;max-width:none!important;margin:0!important}
