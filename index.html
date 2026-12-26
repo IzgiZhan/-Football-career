@@ -7607,6 +7607,7 @@ function swapPartner(club, target, pid){
   return pool.length ? pick(pool) : null;
 }
 function makeSaleOffer(pid){
+  if (!windowOpen()) return false;
   const club = buyerFor(pid); if (club == null) return false;
   if (S.offers.some(o => o.pid === pid && o.club === club)) return false;
   const target = pValue(pid) * offerFactor();
@@ -7689,6 +7690,7 @@ function offersCard(){
   return '<div class="card offcard"><h3 style="margin:0 0 6px">Offers for your players</h3>' + S.offers.slice(0, 3).map(o => '<div class="offrow2"><div class="offtop">' + avatar(o.pid) + clubCrest(o.club, 'md') + '<div class="offtx"><b>' + esc(cname(o.club)) + '</b> \u00B7 <b>' + esc(offerLabel(o)) + '</b><div class="small muted">' + esc(P(o.pid).name) + ' \u00B7 ' + pAge(o.pid) + ' y.o. \u00B7 value ' + money(pValue(o.pid)) + '</div></div></div><div class="offbtns"><button class="btn sm bk b-green" data-ic="1" data-a="acceptOffer" data-id="' + o.id + '">' + ic('check') + 'Accept</button><button class="btn sm bk b-blue" data-ic="1" data-a="negotiate" data-id="' + o.id + '">' + ic('send') + 'Haggle</button>' + (o.swap ? '<button class="btn sm bk b-gold" data-ic="1" data-a="cashOffer" data-id="' + o.id + '" title="Remove their player and ask for more money instead">' + ic('coins') + 'Cash only</button>' : '') + '<button class="btn sm bk b-red" data-ic="1" data-a="declineOffer" data-id="' + o.id + '" title="Decline">' + ic('x') + 'Decline</button></div></div>').join('') + (S.offers.length > 3 ? '<div class="small muted" style="margin-top:6px">+' + (S.offers.length - 3) + ' more</div>' : '') + '</div>';
 }
 function doAcceptOffer(o){
+  if (!windowOpen()) return windowText();
   if (!offerValid(o)) { S.offers = S.offers.filter(x => x !== o); render(); return false; }
   if (o.swap && o.fee < 0 && -o.fee > S.budget) return 'Not enough money to add ' + money(-o.fee) + '. You have ' + money(S.budget) + '.';
   S.budget = Math.round((S.budget + o.fee) * 10) / 10;
@@ -8491,8 +8493,10 @@ const EV=[
 ];
 function newEvent(only){
   const g=G(),r=ros(); if(!r.length)return;
-  let pool=EV.filter(e=>!g.seen.includes(e[0]));
-  if(!pool.length){g.seen=g.seen.slice(-4);pool=EV.filter(e=>!g.seen.includes(e[0]));}
+  const ok=e=>windowOpen()||!window.MG_TR.includes(e[0]);
+  if(only&&!windowOpen())only=null;
+  let pool=EV.filter(e=>!g.seen.includes(e[0])&&ok(e));
+  if(!pool.length){g.seen=g.seen.slice(-4);pool=EV.filter(e=>!g.seen.includes(e[0])&&ok(e));}
   if(only){const t=pool.filter(e=>only.includes(e[0]));pool=t.length?t:EV.filter(e=>only.includes(e[0]));}
   const e=pick(pool), pid=pick(r.slice(0,6));
   const tg=Object.keys(DB.players).map(Number).filter(i=>pClub(i)>0&&pClub(i)!==S.club&&Math.abs(pOvr(i)-pOvr(r[2]||r[0]))<=3&&pValue(i)<=S.budget);
@@ -8506,10 +8510,10 @@ function apply(x){
   g.mor=cl(g.mor+(x.m||0)); g.board=cl(g.board+(x.r||0)); g.rep=cl(g.rep+(x.p||0));
   if(x.f)g.boost=Math.max(-3,Math.min(3,g.boost+x.f));
   if(x.out)S.out[ev.pid]={n:x.out,why:'unavailable',since:S.md};
-  if(x.sell){const id=x.low?ros().slice(-1)[0]:ev.pid;
+  if(x.sell&&windowOpen()){const id=x.low?ros().slice(-1)[0]:ev.pid;
     if(ros().length>16&&pClub(id)===S.club){const fee=nice(pValue(id)*x.sell),to=buyerFor(id);S.budget=Math.round((S.budget+fee)*10)/10;logTransfer(id,S.club,to,fee,'sell');movePlayer(id,to);note.push(P(id).name+' sold for '+money(fee)+'.');}
     else note.push('The sale was blocked: squad too small.');}
-  if(x.buy&&ev.tid!=null){const id=ev.tid,fee=nice(pValue(id)*x.buy);
+  if(x.buy&&ev.tid!=null&&windowOpen()){const id=ev.tid,fee=nice(pValue(id)*x.buy);
     if(fee<=S.budget&&pClub(id)!==S.club){const from=pClub(id);S.budget=Math.round((S.budget-fee)*10)/10;logTransfer(id,from,S.club,fee,'buy');movePlayer(id,S.club);note.push(P(id).name+' signed for '+money(fee)+'.');}
     else note.push('Not enough money for the deal.');}
   return note;
@@ -8564,7 +8568,7 @@ vHome=function(){
   let c='<div class="card mgc"><b>Manager status</b><div class="mgrow">'+bar('Board confidence',g.board,'You are sacked if it drops to 5')+bar('Team spirit',g.mor,'High spirit wins matches')+bar('Team stamina',g.sta==null?90:g.sta,'Tired teams lose. Rest before big games')+'</div>';
   if(g.ev){const e=EV.find(v=>v[0]===g.ev.k),name=P(g.ev.pid).name,
     t=e[1].replace('{P}',name).replace('{T}',g.ev.tid!=null?P(g.ev.tid).name:'').replace('{V}',g.ev.tid!=null?money(pValue(g.ev.tid)):'');
-    c+='<p><b>Your decision is needed:</b> '+esc(t)+'</p><div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+esc(o[0].replace('{P}',name))+'</button>').join('')+'</div>';
+    c+='<p><b>Your decision is needed:</b> '+esc(t)+'</p>'+(/\{[PT]\}/.test(e[1])?window.pcard(g.ev.tid!=null?g.ev.tid:g.ev.pid):'')+'<div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+esc(o[0].replace('{P}',name))+'</button>').join('')+'</div>';
   }
   return c+'</div>'+h;
 };
@@ -8627,8 +8631,8 @@ liveStart=function(){
 function talks(id,from,fee){
   const want=Math.max(.5,Math.round(pValue(id)*1.2)/10),name=P(id).name;let tries=0;
   const d=document.createElement('div');
-  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div class="card" style="max-width:360px;width:100%"><b>Salary talks: '+esc(name)+'</b><p id="wm">He asks for about '+money(want)+' a year.</p><input class="field" id="wi" type="number" step="0.1" value="'+want+'"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" id="wo">Offer</button><button class="btn" id="wc">Walk away</button></div></div>';
+  d.className='gdlg';
+  d.innerHTML='<div class="gbox"><h3>Salary talks: '+esc(name)+'</h3>'+window.pcard(id)+'<p id="wm">He asks for about '+money(want)+' a year.</p><input class="field" id="wi" type="number" step="0.1" value="'+want+'"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" id="wo">Offer</button><button class="btn" id="wc">Walk away</button></div></div>';
   document.body.appendChild(d);
   const cancel=why=>{d.remove();if(pClub(id)!==S.club)return;S.budget=Math.round((S.budget+fee)*10)/10;movePlayer(id,from);
     if(S.xfers&&S.xfers.length)S.xfers.shift();addNews('Deal cancelled: '+name+'. '+why);CACHE.v++;saveCareer(false);render();toast(why);};
@@ -8692,23 +8696,7 @@ runMatchdays=function(n,live){
 </style>
 <script id="situations-and-ratings">
 (function(){
-function ask(title,text,opts,done){
-  const d=document.createElement('div');d.id='sit';
-  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
-  const col=['var(--coral)','var(--amber)','var(--mint)'];
-  d.innerHTML='<div class="sitbox"><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p>'+opts.map((o,i)=>'<button type="button" style="--c:'+col[i]+'"><b>'+(i+1)+'</b><span>'+esc(o)+'</span></button>').join('')+'</div>';
-  document.body.appendChild(d);
-  d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{d.remove();done(i);});
-}
-document.head.insertAdjacentHTML('beforeend','<style>.sitbox,.sitbox *{box-sizing:border-box}.sitbox{width:100%;max-width:400px;max-height:100%;overflow:auto;display:grid;gap:10px;padding:18px;border-radius:20px;background:var(--surface);color:var(--text)}.sitbox h3{margin:0;text-align:center}.sitbox p{margin:0 0 4px;text-align:center}.sitbox button{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:54px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;border-radius:14px;border:2px solid var(--c);background:transparent}.sitbox button:hover{background:color-mix(in srgb,var(--c) 22%,transparent)}.sitbox button>b{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--c);color:#0E1320}.rtg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.rtr{display:flex;align-items:center;gap:8px;padding:4px 0}.rtr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtv{min-width:38px;text-align:center;border-radius:8px;padding:3px 6px;font-weight:700;color:#0E1320}</style>');
-
-/* 1. transfer and club situations: a window after the match */
-const run=runMatchdays;
-runMatchdays=function(){
-  const res=run.apply(this,arguments);
-  Promise.resolve(res).then(()=>setTimeout(()=>{if(window.mgPopup)mgPopup(ask);},300));
-  return res;
-};
+const ask=(t,x,o,d)=>window.gAsk(t,x,o,d);
 
 /* 2. substitution situation around the 60th minute */
 setInterval(()=>{
@@ -8733,17 +8721,6 @@ setInterval(()=>{
   });
 },400);
 
-/* 3. player ratings after the match */
-const finish=liveFinish;
-liveFinish=function(){
-  finish.apply(this,arguments);
-  const r=LIVE&&LIVE.items[LIVE.i].res,box=$('#lvAfter');
-  if(!r||!box||!r.ratings||!r.played)return;
-  const col=k=>'<div>'+'<div class="row" style="gap:8px">'+clubCrest(k?r.A.key:r.H.key,'sm')+'<b>'+esc(cname(k?r.A.key:r.H.key))+'</b></div>'+
-    r.played[k].filter(id=>P(id)&&r.ratings[id]!=null).sort((a,b)=>r.ratings[b]-r.ratings[a]).map(id=>{const v=r.ratings[id];
-      return '<div class="rtr">'+avatar(id)+'<span class="n">'+esc(P(id).name)+(id===r.motm?' \u2B50':'')+'</span><small class="muted">'+(r.mins&&r.mins[id]!=null?r.mins[id]+"'":'')+'</small><span class="rtv" style="background:'+(v>=7.5?'#22D3A6':v>=6.5?'#FFC24B':'#FF6B81')+'">'+v.toFixed(1)+'</span></div>';}).join('')+'</div>';
-  box.insertAdjacentHTML('afterbegin','<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 8px">Player ratings</h3><div class="rtg">'+col(0)+col(1)+'</div></div>');
-};
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -8821,13 +8798,7 @@ html body .h2 .h2grid>.h2c>.tbl td{padding-top:3px!important;padding-bottom:3px!
 (function(){
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const G=()=>S.mg||(S.mg={board:60,mor:60,rep:50,seen:[],ev:null,boost:0,n:0,tac:'bal',pk:'',fk:'',ck:'',log:''});
-function ask(title,text,opts,done){
-  const d=document.createElement('div');d.id='sit';
-  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div class="card" style="width:100%;max-width:400px;max-height:100%;overflow:auto;display:grid;gap:10px;text-align:center"><h3 style="margin:0">'+esc(title)+'</h3><p style="margin:0">'+esc(text)+'</p>'+opts.map(o=>'<button type="button" class="btn" style="min-height:48px;white-space:normal">'+esc(o)+'</button>').join('')+'</div>';
-  document.body.appendChild(d);
-  d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{d.remove();done(i);});
-}
+const ask=(t,x,o,d)=>window.gAsk(t,x,o,d);
 /* before the match: scout report + 2 decisions. [report, best plan] */
 const SCOUT=[['Their centre-backs are slow and play a high line.',0],['Their midfield is tired after a hard week.',1],['Their forwards are deadly on the counter-attack.',2]];
 const PLAN=['Long balls behind the defence','Press them high','Sit deep and stay compact'];
@@ -8881,8 +8852,7 @@ runMatchdays=function(n,live){
       setTimeout(function wait(){
         if(document.getElementById('sit'))return setTimeout(wait,200);
         if(!seen)return done();
-        const r=seen.res,u=r.H.user?0:1;let d=r.sc[u]-r.sc[1-u];if(!d&&r.pens)d=r.pens[u]-r.pens[1-u];
-        interview('Press after the match',AFTER[d>0?'W':d<0?'L':'D'],()=>{render();done();});
+        render();done();
       },450);
     });
   })))));
@@ -9004,6 +8974,1101 @@ setInterval(()=>{
     LIVE.paused=false;
   });
 },400);
+})();
+</script>
+<style id="patch-v20-css">
+/* choice windows */
+.gdlg{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,10,14,.82);backdrop-filter:blur(6px);animation:gIn .18s ease both}
+.gbox,.gbox *{box-sizing:border-box}
+.gbox{width:100%;max-width:460px;max-height:100%;overflow:auto;display:grid;gap:10px;padding:0 18px 18px;border-radius:22px;background:var(--surface);color:var(--text);border:1px solid var(--stroke);box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.gbox h3{margin:0 -18px 6px;padding:16px 18px;text-align:center;font-size:19px;color:#fff;background:linear-gradient(120deg,#ff0046,#7b1fa2)}
+.gbox>p{margin:0 0 4px;text-align:center;font-size:16px;line-height:1.45}
+.gopt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:10px 14px;text-align:left;font:inherit;font-weight:700;color:var(--text);cursor:pointer;border-radius:14px;border:1px solid var(--stroke);background:color-mix(in srgb,var(--c) 9%,transparent);transition:.15s}
+.gopt:hover,.gopt:focus-visible{border-color:var(--c);background:color-mix(in srgb,var(--c) 24%,transparent);transform:translateY(-1px)}
+.gopt i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;background:var(--c);color:#0e1320}
+.gdlg .tpk,.tpk{border:1px solid var(--stroke);box-shadow:0 30px 70px rgba(0,0,0,.55)}
+@keyframes gIn{from{opacity:0}}
+.mgc .mgrow>.btn{white-space:normal;height:auto;min-height:48px;line-height:1.25;border:1px solid var(--c,#ff5c7a);background:color-mix(in srgb,var(--c,#ff5c7a) 14%,transparent)}
+.mgc .mgrow>.btn:nth-child(2){--c:#ffc24b}.mgc .mgrow>.btn:nth-child(3){--c:#22d3a6}
+/* player card */
+.pcd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;padding:12px;border-radius:14px;border:1px solid var(--stroke);background:color-mix(in srgb,var(--text) 4%,transparent);text-align:left;cursor:pointer}
+.pcd .pcn b{font-size:17px}.pcd .pcn div{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pcs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pcs span{display:grid;text-align:center;padding:6px 2px;border-radius:9px;background:color-mix(in srgb,var(--text) 6%,transparent)}
+.pcs small{font-size:11px;color:var(--muted)}.pcs b{font-size:15px}
+.mgc .pcd{max-width:520px}.mgc p{margin:12px 0 8px}
+.offrow2 .pcd{margin-bottom:8px}
+/* season end: rows take only the space they need */
+html .se,html body .se{grid-template-rows:none!important;grid-auto-rows:max-content!important;align-content:start!important;min-height:0!important}
+.gph{display:none!important}
+/* live ratings */
+#lvRt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1;min-height:0;overflow:auto;align-content:start}
+#lvRt h4{margin:0 0 6px;display:flex;gap:6px;align-items:center;font-size:13px}
+.lrt{display:flex;justify-content:space-between;gap:6px;padding:3px 0;font-size:13px;align-items:center}
+.lrt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtv,.lrt b{flex:none;min-width:34px;text-align:center;border-radius:6px;padding:1px 5px;color:#0e1320;font-size:12px;font-weight:800}
+.sqfeed{display:flex;flex-direction:column}
+@media(min-width:1100px){.sqfeed #lvRt{grid-column:2;grid-row:1}.sqfeed .mt-tick{display:none}}
+@media(max-width:1099px){#lvRt{margin-top:10px;max-height:340px}}
+.sqr{grid-template-columns:28px 36px minmax(0,1fr) auto 56px 40px 36px!important}
+.sqr .srt{font-size:12px;font-weight:800;text-align:center;border-radius:6px;color:#0e1320}
+.mvpr{display:none!important}
+</style>
+<script id="patch-v20-js">
+(function(){
+window.MG_TR=['buy','sell','agent','late','risk','board'];
+window.gAsk=function(title,text,opts,done){
+  const d=document.createElement('div');d.id='sit';d.className='gdlg';
+  const col=['#ff5c7a','#ffc24b','#22d3a6','#5aa9ff'];
+  d.innerHTML='<div class="gbox" role="dialog"><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p>'+opts.map((o,i)=>'<button type="button" class="gopt" style="--c:'+col[i%4]+'"><i>'+(i+1)+'</i><span>'+esc(o)+'</span></button>').join('')+'</div>';
+  document.body.appendChild(d);
+  d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{d.remove();done(i);});
+};
+const rc=v=>v>=7.5?'#22d3a6':v>=6.5?'#ffc24b':'#ff6b81';
+window.pcard=function(id){
+  const p=P(id);if(!p)return '';
+  const t=seasonTot(id),c=pClub(id),box=(k,v)=>'<span><small>'+k+'</small><b>'+v+'</b></span>';
+  return '<div class="pcd" data-a="player" data-id="'+id+'">'+avatar(id,'xl')+'<div class="pcn"><b>'+esc(p.name)+'</b><div>'+(c>0?clubCrest(c,'sm')+'<span>'+esc(cname(c))+'</span>':'')+'</div></div><div class="pcs">'+
+    box('Position',p.pos)+box('Age',pAge(id))+box('Rating',pOvr(id))+box('Potential',pPot(id))+
+    box('Games',t[0])+box('Goals',t[1])+box('Assists',t[2])+box('Value',money(pValue(id)))+'</div></div>';
+};
+/* offers: only while the window is open, with full player details */
+offersCard=function(){
+  if(!windowOpen()||!S.offers||!S.offers.length)return '';
+  const btn=(a,c,i,l,o)=>'<button class="btn sm bk '+c+'" data-ic="1" data-a="'+a+'" data-id="'+o.id+'">'+ic(i)+l+'</button>';
+  return '<div class="card offcard"><h3 style="margin:0 0 6px">Offers for your players</h3>'+S.offers.slice(0,3).map(o=>'<div class="offrow2"><div class="offtop">'+clubCrest(o.club,'md')+'<div class="offtx"><b>'+esc(cname(o.club))+'</b> \u00B7 <b>'+esc(offerLabel(o))+'</b></div></div>'+pcard(o.pid)+(o.swap?'<div class="small muted">They give in exchange:</div>'+pcard(o.swap):'')+
+    '<div class="offbtns">'+btn('acceptOffer','b-green','check','Accept',o)+btn('negotiate','b-blue','send','Haggle',o)+(o.swap?btn('cashOffer','b-gold','coins','Cash only',o):'')+btn('declineOffer','b-red','x','Decline',o)+'</div></div>').join('')+'</div>';
+};
+['negotiate','counterOffer','cashOffer','pHaggle'].forEach(k=>{const f=ACT[k];if(f)ACT[k]=function(){if(!windowOpen()){toast(windowText());closeModal();render();return;}return f.apply(this,arguments);};});
+const after=afterMatchday;
+afterMatchday=function(){
+  after.apply(this,arguments);
+  if(!windowOpen()){S.offers=[];if(S.mg&&S.mg.ev&&MG_TR.includes(S.mg.ev.k))S.mg.ev=null;}
+};
+/* live ratings during the match: moves smoothly towards the final mark, without spoilers */
+const info=liveInfo;
+liveInfo=function(s,id){
+  const i=info.apply(this,arguments),r=MTS&&MTS.r,fin=r&&r.ratings&&r.ratings[id];
+  if(fin!=null){const k=MTS.evI;MTS.evI=MTS.evs.length;const all=info(s,id);MTS.evI=k;
+    const p=Math.max(0,Math.min(1,MTS.min/(r.et?120:90)));
+    i.r=Math.max(3,Math.min(10,+i.r+(fin-all.r)*p)).toFixed(1);}
+  return i;
+};
+const row=sqRow;
+sqRow=function(s,id){const i=liveInfo(s,id);return row.apply(this,arguments).replace(/<\/button>$/,'<span class="srt" title="Match rating" style="background:'+rc(+i.r)+'">'+i.r+'</span></button>');};
+let last='';
+setInterval(()=>{
+  const feed=document.querySelector('.sqfeed');if(!feed||!MTS||!MTS.r){last='';return;}
+  let el=feed.querySelector('#lvRt');if(!el){el=document.createElement('div');el.id='lvRt';feed.appendChild(el);last='';}
+  const r=MTS.r,html=[0,1].map(s=>{const key=s?r.A.key:r.H.key;
+    return '<div><h4>'+clubCrest(key,'sm')+'<span>'+esc(cname(key))+'</span></h4>'+liveState(s).on.filter(id=>P(id)).sort((a,b)=>GORD[grp(a)]-GORD[grp(b)]).map(id=>{const i=liveInfo(s,id);
+      return '<div class="lrt"><span>'+esc(pShort(id))+(i.g?' \u26BD'+(i.g>1?i.g:''):'')+'</span><b style="background:'+rc(+i.r)+'">'+i.r+'</b></div>';}).join('')+'</div>';}).join('');
+  if(html!==last){last=html;el.innerHTML=html;}
+},500);
+/* Golden Ball: winners of the Champions League / World Cup with good numbers come first */
+const awards=seasonAwards;
+seasonAwards=function(){
+  const out=awards.apply(this,arguments),places=clubPlaces();
+  const nat={};(S.natNow||[]).forEach(n=>{const w=natByKey(n.winner);((w&&w.squad)||[]).forEach(id=>{(nat[id]=nat[id]||[]).push(n);});});
+  const seen={};['L','E','F','G','C'].forEach(k=>Object.keys(S.st[k]||{}).forEach(q=>{seen[q]=1;}));
+  Object.keys(nat).forEach(q=>{seen[q]=1;});
+  const W={L:8,UEL:4,UECL:2,C:2};
+  let best=null,bv=-1e9,big=null,bgv=-1e9;
+  Object.keys(seen).map(Number).filter(id=>P(id)).forEach(id=>{
+    const t=seasonTot(id),games=t[0],g=grp(id),ga=t[1]+t[2],avg=games?t[3]/games/10:0,mine=places[pClub(id)]||[];
+    const ucl=mine.some(x=>x.k==='UCL'&&x.p===1),wc=(nat[id]||[]).some(n=>n.key==='WC'),cont=(nat[id]||[]).some(n=>n.key!=='WC');
+    if(games<10)return;
+    const good=g==='ATT'?(ga>=20||(ga>=14&&avg>=7.2)):g==='MID'?(ga>=15||(ga>=10&&avg>=7.2)):avg>=7.6;
+    let v=t[1]+t[2]*.7+(avg-6.5)*10+(pOvr(id)-75)*.4+mine.reduce((s,x)=>s+(x.p===1?(W[x.k]||0):0),0)+(good?(ucl?20:0)+(wc?22:0)+(cont?9:0):0);
+    if(v>bv){bv=v;best=id;}
+    if((ucl||wc)&&good&&v>bgv){bgv=v;big=id;}
+  });
+  const id=big!=null?big:best;
+  if(id!=null){const t=seasonTot(id),tro=(places[pClub(id)]||[]).slice(),row=["Ballon d'Or",id,t[1]+'G + '+t[2]+'A',tro];
+    const i=out.findIndex(a=>a[0]==="Ballon d'Or");if(i>=0)out[i]=row;else out.unshift(row);}
+  return out;
+};
+})();
+</script>
+<script id="ru-i18n">
+(function(){
+const D=new Map(),low=new Map();
+String.raw`Football Career|Футбольная карьера
+FOOTBALL|ФУТБОЛЬНАЯ
+CAREER|КАРЬЕРА
+Season|Сезон
+Log in|Войти
+Username or email|Логин или почта
+Username|Логин
+Password|Пароль
+Forgot password?|Забыли пароль?
+New to Football Career?|Впервые здесь?
+Create an account|Создать аккаунт
+Create account|Создать аккаунт
+Already have an account?|Уже есть аккаунт?
+Back to log in|Назад ко входу
+Reset password|Сбросить пароль
+Email or username|Почта или логин
+Email|Почта
+Send code|Отправить код
+Check your email|Проверьте почту
+We sent a 6-digit code.|Мы отправили 6-значный код.
+Code|Код
+New password|Новый пароль
+Send again|Отправить ещё раз
+Save password|Сохранить пароль
+Show password|Показать пароль
+Hide password|Скрыть пароль
+Show or hide password|Показать или скрыть пароль
+Forgot your password?|Забыли пароль?
+Ask the site owner to reset it. They can set a new password for you in the Google Sheet.|Попросите владельца сайта сбросить его: он может задать новый пароль в Google-таблице.
+Demo: made-up clubs.|Демо: вымышленные клубы.
+Try the demo with made-up clubs|Попробовать демо с вымышленными клубами
+Loading squads 2026/27…|Загрузка составов 2026/27…
+Loading squads…|Загрузка составов…
+Loading squads|Загрузка составов
+Load squads|Загрузить составы
+Loading…|Загрузка…
+Could not load the data:|Не удалось загрузить данные:
+Please sign in again.|Войдите снова.
+Email does not work in the demo.|В демо почта не работает.
+Password: at least 4 characters.|Пароль: минимум 4 символа.
+This username is taken. Try another one.|Этот логин занят. Выберите другой.
+Wrong username or password.|Неверный логин или пароль.
+You can keep 5 saves. Delete one first.|Можно хранить 5 сохранений. Сначала удалите одно.
+Username: 3–20 latin letters or numbers.|Логин: 3–20 латинских букв или цифр.
+Enter your email or username.|Введите почту или логин.
+Sent again. Wait a minute between emails.|Отправлено ещё раз. Между письмами подождите минуту.
+Password changed.|Пароль изменён.
+Continue career|Продолжить карьеру
+Last save|Последнее сохранение
+New career|Новая карьера
+My saves|Мои сохранения
+Sign out|Выйти
+Account|Аккаунт
+Account settings|Настройки аккаунта
+Hi,|Привет,
+What do you want to play today?|Во что сыграем сегодня?
+Top 4|Топ-4
+Top 7|Топ-7
+Mid-table|Середина таблицы
+Stay up|Остаться в лиге
+Budget|Бюджет
+Goal|Цель
+Pick a club|Выберите клуб
+Choose your club|Выберите клуб
+Best players|Лучшие игроки
+Start career|Начать карьеру
+Menu|Меню
+Home|Главная
+Away|Гости
+Squad|Состав
+Transfers|Трансферы
+Transfer|Трансфер
+Matches|Матчи
+Table|Таблица
+Cups|Кубки
+VS|—
+Pre-season|Предсезонка
+Next match|Следующий матч
+Start season|Начать сезон
+Play matches|Играть матчи
+Play match|Играть матч
+Play|Играть
+Assists|Передачи
+Top players|Лучшие игроки
+Player|Игрок
+Players|Игроки
+You won it!|Вы выиграли!
+Finished|Завершён
+Still in|Ещё в турнире
+Out in|Вылет:
+Not in this round|Не участвует в этом раунде
+Full|Всё
+Full table|Вся таблица
+Club|Клуб
+Clubs|Клубы
+P|И
+GD|РМ
+Pts|О
+Next opponent|Следующий соперник
+Goals|Голы
+Goals + assists|Гол + пас
+G+A|Г+П
+No goals yet|Пока нет голов
+No goals yet.|Пока нет голов.
+Last season|Прошлый сезон
+Goal done|Цель выполнена
+Goal missed|Цель не выполнена
+First season|Первый сезон
+You|Вы
+Cash from them|Их доплата
+Your price|Ваша цена
+Counter|Предложить
+Accept|Принять
+Decline|Отклонить
+Decline:|Отклонить:
+Haggle|Торговаться
+Cash only|Только деньги
+Remove their player and ask for more money instead|Убрать их игрока и просить больше денег
+Close|Закрыть
+Offers for your players|Предложения по вашим игрокам
+They give in exchange:|Взамен отдают:
+Promoted!|Повышение!
+Promoted|Поднялись
+Relegated|Вылетели
+Clubs that want you|Клубы, которые зовут вас
+Other clubs want you|Вас зовут другие клубы
+Injured|Травмирован
+Suspended|Дисквалифицирован
+Injured:|Травмированы:
+Suspended:|Дисквалифицированы:
+Info & sell|Инфо и продажа
+Spot|Позиция
+Cancel|Отмена
+Formation|Схема
+Attack|Атака
+Team|Команда
+Defence|Защита
+Auto pick|Автовыбор
+Preliminary round|Предварительный раунд
+Top scorers|Бомбардиры
+No data for this league.|Нет данных по этой лиге.
+Matchday|Тур
+No matches played yet.|Матчи ещё не сыграны.
+No stats for this league yet.|Статистики по лиге пока нет.
+League|Лига
+National cup|Кубок страны
+National Cup|Кубок страны
+No player stats for this cup.|Нет статистики игроков по этому кубку.
+Standings|Положение
+My matches|Мои матчи
+All matches|Все матчи
+MD|Тур
+Form|Форма
+All leagues|Все лиги
+Other Champions League clubs|Другие клубы Лиги чемпионов
+FREE|СВОБОДЕН
+Free agents and other clubs|Свободные агенты и другие клубы
+All positions|Все позиции
+🏷️ For sale|🏷️ На продаже
+Position|Позиция
+Sort|Сортировка
+Most expensive|Самые дорогие
+Best OVR|Лучший рейтинг
+Best potential|Лучший потенциал
+Cheapest|Самые дешёвые
+Youngest|Самые молодые
+Max age|Макс. возраст
+Min OVR|Мин. рейтинг
+Max price, €M|Макс. цена, €M
+Showing young talents first (23 or younger, best potential on top). Clear|Сначала молодые таланты (до 23 лет, лучший потенциал сверху). Очистите
+to see everyone.|чтобы увидеть всех.
+No players found. Try other filters.|Игроки не найдены. Измените фильтры.
+Pos|Поз
+Age|Возраст
+OVR|РЕЙТ
+POT|ПОТ
+Price|Цена
+Value|Стоимость
+Potential|Потенциал
+Rating|Рейтинг
+⭐ Rating|⭐ Рейтинг
+Games|Матчи
+Market|Рынок
+League phase table|Таблица этапа лиги
+25-36 are out. Knockout ties have two matches (the final has one).|Места 25–36 вылетают. В плей-офф по два матча (финал — один).
+No tournament this season.|В этом сезоне турнира нет.
+You are in|Вы участвуете
+You are not in this cup.|Вы не участвуете в этом кубке.
+Winner|Победитель
+Next:|Далее:
+next:|далее:
+You are still in|Вы ещё в турнире
+You are out or not in this cup.|Вы вылетели или не участвуете.
+The biggest club night in Europe|Главный клубный турнир Европы
+36 top clubs|36 лучших клубов
+You never play a club from your own league, and never the same club twice.|Вы не играете с клубами своей лиги и дважды с одним клубом.
+Places 1-8 go straight to the round of 16.|Места 1–8 выходят сразу в 1/8 финала.
+Round of 16, quarter-finals and semi-finals have two legs. The team with more goals in total goes through. If it is level, penalties decide.|1/8, 1/4 и 1/2 финала — по два матча. Проходит команда с большим числом голов по сумме. При равенстве — пенальти.
+The final is one match on neutral ground.|Финал — один матч на нейтральном поле.
+Second-biggest European cup|Второй по значимости еврокубок
+36 clubs|36 клубов
+Same format as the Champions League: a 36-club league phase with 8 matches each.|Формат как в Лиге чемпионов: этап лиги из 36 клубов, по 8 матчей.
+Places 1-8 skip to the round of 16. Places 9-24 play the play-off.|Места 1–8 идут сразу в 1/8. Места 9–24 играют стыки.
+Clubs that finish just below the Champions League places in their league get in.|Попадают клубы, занявшие места сразу после зоны Лиги чемпионов.
+Two legs in every knockout round except the final.|Во всех раундах плей-офф, кроме финала, по два матча.
+Third European cup, a chance for new names|Третий еврокубок, шанс для новых имён
+Same format again: league phase, play-off, round of 16, quarter-finals, semi-finals, final.|Тот же формат: этап лиги, стыки, 1/8, 1/4, 1/2, финал.
+It is for clubs that finish next in the league behind the Europa League places.|Для клубов, занявших места после зоны Лиги Европы.
+The goals and awards count only in this competition.|Голы и награды считаются только в этом турнире.
+32 nations, every 4 years|32 сборные, раз в 4 года
+32 national teams, one knockout bracket.|32 сборные, одна сетка на выбывание.
+Every tie is one match. A draw after extra time goes to penalties.|Каждая пара — один матч. Ничья после доп. времени — пенальти.
+Played in summer after the season, every 4 years (2030, 2034, ...).|Играется летом после сезона раз в 4 года (2030, 2034, …).
+Players from the winning team get a small boost for the next season.|Игроки команды-победителя получают небольшой бонус на следующий сезон.
+The best of Europe, every 4 years|Лучшие в Европе, раз в 4 года
+24 European national teams in one knockout bracket.|24 сборные Европы в одной сетке.
+One match per tie. Penalties if it is level after extra time.|Один матч на пару. Если после доп. времени ничья — пенальти.
+Played in summer, every 4 years (2028, 2032, ...).|Играется летом раз в 4 года (2028, 2032, …).
+South America, plus guests|Южная Америка и гости
+16 teams from South and North America.|16 команд Южной и Северной Америки.
+Single-match knockout. Penalties if it is level.|Плей-офф из одного матча. При равенстве — пенальти.
+European nations, every 2 years|Сборные Европы, раз в 2 года
+16 European national teams in a knockout bracket.|16 сборных Европы в сетке на выбывание.
+Single matches. Penalties if it is level.|По одному матчу. При равенстве — пенальти.
+Played in summer every 2 years (2027, 2029, ...).|Играется летом раз в 2 года (2027, 2029, …).
+Top playmaker|Лучший ассистент
+Player of the tournament|Игрок турнира
+Not decided yet|Ещё не определено
+Not played this season|В этом сезоне не играется
+Winner:|Победитель:
+Last winner:|Прошлый победитель:
+First edition:|Первый розыгрыш:
+Your club is in|Ваш клуб участвует
+Your club is not in|Ваш клуб не участвует
+Table and bracket|Таблица и сетка
+Bracket|Сетка
+Playoff bracket|Сетка плей-офф
+Awards|Награды
+Rules|Правила
+How it works|Как это устроено
+This cup is not played this season. Clubs qualify from the league table at the end of each season.|Этот кубок в текущем сезоне не играется. Клубы попадают по итогам лиги.
+Final top scorers|Итоговые бомбардиры
+Top assists|Лучшие ассистенты
+Awards this season|Награды сезона
+Race for the awards|Борьба за награды
+Past winners|Прошлые победители
+Goals per game|Голов за матч
+Average match rating|Средняя оценка
+Average rating|Средняя оценка
+⚽/game|⚽/матч
+Match rating|Оценка за матч
+No stats yet. Play some matches first.|Статистики пока нет. Сыграйте несколько матчей.
+International tournaments|Турниры сборных
+They are played automatically in the summer when their year comes.|Играются автоматически летом, когда наступает их год.
+not played yet|ещё не играли
+Hide|Скрыть
+Extra (does not count in your career):|Дополнительно (не влияет на карьеру):
+Simulate|Симулировать
+No national teams yet.|Сборных пока нет.
+Play a friendly|Товарищеский матч
+Friendly match|Товарищеский матч
+friendly match|товарищеский матч
+National teams|Сборные
+National team|Сборная
+Nation|Сборная
+Crop|Короткая
+Buzz|Ёжик
+Afro|Афро
+Bald|Лысый
+Quiff|Чёлка
+Bun|Пучок
+Curly|Кудри
+Slick|Зализанные
+Long|Длинные
+Side part|Боковой пробор
+High top|Высокий верх
+Receding|Залысины
+Braids|Косички
+Mohawk|Ирокез
+Long curly|Длинные кудри
+Curly fade|Кудри с фейдом
+Textured crop|Текстурный кроп
+Messy swept|Небрежные
+Wavy medium|Волнистые средние
+Dreads|Дреды
+Twists|Твисты
+Short wave|Короткие волны
+None|Нет
+Stubble|Щетина
+Beard|Борода
+Moustache|Усы
+Goatee|Эспаньолка
+Face|Лицо
+Reset|Сбросить
+Results by tournament|Результаты по турнирам
+Tournament|Турнир
+Make an offer|Сделать предложение
+They want about|Они хотят около
+nothing (free)|ничего (бесплатно)
+Amount in million euros|Сумма в миллионах евро
+Send offer|Отправить предложение
+Retired|Завершил карьеру
+Fitness|Физ. форма
+Yellow cards|Жёлтые карточки
+Red cards|Красные карточки
+Coach:|Тренер:
+Coach|Тренер
+New coach|Новый тренер
+Shirt|Номер
+Shirt number|Игровой номер
+Top transfer|Главный трансфер
+New signing|Новичок
+Player sold|Игрок продан
+Swap deal|Обмен
+Swap|Обмен
+Free transfer|Свободный переход
+OK|ОК
+Europa League|Лига Европы
+Champions League|Лига чемпионов
+Conference League|Лига конференций
+Cup|Кубок
+CL|ЛЧ
+EL|ЛЕ
+ECL|ЛК
+UCL|ЛЧ
+UEL|ЛЕ
+UECL|ЛК
+World Cup|Чемпионат мира
+WC|ЧМ
+EURO|ЕВРО
+European Championship|Чемпионат Европы
+Copa America|Кубок Америки
+COPA|КОПА
+Nations League|Лига наций
+Nations Cup|Кубок наций
+FA Cup|Кубок Англии
+Copa del Rey|Кубок Испании
+DFB-Pokal|Кубок Германии
+Coppa Italia|Кубок Италии
+Coupe de France|Кубок Франции
+Turkish Cup|Кубок Турции
+King's Cup|Кубок Короля
+Kazakhstan Cup|Кубок Казахстана
+Taça de Portugal|Кубок Португалии
+KNVB Cup|Кубок Нидерландов
+Belgian Cup|Кубок Бельгии
+Scottish Cup|Кубок Шотландии
+Demo League North|Демо-лига «Север»
+Demo League South|Демо-лига «Юг»
+Goalkeepers|Вратари
+Defenders|Защитники
+Midfielders|Полузащитники
+Forwards|Нападающие
+GK|ВР
+DEF|ЗАЩ
+MID|ПЗ
+ATT|НАП
+CB|ЦЗ
+LB|ЛЗ
+RB|ПЗщ
+CM|ЦП
+CDM|ЦОП
+CAM|ЦАП
+LM|ЛП
+RM|ПП
+LW|ЛВ
+RW|ПВ
+ST|ФРВ
+CF|ЦФ
+January|января
+February|февраля
+March|марта
+April|апреля
+May|мая
+June|июня
+July|июля
+August|августа
+September|сентября
+October|октября
+November|ноября
+December|декабря
+closed until 1 Aug|закрыто до 1 августа
+closed until 1 Jan|закрыто до 1 января
+open until 31 Aug|открыто до 31 августа
+open until 31 Jan|открыто до 31 января
+🔒 Transfers closed. They open on 1 August.|🔒 Трансферы закрыты. Откроются 1 августа.
+🔒 Transfers closed. They open on 1 January.|🔒 Трансферы закрыты. Откроются 1 января.
+Transfers open until 31 August.|Трансферы открыты до 31 августа.
+Transfers open until 31 January.|Трансферы открыты до 31 января.
+Transfer window|Трансферное окно
+Final|Финал
+Semi-finals|Полуфинал
+Quarter-finals|Четвертьфинал
+Round of 16|1/8 финала
+Round of 32|1/16 финала
+Round of 64|1/32 финала
+Knockout play-off|Стыковые матчи
+Play-off|Стыки
+Qualifying round|Квалификация
+League phase|Этап лиги
+1/2 final|1/2 финала
+1/4 final|1/4 финала
+1/8 final|1/8 финала
+1/16 final|1/16 финала
+1/32 final|1/32 финала
+Win|Победа
+Loss|Поражение
+Draw|Ничья
+Win on penalties|Победа по пенальти
+Loss on penalties|Поражение по пенальти
+Ballon d'Or|Золотой мяч
+Golden Ball (Ballon d'Or)|Золотой мяч
+Golden Ball|Золотой мяч
+Golden Boot|Золотая бутса
+Golden Glove|Золотая перчатка
+Golden Boy|Golden Boy (лучший молодой)
+Puskas Award|Премия Пушкаша
+goal of the season|гол сезона
+Young player|Лучший молодой
+best player|лучший игрок
+best goalkeeper|лучший вратарь
+Best attack|Лучшая атака
+Best defence|Лучшая оборона
+Trophies and club awards of the season|Трофеи и клубные награды сезона
+Individual awards of the season|Индивидуальные награды сезона
+prize|призовые
+trophy|трофей
+trophies|трофеев
+The board has sacked you|Руководство вас уволило
+The board has sacked you.|Руководство вас уволило.
+Goal missed, one more season|Цель не выполнена, ещё один сезон
+Get promoted (top 3)|Выйти в высший дивизион (топ-3)
+Finish in the top half|Финишировать в верхней половине
+Win the league|Выиграть лигу
+Finish in the top 4|Попасть в топ-4
+Finish in the top 7|Попасть в топ-7
+Stay in the league|Остаться в лиге
+Division 2|Дивизион 2
+Free agent|Свободный агент
+Other club|Другой клуб
+The transfer window is closed.|Трансферное окно закрыто.
+He is already your player.|Он уже ваш игрок.
+Please enter an amount.|Введите сумму.
+Your squad has 40 players. Sell someone first.|В составе 40 игроков. Сначала продайте кого-нибудь.
+Talks are over. Try again after the next match.|Переговоры окончены. Попробуйте после следующего матча.
+You need at least 16 players.|Нужно минимум 16 игроков.
+Contract ended.|Контракт расторгнут.
+Saving…|Сохранение…
+Saved|Сохранено
+Not saved|Не сохранено
+Your career is saved.|Карьера сохранена.
+Could not save:|Не удалось сохранить:
+Log out and sign in again.|Выйдите и войдите снова.
+Trying again.|Пробуем ещё раз.
+Save not found.|Сохранение не найдено.
+This club is not in the current data.|Этого клуба нет в текущих данных.
+Career|Карьера
+Load|Загрузить
+Delete|Удалить
+Yes, delete|Да, удалить
+No saves yet. Start a new career!|Сохранений пока нет. Начните новую карьеру!
+You can keep up to 5 careers. Your career saves itself after every match.|Можно хранить до 5 карьер. Сохранение происходит после каждого матча.
+You have 5 saves. Delete one to start a new career.|У вас 5 сохранений. Удалите одно, чтобы начать новую карьеру.
+Switch to light theme|Светлая тема
+Switch to dark theme|Тёмная тема
+Switch dark and light theme|Сменить тему
+Light theme|Светлая тема
+Dark theme|Тёмная тема
+Light mode|Светлый режим
+Dark mode|Тёмный режим
+Penalty scored|Пенальти забит
+▶ Kick off|▶ Начать матч
+Skip match|Пропустить матч
+Sound|Звук
+Pause / play|Пауза / продолжить
+Lineup and substitutions|Состав и замены
+⇅ Lineup|⇅ Состав
+Speed|Скорость
+Away kit|Гостевая форма
+Home kit|Домашняя форма
+Half-time|Перерыв
+Extra time|Дополнительное время
+Full time|Матч окончен
+After penalties (P)|После пенальти (П)
+After extra time|После дополнительного времени
+Match events|События матча
+Possession|Владение
+Possession %|Владение, %
+Shots|Удары
+On target|В створ
+Corners|Угловые
+Fouls|Фолы
+Match stats|Статистика матча
+MVP|Игрок матча
+Continue|Продолжить
+PENALTY GOAL!|ГОЛ С ПЕНАЛЬТИ!
+GOAL!|ГОЛ!
+🧤 SAVED!|🧤 СЕЙВ!
+😱 POST!|😱 ШТАНГА!
+😬 MISSED!|😬 МИМО!
+IN|ВЫШЕЛ
+OUT|УШЁЛ
+Red card!|Красная карточка!
+Substitutions|Замены
+Bench|Запасные
+Out of the match|Выбыли
+Confirm|Подтвердить
+On the pitch|На поле
+Stamina|Энергия
+Substitutions open after kick-off|Замены доступны после начала матча
+No substitutions left|Замены закончились
+Now pick who comes on|Выберите, кто выйдет
+Now pick who goes off|Выберите, кого заменить
+Pick a player to swap|Выберите игрока для замены
+Substitutions left|Осталось замен
+Squad and subs|Состав и замены
+Back to stats|К статистике
+Balanced|Баланс
+Defend|Оборона
+Choose your tactic|Выберите тактику
+More goals, but more risk at the back|Больше голов, но и больше риска сзади
+Normal play in attack and defence|Обычная игра в атаке и обороне
+Harder to beat, but fewer chances|Труднее обыграть, но меньше моментов
+Stadium|Стадион
+Neutral stadium|Нейтральный стадион
+⇄ Transfer|⇄ Трансфер
+🏷️ Listed|🏷️ На продаже
+🚫 Not listed|🚫 Не на продаже
+✕ Take off the list|✕ Снять с продажи
+🏷️ Put up for sale|🏷️ Выставить на продажу
+More offers after the next match|Новые предложения после следующего матча
+Look for more offers|Искать ещё предложения
+Put up for sale|Выставить на продажу
+On the transfer list. No offers yet.|Выставлен на трансфер. Предложений пока нет.
+Not for sale. Put him up for sale and clubs will make offers.|Не продаётся. Выставите его на продажу, и клубы сделают предложения.
+Clubs will answer again after the next match.|Клубы ответят после следующего матча.
+No club is interested right now.|Сейчас никто не заинтересован.
+He is on the transfer list. Offers will come to your Home page while the window is open.|Он выставлен на трансфер. Пока окно открыто, предложения будут приходить на главную.
+Enter your price.|Введите свою цену.
+swap offer|предложение обмена
+offer|предложение
+Swap removed. The offer is now cash only.|Обмен убран. Теперь предложение только деньгами.
+🏷️ Listed. Offers come after a few matches.|🏷️ Выставлен. Предложения появятся через несколько матчей.
+Recent transfers|Последние трансферы
+Not played yet this season|В этом сезоне ещё не играли
+Not started yet. Clubs qualify from the league table at the end of the season.|Ещё не начался. Клубы попадают по итогам лиги в конце сезона.
+No data yet.|Данных пока нет.
+Next edition:|Следующий розыгрыш:
+Pay the full price|Заплатить полную цену
+Haggle hard|Жёстко торговаться
+Refuse|Отказать
+Sell|Продать
+Demand much more|Потребовать намного больше
+Reject|Отклонить
+Promise a starting place|Пообещать место в старте
+Explain he must fight for it|Объяснить, что место надо завоевать
+Fine him|Оштрафовать
+The dressing room is nervous before a key run of games.|В раздевалке нервничают перед важной серией матчей.
+Attack more|Больше атаковать
+Defend first|Сначала оборона
+Keep the plan and talk to the team|Оставить план и поговорить с командой
+Play him with painkillers|Выпустить на обезболивающих
+Rest him one match|Дать отдохнуть матч
+Full treatment (2 M)|Полное лечение (2 M)
+The players ask for a win bonus.|Игроки просят премию за победу.
+Pay 5 M|Заплатить 5 M
+Offer 2 M|Предложить 2 M
+There is a free week. What will you do?|Свободная неделя. Что будете делать?
+Hard training (injury risk)|Тяжёлые тренировки (риск травм)
+Team trip (3 M)|Командная поездка (3 M)
+Days off|Выходные
+A reporter asks if you will win the title.|Журналист спрашивает, станете ли вы чемпионами.
+Yes, we will!|Да, станем!
+One game at a time|Думаем о каждом матче
+We are not ready|Мы не готовы
+Bench him for a match|Посадить на скамейку на матч
+Private talk|Поговорить наедине
+Ignore it|Не обращать внимания
+A sponsor offers a deal with a tiring tour.|Спонсор предлагает контракт с утомительным туром.
+Short version|Короткий вариант
+The board asks you to cut costs.|Руководство просит сократить расходы.
+Sell a squad player|Продать игрока
+Cut bonuses|Урезать премии
+An agent offers a cheap "wonder kid" for 8 M.|Агент предлагает дешёвого «вундеркинда» за 8 M.
+Sign the deal|Подписать
+Scout first (1 M)|Сначала изучить (1 M)
+Money is tight. A bank offers a loan.|С деньгами туго. Банк предлагает кредит.
+Take 25 M|Взять 25 M
+Ask the board|Попросить у руководства
+No loan|Без кредита
+Fans protest about ticket prices.|Болельщики возмущены ценами на билеты.
+Lower prices|Снизить цены
+Meet the fans|Встретиться с болельщиками
+Ignore them|Игнорировать
+You lost your temper with a referee.|Вы сорвались на судью.
+Apologise|Извиниться
+Stay silent|Промолчать
+Attack him publicly|Раскритиковать публично
+Pay him more (4 M)|Поднять зарплату (4 M)
+Put him up for sale|Выставить на продажу
+Take the money|Взять деньги
+Let the player decide|Пусть решает игрок
+He is not for sale|Он не продаётся
+Two leaders are fighting over the captaincy.|Два лидера спорят за капитанскую повязку.
+Team vote|Голосование команды
+Decide later|Решить позже
+It worked.|Получилось.
+It went wrong.|Не получилось.
+The sale was blocked: squad too small.|Продажа отменена: слишком маленький состав.
+Not enough money for the deal.|Не хватает денег на сделку.
+Bankruptcy! The club cannot pay its debts and you are dismissed.|Банкротство! Клуб не может платить долги, вы уволены.
+The board has lost all trust. You are sacked.|Руководство полностью потеряло доверие. Вы уволены.
+Your decision|Ваше решение
+Your decision is needed:|Нужно ваше решение:
+Manager status|Положение тренера
+Board confidence|Доверие руководства
+You are sacked if it drops to 5|Если упадёт до 5 — увольнение
+Team spirit|Боевой дух
+High spirit wins matches|Высокий дух приносит победы
+Team stamina|Свежесть команды
+Tired teams lose. Rest before big games|Уставшие проигрывают. Отдыхайте перед важными матчами
+Offer|Предложить
+Walk away|Уйти с переговоров
+No salary agreement.|Не договорились о зарплате.
+He rejected your salary offers.|Он отклонил ваши предложения по зарплате.
+You are winning|Вы ведёте
+You are losing|Вы проигрываете
+It is a draw|Ничья
+Their centre-backs are slow and play a high line.|Их центральные защитники медленные и играют высоко.
+Their midfield is tired after a hard week.|Их полузащита устала после тяжёлой недели.
+Their forwards are deadly on the counter-attack.|Их нападающие опасны в контратаках.
+Long balls behind the defence|Длинные передачи за спину защите
+Press them high|Высокий прессинг
+Sit deep and stay compact|Сесть в оборону компактно
+The dressing room looks nervous.|В раздевалке нервничают.
+The players look too relaxed.|Игроки слишком расслаблены.
+The team is angry after the last games.|Команда злится после прошлых игр.
+"Enjoy it, no pressure"|«Получайте удовольствие, без давления»
+"Only a win is good enough"|«Нужна только победа»
+"Stay calm, keep your heads"|«Спокойно, не теряйте головы»
+Are you going to win today?|Вы сегодня победите?
+"We will win. Write it down."|«Победим. Запишите.»
+"We respect them and we are ready."|«Уважаем соперника и мы готовы.»
+"Honestly, they are favourites."|«Честно, фавориты они.»
+People say your star player is out of form.|Говорят, ваша звезда не в форме.
+"I trust him completely."|«Я полностью ему доверяю.»
+"He has to prove himself today."|«Сегодня он должен доказать.»
+"No comment."|«Без комментариев.»
+Is there pressure on you this week?|На вас давят на этой неделе?
+"The pressure is mine, not the players'."|«Давление на мне, а не на игроках.»
+"Big players love pressure."|«Большие игроки любят давление.»
+"The board expects too much."|«Руководство ждёт слишком многого.»
+Press before the match|Пресс-конференция перед матчем
+Hard training: stronger today, stamina -12|Жёсткая тренировка: сегодня сильнее, энергия −12
+Normal training|Обычная тренировка
+Rest day: stamina +18, a bit rusty|Отдых: энергия +18, но чуть без тонуса
+How do you prepare?|Как готовимся?
+Scout report|Отчёт скаутов
+Team talk|Установка команде
+Their goalkeeper keeps playing short passes.|Их вратарь всё время разыгрывает коротко.
+Send everyone to press him|Прессинговать всей командой
+Press with one forward|Прессинговать одним нападающим
+Drop back|Отойти назад
+Free kick for you, 22 metres out.|Ваш штрафной с 22 метров.
+Shoot directly|Бить напрямую
+Cross into the box|Навесить в штрафную
+Play it short|Разыграть коротко
+Their winger keeps beating your full-back.|Их вингер обыгрывает вашего крайнего защитника.
+Double up on him|Опекать вдвоём
+Attack the space behind him|Атаковать зону за его спиной
+Change nothing|Ничего не менять
+Counter-attack: three of yours against two.|Контратака: трое ваших против двоих.
+Shoot early|Бить сразу
+Pass to the free man|Отдать свободному
+Hold the ball|Держать мяч
+Corner for you.|Ваш угловой.
+Send the big defenders up|Отправить вперёд высоких защитников
+Short corner|Разыграть угловой
+Keep possession|Сохранить мяч
+Corner for them.|Угловой у соперника.
+Everyone back|Все назад
+Leave two up front|Оставить двоих впереди
+Zonal marking|Зонная опека
+Your striker says he can beat their last defender.|Нападающий говорит, что обыграет последнего защитника.
+Feed him long balls|Грузить на него длинными
+Build up through midfield|Играть через полузащиту
+Tell him to hold the ball up|Пусть цепляется за мяч
+Their captain is losing his temper.|Их капитан теряет самообладание.
+Provoke him|Спровоцировать
+Play through his side|Атаковать через его фланг
+Ignore it|Не обращать внимания
+It starts pouring with rain.|Начался ливень.
+Shoot from distance|Бить издали
+Short passes as before|Играть коротко, как раньше
+Clear it long|Выбивать подальше
+The crowd is roaring and your team is on top.|Трибуны ревут, ваша команда доминирует.
+All-out attack|Все в атаку
+Keep the pressure calm|Давить спокойно
+Slow the game down|Замедлить игру
+Your midfield is out of breath.|Полузащита задыхается.
+Keep pressing|Продолжать прессинг
+Close up the middle|Закрыть центр
+Use the wings|Играть через фланги
+Their defence steps up for offside.|Их защита играет на офсайд.
+Time a run through the middle|Вовремя рвануть по центру
+Switch the play wide|Перевести на фланг
+Wait and pass back|Подождать и отдать назад
+One on one with the goalkeeper!|Выход один на один!
+Chip him|Перекинуть вратаря
+Low to the corner|Низом в угол
+Go around him|Обыграть вратаря
+A dangerous attack is coming at you.|Опасная атака на ваши ворота.
+Tactical foul|Тактический фол
+Stay on your feet|Не падать, держаться
+Dive into the tackle|Идти в подкат
+Great call!|Отличное решение!
+That decision cost you.|Это решение дорого стоило.
+Nothing came of it.|Ничего не вышло.
+England|Англия
+France|Франция
+Spain|Испания
+Germany|Германия
+Italy|Италия
+Portugal|Португалия
+Netherlands|Нидерланды
+Belgium|Бельгия
+Croatia|Хорватия
+Switzerland|Швейцария
+Denmark|Дания
+Austria|Австрия
+Turkey|Турция
+Türkiye|Турция
+Ukraine|Украина
+Poland|Польша
+Serbia|Сербия
+Scotland|Шотландия
+Wales|Уэльс
+Czech Republic|Чехия
+Czechia|Чехия
+Sweden|Швеция
+Norway|Норвегия
+Hungary|Венгрия
+Romania|Румыния
+Slovakia|Словакия
+Slovenia|Словения
+Greece|Греция
+Albania|Албания
+Georgia|Грузия
+Ireland|Ирландия
+Republic of Ireland|Ирландия
+Northern Ireland|Северная Ирландия
+Finland|Финляндия
+Iceland|Исландия
+Bosnia-Herzegovina|Босния и Герцеговина
+Bosnia and Herzegovina|Босния и Герцеговина
+Brazil|Бразилия
+Argentina|Аргентина
+Uruguay|Уругвай
+Colombia|Колумбия
+Ecuador|Эквадор
+Paraguay|Парагвай
+Chile|Чили
+Peru|Перу
+Venezuela|Венесуэла
+Bolivia|Боливия
+United States|США
+USA|США
+Mexico|Мексика
+Canada|Канада
+Costa Rica|Коста-Рика
+Panama|Панама
+Jamaica|Ямайка
+Kazakhstan|Казахстан
+Morocco|Марокко
+Japan|Япония
+Russia|Россия
+Qatar|Катар
+Admin|Админ
+Admin panel|Панель администратора
+Open admin panel|Открыть панель администратора
+Admin login|Вход администратора
+Admin password|Пароль администратора
+Admin works only on the real site.|Админка работает только на настоящем сайте.
+Enter the password.|Введите пароль.
+Log out|Выйти
+Clubs and coaches|Клубы и тренеры
+Type a name, the list narrows as you type|Начните вводить имя — список сузится
+Search club name|Поиск клуба
+Search|Поиск
+Nickname|Ник
+Login:|Логин:
+Your name on the site|Ваше имя на сайте
+Save|Сохранить
+Current password|Текущий пароль
+New password (at least 4 characters)|Новый пароль (минимум 4 символа)
+Change password|Сменить пароль
+Nothing found.|Ничего не найдено.
+No players yet.|Игроков пока нет.
+Type a club name and press Search.|Введите клуб и нажмите «Поиск».
+Show more|Показать ещё
+Strength|Сила
+Saved. Players see it after they reload the site.|Сохранено. Игроки увидят после перезагрузки сайта.
+Choose two different teams.|Выберите две разные команды.
+Not enough national teams.|Не хватает сборных.
+Open the real site|Откройте настоящий сайт
+bye|пропуск
+Match income:|Доход от матча:
+W|В
+D|Н
+L|П
+1-8 go to the round of 16|1–8 выходят в 1/8 финала
+9-24 play the knockout play-off|9–24 играют стыки
+League phase: 8 matches for every club.|Этап лиги: по 8 матчей у каждого клуба.
+36 clubs are split into 4 pots by strength (1-9, 10-18, 19-27, 28-36). In the league phase every club plays 2 clubs from each pot, one at home and one away: 8 matches, 4 at home and 4 away.|36 клубов делятся на 4 корзины по силе (1–9, 10–18, 19–27, 28–36). На этапе лиги каждый играет с двумя клубами из каждой корзины, дома и в гостях: 8 матчей, 4 дома и 4 на выезде.
+Places 9-24 play a two-leg play-off: 9th plays 24th, 10th plays 23rd, 11th plays 22nd and so on up to 16th against 17th. Clubs of the same league do not meet. Places 25-36 are out.|Места 9–24 играют двухматчевые стыки: 9-е с 24-м, 10-е с 23-м, 11-е с 22-м и так до пары 16–17. Клубы одной лиги не встречаются. Места 25–36 вылетают.
+Round of 16: 1st plays the winner of 16th-17th, 2nd the winner of 15th-18th and so on, 8th the winner of 9th-24th. The better seed plays the second leg at home.|1/8 финала: 1-е место играет с победителем пары 16–17, 2-е — пары 15–18 и так далее, 8-е — пары 9–24. Более высокий посев играет ответный матч дома.
+Champions League, league phase|Лига чемпионов, этап лиги
+Europa League, league phase|Лига Европы, этап лиги
+Conference League, league phase|Лига конференций, этап лиги
+`.split('\n').forEach(l=>{const i=l.indexOf('|');if(i<0)return;const k=l.slice(0,i),v=l.slice(i+1);D.set(k,v);if(k.length>3&&!low.has(k.toLowerCase()))low.set(k.toLowerCase(),v);});
+const MON='January|February|March|April|May|June|July|August|September|October|November|December';
+const SH={Jan:'января',Feb:'февраля',Mar:'марта',Apr:'апреля',May:'мая',Jun:'июня',Jul:'июля',Aug:'августа',Sep:'сентября',Oct:'октября',Nov:'ноября',Dec:'декабря'};
+const pl=(n,a,b,c)=>{const x=Math.abs(n)%100,y=x%10;return x>10&&x<20?c:y===1?a:y>1&&y<5?b:c;};
+/* patterns for sentences built from parts; $n groups in T() are translated too */
+const R=[];const r=(re,f)=>R.push([re,f]);
+const T=s=>tr(s);
+r(new RegExp('^(\\d{1,2}) ('+MON+')$'),(m,d,mo)=>d+' '+D.get(mo));
+r(/^(\d{1,2}) (Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/,(m,d,mo)=>d+' '+SH[mo]);
+r(/^Transfers (open|closed) until (.+)$/,(m,a,b)=>'Трансферы: '+T(a+' until '+b));
+r(/^([🟢🔒🔓]) (?:Transfers )?((?:open|closed) until .+)$/u,(m,i,x)=>i+' Трансферы: '+T(x));
+r(/^Season (.+)$/,(m,a)=>'Сезон '+a);
+r(/^(\d+)(?:st|nd|rd|th)$/,(m,n)=>n+'-е');
+r(/^(\d+)(?:st|nd|rd|th) place$/,(m,n)=>n+'-е место');
+r(/^(.*): (\d+)(?:st|nd|rd|th) place$/,(m,a,n)=>T(a)+': '+n+'-е место');
+r(/^of (\d+)( careers)?$/,(m,n,c)=>'из '+n+(c?' карьер':''));
+r(/^(\d+) of (\d+) careers$/,(m,a,b)=>a+' из '+b+' карьер');
+r(/^(\d+) subs? left$/,(m,n)=>'Осталось замен: '+n);
+r(/^(\d+) goals? scored$/,(m,n)=>'Забито: '+n);
+r(/^(\d+) goals? conceded$/,(m,n)=>'Пропущено: '+n);
+r(/^(\d+) goals?$/,(m,n)=>n+' '+pl(+n,'гол','гола','голов'));
+r(/^(\d+) goals? · (\d+) pts$/,(m,n,p)=>n+' '+pl(+n,'гол','гола','голов')+' · '+p+' очк.');
+r(/^(\d+)G \+ (\d+)A$/,(m,g,a)=>g+' Г + '+a+' П');
+r(/^age (\d+)$/,(m,n)=>n+' лет');
+r(/^(\d+) y\.o\.$/,(m,n)=>n+' лет');
+r(/^avg (.+)$/,(m,n)=>'ср. оценка '+n);
+r(/^(\d+) match(?:es)?$/,(m,n)=>n+' '+pl(+n,'матч','матча','матчей'));
+r(/^\+(\d+) more$/,(m,n)=>'+ещё '+n);
+r(/^(.+?), matchday (\d+)(?:\/(\d+))?$/,(m,a,n,t)=>T(a)+', тур '+n+(t?'/'+t:''));
+r(/^(.+?), league phase, matchday (\d+)(?:\/(\d+))?$/,(m,a,n,t)=>T(a)+', этап лиги, тур '+n+(t?'/'+t:''));
+r(/^(.+?), (1st|2nd) leg$/,(m,a,l)=>T(a)+', '+(l==='1st'?'1-й':'2-й')+' матч');
+r(/^Matchday (\d+)$/,(m,n)=>'Тур '+n);
+r(/^(League|Cup|CL|EL|ECL) (\d+\/\d+)$/,(m,a,n)=>T(a)+' '+n);
+r(/^(Cup|CL|EL|ECL) (.+)$/,(m,a,n)=>T(a)+' '+T(n));
+r(/^Team spirit ([+-]?\d+)$/,(m,n)=>'Боевой дух '+n);
+r(/^Press before the match \| Spirit (\d+), stamina (\d+)$/,(m,a,b)=>'Перед матчем · дух '+a+', энергия '+b);
+r(/^Training \| stamina (\d+)$/,(m,a)=>'Тренировка · энергия '+a);
+r(/^(.+?) Your game plan\?$/,(m,a)=>T(a)+' Какой план на игру?');
+r(/^(.+?) What do you say\?$/,(m,a)=>T(a)+' Что скажете?');
+r(/^A club offers to sell you (.+) \(price about (.+)\)\.$/,(m,a,b)=>'Клуб предлагает вам купить игрока '+a+' (цена около '+b+').');
+r(/^A big bid arrives for your star (.+)\.$/,(m,a)=>'Крупное предложение по вашей звезде: '+a+'.');
+r(/^(.+) is unhappy with his playing time\.$/,(m,a)=>a+' недоволен игровым временем.');
+r(/^(.+) picked up a knock before a big match\.$/,(m,a)=>a+' получил ушиб перед важным матчем.');
+r(/^(.+) was seen out late before a match\.$/,(m,a)=>a+' замечен поздно вечером накануне матча.');
+r(/^The agent of (.+) wants a new contract or a transfer\.$/,(m,a)=>'Агент игрока '+a+' требует новый контракт или трансфер.');
+r(/^Deadline day: a rich club offers a huge fee for (.+)\.$/,(m,a)=>'Последний день окна: богатый клуб предлагает огромные деньги за игрока '+a+'.');
+r(/^Back (.+)$/,(m,a)=>'Поддержать: '+a);
+r(/^(.+) sold for (€.+)\.$/,(m,a,b)=>a+' продан за '+b+'.');
+r(/^(.+) signed for (€.+)\.$/,(m,a,b)=>a+' подписан за '+b+'.');
+r(/^(.+?) signed: (.+) a year\.$/,(m,a,b)=>a+' подписал контракт: '+b+' в год.');
+r(/^Salary talks: (.+)$/,(m,a)=>'Переговоры о зарплате: '+a);
+r(/^He asks for about (.+) a year\.$/,(m,a)=>'Он просит около '+a+' в год.');
+r(/^Rejected\. He wants about (.+?)\. Tries left: (\d+)$/,(m,a,b)=>'Отказ. Он хочет около '+a+'. Осталось попыток: '+b);
+r(/^Deal cancelled: (.+?)\. (.+)$/,(m,a,b)=>'Сделка отменена: '+a+'. '+T(b));
+r(/^(.+) refuses to play after a conflict\.$/,(m,a)=>a+' отказывается играть после конфликта.');
+r(/^Decision: (.+)$/,(m,a)=>'Решение: '+a.split(/(?<=\.) /).map(T).join(' '));
+r(/^(\d+)' (You are winning|You are losing|It is a draw) (\d+-\d+)$/,(m,a,b,c)=>a+"' "+T(b)+' '+c);
+r(/^(.+?) is tired \(energy (\d+)%, rating (.+?)\)\. What will you do\?$/,(m,a,b,c)=>a+' устал (энергия '+b+'%, оценка '+c+'). Что делаем?');
+r(/^Bring on (.+) for (.+)$/,(m,a,b)=>'Выпустить '+a+' вместо '+b);
+r(/^Keep (.+) on the pitch$/,(m,a)=>'Оставить '+a+' на поле');
+r(/^(.+) on, (.+) off$/,(m,a,b)=>a+' выходит, '+b+' уходит');
+r(/^You switched to (\w+) in the (\d+)th minute against (.+)\.$/,(m,a,b,c)=>'Вы сменили тактику на «'+T(a)+'» на '+b+'-й минуте против '+c+'.');
+r(/^Tactic change: (.+)$/,(m,a)=>'Смена тактики: '+T(a));
+r(/^(Win|Loss|Draw|Win on penalties|Loss on penalties) (\d+-\d+) vs (.+) \((.+)\)\.$/,(m,a,b,c,d)=>T(a)+' '+b+' — '+c+' ('+T(d)+').');
+r(/^(.+) offer (€.+) for (.+)\.$/,(m,a,b,c)=>a+' предлагает '+b+' за игрока '+c+'.');
+r(/^Big offer! (.+) want (.+) for (.+)\.$/,(m,a,b,c)=>'Крупное предложение! '+a+' хочет купить игрока '+b+' за '+c+'.');
+r(/^(.+) propose a swap: (.+)$/,(m,a,b)=>a+' предлагает обмен: '+b);
+r(/^New player: (.+) joins from (.+) for (.+)\.$/,(m,a,b,c)=>'Новый игрок: '+a+' из '+T(b)+' за '+c+'.');
+r(/^Sold: (.+) goes to (.+) for (.+)\.$/,(m,a,b,c)=>'Продан: '+a+' переходит в '+b+' за '+c+'.');
+r(/^Sold to (.+) for (.+)\.$/,(m,a,b)=>'Продан в '+a+' за '+b+'.');
+r(/^Contract ended: (.+) is now a free agent\.$/,(m,a)=>'Контракт расторгнут: '+a+' теперь свободный агент.');
+r(/^(.+) is your player now! Fee: (.+)\.$/,(m,a,b)=>a+' теперь ваш игрок! Сумма: '+b+'.');
+r(/^Not enough money\. You have (.+)\.$/,(m,a)=>'Не хватает денег. У вас '+a+'.');
+r(/^Not enough money to add (.+?)\. You have (.+)\.$/,(m,a,b)=>'Не хватает денег на доплату '+a+'. У вас '+b+'.');
+r(/^(.+) does not want to join\. Your team is too weak for him\.$/,(m,a)=>a+' не хочет переходить: ваша команда слишком слаба для него.');
+r(/^(.+) say this offer is far too low\. They want about (.+)\.$/,(m,a,b)=>a+': предложение слишком низкое. Хотят около '+b+'.');
+r(/^(.+) say no, but they will talk\. New price: about (.+?)\. Tries left: (\d+)\.$/,(m,a,b,c)=>a+': нет, но готовы обсуждать. Новая цена около '+b+'. Осталось попыток: '+c+'.');
+r(/^(.+) will not go any higher\. Accept the offer or decline it\.$/,(m,a)=>a+' выше не пойдёт. Примите или отклоните.');
+r(/^(.+) raise their offer to (.+?)\.?$/,(m,a,b)=>a+' повышает предложение до '+b+'.');
+r(/^(.+) walk away from the deal for (.+)\.$/,(m,a,b)=>a+' отказывается от сделки по игроку '+b+'.');
+r(/^(.+) walk away from the deal\.$/,(m,a)=>a+' отказывается от сделки.');
+r(/^Too much for (.+?)\. The offer stays at (.+)\.$/,(m,a,b)=>'Слишком дорого для '+a+'. Предложение остаётся: '+b+'.');
+r(/^(.+) made an offer\.$/,(m,a)=>a+' сделал предложение.');
+r(/^Offers for (.+)$/,(m,a)=>'Предложения по игроку '+a);
+r(/^You take charge of (.+?)\.?$/,(m,a)=>'Вы возглавили клуб '+a+'.');
+r(/^Season (.+) is over\. You finished (.+)$/,(m,a,b)=>'Сезон '+a+' окончен. Ваше место: '+b);
+r(/^Season (.+) starts\. Your goal: (.+?)\.?$/,(m,a,b)=>'Сезон '+a+' начался. Цель: '+T(b)+'.');
+r(/^Champions League league phase is over\. You finished (\d+)\S* of 36 (.+)$/,(m,n,x)=>'Этап лиги ЛЧ окончен. Вы '+n+'-е из 36 '+(/straight/.test(x)?'и выходите сразу в 1/8 финала!':/play-off/.test(x)?'и идёте в стыки.':'и вылетаете.'));
+r(/^You qualified for the (.+?)([.!])$/,(m,a,p)=>'Вы квалифицировались: '+T(a)+p);
+r(/^You did not qualify for the Champions League\.$/,()=>'Вы не попали в Лигу чемпионов.');
+r(/^The board is happy!$/,()=>'Руководство довольно!');
+r(/^The board is not happy, but gives you one more season\.$/,()=>'Руководство недовольно, но даёт ещё сезон.');
+r(/^(.+?) (20\d\d): (.+) win the trophy!(?: Top scorer: (.+) \((\d+) goals?\)\.)?$/,(m,a,y,b,c,g)=>T(a)+' '+y+': победитель — '+T(b)+'!'+(c?' Лучший бомбардир: '+c+' ('+g+').':''));
+r(/^(.+): (.+) win the trophy!$/,(m,a,b)=>T(a)+': трофей выигрывает '+T(b)+'!');
+r(/^New youth player: (.+), age (\d+), potential (\d+)\.?$/,(m,a,b,c)=>'Новый воспитанник: '+a+', '+b+' лет, потенциал '+c+'.');
+r(/^(.+) \(age (\d+)\) has retired\.$/,(m,a,b)=>a+' ('+b+' лет) завершил карьеру.');
+r(/^(.+) have a new coach: (.+)$/,(m,a,b)=>'У клуба '+a+' новый тренер: '+b);
+r(/^Relegated: (.+)$/,(m,a)=>'Вылетели: '+a);
+r(/^Promoted: (.+)$/,(m,a)=>'Поднялись: '+a);
+r(/^Injury: (.+)$/,(m,a)=>'Травма: '+a);
+r(/^Yellow card: (.+)$/,(m,a)=>'Жёлтая карточка: '+a);
+r(/^Second yellow for (.+)$/,(m,a)=>'Вторая жёлтая: '+a);
+r(/^(.+) is hurt and cannot go on\.$/,(m,a)=>a+' травмирован и не может продолжать.');
+r(/^Chance for (.+)$/,(m,a)=>'Момент у '+a);
+r(/^(.+) shoots\.\.\. just wide\.$/,(m,a)=>a+' бьёт… чуть мимо.');
+r(/^(.+) hits the post!$/,(m,a)=>a+' попадает в штангу!');
+r(/^(.+) shoots, a defender blocks it\.$/,(m,a)=>a+' бьёт, защитник блокирует.');
+r(/^Match income: (.+)$/,(m,a)=>'Доход от матча: '+a);
+r(/^(.+?) is injured$/,(m,a)=>a+' травмирован');
+r(/^([▼▲] .*)$/,(m,a)=>a);
+r(/^(.+) cannot play: (.+)$/,(m,a,b)=>a+' не может играть: '+T(b));
+r(/^(Injured|Suspended), (\d+) games? left$/,(m,a,n)=>T(a)+', пропустит матчей: '+n);
+r(/^(.+), fitness (.+)$/,(m,a,b)=>T(a)+', форма '+b);
+r(/^(.+) · (\d+)$/,(m,a,n)=>{const x=T(a);return x===a?m:x+' · '+n;});
+r(/^(.*)· your prize money (.+)$/,(m,a,b)=>T(a.trim())+' · ваши призовые '+b);
+r(/^(.+?) · Coach: (.+?) · (.+)$/,(m,a,b,c)=>T(a)+' · Тренер: '+b+' · '+T(c));
+r(/^Coach: (.+)$/,(m,a)=>'Тренер: '+a);
+r(/^They want about (.+)$/,(m,a)=>'Хотят около '+a);
+r(/^MD (\d+\/\d+) · (.+)$/,(m,a,b)=>'Тур '+a+' · '+T(b));
+r(/^(Next|next|Winner): (.+)$/,(m,a,b)=>(a==='Winner'?'Победитель: ':a==='next'?'далее: ':'Далее: ')+T(b));
+r(/^(Qualifying round|Round of \d+), (тур|matchday) (.+)$/,(m,a,b,c)=>T(a)+', тур '+c);
+r(/^matchday (\d+) of (\d+)$/,(m,a,b)=>'тур '+a+' из '+b);
+r(/^\(in (\d+) season\(s\)\), played automatically in the summer\.$/,(m,a)=>'(через сезонов: '+a+'), играется летом автоматически.');
+r(/^Winner gets a big prize: (.+) for your club\.$/,(m,a)=>'Победитель получает крупный приз: '+a+' вашему клубу.');
+r(/^Nations League (\d+)$/,(m,a)=>'Лига наций '+a);
+r(/^(.+?), (\d+\/\d+ final|Final)$/,(m,a,b)=>T(a)+', '+T(b));
+r(/^Hi, (.+)$/,(m,a)=>'Привет, '+a);
+r(/^(\d+) (yellow|red) cards?$/,(m,n,c)=>(c==='red'?'Красных':'Жёлтых')+' карточек: '+n);
+r(/^(.+?) · Лига (.+)$/,(m,a,b)=>a.split(' · ').map(T).join(' · ')+' · Лига '+b.split(' · ').map(T).join(' · '));
+r(/^MD (\d+(?:\/\d+)?)$/,(m,a)=>'Тур '+a);
+r(/^(First edition|Next edition|Next|Last winner): (\d+.*)$/,(m,a,b)=>({'First edition':'Первый розыгрыш','Next edition':'Следующий розыгрыш','Next':'Далее','Last winner':'Прошлый победитель'})[a]+': '+b);
+r(/^(.+?), league phase, тур (.+)$/,(m,a,b)=>T(a)+', этап лиги, тур '+b);
+function tr(s){
+  if(!/[A-Za-z]/.test(s))return s;
+  let v=D.get(s);if(v!=null)return v;
+  for(const [re,f] of R){const m=s.match(re);if(m){const o=f(...m);if(o!==s)return o;}}
+  v=low.get(s.toLowerCase());if(v!=null)return v;
+  /* "icon text", "text:" and "a · b" */
+  let m=s.match(/^([^\p{L}\p{N}"'€(]+)(.+)$/u);if(m&&/\p{L}/u.test(m[2])){const x=tr(m[2]);if(x!==m[2])return m[1]+x;}
+  m=s.match(/^(.+?)(\s*[:·,.]|\s*[▸›→]+)$/u);if(m){const x=tr(m[1]);if(x!==m[1])return x+m[2];}
+  if(s.includes(' · ')){const p=s.split(' · '),q=p.map(tr);if(q.join()!==p.join())return q.join(' · ');}
+  return s;
+}
+window.ruText=tr;
+const done=new WeakMap();
+function text(n){const raw=n.nodeValue;if(done.get(n)===raw)return;const s=raw.replace(/\s+/g,' ').trim();if(!s)return;
+  const x=tr(s);if(x!==s){const out=raw.match(/^\s*/)[0]+x+raw.match(/\s*$/)[0];done.set(n,out);n.nodeValue=out;}}
+function attrs(e){['title','placeholder','aria-label'].forEach(a=>{const v=e.getAttribute&&e.getAttribute(a);if(v){const x=tr(v);if(x!==v)e.setAttribute(a,x);}});}
+function walk(n){
+  if(n.nodeType===3){if(!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode&&n.parentNode.nodeName))text(n);return;}
+  if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.nodeName))return;
+  attrs(n);for(let c=n.firstChild;c;c=c.nextSibling)walk(c);
+}
+new MutationObserver(list=>list.forEach(m=>{if(m.type==='childList')m.addedNodes.forEach(walk);else if(m.type==='characterData')walk(m.target);else attrs(m.target);}))
+  .observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label']});
+document.documentElement.lang='ru';walk(document.body);document.title=tr(document.title);
+const conf=window.confirm;window.confirm=s=>conf.call(window,tr(String(s)));
 })();
 </script>
 </body>
