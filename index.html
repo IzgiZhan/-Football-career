@@ -12129,6 +12129,15 @@ function scene(n){
 function card(n){
   const sp=n.text.match(/^Sponsor (.+?) (wants to support the club and offers|offers) (.+?)( for a deal with a tiring tour)?\.$/);
   if(sp)return '<article class="newscard spon"><div class="spl"><small>'+(sp[4]?'Предложение с турне':'Новый спонсор')+'</small><b>'+esc(sp[3])+'</b><span>'+(sp[4]?'за контракт с утомительным туром':'в кассу клуба')+'</span></div><div class="spr"><i>'+clubCrest(S.club,'xl')+'</i><em>\u00D7</em>'+brandTile(sp[1])+'</div></article>';
+  /* итог сезона и еврокубки: карточка по центру, в стиле карточки турнира */
+  const se=n.text.match(/^Season (.+?) is over\. You finished (\d+)\w\w\. (.+)$/),q=n.text.match(/^You (qualified|did not qualify) for the (.+?)[.!]$/);
+  if(se||q){
+    const RU={'Champions League':'Лига чемпионов','Europa League':'Лига Европы','Conference League':'Лига конференций'};
+    const box=(c,head,label,big,note)=>'<article class="newscard ncx" style="--c:'+c+'"><header>'+head+'</header><div><i>'+clubCrest(S.club,'xl')+'</i><small>'+label+'</small><b>'+big+'</b><span>'+note+'</span></div></article>';
+    if(se)return box('#c99a2e','Сезон '+esc(se[1]),'Итоговое место',se[2]+'-е',/happy!$/.test(se[3])?'Руководство довольно':/sacked/.test(se[3])?'Вас уволили':'Руководство недовольно, но даёт ещё один сезон');
+    const yes=q[1]==='qualified';
+    return box(yes?'#2456c9':'#5b6473','Еврокубки',yes?'Вы прошли в турнир':'Вы не прошли в турнир',esc(RU[q[2]]||q[2]),yes?'Матчи в следующем сезоне':'Попробуйте в следующем сезоне');
+  }
   const ag=n.text.match(/^(.+?): (.+) (\d+)-(\d+) (.+) on aggregate(?: \(penalties (\d+)-(\d+)\))?\.$/);
   if(ag){
     const h=clubBy(ag[2]),g=clubBy(ag[5]),x=+ag[3],y=+ag[4],hw=x!==y?x>y:+ag[6]>+ag[7];
@@ -12781,6 +12790,15 @@ else if(DB.L.MLS&&!S){applyMLSWiki();rebuildRosters();}
 })();
 </script>
 
+<style>
+.newscard.ncx{display:flex;flex-direction:column;background:#0e1118;color:#fff;overflow:hidden}
+.ncx header{background:var(--c);padding:14px 20px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.ncx>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 35%,#0e1118),#0e1118 75%)}
+.ncx i{background:#fff;border-radius:16px;padding:10px;display:flex;margin-bottom:8px}
+.ncx small{opacity:.7;font-size:14px}
+.ncx b{font-size:34px;line-height:1.1;overflow-wrap:anywhere}
+.ncx span{opacity:.85;font-size:15px;max-width:30ch}
+</style>
 <style id="spon-card">
 html body .newsbox .newscard.spon{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding:22px 24px;border:0;border-radius:18px;background:#0d1117;color:#fff;box-shadow:inset 0 0 0 2px #e8c15a}
 html body .newsbox .newscard.spon .spl{display:flex;flex-direction:column;gap:4px}
