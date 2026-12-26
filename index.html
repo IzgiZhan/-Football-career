@@ -8581,8 +8581,8 @@ vHome=function(){
     board:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',mor:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-8z"/>',sta:'<path d="M3 12h4l3-7 4 14 3-7h4"/>'};
   const badge=(k,label,v)=>'<span class="tb" title="'+label+'" aria-label="'+label+' '+Math.round(v)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg><b>'+Math.round(v)+'</b></span>';
   const groups=formGroups(S.form),line=k=>{const n=groups.filter(x=>x===k).length,l=r.filter(id=>grp(id)===k).slice(0,n);return l.reduce((t,id)=>t+pOvr(id),0)/(l.length||1);};
-  let c='<div class="card mgc"><div class="tbrow">'+badge('att','Рейтинг нападения',line('ATT'))+badge('mid','Рейтинг полузащиты',line('MID'))+badge('def','Рейтинг защиты',line('DEF'))+'<i class="tbsep"></i>'+
-    badge('board','Доверие руководства',g.board)+badge('mor','Боевой дух',g.mor)+badge('sta','Свежесть команды',g.sta==null?90:g.sta)+'</div>';
+  let c='<div class="card mgc"><div class="tbrow">'+badge('att','Attack rating',line('ATT'))+badge('mid','Midfield rating',line('MID'))+badge('def','Defence rating',line('DEF'))+'<i class="tbsep"></i>'+
+    badge('board','Board trust',g.board)+badge('mor','Team spirit',g.mor)+badge('sta','Fitness',g.sta==null?90:g.sta)+'</div>';
   if(g.ev){const e=EV.find(v=>v[0]===g.ev.k),name=P(g.ev.pid).name,
     t=e[1].replace('{P}',name).replace('{T}',g.ev.tid!=null?P(g.ev.tid).name:'').replace('{V}',g.ev.tid!=null?money(pValue(g.ev.tid)):'');
     c+='<p><b>Your decision is needed:</b> '+esc(t)+'</p>'+(/\{[PT]\}/.test(e[1])?window.pcard(g.ev.tid!=null?g.ev.tid:g.ev.pid):'')+'<div class="mgrow">'+e[2].map((o,i)=>'<button class="btn sm" onclick="mgChoose('+i+')">'+esc(o[0].replace('{P}',name))+'</button>').join('')+'</div>';
@@ -9229,7 +9229,7 @@ const fin=liveFinish;
 liveFinish=function(){const it=LIVE&&LIVE.items[LIVE.i];if(it)fixMvp(it.res);return fin.apply(this,arguments);};
 /* tactic buttons as small icons, so long words never overlap */
 const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
-const TB={Attack:['att','M12 20V4M5 11l7-7 7 7','Атака'],Balanced:['bal','M5 9h14M5 15h14','Баланс'],Defend:['def','M12 3l8 3v5c0 5-3.5 8.500-8 10-4.500-1.500-8-5-8-10V6z','Оборона']};
+const TB={Attack:['att','M12 20V4M5 11l7-7 7 7','Attack'],Balanced:['bal','M5 9h14M5 15h14','Balanced'],Defend:['def','M12 3l8 3v5c0 5-3.5 8.500-8 10-4.500-1.500-8-5-8-10V6z','Defend']};
 const start=liveStart;
 liveStart=function(){start.apply(this,arguments);
   document.querySelectorAll('#lvCtl button').forEach(b=>{const t=TB[b.textContent.trim()];if(!t||b.dataset.a)return;
@@ -9238,6 +9238,13 @@ liveStart=function(){start.apply(this,arguments);
     b.addEventListener('click',()=>{b.parentNode.querySelectorAll('.tacb').forEach(x=>x.classList.toggle('on',x===b));});});};
 })();
 </script>
+<style id="pitch-focus">
+html body .mt .mt-comp{display:none}
+html body .mt{padding-top:4px}
+html body .mt .mt-stage{width:min(100%,calc((100dvh - 170px)*77/114))}
+html body .mt.wide{--sqh:max(460px,calc(100dvh - 110px))}
+html body .sqwrap .sqc2 .mt-stage{width:100%}
+</style>
 <script id="ru-i18n">
 (function(){
 const D=new Map(),low=new Map();
@@ -9600,7 +9607,7 @@ MID|ПЗ
 ATT|НАП
 CB|ЦЗ
 LB|ЛЗ
-RB|ПЗ
+RB|ПЗщ
 CM|ЦП
 CDM|ЦОП
 CAM|ЦАП
@@ -10212,8 +10219,9 @@ function tr(s){
 window.ruText=tr;
 const done=new WeakMap();
 function text(n){if(n.parentElement&&n.parentElement.closest('.crest,svg,[class*=crest]'))return;const raw=n.nodeValue;if(done.get(n)===raw)return;const s=raw.replace(/\s+/g,' ').trim();if(!s)return;
+  if(s.length<60&&!(n.parentElement&&n.parentElement.closest('#sit,.gdlg,.mgc p,.mgc .mgrow:not(.tbrow)')))return;
   const x=tr(s);if(x!==s){const out=raw.match(/^\s*/)[0]+x+raw.match(/\s*$/)[0];done.set(n,out);n.nodeValue=out;}}
-function attrs(e){['title','placeholder','aria-label'].forEach(a=>{const v=e.getAttribute&&e.getAttribute(a);if(v){const x=tr(v);if(x!==v)e.setAttribute(a,x);}});}
+function attrs(e){return;['title','placeholder','aria-label'].forEach(a=>{const v=e.getAttribute&&e.getAttribute(a);if(v){const x=tr(v);if(x!==v)e.setAttribute(a,x);}});}
 function walk(n){
   if(n.nodeType===3){if(!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode&&n.parentNode.nodeName))text(n);return;}
   if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.nodeName))return;
@@ -10221,17 +10229,10 @@ function walk(n){
 }
 new MutationObserver(list=>list.forEach(m=>{if(m.type==='childList')m.addedNodes.forEach(walk);else if(m.type==='characterData')walk(m.target);else attrs(m.target);}))
   .observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label']});
-document.documentElement.lang='ru';walk(document.body);document.title=tr(document.title);
-const conf=window.confirm;window.confirm=s=>conf.call(window,tr(String(s)));
+walk(document.body);
+const conf=window.confirm;window.confirm=s=>conf.call(window,String(s).length<60?s:tr(String(s)));
 })();
 </script>
-<style id="pitch-focus">
-html body .mt .mt-comp{display:none}
-html body .mt{padding-top:4px}
-html body .mt .mt-stage{width:min(100%,calc((100dvh - 170px)*77/114))}
-html body .mt.wide{--sqh:max(460px,calc(100dvh - 110px))}
-html body .sqwrap .sqc2 .mt-stage{width:100%}
-</style>
 <script id="focus-and-backup">
 (function(){
 /* 1. after kick-off the screen moves to the pitch */
