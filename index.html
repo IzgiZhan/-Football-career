@@ -9194,10 +9194,13 @@ function newEvent(only){
   let pool=EV.filter(e=>!g.seen.includes(e[0])&&ok(e));
   if(!pool.length){g.seen=g.seen.slice(-4);pool=EV.filter(e=>!g.seen.includes(e[0])&&ok(e));}
   if(only){const t=pool.filter(e=>only.includes(e[0]));pool=t.length?t:EV.filter(e=>only.includes(e[0]));}
-  const e=pick(pool), pid=pick(r.slice(0,6));
+  const e=pick(pool);
+  /* the whole squad takes turns: nobody who was in the last 10 stories */
+  g.who=g.who||[]; let cand=r.filter(id=>!g.who.includes(id)); if(!cand.length)cand=r;
+  const pid=pick(cand);
   const tg=Object.keys(DB.players).map(Number).filter(i=>pClub(i)>0&&pClub(i)!==S.club&&Math.abs(pOvr(i)-pOvr(r[2]||r[0]))<=3&&pValue(i)<=S.budget);
   if(e[0]==='buy'&&!tg.length)return;
-  g.seen.push(e[0]); g.ev={k:e[0],pid,tid:e[0]==='buy'?pick(tg):null};
+  g.seen.push(e[0]); g.who=g.who.concat(pid).slice(-10); g.ev={k:e[0],pid,tid:e[0]==='buy'?pick(tg):null};
   if(window.lifeNews)window.lifeNews(e,pid);
   bid(g.ev);
 }
