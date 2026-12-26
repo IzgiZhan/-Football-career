@@ -4942,9 +4942,11 @@ function numbersArrived(){
   }, 700);
 }
 function realNo(id){ const h = realStore()[P(id).club]; return (h && h.m[id]) || 0; }
+/* звёзды со своим постоянным номером */
+function starNo(id){ const p = P(id); return p && /\blionel\b.*\bmessi\b/.test(p.full || '') ? 10 : 0; }
 function shirtNo(id){
   const p = P(id); if (!p) return '';
-  const c = pClub(id); if (c <= 0) return p.shirt || 1 + (hash('n' + id) % 30);
+  const c = pClub(id); if (c <= 0) return starNo(id) || p.shirt || 1 + (hash('n' + id) % 30);
   wantNumbers(p.club); wantNumbers(c);
   const key = c + '|' + CACHE.v;
   if (!_nums[key]) {
@@ -4953,6 +4955,7 @@ function shirtNo(id){
     const give = (i, n) => { if (n && !m[i] && !used.has(n)) { m[i] = n; used.add(n); } };
     const own = i => P(i).club === c;
     if (S && S.nums && c === S.club) ids.forEach(i => give(i, S.nums[i]));
+    ids.forEach(i => give(i, starNo(i)));
     ids.forEach(i => { if (/\basencio\b/.test(P(i).full) && /real madrid/i.test(cname(c))) give(i, 2); });
     ids.filter(own).forEach(i => give(i, realNo(i)));
     ids.filter(i => !own(i)).forEach(i => give(i, realNo(i)));
@@ -5963,10 +5966,31 @@ function mtSfx(k){
 function mtEvCard(mt, o){
   const ov = $('#lvOv'); if (!ov) return; if (mt.goalEl) { mt.goalEl.remove(); mt.goalEl = null; }
   const club = cname(o.s === 0 ? mt.r.H.key : mt.r.A.key), d = document.createElement('div');
+  if (o.kind) { mtCine(mt, o, d, club); ov.appendChild(d); mt.goalEl = d; return; }
   d.className = 'mt-goal mt-ev' + (o.out != null ? ' sub' : ''); d.style.setProperty('--tc', o.c); d.style.setProperty('--ti', o.ink || '#fff');
   if (o.out != null) d.innerHTML = '<div class="gav2"><div><span class="sbt s-in">IN</span>' + avatar(o.pid, 'xl') + '</div><div><span class="sbt s-out">OUT</span>' + avatar(o.out, 'xl') + '</div></div><div class="gtx"><b>' + o.title + '</b><span class="gn">\u25B2 ' + esc(pShort(o.pid)) + '</span><span class="gn dn">\u25BC ' + esc(pShort(o.out)) + '</span><span class="gm">' + o.m + '\u2032 \u00B7 ' + esc(club) + '</span></div>';
   else d.innerHTML = '<div class="gav">' + avatar(o.pid, 'xl') + '</div><div class="gtx"><b>' + o.title + '</b><span class="gn">' + esc(P(o.pid) ? P(o.pid).name : '') + '</span><span class="gm">' + o.m + '\u2032 \u00B7 ' + esc(club) + '</span>' + (o.line ? '<div class="gas">' + o.line + '</div>' : '') + '</div>';
   ov.appendChild(d); mt.goalEl = d;
+}
+function mtCine(mt, o, d, club){
+  const k = mt.kits[o.s], nm = esc(P(o.pid) ? P(o.pid).name : ''), inj = o.kind === 'inj';
+  d.className = 'mt-cine ' + (inj ? 'inj' : 'red');
+  d.style.setProperty('--k1', k.c1); d.style.setProperty('--k2', k.c2); d.style.setProperty('--kt', mtInk(k.c1));
+  const who = '<div class="cn-name"><i>' + shirtNo(o.pid) + '</i><span>' + nm + '</span></div><div class="cn-sub">' + o.m + '\u2032 \u00B7 ' + esc(club) + '</div>';
+  if (inj) {
+    const n = o.games || 0;
+    d.innerHTML = '<div class="cn-box"><div class="cn-head"><b class="cn-cross"></b><strong>INJURY</strong></div>' +
+      '<svg class="cn-ecg" viewBox="0 0 300 40" preserveAspectRatio="none"><path pathLength="100" d="M0 20H62L72 20L80 6L90 36L98 12L106 20H150L158 14L166 20H196L204 2L214 38L222 20H300"/></svg>' +
+      '<div class="cn-body"><div class="cn-av">' + avatar(o.pid, 'xl') + '</div><div class="cn-tx">' + who + '<div class="cn-diag">' + esc(o.diag) + '</div>' +
+      (n ? '<div class="cn-out">Out for <b>' + s_(n, 'game') + '</b></div><div class="cn-pips">' + Array.from({length:Math.min(n, 14)}, (x, i) => '<u style="animation-delay:' + (0.5 + i * 0.07) + 's"></u>').join('') + '</div>' : '') +
+      '</div></div></div>';
+  } else {
+    const left = mtOn(mt, o.s).filter(p => p.id !== o.pid).length;
+    d.innerHTML = '<div class="cn-flash"></div><div class="cn-box"><div class="cn-cards">' + (o.second ? '<em class="y"></em>' : '') + '<em class="r"></em></div>' +
+      '<strong class="cn-title">' + (o.second ? 'SECOND YELLOW' : 'RED CARD') + '</strong>' +
+      '<div class="cn-body"><div class="cn-av">' + avatar(o.pid, 'xl') + '</div><div class="cn-tx">' + who + '<div class="cn-diag">SENT OFF \u00B7 ' + left + ' players left</div></div></div></div>';
+    const st = $('#lvStage'); if (st) { st.classList.remove('mt-shake'); void st.offsetWidth; st.classList.add('mt-shake'); }
+  }
 }
 function mtChip(id, k, cls){ let n = '', nm = ''; try { n = shirtNo(id); nm = pShort(id) || ''; } catch (e) {} return '<span class="bc ' + cls + '" data-id="' + id + '" style="--k:' + k.c1 + ';--ik:' + mtInk(k.c1) + '"><i>' + n + '</i><u>' + esc(nm) + '</u></span>'; }
 function mtBenchHtml(r){
@@ -6006,6 +6030,7 @@ function mtShape(pos){
   });
   return out;
 }
+function evColor(k){ try { return lum(k.c1) < 0.025 || (document.documentElement.dataset.theme === 'light' && lum(k.c1) > 0.8) ? k.c2 : k.c1; } catch (e) { return k.c1; } }
 function mtInk(c){ try { return lum(c) > 0.55 ? '#10161f' : '#ffffff'; } catch (e) { return '#ffffff'; } }
 function mtKits(r){
   const kit = (key, away) => { if (typeof key === 'number') { const k = kitOf(key, away); return {c1:k.c1, c2:k.c2}; } const c = keyColor(key); return {c1:c, c2:lum(c) > 0.5 ? '#16202c' : '#ffffff'}; };
@@ -6482,12 +6507,12 @@ function* mtGCard(mt, e){
   yield 1.1;
   mtBanner(mt, (e.t === 'y' || e.t === 'r2' ? ICO.cy : ICO.cr) + ' ' + esc(pShort(e.pid)), e.t === 'r' ? 'red' : 'yel'); mtSfx('card');
   f.card = {k:e.t === 'r' ? 'r' : 'y', t:0};
-  mtEvCard(mt, {c:e.t === 'r' ? '#e5334b' : '#ffd400', ink:e.t === 'r' ? '#fff' : '#1b1600', title:e.t === 'r' ? '\uD83D\uDFE5' : '\uD83D\uDFE8', pid:e.pid, m:e.m, s:e.s, line:''});
-  yield e.t === 'r2' ? 1.8 : 2.3;
-  if (e.t === 'r2') { f.card = {k:'r', t:0}; mtBanner(mt, ICO.cyr + ' ' + esc(pShort(e.pid)), 'red'); mtSfx('card'); mtEvCard(mt, {c:'#e5334b', ink:'#fff', title:'\uD83D\uDFE8\uD83D\uDFE5', pid:e.pid, m:e.m, s:e.s, line:''}); yield 2.2; }
+  mtEvCard(mt, {kind:e.t === 'r' ? 'red' : null, c:e.t === 'r' ? '#e5334b' : '#ffd400', ink:e.t === 'r' ? '#fff' : '#1b1600', title:e.t === 'r' ? '\uD83D\uDFE5' : '\uD83D\uDFE8', pid:e.pid, m:e.m, s:e.s, line:''});
+  yield e.t === 'r2' ? 1.8 : e.t === 'r' ? 3.2 : 2.3;
+  if (e.t === 'r2') { f.card = {k:'r', t:0}; mtBanner(mt, ICO.cyr + ' ' + esc(pShort(e.pid)), 'red'); mtSfx('card'); mtEvCard(mt, {kind:'red', second:true, c:'#e5334b', ink:'#fff', title:'\uD83D\uDFE8\uD83D\uDFE5', pid:e.pid, m:e.m, s:e.s, line:''}); yield 3.2; }
   mtGoalCardOff(mt);
   if (v) { v.lie = 0; }
-  if (e.t === 'r' || e.t === 'r2') { mtFree(mt); f.exit = 1; f.go = mtG(f.x < MT_W / 2 ? -3.5 : MT_W + 3.5, f.y); yield 1.3; f.state = 'gone'; f.card = null; }
+  if (e.t === 'r' || e.t === 'r2') { mtFree(mt); f.sent = 1; f.exit = 1; f.go = mtG(f.x < MT_W / 2 ? -3.5 : MT_W + 3.5, f.y); yield 1.3; f.state = 'gone'; f.card = null; }
   else { yield 0.2; f.card = null; }
   mt.ref.tx = MT_W / 2 + 12; mt.ref.ty = MT_L / 2; mtFree(mt);
   if (v && v.state === 'on') { mtFx(mt, 'kick', v.x, v.y); yield 0.4; mtHold(mt, v); mt.pt = 0.7; } else mt.pt = 0.4;
@@ -6516,14 +6541,14 @@ function* mtGInj(mt, e){
   }
   mt.stop = true;
   p.state = 'hurt'; p.hurt = 1; mtBanner(mt, ICO.inj + ' ' + esc(pShort(e.pid)) + ' \u00B7 ' + injName(e), 'red');
-  mtEvCard(mt, {c:'#e5334b', ink:'#fff', title:'\uD83E\uDD15', pid:e.pid, m:e.m, s:e.s, line:injName(e) + (e.n ? ' \u00B7 out ' + s_(e.n, 'game') : '')});
+  mtEvCard(mt, {kind:'inj', diag:injName(e), games:e.n, c:'#e5334b', ink:'#fff', title:'\uD83E\uDD15', pid:e.pid, m:e.m, s:e.s, line:injName(e) + (e.n ? ' \u00B7 out ' + s_(e.n, 'game') : '')});
   const sx = p.x < MT_W / 2 ? -3.5 : MT_W + 3.5;
-  mt.medics = [{x:sx, y:p.y - 6, tx:p.x + 2.2, ty:p.y - 1.2}, {x:sx, y:p.y + 6, tx:p.x + 2.2, ty:p.y + 1.2}, {x:sx, y:p.y, tx:p.x - 2.6, ty:p.y, st:1}];
-  yield 2.6; mtGoalCardOff(mt);
+  mt.medics = [{x:sx, y:p.y - 6, tx:p.x - 3, ty:p.y - 0.6, off:-3}, {x:sx, y:p.y + 6, tx:p.x + 3, ty:p.y + 0.6, off:3}, {x:sx, y:p.y, tx:p.x, ty:p.y + 3, st:1, off:0}];
+  yield 3.4; mtGoalCardOff(mt);
   const x0 = p.x, steps = 32;
   for (let i = 1; i <= steps; i++) { /* the stretcher and both medics move together */
     const x = x0 + (sx - x0) * i / steps; p.x = x;
-    mt.medics.forEach(m => { const off = m.st ? 0 : m.ty < p.y ? -2.6 : 2.6; m.x = m.tx = x + off; m.y = m.ty = p.y; });
+    mt.medics.forEach(m => { m.x = m.tx = x + m.off; m.y = m.ty = p.y; });
     yield 0.1;
   }
   p.state = 'gone'; mt.medics = null; mtFree(mt); mt.pt = 0.4;
@@ -6862,12 +6887,19 @@ function mtDraw(mt){
   // medics + stretcher
   if (mt.medics) mt.medics.forEach(m => {
     const [mx, my] = V(FX(m.x), FY(m.y));
-    if (m.st) { g.fillStyle = '#d7dde5'; g.fillRect(mx - rad * 1.7, my - rad * 0.55, rad * 3.4, rad * 1.1); g.strokeStyle = '#8a97a8'; g.lineWidth = 1; g.strokeRect(mx - rad * 1.7, my - rad * 0.55, rad * 3.4, rad * 1.1); return; }
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(mx, my, rad * 0.75, 0, 7); g.fill();
-    g.fillStyle = '#e5334b'; g.fillRect(mx - rad * 0.4, my - rad * 0.12, rad * 0.8, rad * 0.24); g.fillRect(mx - rad * 0.12, my - rad * 0.4, rad * 0.24, rad * 0.8);
+    if (m.st) {
+      g.fillStyle = '#8a97a8'; g.fillRect(mx - rad * 3, my - rad * 0.75, rad * 6, rad * 0.18); g.fillRect(mx - rad * 3, my + rad * 0.57, rad * 6, rad * 0.18);
+      g.fillStyle = '#ff7a1a'; g.fillRect(mx - rad * 2, my - rad * 0.85, rad * 4, rad * 1.7);
+      g.fillStyle = '#fff'; g.fillRect(mx - rad * 1.8, my - rad * 0.6, rad * 0.7, rad * 1.2); return; }
+    mtPerson(g, mx, my, rad * 0.9, {shirt:'#f4f6f8', legs:'#c81e3a', skin:'#e2ae86', hair:'#2a1b12', step:Math.hypot(m.tx - m.x, m.ty - m.y) > 0.3 ? Math.sin(mt.t * 13 + m.off) : 0});
+    const q = rad * 0.9; g.fillStyle = '#e5334b'; g.fillRect(mx - q * 0.32, my - q * 0.18, q * 0.64, q * 0.22); g.fillRect(mx - q * 0.11, my - q * 0.39, q * 0.22, q * 0.64);
   });
   // referee
   mtPerson(g, ...V(FX(mt.ref.x), FY(mt.ref.y)), rad * 0.95, {shirt:'#ffd400', legs:'#15151a', skin:'#d9a677', hair:'#2a1b12', step:Math.hypot(mt.ref.vx || 0, mt.ref.vy || 0) > 1 ? Math.sin(mt.t * 12) : 0});
+  { const off = mt.pl[0].concat(mt.pl[1]).find(p => p.card && p.state !== 'gone');
+    if (off) { const [rx, ry] = V(FX(mt.ref.x), FY(mt.ref.y)), t = Math.min(1, off.card.t / 0.3), hx = rx + rad * 1.05, hy = ry - rad * (0.4 + 1.8 * t);
+      g.strokeStyle = '#ffd400'; g.lineWidth = rad * 0.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(rx + rad * 0.55, ry - rad * 0.35); g.lineTo(hx, hy + rad * 0.6); g.stroke(); g.lineCap = 'butt';
+      g.save(); g.shadowColor = off.card.k === 'y' ? '#ffd400' : '#ff1f3d'; g.shadowBlur = rad * 1.6; g.fillStyle = off.card.k === 'y' ? '#ffd400' : '#e5173f'; g.fillRect(hx - rad * 0.45, hy - rad * 0.7, rad * 0.9, rad * 1.3); g.restore(); } }
   // players (far to near so labels overlap nicely)
   const all = mt.pl[0].concat(mt.pl[1]).filter(p => p.state !== 'gone').sort((a, b) => flip ? b.y - a.y : a.y - b.y);
   const nameFs = Math.max(8, Math.min(11, Math.round(sc * 1.5))), numFs = Math.round(sc * 1.95);
@@ -6880,11 +6912,16 @@ function mtDraw(mt){
     if (mt.cel && mt.cel.p === p) { const pu = 1 + 0.25 * Math.sin(mt.t * 10); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(px, py, rad * 1.5 * pu, 0, 7); g.stroke(); }
     if (mt.pkTaker === p) { g.strokeStyle = '#ffe066'; g.lineWidth = Math.max(2, 0.5 * sc); g.beginPath(); g.arc(px, py, rad * 1.45, 0, 7); g.stroke(); }
     if (SQ.inn != null && p.s === liveMine() && p.state === 'on' && (grp(p.id) === 'GK') === (grp(SQ.inn) === 'GK')) { g.strokeStyle = SQ.out === p.id ? '#ff0046' : '#ffd23f'; g.lineWidth = Math.max(2.5, (SQ.out === p.id ? 0.9 : 0.5) * sc); g.beginPath(); g.arc(px, py, rad * 1.5, 0, 7); g.stroke(); }
-    g.fillStyle = p.state === 'hurt' ? '#c9d1dc' : col; g.beginPath(); if (p.lie) g.ellipse(px, py + rad * 0.25, rad * 1.3, rad * 0.72, p.ph % 3.14, 0, 7); else g.arc(px, py, rad, 0, 7); g.fill();
+    if (p.state === 'hurt' || (p.card && p.card.k === 'r') || p.sent) {
+      for (let q = 0; q < 2; q++) { const ph = (mt.t * 0.9 + q * 0.5) % 1; g.strokeStyle = 'rgba(255,31,61,' + (1 - ph) + ')'; g.lineWidth = Math.max(2, 0.45 * sc); g.beginPath(); g.arc(px, py, rad * (1.15 + ph * 1.9), 0, 7); g.stroke(); }
+    }
+    g.fillStyle = col; g.beginPath(); if (p.lie) g.ellipse(px, py + rad * 0.25, rad * 1.3, rad * 0.72, p.ph % 3.14, 0, 7); else g.arc(px, py, rad, 0, 7); g.fill();
     g.strokeStyle = ring; g.lineWidth = Math.max(1.6, 0.42 * sc); g.stroke();
-    if (p.lie) { for (let q = 0; q < 3; q++) { const aa = mt.t * 5 + q * 2.1; g.fillStyle = '#ffd400'; g.beginPath(); g.arc(px + Math.cos(aa) * rad * 1.1, py - rad * 1.45 + Math.sin(aa) * rad * 0.3, rad * 0.17, 0, 7); g.fill(); } }
-    if (p.state === 'hurt') { g.fillStyle = '#e5334b'; g.fillRect(px - rad * 0.55, py - rad * 0.15, rad * 1.1, rad * 0.3); g.fillRect(px - rad * 0.15, py - rad * 0.55, rad * 0.3, rad * 1.1); }
-    else { g.fillStyle = p.gk ? '#fff' : mtInk(col); g.font = '800 ' + numFs + 'px sans-serif'; g.fillText(String(p.num), px, py + sc * 0.12); }
+    if (p.lie && p.state !== 'hurt') { for (let q = 0; q < 3; q++) { const aa = mt.t * 5 + q * 2.1; g.fillStyle = '#ffd400'; g.beginPath(); g.arc(px + Math.cos(aa) * rad * 1.1, py - rad * 1.45 + Math.sin(aa) * rad * 0.3, rad * 0.17, 0, 7); g.fill(); } }
+    g.fillStyle = p.gk ? '#fff' : mtInk(col); g.font = '800 ' + numFs + 'px sans-serif'; g.fillText(String(p.num), px, py + sc * 0.12);
+    if (p.state === 'hurt') { const by = py - rad * 2 + Math.sin(mt.t * 6) * rad * 0.18, q = rad * 0.72;
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(px, by, q, 0, 7); g.fill();
+      g.fillStyle = '#e5173f'; g.fillRect(px - q * 0.62, by - q * 0.2, q * 1.24, q * 0.4); g.fillRect(px - q * 0.2, by - q * 0.62, q * 0.4, q * 1.24); }
     if (p.name) mtLabel(g, p.name, px, py + rad + nameFs * 0.85, nameFs);
     if (p.card) { const t = Math.min(1, p.card.t / 0.35), cw = rad * 1.1, ch = rad * 1.5, cy = py - rad * 1.7 - (1 - t) * rad * 2; g.save(); g.translate(px, cy); g.rotate(-0.15 + Math.sin(p.card.t * 6) * 0.05); g.fillStyle = p.card.k === 'y' ? '#ffd400' : '#e5334b'; g.fillRect(-cw / 2, -ch / 2, cw, ch); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1; g.strokeRect(-cw / 2, -ch / 2, cw, ch); g.restore(); }
     g.globalAlpha = 1;
@@ -7049,7 +7086,7 @@ function liveCupCards(C, pl){
 function liveFinish(){
   mtStop(); clearInterval(LIVE.timer); LIVE.timer = null; hideGoal();
   const it = LIVE.items[LIVE.i], r = it.res;
-  { const sc0 = $('#lvScore'); if (sc0) sc0.textContent = r.sc[0] + '-' + r.sc[1]; const ct = $('#lvCtl'); if (ct) ct.style.display = 'none'; const intro = document.querySelector('.mt-intro'); if (intro) intro.remove(); const gc = document.querySelector('.mt-goal'); if (gc) gc.remove(); const bn = $('#lvBn'); if (bn) bn.style.display = 'none'; ['lvTick', 'lvBench'].forEach(id => { const x = $('#' + id); if (x) x.remove(); }); const pk = $('#lvPk'); if (pk && !r.pens) pk.style.display = 'none'; const sq = document.querySelector('.sqwrap'); if (sq) sq.remove(); }
+  { const sc0 = $('#lvScore'); if (sc0) sc0.textContent = r.sc[0] + '-' + r.sc[1]; const ct = $('#lvCtl'); if (ct) ct.style.display = 'none'; const intro = document.querySelector('.mt-intro'); if (intro) intro.remove(); document.querySelectorAll('.mt-goal,.mt-cine').forEach(x => x.remove()); const bn = $('#lvBn'); if (bn) bn.style.display = 'none'; ['lvTick', 'lvBench'].forEach(id => { const x = $('#' + id); if (x) x.remove(); }); const pk = $('#lvPk'); if (pk && !r.pens) pk.style.display = 'none'; const sq = document.querySelector('.sqwrap'); if (sq) sq.remove(); }
   $('#lvClock').textContent = r.pens ? 'After penalties (P) ' + r.pens[0] + '-' + r.pens[1] : r.et ? 'After extra time' : 'Full time';
   if (it.agg) { const ag = document.createElement('div'); ag.className = 'small'; ag.style.cssText = 'margin-top:6px;font-weight:700'; ag.textContent = '(Aggregate ' + it.agg[0] + '-' + it.agg[1] + (it.aggPen ? ', penalties ' + it.aggPen : '') + ')'; $('#lvClock').appendChild(ag); }
   const nm = id => esc(P(id) ? P(id).name : '');
@@ -7064,7 +7101,7 @@ function liveFinish(){
   const cds = sd => '';
   const kicks = sd => (r.pk && r.pk[sd] ? r.pk[sd].map(g => g ? '<b class="kk">\u2713</b>' : '<b class="xmark">\u2715</b>').join(' ') : '');
   const hasEv = r.ev.some(e => e.t === 'goal' || e.t === 'penmiss' || e.t === 'y' || e.t === 'r' || e.t === 'r2' || e.t === 'inj') || r.pens || it.inc > 0;
-  const scorersCard = !hasEv ? '' : '<div class="card scorers"><h3 class="row">' + ic('whistle') + 'Match events</h3><div class="evcols"><div class="evside">' + col(0) + cds(0) + '</div><div class="evside r">' + col(1) + cds(1) + '</div></div>' +
+  const scorersCard = !hasEv ? '' : '<div class="card scorers"><h3 class="row">' + ic('whistle') + 'Match events</h3><div class="evcols"><div class="evside" style="--cc:' + evColor(mtKits(r)[0]) + '">' + col(0) + cds(0) + '</div><div class="evside r" style="--cc:' + evColor(mtKits(r)[1]) + '">' + col(1) + cds(1) + '</div></div>' +
     (r.pens ? '<div class="pkrow"><div class="evside">' + kicks(0) + '</div><b class="pkm">(P) ' + r.pens[0] + '-' + r.pens[1] + '</b><div class="evside r">' + kicks(1) + '</div></div>' : '') + (it.inc > 0 ? '<div class="small muted" style="margin-top:10px">Match income: <b>+' + money(it.inc) + '</b></div>' : '') + '</div>';
   $('#lvEv').innerHTML = '';
   let h = '';
@@ -11971,24 +12008,69 @@ html body .mgc .sit-side>.mgrow.evrow{flex:1;max-width:none!important;width:100%
 html body .mgc .sit-side>.mgrow.evrow>.btn{height:100%;font-size:18px!important}
 }
 </style>
+<style id="cine-events">
+.mt-cine{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:10px;pointer-events:none;animation:cnFade .25s both}
+.mt-cine.out{animation:cnOut .35s forwards}
+.mt-cine.red{background:radial-gradient(circle,rgba(40,0,6,.55),rgba(90,0,12,.82))}
+.mt-cine.inj{background:rgba(3,10,18,.55)}
+.mt-cine .cn-box{width:min(380px,94%);border-radius:20px;overflow:hidden;color:#fff;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.65);animation:cnUp .45s cubic-bezier(.2,1.3,.4,1) both}
+.mt-cine.red .cn-box{background:linear-gradient(180deg,#2a0a10,#140508);border:2px solid #ff2d48;overflow:visible}
+.mt-cine.inj .cn-box{background:#0d1a26;border:2px solid #ff4d63}
+.mt-cine .cn-flash{position:absolute;inset:0;background:#ff1f3d;opacity:0;animation:cnFlash .6s ease-out}
+.mt-cine .cn-cards{display:flex;justify-content:center;gap:10px;margin-top:-22px;height:92px;perspective:500px}
+.mt-cine .cn-cards em{display:block;width:62px;height:90px;border-radius:9px;transform:rotate(8deg);animation:cnCard .7s cubic-bezier(.2,1.4,.4,1) both}
+.mt-cine .cn-cards em.r{background:linear-gradient(135deg,#ff4d63,#d3082b);box-shadow:0 0 34px #ff1f3d}
+.mt-cine .cn-cards em.y{background:linear-gradient(135deg,#ffe45c,#f2b900);transform:rotate(-12deg)}
+.mt-cine .cn-cards em.y+em.r{animation-delay:.45s}
+.mt-cine .cn-title{display:block;margin:8px 0 2px;font:900 30px/1 var(--display);letter-spacing:.08em;color:#ff5266}
+.mt-cine .cn-head{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;background:linear-gradient(90deg,#b80f2c,#ff3b55,#b80f2c);font:900 22px/1 var(--display);letter-spacing:.18em}
+.mt-cine .cn-cross{width:26px;height:26px;border-radius:7px;background:linear-gradient(#e5173f,#e5173f) center/16px 5px no-repeat,linear-gradient(#e5173f,#e5173f) center/5px 16px no-repeat,#fff;animation:cnBeat .8s ease-in-out infinite}
+.mt-cine .cn-ecg{display:block;width:100%;height:36px}
+.mt-cine .cn-ecg path{fill:none;stroke:#ff4d63;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-dasharray:100;animation:cnEcg 1.6s linear infinite}
+.mt-cine .cn-body{display:flex;align-items:center;gap:14px;padding:10px 14px 14px;text-align:left}
+.mt-cine .cn-av{flex:none;width:84px;height:92px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:color-mix(in srgb,var(--k1) 28%,transparent);border-bottom:5px solid var(--k1)}
+.mt-cine .cn-av .av{width:76px!important;height:84px!important}
+.mt-cine.red .cn-av{animation:cnGone 1.4s .9s both}
+.mt-cine .cn-tx{min-width:0;flex:1}
+.mt-cine .cn-name{display:flex;align-items:center;gap:8px;font-weight:900;font-size:18px;line-height:1.15}
+.mt-cine .cn-name i{flex:none;min-width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;background:var(--k1);color:var(--kt);border:2px solid var(--k2)}
+.mt-cine .cn-sub{font-size:12px;opacity:.65;margin-top:3px}
+.mt-cine .cn-diag{font-weight:800;font-size:14px;margin-top:8px;color:#ff8d9b}
+.mt-cine .cn-out{font-size:13px;margin-top:3px}
+.mt-cine .cn-pips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.mt-cine .cn-pips u{width:12px;height:6px;border-radius:3px;background:#ff3b55;animation:cnFade .25s both}
+.mt-stage.mt-shake{animation:cnShake .5s}
+@keyframes cnFade{from{opacity:0}}
+@keyframes cnOut{to{opacity:0;transform:scale(.96)}}
+@keyframes cnUp{from{opacity:0;transform:translateY(40px) scale(.85)}}
+@keyframes cnFlash{0%,30%{opacity:.75}100%{opacity:0}}
+@keyframes cnCard{from{opacity:0;transform:translateY(60px) rotateY(540deg) scale(.3)}}
+@keyframes cnBeat{50%{transform:scale(1.22)}}
+@keyframes cnEcg{0%{stroke-dashoffset:100}65%,100%{stroke-dashoffset:0}}
+@keyframes cnGone{to{filter:grayscale(1) brightness(.7)}}
+@keyframes cnShake{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}}
+</style>
 <style id="club-events">
 html body .mt-tick .tk.club{opacity:1!important;background:color-mix(in srgb,var(--cc) 30%,var(--surface))!important;border:1px solid var(--cc)!important;border-left:6px solid var(--cc)!important}
 .mt-tick .tk.club .tc{margin-left:auto;display:flex;flex:none}
 .mt-tick .tk.club .tc>*{width:20px!important;height:20px!important}
+.mt-tick .tk.club .kn{flex:none;min-width:22px;height:22px;padding:0 3px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;background:var(--k1);color:var(--kt);border:2px solid var(--k2);box-shadow:0 0 0 1px rgba(127,127,127,.55)}
+.evside[style] .ev1{padding:5px 9px;border-radius:10px;background:color-mix(in srgb,var(--cc) 20%,transparent);border-left:5px solid var(--cc)}
+.evside.r[style] .ev1{border-left:0;border-right:5px solid var(--cc)}
 .lrt .ycard{display:inline-block;width:9px;height:13px;margin-left:5px;border-radius:2px;background:#ffd60a;vertical-align:-2px}
 </style>
 <script id="club-events-js">
 (function(){
-/* каждое событие окрашено в цвет своего клуба и помечено его эмблемой */
+/* каждое событие окрашено в цвет формы, в которой команда играет этот матч */
 const tick=mtTick;
 mtTick=function(mt,e){
   tick.apply(this,arguments);
   const el=document.querySelector('#lvTick'),d=el&&el.firstElementChild;if(!d||d.classList.contains('club'))return;
-  const key=e.s===0?mt.r.H.key:mt.r.A.key;
-  let c=keyColor(key);
-  /* чёрный не виден на тёмном фоне: берём второй цвет формы */
-  try{if(typeof key==='number'){const k=kitOf(key);c=lum(k.c1)<0.12?k.c2:k.c1;}}catch(err){}
-  d.classList.add('club');d.style.setProperty('--cc',c);
+  const key=e.s===0?mt.r.H.key:mt.r.A.key,k=mt.kits[e.s];
+  const c=evColor(k);
+  d.classList.add('club');d.style.setProperty('--cc',c);d.style.setProperty('--k1',k.c1);d.style.setProperty('--k2',k.c2);d.style.setProperty('--kt',mtInk(k.c1));
+  const pid=e.og||e.pid,num=pid!=null?shirtNo(pid):'',tt=d.querySelector('.tt');
+  if(num&&tt)tt.insertAdjacentHTML('beforebegin','<span class="kn">'+num+'</span>');
   d.insertAdjacentHTML('beforeend','<span class="tc">'+clubCrest(key,'sm')+'</span>');
 };
 })();
