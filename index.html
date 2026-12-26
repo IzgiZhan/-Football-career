@@ -11687,17 +11687,21 @@ html body #lvCtl .btn[data-tac][aria-pressed="true"]{background:#facc15!importan
 <script id="face-and-subs">
 (function(){
 /* faces taken from the manager's photos: skin 0-4, hair style, black hair, beard */
-const MY=[['alexander isak',4,1,1],['cody gakpo',3,1,2],['jeremie frimpong',4,14,0]];
+const MY=[['alexander isak',4,1,1],['cody gakpo',3,1,2],['jeremie frimpong',4,14,0],['alisson',1,22,2,'#2a1b12','GK'],['mcconnell',0,6,0,'#4a3019']];
 const prev=lookOf;
 lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p)return L;
   const n=((p.full||'')+' '+(p.name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const f=MY.find(x=>n.includes(x[0]));
-  return f?Object.assign({},L,{skI:f[1],sk:['#f6dcc6','#e9bd95','#b07a4e','#8a5533','#633c26'][f[1]],st:f[2],hc:'#15110e',beard:f[3],known:true}):L;};
+  const f=MY.find(x=>n.includes(x[0])&&(!x[5]||p.pos===x[5]));
+  return f?Object.assign({},L,{skI:f[1],sk:['#f6dcc6','#e9bd95','#b07a4e','#8a5533','#633c26'][f[1]],st:f[2],hc:f[4]||'#15110e',beard:f[3],known:true}):L;};
 })();
 /* Manchester United's head coach */
 const coachPrev=coachOf;
 coachOf=function(cid){const c=typeof cid==='number'&&DB.clubs[cid];
   return c&&/^(manchester united|manchester utd|man united|man utd)( fc)?$/i.test(String(c.name).trim())?'Mauricio Pochettino':coachPrev.apply(this,arguments);};
+/* the manager finds McConnell overrated: he starts at 68 at most and then develops like any other player */
+const ovrPrev=pOvr;
+pOvr=function(id){const p=P(id);if(!p||!/mcconnell/i.test((p.full||'')+' '+(p.name||'')))return ovrPrev.apply(this,arguments);
+  return clamp(Math.round(Math.min(p.ovr,68)+(S?(S.dev[id]||0):0)),30,99);};
 /* substitutions left: a pill with one circle per substitution */
 function subsPill(n){let d='';for(let i=0;i<Math.max(MAXSUB,n);i++)d+='<i'+(i<n?' class="on"':'')+'></i>';
   return '<span class="subpill'+(n?'':' none')+'"><small>Substitutions left</small><span class="dots">'+d+'</span><b>'+n+'</b></span>';}
