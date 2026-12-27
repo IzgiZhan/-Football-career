@@ -12825,10 +12825,7 @@ function goalParty(mt,sc,k,e){
 (function(){
   function tidy(){
     document.querySelectorAll('.newsbox .newscard p:not([data-s])').forEach(p=>{p.dataset.s=1;const t=p.textContent,m=t.match(/^.{25,}?[.!?](?=\s+[A-ZА-Я])/);if(m&&!p.children.length){p.title=t;p.textContent=m[0];}});
-    document.querySelectorAll('.sit-pic>svg:not([data-d])').forEach(v=>{v.dataset.d=1;let c='#ffd23f';try{c=kitOf(S.club).c1;}catch(e){}
-      let h='';
-      for(let i=0;i<20;i++){const x=i*20+4,y=2+5*Math.sin(Math.PI*i/19);h+='<path d="M'+x+' '+y+'h12l-6 10z" fill="'+(i%2?'#fff':c)+'"/>';}
-      v.insertAdjacentHTML('beforeend',h);});
+    
   }
   new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true});
 })();
@@ -12947,6 +12944,34 @@ html body button[data-chem]>.emo,html body button[data-chem]>.chem,html body but
 html body button[data-chem]{min-height:0!important;height:auto!important;padding:9px 12px!important;font-size:15px!important;display:flex;align-items:center;justify-content:center}
 html body #lvCtl .btn{min-height:0!important;height:36px!important;padding-top:0!important;padding-bottom:0!important}
 </style>
+<style id="fix15">
+html body section.newsbox div.newscards>article.newscard{background:var(--surface-2)!important;border:1px solid var(--stroke)!important;border-radius:14px!important;box-shadow:none!important;color:var(--text)!important;overflow:hidden;padding:0}
+html body section.newsbox div.newscards>article.nrace>header{align-self:stretch;margin:0;font-size:14px;padding:9px 6px;text-align:center}
+html body section.newsbox div.newscards>article.nrace>.vs{flex:1;align-content:center;padding:12px 6px}
+.sit-pic{position:relative}
+.qstar{position:absolute;right:8px;bottom:8px;display:grid;justify-items:center;gap:2px;pointer-events:none}
+.qstar .av{width:92px!important;height:100px!important}
+.qstar b{background:#0b1622;color:#fff;border-radius:8px;padding:2px 8px;font-size:13px}
+</style>
+<script id="fix15js">
+(function(){
+  function tidy(){
+    if(!S)return;
+    document.querySelectorAll('.sit-pic').forEach(pic=>{
+      if(pic.closest('.newsbox')||pic.querySelector('.qstar'))return;
+      let box=pic.parentElement;if(box&&!box.querySelector('button'))box=box.parentElement;if(!box)return;
+      const t=box.textContent,id=(ROSTER[S.club]||[]).find(i=>P(i)&&(t.includes(P(i).name)||t.includes(pShort(i))));
+      if(id!=null)pic.insertAdjacentHTML('beforeend','<div class="qstar">'+avatar(id,'xl')+'<b>'+esc(pShort(id))+'</b></div>');});
+    document.querySelectorAll('button').forEach(b=>{
+      const n=b.firstElementChild;if(!n||n.dataset.q||!/^[1-4]$/.test(n.textContent.trim()))return;
+      if(!b.textContent.includes('"'))return;
+      const x=b.textContent,e=/trust|great|proud|yes/i.test(x)?'🤝':/prove|must|more|work/i.test(x)?'💪':['🗣️','🤔','🤐','✋'][+n.textContent.trim()-1];
+      n.dataset.q=1;b.dataset.ic='1';n.textContent=e;});
+  }
+  new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true});
+  setInterval(tidy,500);
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
