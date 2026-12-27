@@ -10426,7 +10426,8 @@ const SIT = (function(){
     const club = mine ? S.club : null, side = live ? liveMine() : 0;
     let home = club, opp = null;
     if (live) { home = live.r.H.key; opp = live.r[side ? 'H' : 'A'].key; }
-    else if (mine) { const f = S.fx.filter(q => q[0] > S.md && (q[1] === club || q[2] === club)).sort((a, b) => a[0] - b[0])[0]; if (f) { home = f[1]; opp = f[1] === club ? f[2] : f[1]; } }
+    else if (mine) { const f = S.fx.filter(q => q[0] > S.md && (q[1] === club || q[2] === club)).sort((a, b) => a[0] - b[0])[0]; if (f) { home = f[1]; opp = f[1] === club ? f[2] : f[1]; }
+      try { for (let m = S.md + 1; m <= S.total; m++) { const x = fixturesAt(m)[0]; if (x) { home = x.h; opp = x.h === club ? x.a : x.h; break; } } } catch (e) {} }
     const us = live ? live.kits[side] : mine ? kitOf(club) : {c1:'#e5334b', c2:'#ffffff', pat:''};
     let them = live ? live.kits[1 - side] : opp != null ? kitOf(opp, awayWears(home, opp) && home === club) : {c1:'#2563eb', c2:'#ffffff', pat:''};
     const c = mine && DB.clubs[club];
@@ -10474,14 +10475,14 @@ const SIT = (function(){
       else b += L('M'+h+' -36L'+kx+' -22', sk, 8.5) + L('M'+kx+' -22L'+f+' -6', sh, 8) + L('M'+(kx-3.5)+' -20l7 0', '#fff', 2);
       const d = f < 0 ? -1 : 1;
       b += P_('M'+(f-5*d)+' -8Q'+(f+2*d)+' -9 '+(f+10*d)+' -3Q'+(f+12*d)+' 1 '+(f+6*d)+' 1L'+(f-5*d)+' 1Z', '#14161c') + L('M'+(f-4*d)+' 1L'+(f+9*d)+' 1', suit ? '#05060a' : '#fff', 1.2); });
-    b += suit ? P_('M-14 -45L14 -45L13 -34L0 -37L-13 -34Z', trs) : P_('M-15 -43L15 -43L17 -25L3 -25L0 -34L-3 -25L-17 -25Z', pa, 'stroke="'+dk+'"');
+    b += suit ? P_('M-14 -45L14 -45L13 -34L0 -37L-13 -34Z', trs) : P_('M-12 -43L12 -43L14 -25L3 -25L0 -34L-3 -25L-14 -25Z', o.pants || (kit ? (lum(kit.c1) > 0.7 ? kit.c2 : kit.c1) : pa), 'stroke="'+dk+'"');
     if (o.bride) b += P_('M-16 -100Q-18 -119 0 -119Q18 -119 16 -100Q18 -84 25 -73Q27 -61 17 -56Q8 -62 0 -64Q-8 -62 -17 -56Q-27 -61 -25 -73Q-18 -84 -16 -100Z', hair);
-    b += P_('M-6 -86L6 -86L6 -76L-6 -76Z', sk) + P_(suit || o.bride ? 'M-7 -82Q-19 -81 -20 -72L-15 -56L-13 -41Q0 -37 13 -41L15 -56L20 -72Q19 -81 7 -82Q0 -74 -7 -82Z' : 'M-7 -83Q-23 -84 -24 -71L-14 -61L-10 -41Q0 -38 10 -41L14 -61L24 -71Q23 -84 7 -83Q0 -75 -7 -83Z', torso, 'stroke="'+dk+'"');
+    b += P_('M-6 -86L6 -86L6 -76L-6 -76Z', sk) + P_(suit || o.bride ? 'M-7 -82Q-19 -81 -20 -72L-15 -56L-13 -41Q0 -37 13 -41L15 -56L20 -72Q19 -81 7 -82Q0 -74 -7 -82Z' : 'M-7 -83Q-16 -83 -17 -73L-12 -65L-11 -41Q0 -38 11 -41L12 -65L17 -73Q16 -83 7 -83Q0 -75 -7 -83Z', torso, 'stroke="'+dk+'"');
     b += P_('M-15 -56L-13 -41Q-7 -39 -5 -40L-9 -72Z', '#000', 'opacity=".13"');
     arms.forEach(d => { const pt = d.slice(1).split('L').map(q => q.trim().split(' ').map(Number)), end = pt[pt.length - 1], el = pt.length > 2 ? pt[1] : [(pt[0][0] + end[0]) / 2 + (end[0] < 0 ? -3 : 3), (pt[0][1] + end[1]) / 2];
-      const big = !suit && !o.bride;
+      const big = false;
       b += L('M'+pt[0]+'L'+el+'L'+end, cas || isKeeper ? sh : sk, cas ? 8.5 : big ? 8 : 6.5) + (big && !isKeeper ? C((pt[0][0]+el[0]*2)/3, (pt[0][1]+el[1]*2)/3, 5.6, sk) : '') + L('M'+pt[0]+'L'+el, sh, big ? 11.5 : 9.5) + (isKeeper ? C(end[0], end[1], 7.5, '#fff', 'stroke="#16202c" stroke-width="2"') + C(end[0] + (end[0] < 0 ? 6 : -6), end[1] - 4, 3, '#fff', 'stroke="#16202c" stroke-width="1.5"') + L('M'+(end[0]-4)+' '+(end[1]+3)+'l8 0', '#e5334b', 2.5) : C(end[0], end[1], 4, sk) + C(end[0] + (end[0] < 0 ? 3 : -3), end[1] - 2, 1.8, sk)); });
-    if (!suit && !o.bride) b += L('M-14 -67Q-8 -61 -1 -66M1 -66Q8 -61 14 -67', 'rgba(0,0,0,.28)', 1.4);
+    
     if (tie) b += P_('M-8 -81L0 -68L8 -81Z','#fff') + P_('M-3 -76L3 -76L5 -52L0 -46L-5 -52Z', tie);
     else b += L('M-7 -82Q0 -74 7 -82', '#fff', 2);
     if (cas && !o.tie) b += L('M-10 -52L-7 -61L7 -61L10 -52', dk, 1.8) + L('M-3 -79L-4 -68M3 -79L4 -68', '#fff', 1.3);
@@ -12670,6 +12671,39 @@ function refDraw(g,mt,at,rad){
       });
     });
   }
+})();
+</script>
+<script id="birthdays-coach-cards">
+/* birthdays in the news (dates from the player database); coaches get booked, then sent off */
+(function(){
+  const after=afterMatchday;
+  afterMatchday=function(md){
+    const r=after.apply(this,arguments);
+    try{birthdays(md);saveCareer(false);}catch(e){}
+    return r;
+  };
+  function birthdays(md){
+    const to=mdDateRaw(S.year,md,S.total),from=md>1?mdDateRaw(S.year,md-1,S.total):mdDateRaw(S.year-1,S.total,S.total);
+    const mine=new Set(ROSTER[S.club]||[]),list=[];
+    Object.keys(DB.players).forEach(k=>{
+      const id=+k,p=P(id);if(!p||p.regen||!/^\d{4}-\d\d-\d\d/.test(p.dob||'')||String(p.dob).endsWith('-03-15'))return;
+      const c=pClub(id);if(!c||!DB.clubs[c]||(!mine.has(id)&&pOvr(id)<84))return;
+      const m=+p.dob.slice(5,7)-1,d=+p.dob.slice(8,10);
+      [from.getUTCFullYear(),to.getUTCFullYear()].forEach((y,i,a)=>{
+        if(i&&a[0]===y)return;
+        const b=new Date(Date.UTC(y,m,d));
+        if(b>from&&b<=to)list.push({mine:mine.has(id),ovr:pOvr(id),text:'🎂 '+p.name+' ('+cname(c)+') turns '+(y-+p.dob.slice(0,4))+' · '+d+' '+MONTHS_EN[m]+' '+y});
+      });
+    });
+    list.sort((a,b)=>b.mine-a.mine||b.ovr-a.ovr).slice(0,6).reverse().forEach(x=>addNews(x.text));
+  }
+  mtCoachCard=function(mt,s,chance){
+    const c=mt.coff||(mt.coff=[]),y=mt.cyel||(mt.cyel=[]);
+    if(c[s]||Math.random()>=Math.min(.9,chance*2))return;
+    const full=mt.coach[s]||'Coach',nm=full.split(' ').slice(-1)[0],straight=Math.random()<.12;
+    if(!y[s]&&!straight){y[s]=true;mtBanner(mt,ICO.cy+' COACH BOOKED · '+esc(nm),'yel');mtSfx('card');}
+    else{c[s]={at:mt.t+3,said:false};if(S){addNews('🟥 '+full+' ('+cname(s?mt.r.A.key:mt.r.H.key)+') was sent off for his behaviour');}}
+  };
 })();
 </script>
 </body>
