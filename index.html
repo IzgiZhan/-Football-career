@@ -6520,17 +6520,26 @@ function* mtGPenAward(mt, s, taker, e){
   const keeper = mtOn(mt, 1 - s).find(p => p.gk);
   const def = foul === 'keeper' ? keeper : mtNear(mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on'), mtG(MT_W / 2, goalV - dir * 10))[0];
   mt.pt = 99; mtFree(mt); mt.poss = s;
-  mtBallTo(mt, vic.x, vic.y, 0.45, 0.4, vic); yield 0.5;
-  const dst = mtG(mtCX(MT_W / 2 + (R() - 0.5) * 14), goalV - dir * (foul === 'keeper' ? 8 : 12.5)); vic.go = dst;
+  /* the penalty is earned: a pass to the edge of the box, a dribble inside, then the foul */
+  const wing = R() < 0.5 ? -1 : 1, start = mtG(MT_W / 2 + wing * 13, goalV - dir * 24), mate = mtOther(mt, s, vic);
+  vic.go = start; if (mate !== vic) mate.go = mtG(MT_W / 2 - wing * 7, goalV - dir * 31);
+  if (def && foul !== 'keeper') def.go = mtG(start.x, goalV - dir * 17);
+  for (let i = 0; i < 40 && Math.hypot(vic.x - start.x, vic.y - start.y) > 1.5; i++) yield 0.2;
+  if (mate !== vic) { mtBallTo(mt, mate.x, mate.y, 0.4, 0, mate); yield 0.6; mtFx(mt, 'kick', mate.x, mate.y); }
+  mtBallTo(mt, vic.x, vic.y, 0.55, 0, vic); yield 0.65;
+  const dst = mtG(MT_W / 2 + wing * 6, goalV - dir * (foul === 'keeper' ? 8 : 12.5)); vic.go = dst;
   if (def && foul !== 'keeper') def.go = mtG(dst.x - 1, dst.y - dir * 3.2);
   mtMark(mt, s, [dst]); yield 1.5;
+  for (let i = 0; i < 40 && Math.hypot(vic.x - dst.x, vic.y - dst.y) > 1; i++) yield 0.2;
+  vic.x = dst.x; vic.y = dst.y; vic.vx = vic.vy = 0;
   const label = {trip:'FOUL IN THE BOX', push:'PUSH IN THE BOX', hand:'HANDBALL', keeper:'KEEPER BRINGS HIM DOWN'}[foul];
   if (foul === 'hand' && def) {
     /* the shot or cross hits the defender's arm */
-    mtFx(mt, 'kick', vic.x, vic.y); mtBallTo(mt, def.x, def.y, 0.3, 1.1, null); yield 0.32;
-    mtFx(mt, 'hit', def.x, def.y); mtBallTo(mt, def.x + (R() - 0.5) * 4, def.y - dir * 2.5, 0.35, 0.6, null);
+    def.x = dst.x - 1; def.y = goalV - dir * 14; def.go = null; def.vx = def.vy = 0; mtFx(mt, 'kick', vic.x, vic.y); mtBallTo(mt, def.x, def.y, 0.3, 1.1, null); yield 0.32;
+    mtFx(mt, 'hit', def.x, def.y); mtBallTo(mt, def.x + (R() - 0.5) * 4, def.y - dir * 1.2, 0.35, 0.6, null);
   } else {
     if (def) def.go = mtG(dst.x, dst.y); yield 0.3;
+    if (def && foul !== 'keeper') { def.x = dst.x - 0.8; def.y = dst.y; def.go = null; def.vx = def.vy = 0; }
     mtFx(mt, 'hit', vic.x, vic.y); vic.lie = 1; vic.ph = R() * 6.28; vic.go = null;
     if (foul === 'keeper' && def) { def.dive = 0.8; def.go = mtG(vic.x, vic.y); }
     mtHold(mt, null); mtBallTo(mt, vic.x + (R() - 0.5) * 3, vic.y + dir * -2.5, 0.35, 0, null);
@@ -6550,7 +6559,10 @@ function* mtGPenAward(mt, s, taker, e){
 function* mtSpotKick(mt, s, sh, how, style, done, keeper){
   const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, gk = keeper || mtOn(mt, 1 - s).find(p => p.gk), side = R() < 0.5 ? -1 : 1;
   const panenka = style === 'panenka' && (how === 'goal' || how === 'save');
-  sh.go = mtG(MT_W / 2 - side * 1.6, goalV - dir * 14.5); yield 0.35; /* stutter in the run-up */
+  mt.ball.tw = null; mtHold(mt, null); mt.ball.x = MT_W / 2; mt.ball.y = goalV - dir * 11;
+  const from = mtG(MT_W / 2 - side * 1.6, goalV - dir * 14.5); sh.go = from;
+  for (let i = 0; i < 40 && Math.hypot(sh.x - from.x, sh.y - from.y) > 1.2; i++) yield 0.2;
+  sh.x = from.x; sh.y = from.y; yield 0.35; /* stutter in the run-up */
   sh.go = mtG(MT_W / 2 - side * 0.4, goalV - dir * 11.8); yield 0.4;
   mtFx(mt, 'kick', MT_W / 2, goalV - dir * 11);
   let gx, z = 0.4, t = 0.4;
