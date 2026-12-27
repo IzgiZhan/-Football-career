@@ -6235,6 +6235,42 @@ function mtComeback(mt){
   [0.25, 0.5, 0.75].forEach(x => mtConfetti(mt, MT_W * x, MT_L / 2, cols)); mtSfx('goal');
   return true;
 }
+/* arms show what a person feels: up, clap, head, angry, point, cross, wings */
+function mtArms(g, x, y, r, pose, sleeve, skin, t){
+  const w = Math.sin(t * 12);
+  const P = {up:[[-1.05,-1.35-w*.15],[1.05,-1.35+w*.15]], clap:[[-.12-Math.abs(w)*.35,-.25],[.12+Math.abs(w)*.35,-.25]], head:[[-.42,-1.3],[.42,-1.3]],
+    angry:[[-1.25,-.6+w*.6],[1.25,-.6-w*.6]], point:[[-.85,.25],[1.5,-.75+w*.12]], cross:[[.35,-.05],[-.35,-.05]], wings:[[-1.6,-.5+w*.18],[1.6,-.5-w*.18]]}[pose];
+  g.lineCap = 'round';
+  P.forEach((h, i) => { const a = i ? 1 : -1, sx = x + a * r * .58, sy = y - r * .4, hx = x + h[0] * r, hy = y + h[1] * r, ex = (sx + hx) / 2 + a * r * .25, ey = (sy + hy) / 2 + r * .08;
+    g.strokeStyle = sleeve; g.lineWidth = r * .25; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.lineTo(hx, hy); g.stroke();
+    g.fillStyle = skin; g.beginPath(); g.arc(hx, hy, r * .15, 0, 7); g.fill(); });
+}
+const COACH_POSE = {'🤩':'up','🥳':'up','😎':'up','😁':'up','🎉':'up','👏':'clap','🤝':'clap','🤦':'head','😭':'head','😱':'head','😮‍💨':'head','😞':'head','😟':'cross','🙂':'cross','⏱️':'point','📢':'point','😒':'point','😡':'angry','🤬':'angry','😠':'angry','😤':'angry','😬':'cross'};
+function mtCelRun(mt, sc, kind, cx, goalV, dir){
+  const side = cx < MT_W / 2 ? 1 : -1, y = goalV - dir * 7;
+  const mates = mt.pl[sc.s].filter(p => p !== sc && p.state === 'on' && !p.gk && !p.lie).sort((a, b) => mtDist(a, sc) - mtDist(b, sc)).slice(0, kind === 4 ? 6 : 4);
+  sc.go = mtG(cx, y);
+  mates.forEach((p, i) => {
+    const an = i / mates.length * 6.283;
+    p.go = kind === 1 ? mtG(cx + side * (3 + i * 1.8), y + (i % 2 ? 2.5 : -2.5)) : kind === 2 ? mtG(cx + side * (4 + i * 2.6), y - dir * i * 1.5)
+      : kind === 3 ? mtG(cx + Math.cos(an) * 4, y + Math.sin(an) * 4) : kind === 4 ? mtG(cx + (i % 3 - 1) * 1.1, y + (i > 2 ? 1.1 : -1.1)) : mtG(cx + side * (2.6 + i * 1.8), y + (i % 2 ? 2.5 : -2.5));
+    p.hop = kind === 1 || kind === 4 ? 0 : 1; p.pose = kind === 2 ? 'wings' : kind === 4 ? null : 'up';
+  });
+  sc.pose = kind === 2 ? 'wings' : kind === 3 ? 'cross' : 'up'; sc.hop = kind === 0 || kind === 4 ? 1 : 0; sc.slide = kind === 1;
+}
+function liveFormation(f){
+  const mt = MTS, s = liveMine(); if (!mt || !LIVE || s == null || s < 0) return;
+  const pos = formPos(f), sh = mtShape(pos), men = mt.pl[s].filter(p => p.state === 'on' && !p.gk);
+  const slots = sh.map((q, i) => ({q, i})).filter(o => pos[o.i] !== 'GK').sort((a, b) => a.q.d - b.q.d).slice(0, men.length);
+  slots.forEach(o => {
+    const hx = (s === 0 ? o.q.y : 1 - o.q.y) * MT_W, hv = MT_L * (s === 0 ? 1 - o.q.d : o.q.d);
+    let k = 0; men.forEach((p, j) => { if (Math.hypot(p.hx - hx, p.hv - hv) < Math.hypot(men[k].hx - hx, men[k].hv - hv)) k = j; });
+    const p = men.splice(k, 1)[0]; p.slot = o.i; p.pos = pos[o.i]; p.hx = p.tx = hx; p.hv = p.ty = hv;
+  });
+  mt.r[s ? 'A' : 'H'].form = f;
+  document.querySelectorAll('[data-a="liveForm"]').forEach(b => b.classList.toggle('primary', b.dataset.f === f));
+  toast('Formation: ' + f);
+}
 /* реакции тренеров: кто что сделал и как это меняет счёт */
 function mtCoach(mt, s, e, mode){ (mt.cre || (mt.cre = []))[s] = {e, mode, t:mt.t}; }
 function mtCoachGoal(mt, s){
@@ -6655,12 +6691,13 @@ function* mtGCel(mt, e, sc){
   mt.cel = {p:sc, t:0}; sc.hop = 1;
   mtConfetti(mt, sc.x, sc.y, [k.c1, k.c2, '#ffffff', '#ffb400']);
   mtGoalCard(mt, e, sc);
-  const cx = sc.x < MT_W / 2 ? 5 : MT_W - 5; sc.go = mtG(cx, goalV - dir * 7);
-  mt.pl[s].filter(p => p !== sc && p.state === 'on' && !p.gk && !p.lie).sort((a, b) => mtDist(a, sc) - mtDist(b, sc)).slice(0, 4).forEach((p, i) => { p.go = mtG(cx + (cx < MT_W / 2 ? 1 : -1) * (2.6 + i * 1.8) + (R() - 0.5), goalV - dir * (7 + (i % 2 ? 2.5 : -2.5))); p.hop = 1; });
+  const cx = sc.x < MT_W / 2 ? 5 : MT_W - 5;
+  if (e.og) { const bad = mtPlayer(mt, 1 - s, e.og); if (bad) bad.pose = 'head'; sc.hop = 0; }
+  else { const kind = mt.lastCel == null ? Math.floor(Math.random() * 5) : (mt.lastCel + 1) % 5; mt.lastCel = kind; mtCelRun(mt, sc, kind, cx, goalV, dir); }
   yield 2.5;
   mtGoalCardOff(mt);
   if (mtComeback(mt)) yield 3.6;
-  mt.cel = null; sc.hop = 0; mtFree(mt); mt.pl[s].forEach(p => { p.hop = 0; });
+  mt.cel = null; sc.hop = 0; mtFree(mt); mt.pl.forEach(a => a.forEach(p => { p.hop = 0; p.pose = null; p.slide = false; }));
   if (gk) gk.dive = 0;
   yield* mtGHome(mt); mtKick(mt, 1 - s); yield 1.6; mtFree(mt);
 }
@@ -6837,12 +6874,13 @@ function mtPerson(g, x, y, r, o){
   const box = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a * r, y + b * r, w * r, h * r); };
   g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y + r * 1.1, r * 0.8, r * 0.28, 0, 0, 7); g.fill();
   box(o.legs, -0.45, 0.35, 0.34, 0.75 + o.step * 0.12); box(o.legs, 0.11, 0.35, 0.34, 0.75 - o.step * 0.12);
-  box(o.shirt, -0.6, -0.55, 1.2, 1); box(o.shirt, -0.86, -0.5, 0.24, 0.75); box(o.shirt, 0.62, -0.5, 0.24, 0.75);
-  box(o.skin, -0.86, 0.25, 0.24, 0.2); box(o.skin, 0.62, 0.25, 0.24, 0.2);
+  box(o.shirt, -0.6, -0.55, 1.2, 1);
+  if (!o.pose) { box(o.shirt, -0.86, -0.5, 0.24, 0.75); box(o.shirt, 0.62, -0.5, 0.24, 0.75); box(o.skin, -0.86, 0.25, 0.24, 0.2); box(o.skin, 0.62, 0.25, 0.24, 0.2); }
   if (o.tie) { box('#fff', -0.22, -0.55, 0.44, 0.5); box(o.tie, -0.08, -0.5, 0.16, 0.7); }
-  if (o.head && o.head.complete && o.head.naturalWidth) { g.drawImage(o.head, x - r * 0.75, y - r * 1.9, r * 1.5, r * 1.6875); return; }
+  if (o.head && o.head.complete && o.head.naturalWidth) { g.drawImage(o.head, x - r * 0.75, y - r * 1.9, r * 1.5, r * 1.6875); if (o.pose) mtArms(g, x, y, r, o.pose, o.shirt, o.skin, o.t || 0); return; }
   g.fillStyle = o.skin; g.beginPath(); g.arc(x, y - r * 0.95, r * 0.42, 0, 7); g.fill();
   if (o.hair) { g.fillStyle = o.hair; g.beginPath(); g.arc(x, y - r * 1.02, r * 0.45, Math.PI * 0.95, Math.PI * 2.05); g.fill(); }
+  if (o.pose) mtArms(g, x, y, r, o.pose, o.shirt, o.skin, o.t || 0);
 }
 /* name labels are rendered once and reused (strokeText every frame was slow) */
 const MT_LB = new Map();
@@ -7079,12 +7117,9 @@ function mtDraw(mt){
     const re = mt.cre && mt.cre[i], on = re && mt.t - re.t < 3.5;
     const ky = ky0 - (on && re.mode === 'jump' ? Math.abs(Math.sin(mt.t * 9)) * rad * 0.9 : 0);
     const dx = on && re.mode === 'shake' ? Math.sin(mt.t * 28) * rad * 0.22 : 0;
-    mtPerson(g, kx + dx, ky, rad, {head:mtHead(mt.coach[i]), shirt:'#1c2430', legs:'#111722', skin:(L && L.sk) || '#e9bd95', hair:L && L.st === 3 ? null : (L && L.hc) || '#3a2a1c', tie:k.c1, step:Math.cos(mt.t * 0.6 + i * 2) * Math.sin(mt.t * 7)});
+    mtPerson(g, kx + dx, ky, rad, {head:mtHead(mt.coach[i]), shirt:'#1c2430', legs:'#111722', skin:(L && L.sk) || '#e9bd95', hair:L && L.st === 3 ? null : (L && L.hc) || '#3a2a1c', tie:k.c1, step:Math.cos(mt.t * 0.6 + i * 2) * Math.sin(mt.t * 7), pose:COACH_POSE[on ? re.e : mtCoachMood(mt, i)] || 'cross', t:mt.t});
     const nm = (mt.coach[i] || '').split(' ').slice(-1)[0] || '', fs = Math.max(9, Math.round(sc * 1.8));
     g.font = '700 ' + fs + 'px sans-serif'; g.textAlign = mt.land ? 'center' : 'right'; g.lineWidth = 3; g.strokeStyle = 'rgba(8,16,12,.85)'; const tx = mt.land ? kx : X(MT_W + MT_PAD) - 3; g.strokeText(nm, tx, ky - rad * 1.75); g.fillStyle = '#fff'; g.fillText(nm, tx, ky - rad * 1.75); g.textAlign = 'center';
-    const es = Math.max(12, rad * (on ? 2 : 1.3)), ex = Math.min(cv.width - es, Math.max(es, kx)), ey = Math.max(es, ky - rad * 1.75 - fs / 2 - es * 0.75);
-    tops.push(() => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = on ? '#fff' : 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(ex, ey, es * 0.7, 0, 7); g.fill();
-      g.font = Math.round(es) + 'px sans-serif'; g.fillStyle = '#000'; g.fillText(on ? re.e : mtCoachMood(mt, i), ex, ey + es * 0.05); });
   });
   // medics + stretcher
   if (mt.medics) {
@@ -7111,6 +7146,8 @@ function mtDraw(mt){
   all.forEach(p => {
     const k = mt.kits[p.s], col = p.gk ? k.gk : k.c1, ring = p.gk ? '#10161f' : k.c2;
     let hop = 0; if (p.hop && mt.cel) hop = Math.abs(Math.sin(mt.t * 9 + p.ph)) * 1.6 * sc; let [px, gy] = V(FX(p.x), FY(p.y)), py = gy - hop;
+    if (p.slide) { g.strokeStyle = 'rgba(220,255,220,.55)'; g.lineWidth = rad * .7; g.beginPath(); g.moveTo(px - (p.vx || 0) * sc * .35, gy + rad * .8 - (p.vy || 0) * sc * .35); g.lineTo(px, gy + rad * .8); g.stroke(); }
+    if (p.pose) mtArms(g, px, py, rad * 1.25, p.pose, col, '#e9bd95', mt.t);
     if (p.dive) px += (p.go ? Math.sign(p.go.x - p.x) : 0) * 0;
     g.globalAlpha = Math.max(0.05, p.alpha);
     g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(px, gy + rad * 0.85, rad * 0.9, rad * 0.38, 0, 0, 7); g.fill();
@@ -7217,7 +7254,7 @@ function liveStart(){
     '<div class="mt-top" style="--hc:' + keyColor(r.H.key) + ';--ac:' + keyColor(r.A.key) + '">' + team(r.H.key, 0) + '<div class="mt-mid"><div class="mt-score" id="lvScore">0-0</div><div class="mt-clock" id="lvClock">0\u2032</div></div>' + team(r.A.key, 1) + '</div>' +
     '<div class="mt-prog"><i id="lvBar"></i></div><div class="mt-pk" id="lvPk"></div>' +
     '<div class="mt-stage" id="lvStage"><canvas id="lvCv"></canvas><div class="mt-ov" id="lvOv"><div class="mt-bn" id="lvBn"></div>' + intro + '</div></div>' +
-    '<div class="mt-tick" id="lvTick"></div><div class="mt-ctl" id="lvCtl"><button class="btn sm" data-ic="1" data-a="liveMute" id="lvMute" title="Sound">' + sqIc(MTA.muted ? 'mute' : 'sound') + '</button><button class="btn sm" data-ic="1" data-a="livePause" title="Pause / play">' + sqIc('pause') + '</button>' + (liveMine() >= 0 ? '<button class="btn sm primary" data-ic="1" data-a="liveSubs" title="Lineup and substitutions">\u21C5 Lineup</button>' : '') + '<button class="btn sm" data-ic="1" data-a="liveFast" id="lvSpd" title="Speed">\u00D7' + LIVE.speed + '</button></div>' + '<div id="lvMvp"></div></div>' +
+    '<div class="mt-tick" id="lvTick"></div><div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0;justify-content:safe center">' + FORMS.map(f => '<button class="btn sm" data-a="liveForm" data-f="' + f + '">' + f + '</button>').join('') + '</div><div class="mt-ctl" id="lvCtl"><button class="btn sm" data-ic="1" data-a="liveMute" id="lvMute" title="Sound">' + sqIc(MTA.muted ? 'mute' : 'sound') + '</button><button class="btn sm" data-ic="1" data-a="livePause" title="Pause / play">' + sqIc('pause') + '</button>' + (liveMine() >= 0 ? '<button class="btn sm primary" data-ic="1" data-a="liveSubs" title="Lineup and substitutions">\u21C5 Lineup</button>' : '') + '<button class="btn sm" data-ic="1" data-a="liveFast" id="lvSpd" title="Speed">\u00D7' + LIVE.speed + '</button></div>' + '<div id="lvMvp"></div></div>' +
     '<ul class="evs" id="lvEv"></ul><div id="lvAfter"></div><div class="actions" style="justify-content:center;margin-top:18px" id="lvBtns"></div>';
   const lv = $('#live'); lv.classList.remove('ucl'); lv.removeAttribute('data-t'); lv.classList.add('on'); lv.scrollTop = 0;
   mtInit(r, it);
@@ -9027,6 +9064,7 @@ Object.assign(ACT, {
     const done = liveApplySub(U.s, U.out, U.inn, U.forced); liveSubClose();
     if (done && !U.forced) { const b = document.querySelector('[data-a="livePause"]'); if (b) b.innerHTML = sqIc(LIVE.paused ? 'play' : 'pause'); } }
 });
+ACT.liveForm = d => liveFormation(d.f);
 Object.assign(ACT, {
   list(d){ S.lsince = S.lsince || {}; S.listed[+d.id] = 1; S.lsince[+d.id] = S.md; openPlayer(+d.id); pmsg({ok:true, msg:'\uD83C\uDFF7\uFE0F Listed. Offers come after a few matches.'}); },
   askOffers(d){
@@ -12719,7 +12757,7 @@ html body .sqfeed .mt-tick .tk.club .tt .kn{min-width:18px;height:18px;font-size
 .evside:not(.r)[style] .ev1{border-radius:3px 10px 10px 3px}
 .lrt.off span{opacity:.45;filter:grayscale(1)}
 .lrt .rcard{flex:none;margin-left:auto;width:8px;height:11px;border-radius:2px;background:#e5173f}
-html body .lrt.off b{background:#64748b!important;color:#fff;min-width:24px;font-size:9.5px;padding:0 3px}
+html body .lrt.off b{background:#64748b!important;color:#fff}
 .lrt .ycard{display:inline-block;width:9px;height:13px;margin-left:5px;border-radius:2px;background:#ffd60a;vertical-align:-2px}
 </style>
 <script id="club-events-js">
