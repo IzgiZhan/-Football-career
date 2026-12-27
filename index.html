@@ -12455,20 +12455,18 @@ function mtFigure(g,x,y,h,o){
 }
 /* player figure used in celebrations and gestures */
 function mtPlayerFig(g,mt,p,px,gy,rad){
-  const k=mt.kits[p.s],c=p.fig,star=c&&c.star,h=rad*(star?6.4:c?4.6:4.2),cv=g.canvas;
+  const k=mt.kits[p.s],c=p.fig,star=c&&c.star,h=rad*4.2,cv=g.canvas;
   let L={};try{L=lookOf(p.id)||{};}catch(e){}
   const moving=Math.hypot(p.vx||0,p.vy||0)>3.5;
   let pose=c?c.type:p.pose==='wings'?'plane':p.pose;
   if(c&&moving&&pose!=='plane')pose='run';
   const x=mtClamp(px,h*.5,cv.width-h*.5),y=mtClamp(gy+rad,h*1.25,cv.height-rad*2);
-  if(star&&!moving){const gr=g.createRadialGradient(x,y-h*.5,0,x,y-h*.5,h);gr.addColorStop(0,'rgba(255,240,170,.6)');gr.addColorStop(1,'rgba(255,240,170,0)');g.fillStyle=gr;g.fillRect(x-h,y-h*1.5,h*2,h*2);}
   if(pose==='knee'){g.strokeStyle='rgba(225,255,225,.65)';g.lineWidth=h*.035;for(let q=0;q<4;q++){g.beginPath();g.moveTo(x+h*.25,y-q*h*.025);g.lineTo(x+h*(.55+q*.09),y-q*h*.05);g.stroke();}}
   const t=c?mt.t-c.t0+(c.lag||0):mt.t;
   if(pose==='siu'&&(t%1.6)/1.6>=.5&&(t%1.6)/1.6<.8){const r=((t%1.6)/1.6-.5)/.3;g.strokeStyle='rgba(255,255,255,'+(1-r)+')';g.lineWidth=h*.04;g.beginPath();g.ellipse(x,y,h*(.2+r*.8),h*(.06+r*.22),0,0,7);g.stroke();}
   mtFigure(g,x,y,h,{head:mtFace(p.id),pose,t,shirt:p.gk?k.gk:k.c1,sleeve:p.gk?k.gk:k.c1,shorts:p.gk?'#111':k.c2,skin:L.sk||'#e9bd95',hair:L.st===3?null:L.hc||'#3a2a1c',num:p.num,flip:c&&c.flip});
   const fs=Math.max(9,Math.round(rad*(star?1.15:.9)));
-  if(p.name&&(!c||star))mtLabel(g,p.name,x,y+fs,fs);
-  if(star&&!moving){g.font='900 '+Math.round(rad*1.5)+'px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#0b0f14';const ty=y+fs*2.5;g.strokeText(CEL_NAME[c.type]||'',x,ty);g.fillStyle='#ffd23f';g.fillText(CEL_NAME[c.type]||'',x,ty);}
+  if(p.name&&!c)mtLabel(g,p.name,x,y+fs,fs);
 }
 /* six different celebrations, no repeat until all have been shown */
 mtCelRun=function(mt,sc,type,cx,goalV,dir){
@@ -12606,6 +12604,14 @@ setInterval(()=>{
 },700);
 })();
 </script>
+<style id="calm-goal">
+html body .mt-goal:not(.mt-ev){bottom:3%;padding:6px 10px!important;gap:8px!important;border-width:1px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:cnFade .25s both}
+html body .mt-goal:not(.mt-ev).out{animation:mtOut .35s forwards}
+html body .mt-goal:not(.mt-ev) .gav .av{animation:none;width:44px!important;height:50px!important}
+html body .mt-goal:not(.mt-ev) .gtx b{font-size:13px!important;padding:2px 7px}
+html body .mt-goal:not(.mt-ev) .gn{font-size:14px}
+html body .mt-goal:not(.mt-ev) .gm,html body .mt-goal:not(.mt-ev) .gas,html body .mt-bn.goal{display:none}
+</style>
 </body>
 </html>
 <style id="evrow-css">
