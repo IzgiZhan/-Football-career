@@ -3052,11 +3052,17 @@ function addMLS(){
   });
 }
 /* Serie A head coaches, 2026/27 (as of December 2026) */
-const SA_COACHES = [[/atalanta/,'Maurizio Sarri'],[/bologna/,'Raffaele Palladino'],[/cagliari/,'Fabio Pisacane'],[/\bcomo\b/,'Cesc Fàbregas'],[/fiorentina/,'Paolo Vanoli'],[/frosinone/,'Massimiliano Alvini'],[/genoa/,'Daniele De Rossi'],[/\binter/,'Cristian Chivu'],[/juventus/,'Luciano Spalletti'],[/lazio/,'Gennaro Gattuso'],[/lecce/,'Eusebio Di Francesco'],[/milan\b/,'Rúben Amorim'],[/monza/,'Ivan Jurić'],[/napoli/,'Massimiliano Allegri'],[/parma/,'Alberto Gilardino'],[/\broma\b/,'Gian Piero Gasperini'],[/sassuolo/,'Alberto Aquilani'],[/torino/,'Ignazio Abate'],[/udinese/,'Kosta Runjaić'],[/venezia/,'Davide Nicola']];
+const SA_COACHES = [[/atalanta/,'Maurizio Sarri'],[/bologna/,'Raffaele Palladino'],[/cagliari/,'Fabio Pisacane'],[/\bcomo\b/,'Cesc Fàbregas'],[/fiorentina/,'Paolo Vanoli'],[/frosinone/,'Massimiliano Alvini'],[/genoa/,'Daniele De Rossi'],[/\binter/,'Cristian Chivu'],[/juventus/,'Luciano Spalletti'],[/lazio/,'Gennaro Gattuso'],[/lecce/,'Eusebio Di Francesco'],[/milan\b/,'Rúben Amorim'],[/monza/,'Ivan Jurić'],[/napoli/,'Massimiliano Allegri'],[/parma/,'Alberto Gilardino'],[/\broma\b/,'Gian Piero Gasperini'],[/sassuolo/,"Roberto D'Aversa"],[/torino/,'Ignazio Abate'],[/udinese/,'Paolo Zanetti'],[/venezia/,'Davide Nicola']];
+/* Premier League and La Liga head coaches (Wikipedia season pages, December 2026) */
+const TOP_COACHES = {BL1:[[/bayern/,'Vincent Kompany'],[/dortmund/,'Niko Kovač'],[/leverkusen/,'Carles Martínez'],[/leipzig/,'Martín Demichelis'],[/frankfurt/,'Adi Hütter'],[/stuttgart/,'Sebastian Hoeneß'],[/gladbach/,'Alexander Blessin'],[/freiburg/,'Julian Schuster'],[/union berlin/,'Jess Thorup'],[/mainz/,'Urs Fischer'],[/bremen/,'Daniel Thioune'],[/augsburg/,'Manuel Baum'],[/hamburg/,'Merlin Polzin'],[/koln|cologne/,'René Wagner'],[/schalke/,'Miron Muslić']],
+  PL:[[/arsenal/,'Mikel Arteta'],[/aston villa/,'Unai Emery'],[/bournemouth/,'Marco Rose'],[/brentford/,'Keith Andrews'],[/brighton/,'Fabian Hürzeler'],[/chelsea/,'Xabi Alonso'],[/coventry/,'Frank Lampard'],[/crystal palace/,'Thomas Frank'],[/everton/,'David Moyes'],[/fulham/,'Álvaro Arbeloa'],[/hull/,'Sergej Jakirović'],[/ipswich/,'Sone Aluko'],[/leeds/,'Daniel Farke'],[/liverpool/,'Andoni Iraola'],[/manchester city/,'Enzo Maresca'],[/manchester united/,'Mauricio Pochettino'],[/newcastle/,'Matthias Jaissle'],[/nottingham/,'Oliver Glasner'],[/sunderland/,'Régis Le Bris'],[/tottenham/,'Roberto De Zerbi']],
+  PD:[[/alaves/,'Quique Sánchez Flores'],[/athletic/,'Edin Terzić'],[/atletico.*madrid|atleti\b/,'Diego Simeone'],[/espanyol/,'Manolo González'],[/barcelona/,'Hansi Flick'],[/celta/,'Claudio Giráldez'],[/coruna/,'Antonio Hidalgo'],[/elche/,'Martín Anselmi'],[/getafe/,'José Bordalás'],[/levante/,'Luís Castro'],[/malaga/,'Paco López'],[/osasuna/,'Jagoba Arrasate'],[/santander/,'José Alberto López'],[/rayo/,'Beñat San José'],[/betis/,'Manuel Pellegrini'],[/real madrid/,'José Mourinho'],[/sociedad/,'Pellegrino Matarazzo'],[/sevilla/,'Luis García Plaza'],[/villarreal/,'Iñigo Pérez'],[/valencia/,'Javier Aguirre']]};
 function fixCoachesSA(){
   Object.values(DB.clubs).forEach(c => {
-    if (c.league !== 'SA') return;
     const nm = noAcc((c.name || '') + ' ' + (c.short || '')).toLowerCase();
+    const top = TOP_COACHES[c.league];
+    if (top) { const t = top.find(e => e[0].test(nm)); if (t) c.coach = t[1]; return; }
+    if (c.league !== 'SA') return;
     /* "Internazionale Milano" must match Inter before Milan */
     const x = /internazionale|\binter\b/.test(nm) ? [0, 'Cristian Chivu'] : SA_COACHES.find(e => e[0].test(nm));
     if (x) c.coach = x[1];
@@ -4655,6 +4661,10 @@ function headSvg(c1, id){
     '<clipPath id="hclip' + uid + '"><circle cx="32" cy="32" r="32"/></clipPath></defs><g clip-path="url(#hclip' + uid + ')"><rect width="64" height="64" fill="url(#' + g + ')"/>' + face + '</g></svg>';
 }
 const KITS = [
+  [/\bcomo\b/, '#1c4f9c', '#ffffff'], [/\bcagliari\b/, '#a61b2b', '#0a2a5e', 'h'], [/\bparma\b/, '#ffffff', '#111111'], [/\blecce\b/, '#fdd207', '#d5121e', 's'], [/\bmonza\b/, '#e30613', '#ffffff'], [/\bvenezia\b/, '#111111', '#f47b20'], [/\bfrosinone\b/, '#ffdd00', '#0046ad'], [/\balaves\b/, '#0057b8', '#ffffff', 's'], 
+  [/coventry/, '#8fc7ee', '#ffffff'], [/hull/, '#f5a12d', '#111111', 's'], [/ipswich/, '#0044a9', '#ffffff'],
+  [/santander/, '#ffffff', '#00843d'], [/coruna/, '#ffffff', '#0057b8', 's'], [/malaga/, '#ffffff', '#0072ce', 's'],
+  [/elche/, '#ffffff', '#00723f'], [/levante/, '#a1123c', '#0b4ea2', 's'],
   [/inter miami/, '#f7b5cd', '#111111'], [/los angeles fc/, '#111111', '#c39e6d'], [/whitecaps/, '#ffffff', '#00245e'], [/fc cincinnati/, '#003087', '#fe5000'], [/philadelphia union/, '#071b2c', '#b19b69'], [/san diego fc/, '#111111', '#ffffff'], [/seattle sounders/, '#5d9741', '#005595'], [/nashville sc/, '#ece83a', '#1f1646'], [/chicago fire/, '#0a174a', '#ff0000'], [/orlando city/, '#633492', '#fde192'], [/columbus crew/, '#fedd00', '#111111'], [/new york city/, '#6cace4', '#041e42'], [/minnesota united/, '#231f20', '#8cd2f4'], [/la galaxy/, '#ffffff', '#00245d'], [/atlanta united/, '#80000a', '#111111'], [/charlotte fc/, '#1a85c8', '#111111'], [/red bull/, '#ffffff', '#ed1e36'], [/portland timbers/, '#004812', '#d69a00'], [/real salt lake/, '#b30838', '#013a81'], [/austin fc/, '#00b140', '#111111'], [/fc dallas/, '#e81f3e', '#2a4076'], [/houston dynamo/, '#ff6b00', '#ffffff'], [/colorado rapids/, '#862633', '#8ab7e9'], [/san jose earthquakes/, '#0067b1', '#111111'], [/toronto fc/, '#b81137', '#ffffff'], [/new england revolution/, '#0a2240', '#ce0e2d'], [/st\. louis city/, '#dd004a', '#0a1e2c'], [/sporting kansas/, '#93b1d7', '#002f65'], [/d\.c\. united/, '#111111', '#ef3e42'], [/montreal/, '#111111', '#0033a1'],
   [/real madrid/, '#ffffff', '#0f5132'], [/barcelona/, '#a50044', '#004d98', 's'], [/bayern/, '#dc052d', '#ffffff'], [/atletico/, '#cb3524', '#ffffff', 's'],
   [/sevilla/, '#ffffff', '#d71920'], [/valencia/, '#ffffff', '#111111'], [/villarreal/, '#fbe122', '#005187', '', '#005187'], [/betis/, '#0bb363', '#ffffff', 's', '#0bb363'], [/athletic/, '#ee2523', '#ffffff', 's'], [/real sociedad/, '#0067b1', '#ffffff', 's'], [/girona/, '#d71920', '#ffffff'], [/celta/, '#8ac3ee', '#ffffff'], [/osasuna/, '#d91a21', '#0a346f'], [/getafe/, '#005999', '#ffffff'], [/mallorca/, '#e20613', '#111111'], [/rayo/, '#ffffff', '#e53027'], [/espanyol/, '#2a6ebb', '#ffffff', 's'],
@@ -4966,6 +4976,68 @@ function numbersArrived(){
 function realNo(id){ const h = realStore()[P(id).club]; return (h && h.m[id]) || 0; }
 /* звёзды со своим постоянным номером */
 function starNo(id){ const p = P(id); return p && /\blionel\b.*\bmessi\b/.test(p.full || '') ? 10 : 0; }
+/* настоящие номера 2026/27 (сайты клубов и Википедия, декабрь 2026) */
+const NUM27 = [
+  ["alaves","1 sivera,2 valentini,3 enriquez,4 denis suarez,5 garces,6 guevara,8 antonio blanco,9 mariano,10 alena,11 toni martinez,12 novoa,14 tenaglia,15 boye,16 koski,17 jonny,19 pablo ibanez,21 rebbach,23 protesoni"],
+  ["athletic club","1 unai simon,3 vivian,4 paredes,5 yeray,6 prados,7 berenguer,8 sancet,9 inaki williams,10 nico williams,11 guruzeta,12 areso,13 padilla,14 laporte,16 ruiz de galarreta,17 berchiche,18 jauregizar,19 boiro,21 sannadi,23 navarro,25 djalo"],
+  ["celta","1 bayindir,2 starfelt,3 marcos alonso,5 carreira,6 moriba,7 borja iglesias,9 jutgla,10 aspas,11 pablo duran,13 radu,14 febas,17 javi rueda,19 swedberg,20 javi rodriguez,22 galan,23 hugo alvarez"],
+  ["coruna","1 parreno,3 comas,4 noubi,5 barcia,7 aubameyang,8 villares,9 eddahchouri,10 yeremay,11 mella,12 quagliata,13 leo roman,15 loureiro,16 amatucci,19 luismi cruz,21 soriano,23 ximo navarro,24 angelino"],
+  ["elche","1 dituro,4 diaby,5 redondo,6 bigas,8 aguado,9 ponce,10 buonanotte,11 valera,12 gonzalo villar,14 fer nino,16 neto,17 josan,19 diangana,20 tete morente,21 cepeda,23 chust"],
+  ["espanyol","3 hartman,4 urko gonzalez,5 riedel,6 cabrera,7 puado,8 exposito,9 roberto fernandez,10 lozano,11 pere milla,13 dmitrovic,14 unai nunez,16 drkusic,17 carreras,19 kike garcia,20 moscardo,23 el hilali,24 dolan"],
+  ["getafe","1 letacek,2 djene,5 abqar,6 mario martin,7 juanmi,9 mayoral,10 satriano,11 terrats,13 soria,17 femenia,19 unal,22 mojica,23 mangala,24 romero"],
+  ["levante","1 pablo campos,2 mandi,4 de la fuente,5 sotelo,6 requena,7 brugue,8 olasagasti,9 ivan romero,10 carlos alvarez,13 ryan,20 oriol rey,21 etta eyong,22 toljan,23 manu sanchez"],
+  ["malaga","1 herrero,3 puga,4 galilea,5 pastor,6 enriquez,7 abaida,8 dotor,9 chupe,10 larrubia,11 joaquin munoz,18 pablo martinez,20 calero,21 nino,22 dani lorenzo,23 merino,24 lobete"],
+  ["osasuna","1 sergio herrera,5 herrando,6 torro,7 moncayola,8 iker munoz,9 raul garcia,10 oroz,11 barja,13 aitor fernandez,14 ruben garcia,15 rico,16 moi gomez,17 budimir,18 moro,19 rosier,22 boyomo,23 bretones,24 catena"],
+  ["santander","1 eriksson,2 mantilla,4 hernando,6 sainz maza,8 puerta,9 arana,10 inigo vicente,11 andres martin,12 villalibre,13 agirrezabala,18 prati,20 canales,21 zabiri"],
+  ["rayo vallecano","1 cardenas,2 ratiu,5 luiz felipe,6 ciss,7 isi,8 unai lopez,9 alemao,10 camello,11 nteka,13 batalla,17 pedrosa,18 alvaro garcia,19 de frutos,20 balliu,21 fran perez,23 oscar valentin,24 lejeune"],
+  ["betis","1 valles,2 bellerin,3 diego llorente,4 natan,5 bartra,7 antony,8 fornals,9 cucho,10 ezzalzouli,11 fran garcia,13 conde,15 fidalgo,17 riquelme,18 deossa,19 parrott,20 lo celso,21 roca,22 isco,23 firpo,24 ruibal"],
+  ["real sociedad","1 remiro,2 aramburu,3 aihen,4 gorrotxategi,5 zubeldia,7 barrenetxea,8 turrientes,9 oskarsson,10 oyarzabal,11 guedes,14 kubo,16 pacheco,17 sergio gomez,18 carlos soler,19 sarr,20 odriozola,21 herrera,23 zakharyan,24 sucic,31 jon martin"],
+  ["sevilla","1 vlachodimos,2 iglesias,4 kike salas,6 agoume,7 alfon,9 ure,10 peque,11 ruben vargas,12 sangante,15 fabio cardoso,16 isaac romero,17 suazo,18 guridi,22 carmona,23 marcao"],
+  ["valencia","1 dimitrievski,2 guido rodriguez,3 copete,4 diakhaby,5 tarrega,6 sadiq,7 danjuma,8 javi guerra,9 hugo duro,11 rioja,14 gaya,16 diego lopez,18 pepelu,19 raba,20 foulquier,23 ugrinic,24 maffeo"],
+  ["villarreal","1 luiz junior,2 logan costa,6 pau navarro,7 gerard moreno,8 foyth,9 mikautadze,10 moleiro,11 akhomach,12 veiga,14 comesana,15 mourino,17 buchanan,18 pape gueye,19 pepe,20 carlos romero,21 oluwaseyi,22 ayoze,23 cardona,25 gulacsi"],
+  ["atalanta","3 kossounou,4 hien,8 pasalic,9 scamacca,10 samardzic,13 ederson,15 de roon,16 bellanova,17 de ketelaere,18 raspadori,23 kolasinac,29 carnesecchi,42 scalvini,59 zalewski,77 zappacosta,90 krstovic"],
+  ["bologna","1 skorupski,2 holm,4 pobega,6 moro,7 orsolini,9 dovbyk,10 bernardeschi,11 rowe,14 heggem,16 casale,19 ferguson,20 zortea,21 odgaard,28 cambiaghi,29 de silvestri,33 miranda,41 vitik"],
+  ["como","1 butez,2 kempf,3 valle,4 ramon,5 perrone,6 milla,7 da cunha,8 caqueret,9 douvikas,10 nico paz,11 diao,12 audero,13 dossena,17 jesus rodriguez,19 kuhn,20 baturina,23 morata,28 smolcic,99 chalobah"],
+  ["ac milan","1 pietro terracciano,2 estupinan,4 ricci,5 de winter,8 loftus cheek,9 goncalo ramos,10 leao,11 pulisic,12 rabiot,14 modric,16 maignan,21 chukwueze,30 jashari,31 pavlovic,33 bartesaghi,34 gila,46 gabbia,56 saelemaekers,73 camarda"],
+  ["napoli","1 meret,4 buongiorno,6 gilmour,7 neres,8 mctominay,11 de bruyne,13 rrahmani,17 olivera,19 hojlund,20 lucca,21 politano,22 di lorenzo,26 vergara,31 beukema,32 milinkovic savic,37 spinazzola,68 lobotka,70 lang,99 anguissa"],
+  ["as roma","2 rensch,4 cristante,5 ndicka,7 pellegrini,8 el aynaoui,14 malen,17 kone,18 soule,20 molina,21 dybala,22 hermoso,23 mancini,43 wesley,61 pisilli,87 ghilardi,95 gollini,99 svilar"],
+  ["aston villa","1 suzuki,2 cash,3 lindelof,4 harwood bellis,5 mings,6 barkley,7 mcginn,8 kamara,10 buendia,11 nicolas jackson,13 ruggeri,14 pau torres,17 garnacho,18 abraham,19 mbaye,22 maatsen,24 onana,26 bogarde,27 goretzka,29 wan bissaka,35 joao gomes,39 madjo,40 bizot,44 manzambi,47 alysson"],
+  ["bournemouth","1 petrovic,2 julian araujo,3 truffert,4 cook,5 james hill,6 soler,7 brooks,8 alex scott,9 evanilson,10 christie,11 gannon doak,12 tyler adams,14 antonio silva,15 adam smith,16 tavernier,17 forster,18 diakite,19 kluivert,20 di gregorio,21 adli,22 kroupi,24 juanlu,27 toth,37 rayan,44 milosavljevic"],
+  ["brentford","1 kelleher,2 hickey,3 rico henry,4 van den berg,6 yarmoliuk,7 schade,8 jensen,9 igor thiago,10 dasilva,11 ouattara,12 valdimarsson,14 carvalho,17 milambo,18 sangare,19 anthony,20 ajer,22 collins,23 lewis potter,24 damsgaard,25 diouf,27 janelt,33 kayode"],
+  ["brighton","1 verbruggen,3 hadjam,4 struijk,5 dunk,7 mitoma,8 hinshelwood,9 tzimas,10 rutter,11 minteh,13 gross,14 chema andres,19 kostoulas,20 costinha,21 boscagli,23 steele,24 kadioglu,25 diego gomez,26 ayari,27 wieffer,28 ferguson,29 de cuyper,33 o'riley,44 vuskovic"],
+  ["coventry","2 pinnock,3 dasilva,4 bobby thomas,5 rudoni,6 grimes,7 sakamoto,8 yirenkyi,9 simms,10 mason clark,11 haji wright,14 awoniyi,16 onyeka,19 rushworth,22 latibeaudiere,23 thomas asante,24 amenda,27 van ewijk,28 eccles,29 torp,34 gboho,38 hamer"],
+  ["crystal palace","1 henderson,3 mitchell,4 riad,5 disasi,6 canvot,7 ismaila sarr,8 lerma,9 nketiah,10 yeremy pino,11 mcneil,14 mateta,17 tomiyasu,18 kamada,19 hughes,20 wharton,21 ahanor,22 strand larsen,23 quinten timber,24 osorio,26 richards,29 guessand,30 mingueza,33 chilwell,44 benitez"],
+  ["everton","1 pickford,2 maitland niles,4 branthwaite,5 keane,6 tarkowski,8 dewsbury hall,10 grealish,11 thierno barry,12 travers,15 o'brien,16 mykolenko,19 george,20 dibling,22 brennan johnson,23 norgaard,24 alcaraz,30 hackney,34 rohl,37 garner,45 armstrong"],
+  ["fulham","1 leno,2 tete,3 bassey,4 cuenca,5 andersen,6 reed,7 gonzalo garcia,8 palacios,9 muniz,10 cairney,11 kevin,14 bobb,15 larsson,16 berge,17 iwobi,19 shea charles,21 castagne,23 lecomte,24 josh king,30 sessegnon,32 smith rowe,33 robinson"],
+  ["hull","1 butland,2 coyle,3 giles,4 charlie hughes,5 morita,6 ajayi,7 sorba thomas,8 matazo,9 mcburnie,10 belloumi,11 gelhardt,15 egan,17 mcnair,18 norton cuffy,19 tzolakis,23 targett,25 crooks,27 slater,29 gourna douath,42 iroegbunam"],
+  ["ipswich","1 alex palmer,2 furlong,3 leif davis,4 kipre,5 matusiwa,6 diop,7 fatawu,8 egeli,9 flemming,10 enciso,11 philogene,12 florentino,19 emersonn,23 lukic,24 greaves,25 palacios,26 o'shea,28 walton,29 akpom,38 maeda,47 jack clarke"],
+  ["leeds","1 trafford,2 bogle,3 gudmundsson,4 ampadu,5 muharemovic,6 rodon,7 daniel james,8 longstaff,9 calvert lewin,10 harry wilson,11 aaronson,14 nmecha,15 bijol,16 zetterer,18 stach,19 okafor,22 ao tanaka,24 justin,26 bard,30 elvedi,44 gruev"],
+  ["newcastle","1 pope,2 livramento,3 lewis hall,4 botman,5 schar,6 nico gonzalez,7 joelinton,9 wissa,10 osula,11 barnes,12 thiaw,19 elanga,21 hornicek,23 murphy,28 willock,33 burn,37 dedic,41 ramsey,67 lewis miley"],
+  ["nottingham","2 diomande,3 neco williams,4 morato,5 murillo,6 sangare,7 hudson odoi,8 dominguez,9 chris wood,10 gibbs white,11 igor jesus,14 ndoye,15 kalimuendo,19 delap,21 schlager,22 yates,24 mcatee,25 netz,26 sels,27 daniel munoz,31 milenkovic,34 aina,37 savona"],
+  ["sunderland","4 danso,5 ballard,7 talbi,9 brobbey,10 angulo,11 rigg,12 meunier,13 o'nien,14 mundle,15 alderete,17 reinildo,18 isidor,19 diarra,20 mukiele,22 roefs,27 sadiki,28 le fee,31 ellborg,32 hume,34 xhaka,39 fofana"],
+  ["juventus","1 grabara,2 celik,3 bremer,4 gatti,5 locatelli,6 kelly,7 conceicao,8 koopmeiners,9 kolo muani,10 yildiz,11 zhegrova,12 douglas luiz,13 boga,14 milik,15 kalulu,17 alajbegovic,20 cambiaso,22 mckennie,23 pinsoglio,25 vicario,26 lucumi,27 woltemade,29 sarr,32 cabal"],
+  ["dortmund","1 kobel,3 anton,4 schlotterbeck,5 bensebaini,7 jobe bellingham,8 nmecha,9 guirassy,14 beier,17 chukwuemeka,19 karetsas,20 sabitzer,21 fabio silva,22 gadou,23 emre can,24 svensson"],
+ ["manchester city","1 gianluigi donnarumma,13 marcus bettinelli,28 geronimo rulli,3 ruben dias,6 marc guehi,21 rayan ait-nouri,22 vitor reis,24 josko gvardiol,27 matheus nunes,45 abdukodir khusanov,82 rico lewis,5 elliot anderson,8 mateo kovacic,10 rayan cherki,11 jeremy doku,18 jack grealish,30 claudio echeverri,32 ayyoub bouaddi,33 nico o'reilly,42 antoine semenyo,47 phil foden,9 erling haaland,7 iliman ndiaye,17 enzo fernandez"],
+ ["real madrid","1 thibaut courtois,13 andriy lunin,2 asencio,3 militao,4 huijsen,12 alexander-arnold,16 konate,17 cucurella,18 carreras,22 rudiger,23 ferland mendy,24 dumfries,5 bellingham,6 camavinga,8 valverde,14 tchouameni,15 arda guler,20 bernardo silva,27 thiago pitarch,7 vinicius,9 endrick,10 mbappe,11 rodrygo,19 carlos espi,21 brahim,25 diomande"],
+ ["barcelona","1 joan garcia,2 cancelo,3 balde,5 cubarsi,6 gavi,7 fermin,8 pedri,9 gabriel jesus,10 lamine yamal,11 raphinha,12 espart,13 szczesny,14 adeyemi,15 christensen,16 rodri,17 anthony gordon,18 gerard martin,20 dani olmo,21 frenkie de jong,23 kounde,24 eric garcia,25 livakovic"],
+ ["liverpool","1 alisson,2 joe gomez,3 endo,4 van dijk,5 jacquet,6 kerkez,7 wirtz,8 szoboszlai,9 isak,10 mac allister,12 conor bradley,14 chiesa,18 gakpo,21 tsimikas,22 ekitike,23 victor munoz,25 mamardashvili,29 barcola,30 frimpong,33 araujo,38 gravenberch,42 nyoni,73 ngumoha"],
+ ["manchester united","1 lammens,2 dalot,3 mazraoui,4 de ligt,5 maguire,6 lisandro martinez,7 mason mount,8 bruno fernandes,9 rashford,10 matheus cunha,11 zirkzee,13 dorgu,15 yoro,16 amad diallo,17 andrey santos,18 tielemans,19 mbeumo,20 baleba,23 luke shaw,25 ugarte,30 sesko,37 mainoo"],
+ ["chelsea","1 emiliano martinez,3 wesley fofana,4 barco,5 lacroix,6 colwill,7 pedro neto,9 joao pedro,10 cole palmer,11 gittens,14 henderson,17 morgan rogers,18 welbeck,21 hato,23 quenda,24 reece james,25 caicedo,27 gusto,41 estevao,45 lavia"],
+ ["arsenal","1 david raya,2 saliba,3 mosquera,4 ben white,5 hincapie,6 gabriel magalhaes,7 saka,8 odegaard,10 eze,12 jurrien timber,13 kepa,14 gyokeres,15 konsa,17 tzolis,20 madueke,23 merino,29 havertz,33 calafiori,36 zubimendi,39 bruno guimaraes,41 declan rice,49 lewis-skelly"],
+ ["tottenham","3 robertson,4 adarabioyo,5 senesi,6 van hecke,7 xavi simons,8 gallagher,9 richarlison,10 maddison,11 mathys tel,13 udogie,14 archie gray,15 bergvall,16 tonali,17 savinho,18 mateus fernandes,19 solanke,20 kudus,21 kulusevski,22 marmoush,23 pedro porro,30 bentancur,31 kinsky,37 van de ven"],
+ ["bayern","1 neuer,2 upamecano,3 kim min-jae,4 jonathan tah,6 kimmich,7 gnabry,8 bischof,9 harry kane,10 musiala,11 nathaniel brown,14 luis diaz,17 olise,19 alphonso davies,21 hiroki ito,27 laimer,34 saibari,40 urbig,42 lennart karl,44 stanisic,45 pavlovic"],
+ ["paris saint","2 hakimi,4 beraldo,5 marquinhos,6 zabarnyi,7 kvaratskhelia,8 fabian ruiz,9 ferran torres,10 dembele,11 akliouche,12 digne,14 desire doue,17 vitinha,21 lucas hernandez,22 godts,24 mayulu,25 nuno mendes,30 chevalier,33 zaire-emery,39 safonov,51 pacho,87 joao neves"],
+ ["inter","1 josep martinez,6 john stones,7 zielinski,8 sucic,9 marcus thuram,10 lautaro martinez,11 luis henrique,14 bonny,20 calhanoglu,21 curtis jones,22 mkhitaryan,23 barella,25 akanji,28 pavard,30 carlos augusto,31 bisseck,32 dimarco,94 pio esposito,95 bastoni,99 djed spence"],
+ ["atletico","1 musso,6 koke,7 lee kang-in,8 pablo barrios,9 sorloth,10 baena,11 lookman,13 oblak,14 marcos llorente,15 jonathan david,17 hancko,18 pubill,19 julian alvarez,20 giuliano simeone,21 cristian romero,22 grimaldo,23 hjulmand,24 le normand"]
+];
+function num27(c, id){
+  const d = DB.clubs[c], p = P(id); if (!d || !p) return 0;
+  const cn = noAcc((d.name || '') + ' ' + (d.short || '')).toLowerCase();
+  const row = NUM27.find(r => r[0] === 'inter' ? /internazionale|\binter\b(?! miami)/.test(cn) : cn.indexOf(r[0]) >= 0); if (!row) return 0;
+  const full = nn(p.full || p.name), list = row[1].split(',').map(x => { const i = x.indexOf(' '); return [+x.slice(0, i), nn(x.slice(i + 1))]; });
+  const hit = list.find(x => x[1] === full) || list.find(x => nameHas(full, x[1])) || (row[0] === 'arsenal' && full === 'gabriel' ? [6] : null);
+  return hit ? hit[0] : 0;
+}
 function shirtNo(id){
   const p = P(id); if (!p) return '';
   const c = pClub(id); if (c <= 0) return starNo(id) || p.shirt || 1 + (hash('n' + id) % 30);
@@ -4977,7 +5049,7 @@ function shirtNo(id){
     const give = (i, n) => { if (n && !m[i] && !used.has(n)) { m[i] = n; used.add(n); } };
     const own = i => P(i).club === c;
     if (S && S.nums && c === S.club) ids.forEach(i => give(i, S.nums[i]));
-    ids.forEach(i => give(i, starNo(i)));
+    ids.forEach(i => give(i, starNo(i))); ids.filter(own).forEach(i => give(i, num27(c, i)));
     ids.forEach(i => { if (/\basencio\b/.test(P(i).full) && /real madrid/i.test(cname(c))) give(i, 2); });
     ids.filter(own).forEach(i => give(i, realNo(i)));
     ids.filter(i => !own(i)).forEach(i => give(i, realNo(i)));
@@ -12973,7 +13045,7 @@ function clubSum(t){
     try{
       const p=P(id); if(!p) return old(id,cls);
       const c=pClub(id), k=c>0?kitOf(c):{c1:playerColor(id),c2:'#ffffff',pat:''}, f=flag(p.nat);
-      return '<span class="av j '+(cls||'')+'"><svg class="toon" viewBox="13 0 38 40" aria-hidden="true"><path d="M13 40C15 31 23 29 32 29S49 31 51 40Z" fill="'+k.c1+'" stroke="#16213d" stroke-width="1.5"/>'+(k.pat==='s'?'<path d="M19 33v7M25 30v10M39 30v10M45 33v7" stroke="'+k.c2+'" stroke-width="3"/>':'')+'<path d="M26 30Q32 37 38 30" fill="none" stroke="'+k.c2+'" stroke-width="2"/>'+headPart(id)+'</svg>'+(f?'<span class="b">'+f+'</span>':'')+'</span>';
+      return '<span class="av j '+(cls||'')+'"><svg class="toon" viewBox="10 0 44 46" aria-hidden="true"><path d="M11 46C13 32 22 29 32 29S51 32 53 46Z" fill="'+k.c1+'" stroke="#16213d" stroke-width="1.5"/>'+(k.pat==='s'?'<path d="M19 33v7M25 30v10M39 30v10M45 33v7" stroke="'+k.c2+'" stroke-width="3"/>':'')+'<path d="M26 30Q32 37 38 30" fill="none" stroke="'+k.c2+'" stroke-width="2"/>'+headPart(id)+'<text x="32" y="43.5" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="900" font-size="11" fill="'+(lum(k.c1)>0.55?'#111':'#fff')+'" stroke="'+(lum(k.c1)>0.55?'#fff':'#000')+'" stroke-width="2" paint-order="stroke">'+esc(String(shirtNo(id)||''))+'</text></svg>'+(f?'<span class="b">'+f+'</span>':'')+'</span>';
     }catch(e){ console.warn('toon avatar',e); return old(id,cls); }
   };
   const medal=(n,c)=>'<svg width="34" height="42" viewBox="0 0 34 42" aria-label="'+n+'"><path d="M5 0h9l6 17h-9zM29 0h-9l-6 17h9z" fill="#2f6fe4"/><circle cx="17" cy="28" r="12" fill="'+c+'" stroke="#16213d" stroke-width="2.5"/><text x="17" y="33" text-anchor="middle" font-size="14" font-weight="800" fill="#16213d">'+n+'</text></svg>';
@@ -12996,7 +13068,7 @@ const PL=[['manuel neuer',null,0,'m',1],['mohamed salah',null,99,'k',2],['cole p
  ['michael olise',null,15,null,null],['bradley barcola',null,15,null,null],['jeremy doku',null,15,null,null],['noni madueke',null,15,null,null],['nico williams',null,15,null,null],
  ['cucurella',null,14,'d',1],['bruno guimaraes',1,null,'d',null],['rodrigo hernandez',1,0,'k',1],['aymeric laporte',1,0,'d',1],['sacha boey',4,15,'k',0],
  ['saibari',2,0,'k',1],['tom bischof',0,0,'m',0],['lennart karl',0,0,'m',0],['bryan mbeumo',3,1,'k',1],
- ['vinicius junior',null,null,null,1]];
+ ['vinicius junior',null,null,null,1],['bouaddi',2,15,'k',0]];
 const CO=[['allegri',null,1,'g',0],['palladino',1,0,'d',1],['vanoli',1,1,'d',1],['gilardino',1,4,'d',1],['davide nicola',1,3,'d',1],['vicens',1,0,'m',1],
  ['regragui',2,3,'k',1],['aguirre',1,9,'g',0],['filipe luis',1,9,'d',1],['raul',1,0,'k',0]];
 const prev=lookOf;
@@ -13018,6 +13090,17 @@ lookOf=function(id){
   if(f[4]!=null)o.beard=f[4];
   return Object.assign({},L,o);
 };
+})();
+</script>
+<script id="pos-recheck">
+/* позиции популярных игроков: первая основная, остальные дополнительные */
+(function(){
+const FIX=[["rayan cherki","CAM,CM,RW"],["phil foden","CAM,RW"],["cole palmer","CAM,RW"],["jamal musiala","CAM,LW,CM"],["florian wirtz","CAM,LW,CM"],["jude bellingham","CAM,CM"],["martin odegaard","CAM,CM"],["bruno fernandes","CAM,CM"],["dani olmo","CAM,LW,CM"],["fermin lopez","CAM,CM,LW"],["eberechi eze","CAM,LW"],["dominik szoboszlai","CAM,CM,RW,RB"],["arda guler","CAM,CM,RW"],["nico paz","CAM,CM"],["xavi simons","CAM,LW,CM"],["morgan rogers","CAM,LW"],["pedri","CM,CAM"],["gavi","CM,CAM"],["frenkie de jong","CM,CDM"],["federico valverde","CM,RM,RB,CDM"],["vitinha","CM,CDM,CAM"],["joao neves","CM,CDM"],["fabian ruiz","CM,CAM"],["declan rice","CDM,CM"],["enzo fernandez","CM,CDM,CAM"],["alexis mac allister","CM,CDM,CAM"],["nicolo barella","CM,CAM"],["youri tielemans","CM,CDM"],["bruno guimaraes","CM,CDM"],["bernardo silva","CM,CAM,RW"],["kevin de bruyne","CAM,CM"],["ayyoub bouaddi","CDM,CM"],["elliot anderson","CM,CDM"],["sandro tonali","CDM,CM"],["moises caicedo","CDM,CM"],["rodri","CDM,CM"],["joshua kimmich","CDM,CM,RB"],["martin zubimendi","CDM,CM"],["aurelien tchouameni","CDM,CB,CM"],["eduardo camavinga","CM,CDM,LB"],["lamine yamal","RW"],["mohamed salah","RW,ST"],["bukayo saka","RW,RM"],["michael olise","RW,CAM"],["desire doue","RW,LW,CAM"],["ousmane dembele","ST,RW,LW"],["rodrygo","RW,LW,ST"],["antoine semenyo","RW,LW,ST"],["bryan mbeumo","RW,ST"],["lionel messi","RW,CAM,ST"],["vinicius junior","LW,ST"],["raphinha","LW,RW,CAM"],["khvicha kvaratskhelia","LW,RW"],["bradley barcola","LW,RW"],["rafael leao","LW,ST"],["jeremy doku","LW,RW"],["luis diaz","LW,ST"],["nico williams","LW,RW"],["cody gakpo","LW,ST"],["kylian mbappe","ST,LW"],["erling haaland","ST"],["harry kane","ST,CAM"],["julian alvarez","ST,CAM"],["lautaro martinez","ST"],["alexander isak","ST"],["viktor gyokeres","ST"],["hugo ekitike","ST,LW"],["cristiano ronaldo","ST"],["robert lewandowski","ST"],["achraf hakimi","RB,RM"],["trent alexander-arnold","RB,CM"],["jules kounde","RB,CB"],["reece james","RB,CDM"],["nuno mendes","LB,LM"],["alphonso davies","LB,LM"],["marc cucurella","LB"],["alejandro balde","LB"],["joao cancelo","RB,LB"],["josko gvardiol","CB,LB"],["nico o'reilly","LB,CM"]];
+const match=(full,key)=>key.indexOf(' ')<0?full===key:nameHas(full,key);
+const apply=()=>Object.values(DB.players||{}).forEach(p=>{if(p.pos==='GK')return;const f=FIX.find(x=>match(p.full||'',x[0]));if(f){const a=f[1].split(',');p.pos=a[0];p.alt=a.slice(1);p.posFix=1;}});
+const prev=ingest;
+ingest=function(d){prev.apply(this,arguments);apply();};
+apply();
 })();
 </script>
 </body>
