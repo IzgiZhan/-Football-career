@@ -12989,6 +12989,37 @@ function clubSum(t){
   };
 })();
 </script>
+<script id="looks-recheck">
+/* повторная проверка внешности: [имя, кожа 0-4, причёска, цвет волос, борода]; null = не менять */
+(function(){
+const PL=[['manuel neuer',null,0,'m',1],['mohamed salah',null,99,'k',2],['cole palmer',1,0,'m',0],['gyokeres',null,null,'m',1],['phil foden',null,0,'m',0],
+ ['michael olise',null,15,null,null],['bradley barcola',null,15,null,null],['jeremy doku',null,15,null,null],['noni madueke',null,15,null,null],['nico williams',null,15,null,null],
+ ['cucurella',null,14,'d',1],['bruno guimaraes',1,null,'d',null],['rodrigo hernandez',1,0,'k',1],['aymeric laporte',1,0,'d',1],['sacha boey',4,15,'k',0],
+ ['saibari',2,0,'k',1],['tom bischof',0,0,'m',0],['lennart karl',0,0,'m',0],['bryan mbeumo',3,1,'k',1],
+ ['vinicius junior',null,null,null,1]];
+const CO=[['allegri',null,1,'g',0],['palladino',1,0,'d',1],['vanoli',1,1,'d',1],['gilardino',1,4,'d',1],['davide nicola',1,3,'d',1],['vicens',1,0,'m',1],
+ ['regragui',2,3,'k',1],['aguirre',1,9,'g',0],['filipe luis',1,9,'d',1],['raul',1,0,'k',0]];
+const prev=lookOf;
+lookOf=function(id){
+  let L=prev.apply(this,arguments), f=null;
+  if(typeof id==='string'&&id.indexOf('coach ')===0){
+    const n=nn(id.slice(6));
+    f=CO.find(x=>x[0]==='raul'?/^raul( gonzalez( blanco)?)?$/.test(n):nameHas(n,x[0]));
+  }else if(typeof id==='number'&&P(id)){
+    const p=P(id), n=nn(p.full||p.name);
+    if(customLooks()[p.full]) return L;
+    f=PL.find(x=>x[0]==='vinicius junior'?/^vinicius( junior| jr\.?)?$|^vinicius jose /.test(n):nameHas(n,x[0]));
+  }
+  if(!f) return L;
+  const o={known:true};
+  if(f[1]!=null){o.skI=f[1];o.sk=SKIN_HEX[f[1]];}
+  if(f[2]!=null)o.st=f[2];
+  if(f[3]!=null)o.hc=HCOL[f[3]];
+  if(f[4]!=null)o.beard=f[4];
+  return Object.assign({},L,o);
+};
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
