@@ -12525,6 +12525,87 @@ lookOf=function(id){
 };
 })();
 </script>
+<style id="armb-online">
+html body .chip .hd .armb{left:-15px;top:-4px;bottom:auto;transform:none;width:17px;height:17px;border-radius:50%}
+#onl{position:fixed;inset:0;z-index:99990;background:#070d1f;color:#fff;overflow:auto;padding:20px}
+#onl>div{max-width:460px;margin:0 auto;display:grid;gap:12px;text-align:center}
+#onl input{padding:12px;text-align:center;font-size:20px;text-transform:uppercase}
+#onl .sc{font-size:44px;font-weight:800}#onl .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;line-height:1.6}
+</style>
+<script id="online-friendly">
+/* online friendly: both players meet in a Supabase Realtime room; the host simulates and sends the match */
+(function(){
+let db,ch,timer,clock;
+const $o=q=>document.querySelector('#onl '+q);
+const squad=()=>({team:cname(S.club),coach:String(S.manager||''),xi:userXI().filter(x=>x!=null).map(id=>({n:pShort(id),r:Math.round(pOvr(id)),g:grp(id)}))});
+function close(){clearInterval(timer);clearInterval(clock);if(ch)db.removeChannel(ch);ch=null;const e=document.getElementById('onl');if(e)e.remove();}
+function screen(h){
+  let e=document.getElementById('onl');
+  if(!e){e=document.createElement('div');e.id='onl';document.body.appendChild(e);}
+  e.innerHTML='<div>'+h+'<button type="button" class="btn ghost" id="onx" style="color:#fff">Close</button></div>';
+  $o('#onx').onclick=close;
+}
+function sim(a,b){
+  const avg=(t,g)=>{const l=t.xi.filter(p=>g.includes(p.g));return l.length?l.reduce((s,p)=>s+p.r,0)/l.length:60;};
+  const T=[a,b].map(t=>{const miss=(11-t.xi.length)*3;return{att:avg(t,['ATT','MID'])-miss,def:avg(t,['DEF','GK','MID'])-miss};});
+  const ev=[],W={ATT:5,MID:2.5,DEF:1,GK:0};
+  for(let m=1;m<=90;m++)for(let s=0;s<2;s++){
+    if(Math.random()>1.35/90*Math.exp((T[s].att-T[1-s].def)/12))continue;
+    const xi=[a,b][s].xi;let r=Math.random()*xi.reduce((n,p)=>n+W[p.g],0);
+    const who=xi.find(p=>(r-=W[p.g])<0);
+    if(who)ev.push({m,s,n:who.n});
+  }
+  return{t:[a,b],ev};
+}
+function play(M){
+  clearInterval(timer);clearInterval(clock);
+  const col=t=>'<div><b>'+esc(t.team)+'</b><br><small>'+esc(t.coach)+'</small><br>'+t.xi.map(p=>esc(p.n)+' '+(+p.r)).join('<br>')+'</div>';
+  screen('<div>'+esc(M.t[0].team)+' – '+esc(M.t[1].team)+'</div><div class="sc"></div><div class="mi"></div><div class="gl"></div><div class="two">'+col(M.t[0])+col(M.t[1])+'</div>');
+  let m=0;
+  clock=setInterval(()=>{
+    m++;const g=M.ev.filter(e=>e.m<=m);
+    $o('.sc').textContent=g.filter(e=>!e.s).length+' : '+g.filter(e=>e.s).length;
+    $o('.mi').textContent=m<90?m+"'":'Full time';
+    $o('.gl').innerHTML=g.map(e=>'<div>'+(+e.m)+"' ⚽ "+esc(e.n)+' ('+esc(M.t[e.s?1:0].team)+')</div>').join('');
+    if(m>=90)clearInterval(clock);
+  },300);
+}
+function room(code,host){
+  if(!window.supabase){screen('<p>No connection to the server. Check the internet and reload.</p>');return;}
+  db=db||supabase.createClient('https://vqdtomfkqubbuecsdong.supabase.co','sb_publishable_kYqrAHPObxAfoG2utbDwXw_NFHEnnSE',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'fc-room'}});
+  const me=Math.random().toString(36).slice(2),mine=squad();let guest,match,tries=0;
+  screen(host?'<p>Send this code to your friend</p><div class="sc">'+code+'</div><p>Waiting for him to join…</p>':'<p>Connecting to room '+esc(code)+'…</p>');
+  const send=(event,payload)=>ch.send({type:'broadcast',event,payload});
+  ch=db.channel('fc-room-'+code);
+  ch.on('broadcast',{event:'hello'},({payload:h})=>{
+    if(!host||(guest&&guest!==h.id))return;
+    if(!match){guest=h.id;match=sim(mine,h.squad);play(match);}
+    send('match',{to:guest,match});
+  }).on('broadcast',{event:'match'},({payload:x})=>{
+    if(!host&&x.to===me&&!match){match=x.match;play(match);}
+  }).subscribe(st=>{
+    if(st==='SUBSCRIBED'&&!host){
+      const hi=()=>{if(match)return clearInterval(timer);if(++tries>15){clearInterval(timer);screen('<p>Room not found. Check the code and ask your friend to keep the room open.</p>');return;}send('hello',{id:me,squad:mine});};
+      clearInterval(timer);hi();timer=setInterval(hi,2000);
+    }
+    if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')screen('<p>Could not connect. Try again.</p>');
+  });
+}
+function menu(){
+  close();
+  screen('<h2>Play a friend online</h2><button type="button" class="btn" id="onc">Create room</button><input id="oni" maxlength="5" placeholder="CODE" aria-label="Room code"><button type="button" class="btn" id="onj">Join</button>');
+  $o('#onc').onclick=()=>room(Math.random().toString(36).slice(2,7).toUpperCase().padEnd(5,'X'),true);
+  $o('#onj').onclick=()=>{const c=$o('#oni').value.trim().toUpperCase();if(c.length===5)room(c,false);};
+}
+setInterval(()=>{
+  if(!S)return;
+  const at=document.querySelector('.card.roles')||(document.querySelector('[data-a="playFriendly"]')||{}).parentNode;
+  if(!at||document.getElementById('onopen'))return;
+  const b=document.createElement('button');b.id='onopen';b.type='button';b.className='btn primary';b.textContent='Play a friend online';b.style.margin='8px';b.onclick=menu;
+  at.parentNode.insertBefore(b,at);
+},700);
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
@@ -12841,24 +12922,14 @@ function hairExtra(st,hc,sk,flip){
 }
 (function(){
   const prev=lookOf;
-  const LIGHT=[101,103,109,113,105,102,107,116,100,106,104,108,115,117,118,119,120,112,3,16];
-  const DARK=[111,103,101,110,113,121,115,108,100,106,119,112,104,3];
-  const SHORT=[0,102,101,118,120,109,107,100];
-  const PLAIN=[0,1,4,9];
-  const clean=id=>{const p=P(id);return p?String(p.full||''):'';};
   lookOf=function(id){
     const L=prev.apply(this,arguments);
     if(typeof id!=='number')return L;
-    const p=P(id); if(!p||customLooks()[clean(id)])return L;
-    const known=L.known||p.look||FIXLOOK.some(x=>nameHas(clean(id),x[0]))||LOOKS.some(x=>nameHas(clean(id),x[0]));
-    const flip=(hash('f'+id)>>>0)%2===1;
-    if(known&&!PLAIN.includes(L.st))return L;
-    /* neighbours in one squad take different styles: the player's place in the squad picks the style */
-    const c=pClub(id),mates=(c>0&&ROSTER[c]&&ROSTER[c].includes(id)?ROSTER[c]:[id]).slice().sort((a,b)=>a-b),n=Math.max(0,mates.indexOf(id));
-    let pool=known?SHORT:(L.skI>=3?DARK:LIGHT);
-    let st=pool[(n+(c>0?c%pool.length:0))%pool.length];
-    if(st===113&&pAge(id)<29)st=known?0:(L.skI>=3?121:104);
-    return Object.assign({},L,{st,flip});
+    const p=P(id); if(!p)return L;
+    const full=String(p.full||'');
+    if(customLooks()[full]||L.known||p.look||FIXLOOK.some(x=>nameHas(full,x[0]))||LOOKS.some(x=>nameHas(full,x[0])))return L;
+    const pool=L.skI>=3?[0,1,15]:[0,4,9];
+    return Object.assign({},L,{st:pool[(hash('f'+id)>>>0)%pool.length]});
   };
 })();
 /* the same face on the pitch figures as in the squad */
