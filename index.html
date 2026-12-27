@@ -7154,7 +7154,7 @@ function mtDraw(mt){
     if (mt.min >= mt.croll[i] && !(mt.coff || (mt.coff = []))[i]) mt.coff[i] = {at:mt.t, said:false};
     const card = mt.coff && mt.coff[i], ct = card ? mt.t - card.at : -1, gone = ct > 3.6;
     const mood = COACH_POSE[on ? re.e : mtCoachMood(mt, i)] || 'cross', rage = (ct >= 0 && !gone) || (on && (re.e === '🤬' || re.e === '😡'));
-    const ch = rad * 2.6, fx = Math.min(kx + dx, cv.width - ch * 0.4), fy = Math.max(ky + rad * 1.4, ch * 1.2);
+    const ch = rad * 3.4, fx = Math.min(kx + dx, cv.width - ch * 0.4), fy = Math.max(ky + rad * 1.4, ch * 1.2);
     if (!gone) mtFigure(g, fx, fy, ch, {head:mtHead(mt.coach[i]), shirt:'#1c2430', sleeve:'#1c2430', shorts:'#111722', long:1, tie:k.c1, skin:(L && L.sk) || '#e9bd95', hair:L && L.st === 3 ? null : (L && L.hc) || '#3a2a1c', pose:ct >= 0 ? 'angry' : mood, rage, t:mt.t + i});
     if (ct >= 0) {
       if (!card.said) { card.said = true; mtBanner(mt, ICO.cr + ' COACH SENT OFF · ' + esc((mt.coach[i] || '').split(' ').slice(-1)[0]), 'red'); mtSfx('card'); }
@@ -7166,7 +7166,7 @@ function mtDraw(mt){
     { /* small bench beside the coach: substitutes, and the men already taken off */
       const side = i ? mt.r.A : mt.r.H, seats = (side.bench || []).slice(0, 9);
       (mt.r.ev || []).forEach(e => { if (e.t === 'sub' && e.s === i && e.m <= mt.min) { const n = seats.indexOf(e.pid); if (n >= 0) seats[n] = e.out; } });
-      const away = i ? -1 : 1, from = MT_L * (i ? 0.38 : 0.62) + away * 10, gap = 3, br = 1.35 * sc;
+      const away = i ? -1 : 1, from = MT_L * (i ? 0.38 : 0.62) + away * 10, gap = 3.4, br = 1.6 * sc;
       g.fillStyle = 'rgba(10,18,30,.65)'; box('fillRect', X(MT_W + 1.2), Y(Math.min(from, from + away * gap * (seats.length - 1)) - 1.6), 2.8 * sc, (gap * (seats.length - 1) + 3.2) * sc);
       seats.forEach((id, n) => { const [sx, sy] = V(X(MT_W + 2.6), Y(from + away * gap * n)), used = !(side.bench || []).includes(id);
         g.globalAlpha = used ? 0.45 : 1; g.fillStyle = k.c1; g.beginPath(); g.arc(sx, sy, br, 0, 7); g.fill(); g.strokeStyle = k.c2; g.lineWidth = Math.max(1, 0.2 * sc); g.stroke();
@@ -7217,7 +7217,7 @@ function mtDraw(mt){
     g.strokeStyle = ring; g.lineWidth = Math.max(1.6, 0.42 * sc); g.stroke();
     if (p.lie && p.state !== 'hurt') { for (let q = 0; q < 3; q++) { const aa = mt.t * 5 + q * 2.1; g.fillStyle = '#ffd400'; g.beginPath(); g.arc(px + Math.cos(aa) * rad * 1.1, py - rad * 1.45 + Math.sin(aa) * rad * 0.3, rad * 0.17, 0, 7); g.fill(); } }
     g.fillStyle = p.gk ? '#fff' : mtInk(col); g.font = '800 ' + numFs + 'px sans-serif'; g.fillText(String(p.num), px, py + sc * 0.12);
-    if (p.id === mt.capIds[p.s]) { g.save(); g.translate(px - rad * 1.15, py - rad * 0.7); g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 1; g.fillRect(-rad * 0.6, -rad * 0.38, rad * 1.2, rad * 0.76); g.strokeRect(-rad * 0.6, -rad * 0.38, rad * 1.2, rad * 0.76); g.fillStyle = '#111'; g.font = '900 ' + Math.round(rad * 0.7) + 'px sans-serif'; g.fillText('C', 0, rad * 0.04); g.restore(); }
+    if (p.id === mt.capIds[p.s]) { g.save(); g.translate(px - rad * .95, py - rad * .7); g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, rad * .42, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = '900 ' + Math.round(rad * .55) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('C', 0, .5); g.restore(); }
     if (p.state === 'hurt') { const by = py - rad * 2 + Math.sin(mt.t * 6) * rad * 0.18, q = rad * 0.72;
       g.fillStyle = '#fff'; g.beginPath(); g.arc(px, by, q, 0, 7); g.fill();
       g.fillStyle = '#e5173f'; g.fillRect(px - q * 0.62, by - q * 0.2, q * 1.24, q * 0.4); g.fillRect(px - q * 0.2, by - q * 0.62, q * 0.4, q * 1.24); }
@@ -10569,7 +10569,7 @@ const SIT = (function(){
     ref: () => BG.pitch() + man(132,186,{shirt:'#ffd400',pants:'#111',a:'up',m:'angry',s:1.25,hair:'#111'}) + R_(88,30,20,28,'#e5334b',3,'transform="rotate(-10 98 44)"') + man(276,186,{shirt:'#20262f',tie:'#e5334b',a:'point',m:'angry',s:1.2,flip:1,hair:'#888'}) + bubble(312,36,'#@!%&',92,'#ff5c7a','#fff') + ball(206,174,12),
     agent: () => BG.office() + man(130,186,{shirt:'#111722',tie:'#ffd400',a:'give',m:'flat',s:1.3,hair:'#111'}) + G(130,96,1,R_(-15,-7,13,9,'#111',3)+R_(2,-7,13,9,'#111',3)+L('M-2 -4H2','#111',2)) + man(312,186,{shirt:'#e5334b',num:'11',a:'cross',m:'angry',s:1.1}) + doc(220,112,8,.95,'NEW DEAL?') + G(52,110,1,R_(-13,-24,26,46,'#111',5)+R_(-10,-19,20,34,'#7fd0ff',2)) + bubble(68,42,'More money!',130,'#ffd34d'),
     late: () => BG.night() + G(78,82,1,C(0,0,50,'#fff','stroke="#e5334b" stroke-width="8"')+L('M0 -30V0L-4 -34','#1c2433',5)+L('M0 0L18 -18','#e5334b',4)) + T(78,158,'23:59',24,'#ffd34d') + R_(146,32,128,26,'#e5334b',5) + T(210,50,'DEADLINE',15,'#fff') + bag(214,136,1.6) + bill(168,92,-20) + bill(268,88,14) + man(334,188,{shirt:'#e5334b',num:'10',a:'shrug',walk:1,s:1.1}),
-    cap: () => BG.dress() + man(118,186,{shirt:'#e5334b',num:'5',a:'point',m:'angry',s:1.2}) + man(282,186,{shirt:'#e5334b',num:'8',a:'point',m:'angry',s:1.2,flip:1,sk:'#8d5a3b',hair:'#111'}) + G(200,58,1,R_(-34,-22,68,44,'#ffd400',8,'stroke="#8a6a00" stroke-width="3"')+T(0,11,'C',32,'#1c2433')),
+    cap: () => BG.dress() + man(118,186,{shirt:'#e5334b',num:'5',a:'point',m:'angry',s:1.2}) + man(282,186,{shirt:'#e5334b',num:'8',a:'point',m:'angry',s:1.2,flip:1,sk:'#8d5a3b',hair:'#111'}) + G(200,58,1,R_(-24,-24,48,48,'#ffd400',24,'stroke="#8a6a00" stroke-width="3"')+T(0,11,'C',32,'#1c2433')),
     talk: () => BG.office() + desk(104,192) + man(70,184,{coach:1,shirt:'#26334d',tie:'#22d3a6',a:'give',m:'happy',s:1.15}) + man(330,184,{shirt:'#2f2f36',tie:'#e5334b',a:'reach',m:'flat',s:1.15,hair:'#999'}) + doc(200,108,0,.9,'OFFER') + bill(146,118,-10,.9) + bill(256,118,12,.9),
     swap: () => BG.pitch() + man(96,184,{shirt:'#e5334b',num:'9',walk:1,s:1.2}) + man(304,184,{shirt:'#2563eb',num:'11',walk:1,s:1.2,flip:1,sk:'#8d5a3b',hair:'#111'}) + L('M150 70Q200 34 250 70m-4 -20l5 21l-22 1','#fff',8) + L('M250 124Q200 160 150 124m4 20l-5 -21l22 -1','#ffd34d',8)
   };
@@ -10714,7 +10714,7 @@ const SIT = (function(){
     const tag = (id, x) => R_(x-80,6,160,24,'#fff',12) + T(x,23,esc(pShort(id)),14,'#1c2433');
     TAKEN = new Set(); WHO = null; const n = ++uid.n; X = context();
     const pic = '<defs>' + kitDef('sg_ku', X.us) + kitDef('sg_kt', X.them) + kitDef('sg_ka', X.away) + '</defs>' + BG.dress() + man(110,186,{pid:a,shirt:'#e5334b',a:'point',m:'angry',s:1.2}) + man(290,186,{pid:b,shirt:'#e5334b',a:'point',m:'angry',s:1.2,flip:1}) +
-      G(200,100,1,R_(-30,-20,60,40,'#ffd400',8,'stroke="#8a6a00" stroke-width="3"') + T(0,10,'C',28,'#1c2433')) + tag(a,100) + tag(b,300);
+      G(200,100,1,R_(-22,-22,44,44,'#ffd400',22,'stroke="#8a6a00" stroke-width="3"') + T(0,10,'C',28,'#1c2433')) + tag(a,100) + tag(b,300);
     return '<figure class="sit-pic"><svg viewBox="0 0 400 200" role="img" aria-label="Captaincy">' + pic.replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg></figure>';
   }
   function banner(k, pid){ const h = HEAD[k] || ['', ''];
@@ -12877,20 +12877,76 @@ html body #onl .onb,html body #onopen{display:flex;align-items:center;justify-co
 </style>
 <script id="fix11js">
 (function(){
-  const MAP=[[/rest|recover|sleep/i,'🛌'],[/keep playing|play/i,'⚽'],[/back /i,'🤝'],[/vote/i,'🗳️'],[/later|wait/i,'⏳'],[/sell/i,'💸'],[/buy|pay|bonus/i,'💰'],[/talk|meet|speak/i,'💬'],[/train/i,'🏋️'],[/fine|punish|warn/i,'⚠️'],[/no|refuse|reject|ignore/i,'❌'],[/yes|accept|agree|support|allow/i,'✅']];
+  const MAP=[[/not ready|refuse|reject|ignore|^no\b/i,'❌'],[/^yes|we will|accept|agree|support|allow/i,'✅'],[/one game|calm|focus/i,'🎯'],[/rest|recover|sleep/i,'🛌'],[/keep playing|play/i,'⚽'],[/^back /i,'🤝'],[/vote/i,'🗳️'],[/later|wait/i,'⏳'],[/sell/i,'💸'],[/buy|pay|bonus/i,'💰'],[/talk|meet|speak/i,'💬'],[/train/i,'🏋️'],[/fine|punish|warn/i,'⚠️']];
   function tidy(){
     const t=[...document.querySelectorAll('b')].find(b=>b.textContent.startsWith('Your decision'));
     if(!t)return;
-    const box=t.closest('.card')||t.parentNode.parentNode;
-    box.querySelectorAll('button:not([data-ch])').forEach((b,i)=>{
-      const txt=b.textContent.replace(/[^\p{L}\p{N}\p{P} €+]/gu,'').trim();if(!txt)return;
-      b.dataset.ch=1;b.dataset.ic='1';b.querySelectorAll('.emo,svg,img.emo').forEach(x=>x.remove());
-      const m=MAP.find(x=>x[0].test(txt));
-      b.insertAdjacentHTML('afterbegin','<i class="chem">'+(m?m[1]:['👍','🤔','✋'][i%3])+'</i>');});
+    (t.closest('.card')||t.parentNode.parentNode).querySelectorAll('button').forEach((b,i)=>{
+      const txt=b.textContent.replace(/\p{Extended_Pictographic}|\uFE0F/gu,'').trim();if(!txt)return;
+      const m=MAP.find(x=>x[0].test(txt)),e=m?m[1]:['👍','🤔','✋'][i%3];
+      if(b.dataset.chem!==e)b.dataset.chem=e;});
   }
   new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true});
+  setInterval(tidy,500);
 })();
 </script>
+<style id="fix12">
+#onl{background:rgba(3,8,20,.96)!important;display:grid;align-items:start;justify-items:center;padding:16px!important}
+#onl>.onbox{width:100%;max-width:440px!important;display:grid;gap:12px;background:#0f1d2e;border:1px solid #24405c;border-radius:20px;padding:18px;text-align:center;box-sizing:border-box}
+#onl .onhd{display:flex;justify-content:space-between;align-items:center;font-size:19px}
+#onl .onhd button{width:34px;height:34px;border-radius:50%;border:0;background:#1d3148;color:#fff;cursor:pointer}
+#onl .onb{height:48px;border-radius:12px;border:1px solid #2d4d6e;background:#1d3148;color:#fff;font-weight:800;font-size:16px;cursor:pointer}
+#onl .onb.main{background:#19b36b;border-color:#19b36b}
+#onl .onb:disabled{opacity:.45;cursor:default}
+#onl input{height:56px;border-radius:12px;border:2px solid #2d4d6e;background:#081320;color:#fff;letter-spacing:.35em;font-weight:800;width:100%;box-sizing:border-box}
+#onl .onor{color:#8fa6bd;font-size:13px}
+#onl .oncode{font-size:44px;font-weight:900;letter-spacing:.25em;color:#ffd34d}
+#onl .onwait{color:#8fa6bd;animation:onblink 1.4s ease-in-out infinite}
+@keyframes onblink{50%{opacity:.4}}
+#onl .onscore{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+#onl .onscore strong{font-size:36px;background:#081320;border-radius:12px;padding:4px 14px}
+#onl .onbar{height:5px;background:#081320;border-radius:5px;overflow:hidden}
+#onl .onbar u{display:block;height:100%;width:0;background:#19b36b}
+#onl .gl{display:grid;gap:4px;max-height:130px;overflow:auto;font-size:14px}
+#onl .gl .l{text-align:left}#onl .gl .r{text-align:right}
+#onl .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#onl .onteam{background:#081320;border-radius:12px;padding:8px;display:grid;gap:3px;align-content:start;font-size:12px}
+#onl .onteam small{color:#8fa6bd;margin-bottom:4px}
+#onl .onteam>div{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px;text-align:left}
+#onl .onteam i{font-style:normal;color:#8fa6bd;font-size:10px}
+#onl .onteam span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#onl .onteam em{font-style:normal;font-weight:800;color:#ffd34d}
+html body section.newsbox div.newscards{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row;zoom:1!important;gap:10px;align-items:stretch}
+html body section.newsbox div.newscards>article.newscard{width:auto!important;max-width:none!important;min-width:0!important;margin:0!important}
+html body section.newsbox div.newscards>article.newscard:nth-child(n+6){display:none!important}
+html body section.newsbox article.nrace p{display:none}
+@media(max-width:900px){html body section.newsbox div.newscards{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}}
+html body .rtile .rl .rb{width:28px!important;height:28px!important;border-radius:50%!important}
+html body .rtile .rl .rb svg{width:17px!important;height:17px!important}
+html body .armb{width:15px!important;height:15px!important;border-radius:50%!important;transform:none!important;font-size:9px!important;padding:0!important}
+</style>
+<style id="fix13">
+html body .mt-goal:not(.mt-ev),.gparty{display:none!important}
+</style>
+<script id="fix13js">
+(function(){
+  const SH='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg>';
+  function tidy(){const b=document.querySelector('#lvCtl [data-tac="def"]');if(b&&b.textContent.trim()){b.dataset.ic='1';b.title='Defence';b.setAttribute('aria-label','Defence');b.innerHTML=SH;}}
+  new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true});
+  /* referee: a small cartoon man instead of a circle */
+  refDraw=function(g,mt,at,rad){
+    const x=at[0],h=rad*2.9,y=at[1]+rad;
+    mtFigure(g,x,y,h,{num:'',pose:null,t:mt.t,shirt:'#ffd400',sleeve:'#ffd400',shorts:'#14181f',skin:'#e9bd95',hair:'#3a2a1c'});
+    g.save();g.fillStyle='#14181f';[-1,1].forEach(d=>{g.beginPath();g.arc(x+d*h*.048,y-h*.8,h*.019,0,7);g.fill();});g.restore();
+  };
+})();
+</script>
+<style id="fix14">
+html body button[data-chem]::before{content:attr(data-chem);font-size:19px;margin-right:10px;line-height:1}
+html body button[data-chem]>.emo,html body button[data-chem]>.chem,html body button[data-chem]>svg,html body button[data-chem]>img{display:none!important}
+html body button[data-chem]{min-height:0!important;height:auto!important;padding:9px 12px!important;font-size:15px!important;display:flex;align-items:center;justify-content:center}
+html body #lvCtl .btn{min-height:0!important;height:36px!important;padding-top:0!important;padding-bottom:0!important}
+</style>
 </body>
 </html>
 <style id="evrow-css">
