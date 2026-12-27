@@ -7262,7 +7262,7 @@ let LIVE = null;
 function evText(e){
   const nm = id => esc(P(id) ? P(id).name : '');
   if (e.t === 'goal') return '<span class="goal">' + (e.og ? ICON_OG : ICON_BALL) + ' ' + nm(e.og || e.pid) + (!e.og && e.pen ? ' (P)' : '') + '</span>' + (e.og ? ' <span class="small muted">(Own goal)</span>' : '') + (e.aid ? '<div class="small muted">' + ic('assist') + ' ' + nm(e.aid) + '</div>' : '');
-  if (e.t === 'chance') return '<span class="ch">' + ic('target') + ({save:'Chance for ' + nm(e.pid) + '. Great save!', miss:nm(e.pid) + ' shoots... just wide.', post:nm(e.pid) + ' hits the post!', block:nm(e.pid) + ' shoots, a defender blocks it.'})[e.how] + '</span>';
+  if (e.t === 'chance') return '<span class="ch">' + ic('target') + ({save:'Chance for ' + nm(e.pid) + '. Great save!', miss:nm(e.pid) + ' shoots... just wide.', post:nm(e.pid) + ' hits the post!', block:nm(e.pid) + ' shoots, a defender blocks it.', offside:nm(e.pid) + ' scores, but VAR rules it offside.'})[e.how] + '</span>';
   if (e.t === 'y') return '<span class="evx">' + ICO.cy + 'Yellow card: ' + nm(e.pid) + '</span>';
   if (e.t === 'r') return '<span class="evx">' + ICO.cr + 'Red card! ' + nm(e.pid) + ' must leave.</span>';
   if (e.t === 'r2') return '<span class="evx">' + ICO.cyr + 'Second yellow for ' + nm(e.pid) + '. Red card!</span>';
@@ -10512,7 +10512,7 @@ const SIT = (function(){
   const doc = (x,y,rot,s,title) => G(x,y,s||1, R_(-30,-40,60,80,'#fff',4,'stroke="#9aa7b8" stroke-width="2"') + T(0,-24,title||'CONTRACT',8.5,'#1c2433') + [-12,-2,8].map(v => R_(-21,v,42,4,'#b8c2cf',2)).join('') + L('M-18 27q8 -10 12 0t14 -2','#1f5fd0',2.5), rot);
   const ball = (x,y,r) => C(x,y,r,'#fff','stroke="#1b1b1b" stroke-width="2"') + P_('M'+x+' '+(y-r*.45)+'l'+r*.43+' '+r*.31+'l-'+r*.17+' '+r*.5+'h-'+r*.52+'l-'+r*.17+' -'+r*.5+'z','#1b1b1b');
   const bubble = (x,y,t,w,f,c) => R_(x-w/2,y-18,w,32,f||'#fff',14) + P_('M'+(x-8)+' '+(y+12)+'l4 14l12 -13z', f||'#fff') + T(x,y+4,t,15,c||'#1c2433');
-  const mic = (x,y,rot,c) => G(x,y,1, R_(-5,0,10,34,'#2a2f3a',3) + C(0,-4,10,'#596273') + R_(-9,8,18,9,c,2), rot);
+  const mic = (x,y,rot,c) => G(x,y,1, R_(-1.5,2,3,14,'#111') + R_(-7,14,14,4,'#111',2) + C(0,-2,6,'#2a2f3a') + R_(-5,3,10,5,c,1), rot*.3);
   /* backgrounds */
   const sky = (a,b,id) => '<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs>' + R_(0,0,400,200,'url(#'+id+')');
   const BG = {
@@ -10537,7 +10537,7 @@ const SIT = (function(){
     inj: () => BG.pitch() + G(172,166,1.15,L('M30 -6L84 -2','#1c2433',13)+L('M28 -10L60 -34L78 -6','#1c2433',13)+P_('M-36 -40Q-10 -52 34 -20L22 6L-30 -8Z',X.us.c1)+C(-48,-40,16,'#e8b58c')+P_('M-64 -40Q-64 -60 -46 -56Q-32 -54 -34 -42Q-46 -52 -64 -40Z','#3a281c')+L('M-56 -34Q-50 -40 -42 -34','#5b2a22',2)+L('M-12 -30L40 -30L60 -34',X.us.c1,9)+R_(52,-38,18,16,'#fff',4)+C(66,-34,17,'none','stroke="#ff2d55" stroke-width="4" stroke-dasharray="5 5"')) + man(338,184,{shirt:'#fff',pants:'#c8102e',a:'reach',m:'sad'}) + R_(326,118,24,24,'#c8102e',4) + R_(335,122,6,16,'#fff') + R_(330,127,16,6,'#fff') + ball(52,170,13) + bubble(96,42,'Ouch!',60,'#ff5c7a','#fff'),
     bonus: () => BG.dress() + man(70,184,{shirt:'#e5334b',num:'9',a:'up',m:'happy'}) + man(130,184,{shirt:'#e5334b',num:'6',a:'give',m:'happy',sk:'#8d5a3b',hair:'#111'}) + man(330,184,{shirt:'#26334d',tie:'#ffd400',a:'shrug',hair:'#999',s:1.15}) + bag(230,128,1.5) + coins(190,176) + coins(276,176) + bill(206,66,-16) + bill(264,56,18) + bubble(122,34,'Bonus?',96),
     camp: () => BG.pitch() + [40,86,132].map(x=>P_('M'+x+' 144l14 34h-28z','#ff8a1f')+R_(x-9,160,18,5,'#fff')).join('') + man(196,180,{shirt:'#e5334b',a:'up',walk:1,m:'happy'}) + ball(236,170,13) + G(318,124,1,P_('M-52 6L40 -4Q60 -4 58 4Q56 10 40 10L-44 16Z','#fff','stroke="#8794a8" stroke-width="2"')+P_('M-6 2L-26 -30L-14 -30L18 0Z','#e5334b')+P_('M0 8L-18 36L-6 36L24 8Z','#e5334b')+P_('M-46 8L-58 -14L-48 -14L-34 8Z','#e5334b'),-8) + C(352,38,22,'#ffd34d') + bubble(106,44,'Day off?',106),
-    press: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#e5334b',m:'flat',s:1.2}) + R_(70,130,260,52,'#1b2436',6) + R_(70,130,260,8,'#3f567e',3) + mic(150,128,28,'#e5334b') + mic(182,122,10,'#ffd400') + mic(222,122,-10,'#22d3ee') + mic(254,128,-28,'#22c55e') + T(200,166,'PRESS CONFERENCE',14,'#fff') + bubble(316,40,'Champions?',108),
+    press: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#e5334b',m:'flat',s:1.2}) + R_(40,130,320,70,'#8a5a36',6,'stroke="#f4e3c8" stroke-width="3"') + R_(70,130,260,8,'#3f567e',3) + mic(150,128,28,'#e5334b') + mic(182,122,10,'#ffd400') + mic(222,122,-10,'#22d3ee') + mic(254,128,-28,'#22c55e') + T(200,166,'PRESS CONFERENCE',14,'#fff') + bubble(316,40,'Champions?',108),
     night: () => BG.night() + R_(150,68,120,100,'#3a1457',6) + R_(160,78,100,20,'#ff2d95',5) + T(210,93,'NIGHT CLUB',12,'#fff') + R_(188,112,44,56,'#120a22',20) + man(108,186,{casual:1,shirt:'#7b3ff2',pants:'#111',a:'up',walk:1,m:'happy'}) + G(322,126,1,C(0,0,30,'#fff','stroke="#e5334b" stroke-width="6"')+L('M0 -16V0L13 8','#1c2433',5)) + T(322,182,'03:00',20,'#ffd34d'),
     spon: () => BG.office() + desk(110,180) + doc(200,104,4,1,'SPONSOR DEAL') + man(70,184,{coach:1,shirt:'#0ea5a0',tie:'#fff',a:'give',m:'happy',s:1.15}) + man(332,184,{shirt:'#e5334b',num:'7',a:'shrug',m:'flat',s:1.15}) + R_(246,148,34,28,'#7a4f17',4) + L('M255 148v-7h16v7','#7a4f17',4) + bill(146,116,-12) + G(150,44,1,P_('M-40 4L32 -3Q46 -3 44 3L-34 12Z','#fff')+P_('M-4 2L-20 -22L-10 -22L14 0Z','#fff'),-10) + bubble(284,32,'€€€ + tour',104),
     board: () => BG.office() + [90,200,310].map((x,i)=>man(x,160,{shirt:['#26334d','#2f2f36','#3b2f4f'][i],tie:'#e5334b',a:'cross',m:'angry',hair:['#999','#3a281c','#ccc'][i]})).join('') + desk(30,340) + G(200,100,1,'') + G(128,152,.62,doc(0,0,-10,1,'BUDGET')) + G(276,154,1,L('M-14 -14L14 8M-14 8L14 -14','#e8ebf2',5)+C(-18,-17,7,'none','stroke="#e8ebf2" stroke-width="4"')+C(-18,11,7,'none','stroke="#e8ebf2" stroke-width="4"')) + bubble(200,20,'CUT COSTS!',130,'#ff5c7a','#fff'),
@@ -10568,7 +10568,7 @@ const SIT = (function(){
   const flakes = () => Array.from({length:70},(_,i)=>C((i*53)%400,(i*37)%195,1.5+(i%3),'#ffffffdd')).join('');
   Object.assign(SCENE, {
     gkpass: () => BG.pitch() + goalNet(250,62,130,104) + gk(316,166,{a:'give'}) + ball(280,160,10) + them(230,184,{a:'shrug'}) + us(130,184,{walk:1,m:'angry'}) + us(58,190,{walk:1,num:'9'}) + arrow('M168 150Q215 130 262 152'),
-    freekick: () => BG.pitch() + goalNet(236,50,144,108) + gk(330,158,{s:.85}) + [196,222,248].map(x=>them(x,178,{a:'cross'})).join('') + us(66,188,{num:'10',a:'shrug',s:1.1}) + ball(122,176,11) + arrow('M126 164Q220 20 352 68'),
+    freekick: () => BG.pitch() + goalNet(236,50,144,108) + gk(330,158,{s:.85}) + [176,220,264].map(x=>them(x,178,{a:'cross'})).join('') + us(66,188,{num:'10',a:'shrug',s:1.1}) + ball(122,176,11) + arrow('M126 164Q220 20 352 68'),
     winger: () => BG.pitch() + them(176,184,{walk:1,num:'7',a:'shrug',m:'happy',s:1.15}) + ball(218,174,11) + us(94,188,{a:'reach',m:'sad',num:'2',walk:1}) + arrow('M214 126Q270 96 356 108','#ff5c7a'),
     counter: () => BG.pitch() + goalNet(300,70,88,92) + gk(346,164,{s:.8}) + us(56,190,{walk:1,num:'9'}) + us(122,166,{walk:1,num:'10'}) + us(176,192,{walk:1,num:'11'}) + them(232,172,{walk:1}) + them(274,192,{a:'reach'}) + ball(158,156,9) + arrow('M80 112Q170 70 290 104') + T(196,52,'3 v 2',30,'#fff'),
     cornerus: () => BG.pitch() + goalNet(10,60,110,100) + flag(372,180) + us(336,188,{a:'give',num:'8',flip:1}) + ball(362,172,10) + us(188,184,{a:'up',num:'4'}) + them(150,184,{a:'up'}) + us(96,186,{num:'5'}) + gk(62,160,{s:.8}) + arrow('M352 156Q280 30 188 66'),
@@ -10579,16 +10579,16 @@ const SIT = (function(){
     snow: () => BG.night() + R_(0,120,400,80,'#dfeaf5') + hoarding(105) + us(100,184,{walk:1,num:'7'}) + them(210,188,{walk:1,a:'cross'}) + us(310,184,{a:'shrug',m:'sad'}) + ball(156,174,11) + flakes(),
     crowd: () => BG.night() + Array.from({length:64},(_,i)=>{const x=14+(i%16)*25,y=52+Math.floor(i/16)*22;return L('M'+(x-7)+' '+(y-6)+'l5 10M'+(x+7)+' '+(y-6)+'l-5 10','#e8b58c',3)+C(x,y,6,'#e8b58c')+R_(x-8,y+6,16,14,i%3?X.us.c1:X.us.c2,4);}).join('') + R_(0,142,400,58,'#2f8a46') + us(140,192,{a:'up',m:'happy',num:'9'}) + us(262,192,{a:'up',m:'happy',num:'10'}),
     breath: () => BG.pitch() + us(100,188,{a:'head',m:'sad',num:'6'}) + us(200,188,{a:'cross',m:'sad',num:'8',sk:'#8d5a3b'}) + us(300,188,{a:'head',m:'sad',num:'16'}) + R_(150,30,100,42,'#fff',8) + R_(250,42,8,18,'#fff',2) + R_(158,38,20,26,'#ef4444',4) + T(218,60,'12%',19,'#ef4444'),
-    offside: () => BG.pitch() + [220,234,246].map((x,i)=>them(x,[150,172,194][i],{a:'up',s:.85})).join('') + L('M270 108L292 200','#ffd400',5) + us(120,186,{walk:1,num:'9'}) + ball(156,176,10) + arrow('M130 120Q220 56 360 120') + man(356,176,{shirt:'#ffd400',pants:'#111',a:'point',flip:1,s:.85}) + L('M322 108V74','#fff',3) + R_(294,72,28,20,'#ff7a1a'),
+    offside: () => BG.pitch() + [150,204,258].map((x,i)=>them(x,[168,176,184][i],{a:i===1?'up':'down',s:.8})).join('') + L('M292 108L310 200','#ffd400',5) + us(62,188,{walk:1,num:'9'}) + ball(98,178,10) + arrow('M108 150Q200 30 336 118') + man(366,184,{shirt:'#ffd400',pants:'#111',a:'point',flip:1,s:.85}) + L('M334 112V76','#fff',3) + R_(306,74,28,20,'#ff7a1a'),
     oneonone: () => BG.pitch() + goalNet(190,42,190,122) + gk(284,170,{a:'up',s:1.35,m:'angry'}) + us(92,192,{num:'9',walk:1,s:1.25}) + ball(148,178,13) + arrow('M160 166Q250 150 360 66') + T(92,48,'1 v 1',30,'#fff'),
     danger: () => BG.pitch() + goalNet(12,58,116,104) + gk(70,164,{s:.9,m:'sad',own:1}) + them(286,184,{walk:1,num:'9',flip:1,s:1.15,m:'happy'}) + ball(244,176,11) + G(176,170,.9,L('M16 -12L54 -2','#1c2433',13)+L('M6 -10L40 -30','#1c2433',13)+P_('M-30 -44Q-4 -46 22 -20L6 -4L-32 -20Z',X.us.c1)+C(-38,-50,15,'#e8b58c')+P_('M-52 -54Q-48 -72 -32 -64Q-24 -58 -24 -48Q-36 -62 -52 -54Z','#3a281c')) + arrow('M250 118Q190 90 130 112','#ff5c7a'),
     tired: () => BG.pitch() + us(130,190,{a:'head',m:'sad',s:1.25,num:'6'}) + us(300,190,{walk:1,a:'up',m:'happy',s:1.1,num:'14',sk:'#8d5a3b'}) + R_(186,104,62,74,'#111722',8) + T(217,132,'▼ 6',20,'#ff5468') + T(217,164,'▲ 14',20,'#35d07f') + man(52,190,{shirt:'#ffd400',pants:'#111',a:'point',s:.9}),
     training: () => BG.pitch() + [176,208,240,272].map(x=>P_('M'+x+' 150l12 30h-24z','#ff8a1f')+R_(x-8,164,16,5,'#fff')).join('') + us(124,188,{walk:1,a:'up',num:'7',shirt:'#e5334b'}) + us(318,188,{walk:1,num:'11',shirt:'#e5334b',sk:'#8d5a3b'}) + man(40,184,{coach:1,shirt:'#20262f',a:'point',hair:'#888'}) + ball(150,180,10),
     scout: () => BG.office() + R_(108,26,184,112,'#2f8a46',8,'stroke="#fff" stroke-width="5"') + L('M200 30V134','#ffffff88',2) + C(200,82,22,'none','stroke="#ffffff88" stroke-width="2"') + [[140,56],[150,104],[176,80]].map(p=>L('M'+(p[0]-6)+' '+(p[1]-6)+'l12 12m0 -12l-12 12','#fff',3)).join('') + [[240,54],[258,108],[228,86]].map(p=>C(p[0],p[1],7,'none','stroke="#ffd34d" stroke-width="3"')).join('') + arrow('M172 66Q214 20 262 62') + man(62,188,{shirt:'#20262f',a:'give',s:1.15,hair:'#888'}) + man(344,188,{shirt:'#26334d',tie:'#22d3ee',a:'reach',s:1.1}),
     teamtalk: () => BG.dress() + man(200,190,{coach:1,shirt:'#20262f',tie:'#e5334b',a:'up',m:'angry',s:1.3,hair:'#888'}) + [48,108,292,352].map((x,i)=>us(x,192,{a:'down',num:['4','8','9','10'][i],s:.85,sk:i%2?'#8d5a3b':'#e8b58c'})).join('') + bubble(286,40,'Come on!',100,'#ffd34d'),
-    won: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#22c55e',m:'happy',s:1.2,a:'up'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,126,18,'#e5334b') + mic(200,120,0,'#ffd400') + mic(240,126,-18,'#22d3ee') + G(330,104,.55,P_('M-24 -34H24Q24 4 6 12L5 32Q18 36 20 42H-20Q-18 36 -5 32L-6 12Q-24 4 -24 -34Z','#ffcf33')+L('M-23 -28Q-44 -32 -38 -12Q-33 2 -15 4M23 -28Q44 -32 38 -12Q33 2 15 4','#ffcf33',6)),
-    lost: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#64748b',m:'sad',s:1.2,a:'head'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee'),
-    drew: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#ffd400',m:'flat',s:1.2,a:'shrug'}) + R_(70,130,260,52,'#1b2436',6) + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee'),
+    won: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#22c55e',m:'happy',s:1.2,a:'up'}) + R_(40,130,320,70,'#8a5a36',6,'stroke="#f4e3c8" stroke-width="3"') + mic(160,126,18,'#e5334b') + mic(200,120,0,'#ffd400') + mic(240,126,-18,'#22d3ee') + G(330,104,.55,P_('M-24 -34H24Q24 4 6 12L5 32Q18 36 20 42H-20Q-18 36 -5 32L-6 12Q-24 4 -24 -34Z','#ffcf33')+L('M-23 -28Q-44 -32 -38 -12Q-33 2 -15 4M23 -28Q44 -32 38 -12Q33 2 15 4','#ffcf33',6)),
+    lost: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#64748b',m:'sad',s:1.2,a:'head'}) + R_(40,130,320,70,'#8a5a36',6,'stroke="#f4e3c8" stroke-width="3"') + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee'),
+    drew: () => BG.press() + man(200,170,{coach:1,shirt:'#20262f',tie:'#ffd400',m:'flat',s:1.2,a:'shrug'}) + R_(40,130,320,70,'#8a5a36',6,'stroke="#f4e3c8" stroke-width="3"') + mic(160,110,18,'#e5334b') + mic(200,104,0,'#ffd400') + mic(240,110,-18,'#22d3ee'),
     salary: () => BG.office() + desk(104,192) + man(70,184,{shirt:'#e5334b',num:'7',a:'give',m:'happy',s:1.15}) + man(330,184,{coach:1,shirt:'#26334d',tie:'#22d3a6',a:'reach',s:1.15,hair:'#999'}) + doc(200,104,3,1,'CONTRACT') + coins(142,128) + coins(262,128) + bubble(96,32,'€ a year?',100,'#ffd34d')
   });
   Object.assign(HEAD, {gkpass:['Playing out','Their keeper plays it short'], freekick:['Free kick','A dangerous spot'], winger:['Quick winger','He is beating your defender'], counter:['Counter-attack','Three against two'], cornerus:['Your corner','Set-piece chance'], cornerthem:['Their corner','Defend the box'],
@@ -12687,7 +12687,7 @@ function refDraw(g,mt,at,rad){
     const mine=new Set(ROSTER[S.club]||[]),list=[];
     Object.keys(DB.players).forEach(k=>{
       const id=+k,p=P(id);if(!p||p.regen||!/^\d{4}-\d\d-\d\d/.test(p.dob||'')||String(p.dob).endsWith('-03-15'))return;
-      const c=pClub(id);if(!c||!DB.clubs[c]||(!mine.has(id)&&pOvr(id)<84))return;
+      const c=pClub(id);if(!c||!DB.clubs[c]||!mine.has(id))return;
       const m=+p.dob.slice(5,7)-1,d=+p.dob.slice(8,10);
       [from.getUTCFullYear(),to.getUTCFullYear()].forEach((y,i,a)=>{
         if(i&&a[0]===y)return;
@@ -12695,7 +12695,7 @@ function refDraw(g,mt,at,rad){
         if(b>from&&b<=to)list.push({mine:mine.has(id),ovr:pOvr(id),text:'🎂 '+p.name+' ('+cname(c)+') turns '+(y-+p.dob.slice(0,4))+' · '+d+' '+MONTHS_EN[m]+' '+y});
       });
     });
-    list.sort((a,b)=>b.mine-a.mine||b.ovr-a.ovr).slice(0,6).reverse().forEach(x=>addNews(x.text));
+    list.sort((a,b)=>b.ovr-a.ovr).reverse().forEach(x=>addNews(x.text));
   }
   mtCoachCard=function(mt,s,chance){
     const c=mt.coff||(mt.coff=[]),y=mt.cyel||(mt.cyel=[]);
@@ -12703,6 +12703,108 @@ function refDraw(g,mt,at,rad){
     const full=mt.coach[s]||'Coach',nm=full.split(' ').slice(-1)[0],straight=Math.random()<.12;
     if(!y[s]&&!straight){y[s]=true;mtBanner(mt,ICO.cy+' COACH BOOKED · '+esc(nm),'yel');mtSfx('card');}
     else{c[s]={at:mt.t+3,said:false};if(S){addNews('🟥 '+full+' ('+cname(s?mt.r.A.key:mt.r.H.key)+') was sent off for his behaviour');}}
+  };
+})();
+</script>
+<script id="birthday-list">
+/* every birthday in the squad, in season order (August to July) */
+setInterval(function(){
+  if(!S)return;
+  const at=document.querySelector('.card.roles');
+  if(!at||document.getElementById('bdays'))return;
+  const ids=(ROSTER[S.club]||[]).filter(id=>P(id)&&pClub(id)===S.club);
+  const key=d=>((+d.slice(5,7)+4)%12)*100+ +d.slice(8,10);
+  const has=ids.filter(id=>/^\d{4}-\d\d-\d\d/.test(P(id).dob||'')&&!P(id).regen&&!P(id).dob.endsWith('-03-15')).sort((a,b)=>key(P(a).dob)-key(P(b).dob));
+  const rows=has.map(id=>{const d=P(id).dob,m=+d.slice(5,7),y=m>=8?S.year:S.year+1;
+    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0"><span>'+esc(P(id).name)+'</span><span>'+(+d.slice(8,10))+' '+MONTHS_EN[m-1]+' · turns '+(y-+d.slice(0,4))+'</span></div>';}).join('');
+  const el=document.createElement('div');el.id='bdays';el.className='card';
+  el.innerHTML='<h3>🎂 Birthdays · '+esc(cname(S.club))+' ('+has.length+')</h3>'+(rows||'<p class="muted">No birth dates in the database for this squad.</p>')+(ids.length>has.length?'<p class="muted small">No exact date: '+(ids.length-has.length)+' players</p>':'');
+  at.parentNode.insertBefore(el,at.nextSibling);
+},700);
+</script>
+<script id="keeper-gloves">
+/* goalkeepers wear gloves on the pitch and reach for the ball when saving */
+(function(){
+  const draw=mtDraw;
+  mtDraw=function(mt){draw.apply(this,arguments);try{gloves(mt);}catch(e){}};
+  function gloves(mt){
+    const g=mt.cv.getContext('2d'),sc=mt.sc,rad=MT_RAD*sc,flip=(mt.min>45.05&&mt.min<=90.05)||mt.min>105.05;
+    const V=(x,v)=>{const a=(( flip?MT_W-x:x)+MT_PAD)*sc,b=((flip?MT_L-v:v)+MT_PAD)*sc;return mt.land?[mt.cv.width-b,a]:[a,b];};
+    const ball=V(mt.ball.x,mt.ball.y);
+    mt.pl.forEach((team,s)=>team.forEach(p=>{
+      if(!p.gk||p.state==='gone'||p.fig||p.lie)return;
+      const c=V(p.x,p.y),dx=ball[0]-c[0],dy=ball[1]-c[1],d=Math.hypot(dx,dy)||1;
+      const save=p.dive>0||d<rad*3.5,ux=save?dx/d:0,uy=save?dy/d:1;
+      [-1,1].forEach(side=>{
+        const nx=save?-uy:1,ny=save?ux:0,reach=save?Math.max(rad*1.3,Math.min(d,rad*2.4)):rad*.45;
+        const x=c[0]+ux*reach+nx*side*rad*(save?.45:1.15),y=c[1]+uy*reach+ny*side*rad*(save?.45:1.15);
+        if(save){g.strokeStyle=mt.kits[s].gk;g.lineWidth=rad*.4;g.lineCap='round';g.beginPath();g.moveTo(c[0]+nx*side*rad*.7,c[1]+ny*side*rad*.7);g.lineTo(x,y);g.stroke();}
+        g.save();g.translate(x,y);g.rotate(Math.atan2(uy,ux)-Math.PI/2);
+        g.fillStyle='#fff';g.strokeStyle='#10161f';g.lineWidth=Math.max(1,rad*.1);
+        g.beginPath();g.arc(0,0,rad*.42,0,7);g.fill();g.stroke();
+        for(let i=-1;i<=1;i++){g.beginPath();g.arc(i*rad*.24,rad*.4,rad*.14,0,7);g.fill();g.stroke();}
+        g.fillStyle='#e5334b';g.fillRect(-rad*.32,-rad*.42,rad*.64,rad*.2);
+        g.restore();
+      });
+    }));
+  }
+})();
+</script>
+<style>#lvVar{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:7;background:#0b1220;color:#fff;border:2px solid #fff;border-radius:12px;padding:8px 16px;text-align:center;font-weight:800;white-space:nowrap}#lvVar b{display:block;font-size:20px;letter-spacing:.15em}</style>
+<script id="var-offside-dive">
+/* VAR: offside goals are ruled out, simulation is booked */
+(function(){
+  const sim=simMatch;
+  simMatch=function(H,A,o){
+    const r=sim.apply(this,arguments);
+    try{
+      [['offside',.12],['dive',.1]].forEach(([kind,prob])=>{
+        if(Math.random()>prob)return;
+        const s=Math.random()<.5?0:1,side=s?r.A:r.H,used=new Set();
+        r.ev.forEach(e=>[e.pid,e.out,e.og].forEach(i=>used.add(i)));
+        const free=side.xi.filter(id=>id!=null&&!used.has(id)&&grp(id)!=='GK'),att=free.filter(id=>grp(id)!=='DEF'),pool=att.length?att:free;
+        if(!pool.length)return;
+        const m=5+Math.floor(Math.random()*83),pid=pool[Math.floor(Math.random()*pool.length)];
+        const e=kind==='offside'?{m,t:'chance',s,pid,how:'offside'}:{m,t:'y',s,pid,why:'dive'};
+        const i=r.ev.findIndex(x=>x.m>m);r.ev.splice(i<0?r.ev.length:i,0,e);
+      });
+    }catch(x){}
+    return r;
+  };
+  function box(text){
+    let el=document.getElementById('lvVar');
+    if(!text){if(el)el.remove();return;}
+    const ov=document.getElementById('lvOv');if(!ov)return;
+    if(!el){el=document.createElement('div');el.id='lvVar';ov.appendChild(el);}
+    el.innerHTML='<b>VAR</b>'+text;
+  }
+  const chance=mtGChance;
+  mtGChance=function*(mt,e){
+    if(e.how!=='offside'){yield* chance(mt,e);return;}
+    const sh=mtPlayer(mt,e.s,e.pid),goalV=mtGoalV(e.s);
+    yield* mtGAttack(mt,e.s,sh,null,'through');
+    mtBallTo(mt,MT_W/2+2,goalV,.45,.5,null);mt.fx.push({k:'kick',t:0,x:sh.x,y:sh.y});yield 1;
+    mt.varLine=sh.y;box('Checking offside…');mtSfx('whistle');yield 2.4;
+    box('OFFSIDE · NO GOAL');yield 1.8;box('');mt.varLine=null;mtFree(mt);
+  };
+  const card=mtGCard;
+  mtGCard=function*(mt,e){
+    if(e.why!=='dive'){yield* card(mt,e);return;}
+    const p=mtPlayer(mt,e.s,e.pid),dir=e.s===0?-1:1;
+    yield* mtGAttack(mt,e.s,p,null,'solo');
+    p.go=null;p.lie=1;p.ph=0;mtBanner(mt,'PENALTY?','warn');mtSfx('whistle');yield 1.2;
+    box('Checking the contact…');yield 2.2;
+    box('SIMULATION · NO PENALTY');yield 1.4;p.lie=0;box('');
+    mtBanner(mt,ICO.cy+' '+esc(pShort(e.pid))+' · diving','yel');mtSfx('card');yield 1.2;mtFree(mt);
+  };
+  const draw=mtDraw;
+  mtDraw=function(mt){
+    draw.apply(this,arguments);
+    if(mt.varLine==null)return;
+    const g=mt.cv.getContext('2d'),flip=(mt.min>45.05&&mt.min<=90.05)||mt.min>105.05,v=((flip?MT_L-mt.varLine:mt.varLine)+MT_PAD)*mt.sc;
+    g.strokeStyle='#ff2d48';g.lineWidth=3;g.beginPath();
+    if(mt.land){g.moveTo(mt.cv.width-v,0);g.lineTo(mt.cv.width-v,mt.cv.height);}else{g.moveTo(0,v);g.lineTo(mt.cv.width,v);}
+    g.stroke();
   };
 })();
 </script>
