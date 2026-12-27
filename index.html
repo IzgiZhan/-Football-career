@@ -3055,14 +3055,38 @@ function addMLS(){
 const SA_COACHES = [[/atalanta/,'Maurizio Sarri'],[/bologna/,'Raffaele Palladino'],[/cagliari/,'Fabio Pisacane'],[/\bcomo\b/,'Cesc Fàbregas'],[/fiorentina/,'Paolo Vanoli'],[/frosinone/,'Massimiliano Alvini'],[/genoa/,'Daniele De Rossi'],[/\binter/,'Cristian Chivu'],[/juventus/,'Luciano Spalletti'],[/lazio/,'Gennaro Gattuso'],[/lecce/,'Eusebio Di Francesco'],[/milan\b/,'Rúben Amorim'],[/monza/,'Ivan Jurić'],[/napoli/,'Massimiliano Allegri'],[/parma/,'Alberto Gilardino'],[/\broma\b/,'Gian Piero Gasperini'],[/sassuolo/,'Alberto Aquilani'],[/torino/,'Ignazio Abate'],[/udinese/,'Kosta Runjaić'],[/venezia/,'Davide Nicola']];
 function fixCoachesSA(){
   Object.values(DB.clubs).forEach(c => {
-    if (c.league !== 'SA') return;
+    if (c.league !== 'SA' || ((DB.raw && DB.raw.meta && DB.raw.meta.coachSince) || {})[c.id]) return;
     const nm = noAcc((c.name || '') + ' ' + (c.short || '')).toLowerCase();
     /* "Internazionale Milano" must match Inter before Milan */
     const x = /internazionale|\binter\b/.test(nm) ? [0, 'Cristian Chivu'] : SA_COACHES.find(e => e[0].test(nm));
     if (x) c.coach = x[1];
   });
 }
-function ingest(d){
+/* data.json is updated every day. Every changed value is listed in meta.history with its revision number,
+   so a saved career gets back exactly the clubs, squads and coaches it was started with. Older saves = revision 0. */
+function atRevision(d, rev){
+  const m = d.meta; if (!m || !(m.rev > rev)) return d;
+  const players = new Map(d.players.map(r => [r[0], r.slice()])), clubs = new Map(d.clubs.map(r => [r[0], r.slice()]));
+  let season = d.season;
+  for (let i = m.history.length - 1; i >= 0; i--) {
+    const h = m.history[i], kind = h[1], id = h[2];
+    if (h[0] <= rev) continue;
+    if (kind === '+p') players.delete(id);
+    else if (kind === '+c') clubs.delete(id);
+    else if (kind === 's') season = h[4];
+    else { const row = (kind === 'p' ? players : clubs).get(id); if (row) row[h[3]] = h[4]; }
+  }
+  return Object.assign({}, d, {season, players:[...players.values()], clubs:[...clubs.values()]});
+}
+/* rebuild the game data for a career (rev) or for a new one (no rev = newest) */
+function useWorld(rev){
+  if (!DB.raw || DB.demo) return;
+  ingest(DB.raw, rev); rebuildRosters(); UI.mosaic = null;
+  Object.keys(_world).forEach(k => delete _world[k]);
+}
+function ingest(d, rev){
+  DB.raw = d; DB.latest = (d.meta && d.meta.rev) || 0; DB.rev = rev == null ? DB.latest : Math.min(rev, DB.latest);
+  d = atRevision(d, DB.rev);
   DB.season = Number(d.season) || 2026; DB.loadedAt = d.loadedAt || ''; DB.demo = !!d.demo;
   DB.leagues = d.leagues.map(r => ({code:r[0], name:r[1], country:r[2], emblem:r[3], base:r[4]}));
   DB.L = {}; DB.leagues.forEach(l => DB.L[l.code] = l);
@@ -3826,7 +3850,7 @@ function xferModal(x){
 function addNews(text){ S.news.unshift({md:S.md, y:S.year, text}); if (S.news.length > 60) S.news.length = 60; }
 function newCareer(clubId, manager, slot){
   const c = DB.clubs[clubId];
-  S = {v:2, slot, manager, club:clubId, league:c.league, year:DB.season, seasonNo:1,
+  S = {v:2, dataRev:DB.rev || 0, slot, manager, club:clubId, league:c.league, year:DB.season, seasonNo:1,
     moves:{}, dev:{}, out:{}, listed:{}, offers:[], tried:{}, news:[], history:[], trophies:[], regens:{}, nextRegen:900000000,
     fit:{}, cf:{}, neg:{}, coaches:{}, synth:{}, tours:[], tier:1, top:null, second:null, form:'4-3-3', lineup:null, budget:0, st:{}, fx:[], md:0, total:0, phase:'pre', euroNext:null, jobOffers:null, fired:false, season:null};
   rebuildRosters();
@@ -4228,7 +4252,7 @@ const tire = id => (S && S.fit && S.fit[id] != null) ? (100 - S.fit[id]) * 0.2 :
 function tireDown(id, share){ const k = Math.max(0.3, share == null ? 1 : share), cur = S.fit[id] != null ? S.fit[id] : 100; S.fit[id] = Math.max(30, Math.round(cur - ((pAge(id) >= 30 ? 10 : 7) + rand(0, 3)) * k * (grp(id) === 'GK' ? 0.1 : 1))); if (k > 0.45) PLAYED.add(id); }
 function recoverAll(){ Object.keys(S.fit).forEach(k => { const id = +k, v = S.fit[id] + (PLAYED.has(id) ? rand(3, 5) : rand(8, 14)); if (v >= 99) delete S.fit[id]; else S.fit[id] = Math.round(v); }); }
 function formShift(cid, diff){ const v = (S.cf[cid] || 0) * 0.92 + (diff > 0 ? 0.5 : diff < 0 ? -0.5 : 0); S.cf[cid] = clamp(Math.round(v * 100) / 100, -3, 3); }
-function coachOf(cid){ if (typeof cid !== 'number') return ''; const h = hash('coach' + cid); return (S && S.coaches && S.coaches[cid]) || (DB.clubs[cid] && DB.clubs[cid].coach) || (DB.clubs[cid] ? FIRST[h % FIRST.length] + ' ' + LAST[(h >> 8) % LAST.length] : ''); }
+function coachOf(cid){ if (typeof cid !== 'number') return ''; return (S && S.coaches && S.coaches[cid]) || (DB.clubs[cid] && DB.clubs[cid].coach) || ''; }
 function coachLine(cid){ const n = coachOf(cid); return n ? '<div class="coachl">' + coachFace(cid) + '<span class="small">' + esc(n) + '</span></div>' : ''; }
 function fitCell(id){ const f = S.fit[id] != null ? Math.round(S.fit[id]) : 100; return '<td class="r"><span class="fitc"><span class="fitbar ' + (f < 60 ? 'lo' : f < 80 ? 'mid' : 'hi') + '"><i style="width:' + f + '%"></i></span><b class="num">' + f + '</b></span></td>'; }
 function pseudoOrder(ids){ const sc = {}; ids.forEach(id => sc[id] = clubStr(id) + rand(-4, 4)); return ids.slice().sort((a, b) => sc[b] - sc[a]); }
@@ -4237,7 +4261,7 @@ function makeSynthClub(code, str, real){
   const used = new Set(Object.values(S.synth).map(c => c.name));
   let nm; if (real) nm = real.name; else do { nm = pick(TOWNS) + ' ' + pick(CLUBWORD); } while (used.has(nm));
   const id = 800000000 + S.synthN;
-  DB.clubs[id] = S.synth[id] = {id, name:nm, short:nm, tla:nm.slice(0, 3).toUpperCase(), crest:real ? real.crest : '', league:code, cl:false, rank:0, str, colors:'', venue:'', coach:pick(FIRST) + ' ' + pick(LAST), synth:1};
+  DB.clubs[id] = S.synth[id] = {id, name:nm, short:nm, tla:nm.slice(0, 3).toUpperCase(), crest:real ? real.crest : '', league:code, cl:false, rank:0, str, colors:'', venue:'', coach:real ? '' : pick(FIRST) + ' ' + pick(LAST), synth:1};
   const nat = (DB.L[code] || {}).country || '';
   ['GK','GK','GK','CB','CB','CB','CB','LB','RB','CDM','CM','CM','CM','CAM','LM','RM','LW','RW','ST','ST','ST','CB','CM','ST'].forEach(pos => {
     const age = randi(18, 34), pid = S.nextRegen++, ovr = Math.round(clamp(str - 3 + rand(-7, 7) - (age <= 20 ? 4 : 0), 40, 80));
@@ -4577,6 +4601,10 @@ function loadCareer(slot){
   return api('loadGame', AUTH.token, slot).then(json => {
     if (!json) throw new Error('Save not found.');
     const st = JSON.parse(json);
+    st.dataRev = st.dataRev || 0;
+    const prevRev = DB.rev;
+    useWorld(st.dataRev);
+    if (!DB.clubs[st.club]) useWorld(prevRev);
     if (!DB.clubs[st.club]) throw new Error('This club is not in the current data.');
     Object.keys(st.regens || {}).forEach(id => DB.players[id] = st.regens[id]);
     S = st; normState(); rebuildRosters(); if (!S.top) initDivisions(); try { splitMatchdays(); } catch (e) {} try { addExtraCups(); } catch (e) {} try { fixCups(); } catch (e) {}
@@ -5192,7 +5220,7 @@ function vMenu(){
     
     tile({a:'showSaves', c:'tb', icon:'saves', title:'My saves', sub:(UI.saves || []).length + ' of 5 careers'})].join('');
   return brandBar('<button class="btn sm ghost" data-a="logout">' + ic('logout') + 'Sign out</button>' + adminRound() + '<button class="themebtn acctbtn" data-a="goAccount" type="button" aria-label="Account">' + ic('user') + '</button>') +
-    '<main class="wrap menu-main"><div class="hi-row"><div><h1 class="hi">Hi, ' + esc(nm) + '</h1><p class="muted" style="margin:2px 0 0">What do you want to play today?</p></div></div>' + hero + '<div class="tiles">' + tiles + '</div>' + (DB.demo ? DEMO_NOTE : '') + '</main>';
+    '<main class="wrap menu-main"><div class="hi-row"><div><h1 class="hi">Hi, ' + esc(nm) + '</h1><p class="muted" style="margin:2px 0 0">What do you want to play today?</p>' + (DB.loadedAt && !DB.demo ? '<p class="small muted" style="margin:2px 0 0">Data updated: ' + esc(DB.loadedAt.slice(0, 10)) + '</p>' : '') + '</div></div>' + hero + '<div class="tiles">' + tiles + '</div>' + (DB.demo ? DEMO_NOTE : '') + '</main>';
 }
 
 function vPick(){
@@ -5686,7 +5714,7 @@ function vMarket(){
   const listed = Object.keys(S.listed).map(Number).filter(id => pClub(id) === S.club);
   return '<div class="banner ' + (windowOpen() ? 'open' : 'closed') + '"><span class="dot"></span><div class="bn"><b>' + esc(windowText()) + '</b><span class="small muted">' + esc(fmtDate(nowDate())) + '</span></div><span class="money bchip">\uD83D\uDCB0 ' + money(S.budget) + '</span></div>' +
     (listed.length ? '<div class="salebox"><span class="slbl">\uD83C\uDFF7\uFE0F For sale</span>' + listed.map(id => '<button class="salechip" data-a="player" data-id="' + id + '">' + avatar(id) + '<span>' + esc(pShort(id)) + '</span><b>' + pOvr(id) + '</b></button>').join('') + '</div>' : '') +
-    recentXfers() +
+    recentXfers() + realXfers() +
     '<div class="filters">' +
             '<div><label class="lbl">Position</label><select data-f="g">' + gOpts + '</select></div>' +
       (Object.keys(POS).filter(k => POS[k] === m.g).length > 1 ? '<div><label class="lbl">Exact position</label><select data-f="sp"><option value="">All</option>' + Object.keys(POS).filter(k => POS[k] === m.g).map(k => '<option value="' + k + '"' + (m.sp === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div>' : '') +
@@ -7329,12 +7357,12 @@ const ACT = {
   doForgotAgain(){ api('requestReset', UI.resetId).then(() => toast('Sent again. Wait a minute between emails.')).catch(e => authMsg(e.message)); },
   doReset(){ const c = $('#ac').value, p = $('#ap').value; authMsg(''); api('confirmReset', UI.resetId, c, p).then(s => { toast('Password changed.'); afterAuth(JSON.parse(s)); }).catch(e => authMsg(e.message)); },
   doResetToken(){ const p = $('#ap').value; authMsg(''); api('confirmResetToken', UI.resetToken, p).then(s => { UI.resetToken = null; toast('Password changed.'); afterAuth(JSON.parse(s)); }).catch(e => authMsg(e.message)); },
-  logout(){ clearAuth(); S = null; UI.saves = []; UI.authMode = 'in'; rebuildRosters(); UI.screen = 'auth'; render(); },
+  logout(){ clearAuth(); S = null; useWorld(); UI.saves = []; UI.authMode = 'in'; rebuildRosters(); UI.screen = 'auth'; render(); },
   toMenu(){ if (UI.screen === 'career' && S) { try { saveCareer(false); } catch (e) {} } UI.screen = 'menu'; closeModal(); render(); window.scrollTo(0, 0); },
   resume(){ UI.screen = 'career'; UI.tab = 'home'; render(); },
   newCareer(){
     if (!freeSlot()) { savesModal('You have 5 saves. Delete one to start a new career.'); return; }
-    S = null; rebuildRosters(); UI.screen = 'pick'; UI.pickLeague = UI.pickLeague || (DB.leagues[0] && DB.leagues[0].code); UI.pickClub = null; render();
+    S = null; useWorld(); rebuildRosters(); UI.screen = 'pick'; UI.pickLeague = UI.pickLeague || (DB.leagues[0] && DB.leagues[0].code); UI.pickClub = null; render();
   },
   pickLeague(d){ UI.pickLeague = d.code; UI.pickClub = null; render(); },
   pickClub(d){ const el = $('#mgr'); if (el) UI.mgr = el.value; UI.pickClub = +d.id; render(); },
@@ -7908,7 +7936,7 @@ function vMenu(){
     
     tile({a:'showSaves', c:'tb', icon:'saves', title:'My saves', sub:(UI.saves || []).length + ' of 5 careers'})].join('');
   return brandBar('<button class="btn sm ghost" data-a="logout">' + ic('logout') + 'Sign out</button>' + adminRound() + '<button class="themebtn acctbtn" data-a="goAccount" type="button" aria-label="Account">' + ic('user') + '</button>') +
-    '<main class="wrap menu-main"><div class="hi-row"><div><h1 class="hi">Hi, ' + esc(nm) + '</h1><p class="muted" style="margin:2px 0 0">What do you want to play today?</p></div></div>' + hero + '<div class="tiles">' + tiles + '</div>' + (DB.demo ? DEMO_NOTE : '') + '</main>';
+    '<main class="wrap menu-main"><div class="hi-row"><div><h1 class="hi">Hi, ' + esc(nm) + '</h1><p class="muted" style="margin:2px 0 0">What do you want to play today?</p>' + (DB.loadedAt && !DB.demo ? '<p class="small muted" style="margin:2px 0 0">Data updated: ' + esc(DB.loadedAt.slice(0, 10)) + '</p>' : '') + '</div></div>' + hero + '<div class="tiles">' + tiles + '</div>' + (DB.demo ? DEMO_NOTE : '') + '</main>';
 }
 SCREENS.menu = vMenu;
 
@@ -7999,8 +8027,8 @@ ALTPOS.unshift(["scott mctominay","CM,CAM,CDM"],["youri tielemans","CM,CDM,CAM"]
 function applyAltPos(){ Object.values(DB.players).forEach(p => { const h = ALTPOS.find(x => nameHas(p.full, x[0])); p.alt = h ? h[1].split(',').filter(z => z !== p.pos) : null; }); }
 const canPlay = (id, dp) => { const p = P(id); return !!p && (p.pos === dp || (p.alt && p.alt.indexOf(dp) >= 0)); };
 const _ingestPos = ingest;
-ingest = function(d){
-  _ingestPos(d);
+ingest = function(d, rev){
+  _ingestPos(d, rev);
   Object.values(DB.players).forEach(p => { const h = POSFIX.find(x => nameHas(p.full, x[0])); if (h) p.pos = h[1]; }); applyAltPos();
 };
 </script>
@@ -8111,7 +8139,7 @@ function applyRatingFix(){
     });
   });
 }
-{ const _ingestR = ingest; ingest = function(d){ _ingestR(d); try { applyRatingFix(); } catch (e) { console.error(e); } }; }
+{ const _ingestR = ingest; ingest = function(d){ _ingestR.apply(this, arguments); try { applyRatingFix(); } catch (e) { console.error(e); } }; }
 
 /* After the match: league phase = only the top 10 table, playoffs = only the bracket */
 function liveCupCards(C, pl){
@@ -9366,6 +9394,16 @@ function recentXfers(){
   const l = (S.xfers || []).filter(x => P(x.pid) && pClub(x.pid) === x.to).slice(0, 6);
   if (!l.length) return '';
   return '<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">Recent transfers</h3>' + l.map(xferRow).join('') + '</div>';
+}
+/* real transfers found by the daily update */
+function realXfers(){
+  const all = (DB.raw && DB.raw.transfers) || [];
+  const l = all.filter(x => P(x.id)).slice(0, 8);
+  if (!l.length) return '';
+  const side = id => DB.clubs[id] ? clubCrest(id, 'sm') + '<span>' + esc(cname(id)) + '</span>' : '<span class="muted">Other club</span>';
+  return '<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:800">Real transfers</summary>' +
+    '<p class="small muted" style="margin:6px 0">Real life. New careers start with these squads.</p>' +
+    l.map(x => '<div class="row" style="gap:8px;flex-wrap:wrap;padding:6px 0"><b>' + esc(P(x.id).name) + '</b>' + side(x.from) + '<span>\u2192</span>' + side(x.to) + '<span class="small muted">' + esc(String(x.d).split('-').reverse().join('.')) + '</span></div>').join('') + '</details>';
 }
 function healRosters(){
   if (!S || !S.xfers) return;
@@ -10747,6 +10785,9 @@ Show or hide password|Показать или скрыть пароль
 Forgot your password?|Забыли пароль?
 Ask the site owner to reset it. They can set a new password for you in the Google Sheet.|Попросите владельца сайта сбросить его: он может задать новый пароль в Google-таблице.
 Demo: made-up clubs.|Демо: вымышленные клубы.
+Real transfers|Реальные трансферы
+Real life. New careers start with these squads.|Из реальной жизни. Новые карьеры начинаются с этими составами.
+Other club|Другой клуб
 Try the demo with made-up clubs|Попробовать демо с вымышленными клубами
 Loading squads 2026/27…|Загрузка составов 2026/27…
 Loading squads…|Загрузка составов…
@@ -11770,6 +11811,7 @@ r(/^(.+) · (\d+)$/,(m,a,n)=>{const x=T(a);return x===a?m:x+' · '+n;});
 r(/^(.*)· your prize money (.+)$/,(m,a,b)=>T(a.trim())+' · ваши призовые '+b);
 r(/^(.+?) · Coach: (.+?) · (.+)$/,(m,a,b,c)=>T(a)+' · Тренер: '+b+' · '+T(c));
 r(/^Coach: (.+)$/,(m,a)=>'Тренер: '+a);
+r(/^Data updated: (.+)$/,(m,a)=>'Данные обновлены: '+a);
 r(/^They want about (.+)$/,(m,a)=>'Хотят около '+a);
 r(/^MD (\d+\/\d+) · (.+)$/,(m,a,b)=>'Тур '+a+' · '+T(b));
 r(/^(Next|next|Winner): (.+)$/,(m,a,b)=>(a==='Winner'?'Победитель: ':a==='next'?'далее: ':'Далее: ')+T(b));
