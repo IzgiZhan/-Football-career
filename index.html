@@ -1634,6 +1634,8 @@ html .btn.b-red:hover{background:rgba(229,51,75,.14)}
 .neg .sit-pic{margin:0 auto 12px}
 .mgc .mgrow{display:grid;gap:8px;max-width:520px}
 .mgc .mgrow>.btn{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:56px;padding:8px 14px;border-radius:14px;text-align:left}
+/* gap between an icon and its text in text links */
+html .link>svg{margin-right:8px!important}
 </style>
 </head>
 <body>
@@ -9849,7 +9851,7 @@ const num=s=>+String(s).replace(/\D/g,'');
 Object.assign(LOCAL,{
   async getData(){try{const r=await fetch('data.json',{cache:'no-cache'});if(r.ok)return await r.text();}catch(e){}return demo();},
   async register(l,p,e){e=String(e||'').trim().toLowerCase();if(!e.includes('@'))throw new Error('Enter your real email.');const m=mail(e),u=String(l||'').trim().toLowerCase();l=m.split('@')[0];const d=ok(await db.auth.signUp({email:m,password:p,options:{data:{nick:u}}}));if(u)store.set('fc:mail:'+u,m);if(!d.session)throw new Error('Check your email to confirm the account, then log in.');return me(l);},
-  async login(l,p){const u=String(l||'').trim().toLowerCase(),m=(!u.includes('@')&&store.get('fc:mail:'+u))||mail(u);const r=await db.auth.signInWithPassword({email:m,password:p});if(r.error){if(/invalid login/i.test(r.error.message))throw new Error(u.includes('@')?'Wrong email or password.':'Wrong password, or log in with your email instead of the username.');throw new Error(r.error.message);}return me(m.split('@')[0]);},
+  async login(l,p){const u=String(l||'').trim().toLowerCase(),found=u.includes('@')?'':(await db.rpc('login_email',{p_nick:u,p_pass:p})).data,m=found||(!u.includes('@')&&store.get('fc:mail:'+u))||mail(u);const r=await db.auth.signInWithPassword({email:m,password:p});if(r.error){if(/invalid login/i.test(r.error.message))throw new Error(u.includes('@')?'Wrong email or password.':'Wrong password, or log in with your email instead of the username.');throw new Error(r.error.message);}return me(m.split('@')[0]);},
   async session(){const u=await user();return JSON.stringify({login:u.email.split('@')[0],name:(u.user_metadata||{}).nick});},
   async setNick(t,v){await user();v=String(v||'').trim().slice(0,20);if(!v)throw new Error('Enter a name.');ok(await db.auth.updateUser({data:{nick:v}}));return JSON.stringify({name:v});},
   async changePassword(t,o,n){const u=await user();ok(await db.auth.signInWithPassword({email:u.email,password:o}));ok(await db.auth.updateUser({password:n}));return JSON.stringify({token:'sb'});},
