@@ -3176,7 +3176,8 @@ function pClub(id){ if (S && S.moves[id] !== undefined) return S.moves[id]; cons
 function pOvr(id){ const p = P(id); return clamp(Math.round(p.ovr + (S ? (S.dev[id] || 0) : 0)), 30, 99); }
 function pPot(id){ return Math.max(pOvr(id), P(id).pot); }
 const curYear = () => S ? S.year : DB.season;
-function pAge(id){ const d = P(id).dob; if (!d) return 25; const y = +d.slice(0, 4), m = +d.slice(5, 7); return curYear() - y - (m > 7 ? 1 : 0); }
+/* age reached in the season's starting year: born in 2007 is 19 in season 2026/27 */
+function pAge(id){ const d = P(id).dob; if (!d) return 25; return curYear() - +d.slice(0, 4); }
 const grp = id => POS[P(id).pos];
 /* Market value in EUR millions. Calibrated on Transfermarkt 2026 values:
    a prime-age player (25-27, potential = rating) follows VAL_PTS, then age, youth potential and goalkeepers adjust it. */
@@ -4890,7 +4891,8 @@ function headPart(id){
     ,27:CAP() + '<circle cx="32" cy="1.8" r="4.2" fill="' + hc + '"/><path d="M24.6 11 C25 6 28 3.6 31 3 M28.4 11.6 C28.6 7 30 4.6 32 3.6 M32 11.6 V4 M35.6 11.6 C35.4 7 34 4.6 32 3.6 M39.4 11 C39 6 36 3.6 33 3" stroke="' + hl + '" stroke-width="1" fill="none" stroke-linecap="round"/>'
     ,24:'<path d="M20.8 21 C19.2 6 26 1.4 32 1.4 C38 1.4 44.8 6 43.2 21 C42.6 14.6 41 10.8 38.4 8.8 C36 7 34 6.4 32 6.4 C30 6.4 28 7 25.6 8.8 C23 10.8 21.4 14.6 20.8 21Z" fill="' + hc + '"/><path d="M32 6.6 C31 4.6 29.6 3.4 27.6 2.8 M33.4 6.6 C34.6 4.6 36.4 3.4 38.4 3 M26.4 9.4 C25 7.4 23.6 6 22.2 5.4 M37.8 9.4 C39.2 7.4 40.6 6 42 5.4 M22.4 16 C22.2 13 22.6 11 23.4 9.4 M41.6 16 C41.8 13 41.4 11 40.6 9.4" stroke="' + hl + '" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".85"/>'
   };
-  const top = L.st === 23 ? '<path d="M21.6 15 C21 6 26 2.6 32 2.6 C38 2.6 43 6 42.4 15 C40.6 10.6 37 9.4 32 9.4 C27 9.4 23.4 10.6 21.6 15Z" fill="' + hc + '"/>' + [[23,10],[23.6,6.8],[26,4.6],[29,3.2],[32,2.8],[35,3.2],[38,4.6],[40.4,6.8],[41,10],[26.4,8],[29.6,6.4],[33,6],[36.4,7],[38.6,9],[28,9],[32,8.6],[35.6,9]].map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="1.5" fill="' + hc + '" stroke="' + shade(hc, 0.3) + '" stroke-width=".35"/>').join('') : L.st === 22 ? '<path d="M21 18 C18.6 5 25 1 32 1.6 C39 1 45.4 5 43 18 C42 12 40 9.6 36 9 C34 8.8 33 7 32 5.6 C31 7 30 8.8 28 9 C24 9.6 22 12 21 18Z" fill="' + hc + '"/><path d="M21.6 11.6 C26 8.4 38 8.4 42.4 11.6" fill="none" stroke="#050505" stroke-width="2"/>' : topX[L.st] || [
+  const hx = L.st >= 100 ? hairExtra(L.st, hc, sk, L.flip) : {back:'', top:''};
+  const top = L.st >= 100 ? hx.top : L.st === 23 ? '<path d="M21.6 15 C21 6 26 2.6 32 2.6 C38 2.6 43 6 42.4 15 C40.6 10.6 37 9.4 32 9.4 C27 9.4 23.4 10.6 21.6 15Z" fill="' + hc + '"/>' + [[23,10],[23.6,6.8],[26,4.6],[29,3.2],[32,2.8],[35,3.2],[38,4.6],[40.4,6.8],[41,10],[26.4,8],[29.6,6.4],[33,6],[36.4,7],[38.6,9],[28,9],[32,8.6],[35.6,9]].map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="1.5" fill="' + hc + '" stroke="' + shade(hc, 0.3) + '" stroke-width=".35"/>').join('') : L.st === 22 ? '<path d="M21 18 C18.6 5 25 1 32 1.6 C39 1 45.4 5 43 18 C42 12 40 9.6 36 9 C34 8.8 33 7 32 5.6 C31 7 30 8.8 28 9 C24 9.6 22 12 21 18Z" fill="' + hc + '"/><path d="M21.6 11.6 C26 8.4 38 8.4 42.4 11.6" fill="none" stroke="#050505" stroke-width="2"/>' : topX[L.st] || [
     CAP(),
     '<path d="M21.7 17.5 C21.5 6.5 26.5 3 32 3 C37.5 3 42.5 6.5 42.3 17.5 C40.8 12.2 37 10.6 32 10.6 C27 10.6 23.2 12.2 21.7 17.5Z" fill="' + hc + '" opacity=".9"/>',
     '',
@@ -4911,7 +4913,7 @@ function headPart(id){
     : L.beard === 4 ? '<path d="M28.6 28 C29.6 33 34.4 33 35.4 28 C34.4 29.6 29.6 29.6 28.6 28Z" fill="' + hc + '"/>' : '';
   const tilt = (hv >>> 19) % 3 === 0 ? 0.5 : 0;
   const stach = (L.beard === 3 || L.beard === 4 || (L.beard === 0 && !L.known && (hv >>> 21) % 100 < 10)) ? '<path d="M28.2 24.4 C30 23.4 34 23.4 35.8 24.4 C34 25 30 25 28.2 24.4Z" fill="' + hc + '"/>' : '';
-  return back + tied + locks + '<ellipse cx="' + earx + '" cy="18.4" rx="' + (1.9 * big) + '" ry="' + (3 * big) + '" fill="' + sd + '"/><ellipse cx="' + (64 - earx) + '" cy="18.4" rx="' + (1.9 * big) + '" ry="' + (3 * big) + '" fill="' + sd + '"/><path d="' + HEAD + '" fill="' + sk + '"/>' +
+  return hx.back + back + tied + locks + '<ellipse cx="' + earx + '" cy="18.4" rx="' + (1.9 * big) + '" ry="' + (3 * big) + '" fill="' + sd + '"/><ellipse cx="' + (64 - earx) + '" cy="18.4" rx="' + (1.9 * big) + '" ry="' + (3 * big) + '" fill="' + sd + '"/><path d="' + HEAD + '" fill="' + sk + '"/>' +
     '<path d="M24 24 C25.6 29.6 28 31.6 32 31.6 C36 31.6 38.4 29.6 40 24 C39.4 28.4 36.6 30.4 32 30.4 C27.4 30.4 24.6 28.4 24 24Z" fill="' + sd + '" opacity=".3"/>' + top + beard + stach +
     '<path d="M' + (32 - ex - 3.3) + ' ' + (13.9 + tilt) + ' L' + (32 - ex + 2.1) + ' ' + (14.9 - tilt) + ' M' + (32 + ex + 3.3) + ' ' + (13.9 + tilt) + ' L' + (32 + ex - 2.1) + ' ' + (14.9 - tilt) + '" stroke="' + (L.brow || (lum(hc) > 0.45 ? shade(hc, 0.3) : hc)) + '" stroke-width="' + (L.bw || bw) + '" stroke-linecap="round" fill="none"/>' +
     '<ellipse cx="' + (32 - ex) + '" cy="' + ey + '" rx="2" ry="1.1" fill="#fff"/><ellipse cx="' + (32 + ex) + '" cy="' + ey + '" rx="2" ry="1.1" fill="#fff"/><circle cx="' + (32 - ex + 0.2) + '" cy="' + ey + '" r="1" fill="' + ic1 + '"/><circle cx="' + (32 + ex - 0.2) + '" cy="' + ey + '" r="1" fill="' + ic1 + '"/>' +
@@ -7187,7 +7189,7 @@ function mtDraw(mt){
     if (p.gk && !p.lie) [-1, 1].forEach(d => { g.fillStyle = '#fff'; g.strokeStyle = '#10161f'; g.lineWidth = Math.max(1, 0.2 * sc); g.beginPath(); g.arc(px + d * rad * 1.15, py + rad * 0.15, rad * 0.38, 0, 7); g.fill(); g.stroke(); });
     if (p.lie && p.state !== 'hurt') { for (let q = 0; q < 3; q++) { const aa = mt.t * 5 + q * 2.1; g.fillStyle = '#ffd400'; g.beginPath(); g.arc(px + Math.cos(aa) * rad * 1.1, py - rad * 1.45 + Math.sin(aa) * rad * 0.3, rad * 0.17, 0, 7); g.fill(); } }
     g.fillStyle = p.gk ? '#fff' : mtInk(col); g.font = '800 ' + numFs + 'px sans-serif'; g.fillText(String(p.num), px, py + sc * 0.12);
-    if (p.s === liveMine() && p.id === mt.capId) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(px - rad * 0.95, py - rad * 0.8, rad * 0.55, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = '900 ' + Math.round(rad * 0.85) + 'px sans-serif'; g.fillText('C', px - rad * 0.95, py - rad * 0.76); }
+    if (p.s === liveMine() && p.id === mt.capId) { g.save(); g.translate(px - rad * 0.95, py - rad * 0.35); g.rotate(-0.25); g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 1; g.fillRect(-rad * 0.6, -rad * 0.38, rad * 1.2, rad * 0.76); g.strokeRect(-rad * 0.6, -rad * 0.38, rad * 1.2, rad * 0.76); g.fillStyle = '#111'; g.font = '900 ' + Math.round(rad * 0.7) + 'px sans-serif'; g.fillText('C', 0, rad * 0.04); g.restore(); }
     if (p.state === 'hurt') { const by = py - rad * 2 + Math.sin(mt.t * 6) * rad * 0.18, q = rad * 0.72;
       g.fillStyle = '#fff'; g.beginPath(); g.arc(px, by, q, 0, 7); g.fill();
       g.fillStyle = '#e5173f'; g.fillRect(px - q * 0.62, by - q * 0.2, q * 1.24, q * 0.4); g.fillRect(px - q * 0.2, by - q * 0.62, q * 0.4, q * 1.24); }
@@ -12297,18 +12299,28 @@ vHome=function(){
 @media(max-width:640px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rtile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:14px;border:2px solid var(--rc);background:var(--surface-2);color:var(--text);cursor:pointer;font:inherit;min-width:0}
 .rtile .rl{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px}
-.rb{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--rc);color:#111;font:900 11px/1 sans-serif;flex:none}
+.rb{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--rc);color:#111;font:900 11px/1 sans-serif;flex:none}
 .rtile b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .rtile small{color:var(--muted);font-size:11px;text-align:center}
-.chip .hd .rbs{position:absolute;left:-7px;top:-5px;display:flex;flex-direction:column;gap:2px;z-index:3}
-.chip .hd .rbs .rb{width:16px;height:16px;font-size:10px}
+.chip .hd .armb{position:absolute;left:-6px;bottom:30%;z-index:3;width:24px;height:15px;display:grid;place-items:center;background:#ffd23f;color:#111;font:900 11px/1 sans-serif;border:1.5px solid #111;border-radius:4px;transform:rotate(-14deg)}
 .rlist{display:grid;gap:6px;max-height:60vh;overflow:auto}
 .rlist button{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:2px solid transparent;background:var(--surface-2);color:var(--text);font:inherit;text-align:left;cursor:pointer}
-.rlist button.on{border-color:var(--rc)}.rlist button span.n{flex:1;font-weight:700}.rlist small{color:var(--muted)}
+.rlist button.on{border-color:var(--rc)}
+.rlist button.rxi{background:#17503a;color:#fff}.rlist button.rxi small{color:#a7f3c8}
+.rlist button.rsub{background:var(--surface-2);opacity:.65}.rlist button.rsub.on{opacity:1}
+.rlist button.rauto{justify-content:center}.rlist .auto svg{width:24px;height:24px}
+.rlist{overflow-x:hidden}
+.rb svg{width:78%;height:78%}.rtile small svg{width:14px;height:14px;vertical-align:middle}.rlist button span.n{flex:1;font-weight:700}.rlist small{color:var(--muted)}
 </style>
 <script id="roles-and-moves">
 /* ---------- team roles ---------- */
 const ROLES={cap:['C','Captain','#ffd23f'],pk:['P','Penalties','#ff6b81'],fk:['F','Free kicks','#4fd1ff'],ck:['K','Corners','#7ee081']};
+const ROLE_SVG=b=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+b+'</svg>';
+const ROLE_IC={
+  cap:ROLE_SVG('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M14.5 10.2a3 3 0 1 0 0 3.6"/>'),
+  pk:ROLE_SVG('<path d="M3 17V5h18v12"/><circle cx="12" cy="17.5" r="3" fill="#111"/>'),
+  fk:ROLE_SVG('<circle cx="5" cy="18" r="2.6" fill="#111"/><path d="M5 13C7 5 14 3 19 8"/><path d="M19.5 4v4.5H15"/><path d="M12 21v-6M16 21v-6M20 21v-6"/>'),
+  ck:ROLE_SVG('<path d="M7 21V3"/><path d="M7 4l11 3.5L7 11" fill="#111"/><path d="M3 21h9a5 5 0 0 0-5-5"/>')};
 const SPEC={pk:/\bkane\b|lewandowski|cristiano|\bmessi\b|mbappe|cole palmer|mohamed salah|\bsaka\b|toney/,
   fk:/\bmessi\b|ward.?prowse|calhanoglu|alexander.?arnold|dybala|declan rice|raphinha/,
   ck:/alexander.?arnold|declan rice|odegaard|bruno fernandes|\bsaka\b|kimmich|de bruyne|raphinha/};
@@ -12335,9 +12347,9 @@ const roleSquad=()=>(ROSTER[S.club]||[]).filter(id=>P(id)&&pClub(id)===S.club);
 function rolePick(k){
   const r=ROLES[k],xi=userXI().filter(x=>x!=null),cur=String((S.mg&&S.mg[k])||'');
   const list=roleSquad().filter(id=>k==='cap'||grp(id)!=='GK').sort((a,b)=>(xi.includes(b)-xi.includes(a))||roleScore(k,b)-roleScore(k,a));
-  openModal('<h2 style="--rc:'+r[2]+'"><span class="rb">'+r[0]+'</span> '+r[1]+'</h2><div class="rlist" style="--rc:'+r[2]+'">'+
-    '<button data-rset="'+k+'" data-id="" class="'+(cur?'':'on')+'"><span class="n">Auto: best specialist</span></button>'+
-    list.map(id=>'<button data-rset="'+k+'" data-id="'+id+'" class="'+(cur===String(id)?'on':'')+'">'+avatar(id)+'<span class="n">'+esc(P(id).name)+'<br><small>'+P(id).pos+(xi.includes(id)?' · starting':' · not starting')+'</small></span>'+ovrBadge(pOvr(id))+'</button>').join('')+'</div>');
+  openModal('<h2 style="--rc:'+r[2]+'"><span class="rb">'+ROLE_IC[k]+'</span> '+r[1]+'</h2><div class="rlist" style="--rc:'+r[2]+'">'+
+    '<button data-rset="'+k+'" data-id="" title="Auto" aria-label="Auto" class="rauto'+(cur?'':' on')+'"><span class="auto">'+ic('zap')+'</span></button>'+
+    list.map(id=>'<button data-rset="'+k+'" data-id="'+id+'" class="'+(xi.includes(id)?'rxi':'rsub')+(cur===String(id)?' on':'')+'">'+avatar(id)+'<span class="n">'+esc(P(id).name)+'<br><small>'+P(id).pos+'</small></span>'+ovrBadge(pOvr(id))+'</button>').join('')+'</div>');
 }
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-rpick]');if(t){rolePick(t.dataset.rpick);return;}
@@ -12347,14 +12359,14 @@ document.addEventListener('click',ev=>{
   const squad=vSquad;
   vSquad=function(){
     let h=squad.apply(this,arguments);
-    const xi=userXI().filter(x=>x!=null),badges={};
+    const xi=userXI().filter(x=>x!=null);
     const tiles=Object.keys(ROLES).map(k=>{
       const r=ROLES[k],id=roleMan(k,xi),cur=String((S.mg&&S.mg[k])||''),chosen=cur&&P(+cur);
-      if(id!=null)(badges[id]||(badges[id]=[])).push(k);
-      const note=!cur?'Auto':String(id)===cur?'Your choice':chosen?esc(pShort(+cur))+' is not starting':'Auto';
-      return '<button class="rtile" style="--rc:'+r[2]+'" data-rpick="'+k+'"><span class="rl"><span class="rb">'+r[0]+'</span>'+r[1]+'</span>'+(id!=null?avatar(id)+'<b>'+esc(pShort(id))+'</b>':'<b>None</b>')+'<small>'+note+'</small></button>';
+      const note=cur&&String(id)===cur?ic('check'):chosen?ic('swap')+' '+esc(pShort(+cur)):ic('zap');
+      return '<button class="rtile" style="--rc:'+r[2]+'" data-rpick="'+k+'"><span class="rl"><span class="rb">'+ROLE_IC[k]+'</span>'+r[1]+'</span>'+(id!=null?avatar(id)+'<b>'+esc(pShort(id))+'</b>':'<b>None</b>')+'<small>'+note+'</small></button>';
     }).join('');
-    h=h.replace(/(data-pid="(\d+)"[^>]*><span class="hd">)/g,(m,a,id)=>badges[id]?a+'<span class="rbs">'+badges[id].map(k=>'<span class="rb" style="--rc:'+ROLES[k][2]+'">'+ROLES[k][0]+'</span>').join('')+'</span>':m);
+    const cap=roleMan('cap',xi);
+    h=h.replace(/(data-pid="(\d+)"[^>]*><span class="hd">)/g,(m,a,id)=>+id===cap?a+'<span class="armb" title="Captain">C</span>':m);
     return '<div class="card roles"><h3>Team roles</h3><div class="rgrid">'+tiles+'</div></div>'+h;
   };
 })();
@@ -12453,7 +12465,7 @@ function mtPlayerFig(g,mt,p,px,gy,rad){
   if(pose==='knee'){g.strokeStyle='rgba(225,255,225,.65)';g.lineWidth=h*.035;for(let q=0;q<4;q++){g.beginPath();g.moveTo(x+h*.25,y-q*h*.025);g.lineTo(x+h*(.55+q*.09),y-q*h*.05);g.stroke();}}
   const t=c?mt.t-c.t0+(c.lag||0):mt.t;
   if(pose==='siu'&&(t%1.6)/1.6>=.5&&(t%1.6)/1.6<.8){const r=((t%1.6)/1.6-.5)/.3;g.strokeStyle='rgba(255,255,255,'+(1-r)+')';g.lineWidth=h*.04;g.beginPath();g.ellipse(x,y,h*(.2+r*.8),h*(.06+r*.22),0,0,7);g.stroke();}
-  mtFigure(g,x,y,h,{pose,t,shirt:p.gk?k.gk:k.c1,sleeve:p.gk?k.gk:k.c1,shorts:p.gk?'#111':k.c2,skin:L.sk||'#e9bd95',hair:L.st===3?null:L.hc||'#3a2a1c',num:p.num,flip:c&&c.flip});
+  mtFigure(g,x,y,h,{head:mtFace(p.id),pose,t,shirt:p.gk?k.gk:k.c1,sleeve:p.gk?k.gk:k.c1,shorts:p.gk?'#111':k.c2,skin:L.sk||'#e9bd95',hair:L.st===3?null:L.hc||'#3a2a1c',num:p.num,flip:c&&c.flip});
   const fs=Math.max(9,Math.round(rad*(star?1.15:.9)));
   if(p.name&&(!c||star))mtLabel(g,p.name,x,y+fs,fs);
   if(star&&!moving){g.font='900 '+Math.round(rad*1.5)+'px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#0b0f14';const ty=y+fs*2.5;g.strokeText(CEL_NAME[c.type]||'',x,ty);g.fillStyle='#ffd23f';g.fillText(CEL_NAME[c.type]||'',x,ty);}
@@ -12791,4 +12803,69 @@ vHome=function(){
   return c?h.replace('<div class="newscards">',()=>'<div class="newscards">'+c):h;
 };
 })();
+</script>
+<script id="unique-hair">
+/* ---------- distinct hairstyles: the silhouette differs, not only a line on the forehead ---------- */
+function hairExtra(st,hc,sk,flip){
+  const hi=shade(hc,.4),lo=lum(hc)>.3?shade(hc,.3):'#6b5a50';
+  const P_=(d,f,x)=>'<path d="'+d+'" fill="'+(f||hc)+'"'+(x||'')+'/>';
+  const L_=(d,c,w)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>';
+  const C_=(a,f)=>a.map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+q[2]+'" fill="'+(f||hc)+'"/>').join('');
+  const cap=o=>P_('M21.4 18 C20 6 26 2.6 32 2.6 C38 2.6 44 6 42.6 18 C41.6 12.6 38 11 32 11 C26 11 22.4 12.6 21.4 18Z',hc,o?' opacity="'+o+'"':'');
+  let back='',top='';
+  switch(st){
+    case 100: top=cap('.38')+L_('M23 11.5 C26 9.4 38 9.4 41 11.5',hc,.7); break;
+    case 101: top=cap('.45')+P_('M24 11 C21 4 26 .4 33 .6 C40 .2 45 2 42 7 C41 9 41 10 40.6 11.4 C36 9 29 9 24 11Z')+L_('M27 8 C28 3 34 1.6 40 2.6 M31 9 C32 5 36 3.8 40 4.6',hi,.8); break;
+    case 102: top=P_('M21 19 C18 5 27 .8 36 2 C46 3 46 11 43 19 C42.6 13 40 10 36 9 C32 13 26 14.6 22.6 14 C22 15.4 21.4 17 21 19Z')+L_('M36 2.6 L35.6 8.8','#00000055',1)+L_('M34 5 C30 9 26 11 22.6 12',hi,.8); break;
+    case 103: back=C_([[32,12,13.6],[21,13,7],[43,13,7],[24,6,6.4],[40,6,6.4],[32,4.6,6.6],[19.6,19,5],[44.4,19,5]]); top=P_('M21.6 15 C22 7 27 6 32 6 C37 6 42 7 42.4 15 C39 10.6 36 10 32 10 C28 10 25 10.6 21.6 15Z'); break;
+    case 104: top=cap()+C_([[22,12,3.6],[22.4,7,4],[26,4,4.2],[31,3,4.4],[36,3.4,4.4],[40.6,6,4],[42.4,11,3.6],[26,10,3],[30,11,3.2],[34.4,9.4,3],[38,11,2.8]])+L_('M24 6 q2 -3 4 0 M31 4 q2 -3 4 0 M37 8 q2 -3 4 0 M28 10 q2 -2 3 0',hi,.8); break;
+    case 105: back=P_('M22 8 C15 14 18 27 16 37 C20 40 25 38 26 34 L26 14Z M42 8 C49 14 46 27 48 37 C44 40 39 38 38 34 L38 14Z'); top=P_('M21 22 C18 6 26 1.6 32 1.6 C38 1.6 46 6 43 22 C42 14 38 9 32 5.6 C26 9 22 14 21 22Z')+L_('M32 2.4 L32 5.6','#00000055',.9); break;
+    case 106: top=cap()+C_([[32,3.4,4.6]])+L_('M28.6 4.6 C31 6 33 6 35.4 4.6','#00000070',1.2)+L_('M25 10 C26 7 29 5.6 31 5.6 M39 10 C38 7 35 5.6 33 5.6',hi,.7); break;
+    case 107: top=cap()+P_('M21.6 12 L20 5 L25 7 L25.4 .8 L29.4 5 L32.6 0 L34.6 5.4 L40 1.2 L39.4 7 L45 6 L42 12.6 C38 9 26 9 21.6 12Z'); break;
+    case 108: top=cap('.25')+P_('M28.4 11 C28 6 27.6 3 29 .8 L31 2.4 L33 .4 L35 2.4 L36.6 1 C36.6 4 36 7 35.6 11Z')+L_('M30.6 10 L30.4 3 M33.4 10 L33.8 3',hi,.6); break;
+    case 109: top=P_('M20.6 23 C17 4 27 1.4 32 1.4 C37 1.4 47 4 43.4 23 L41.4 23 L41 13 C35 14.6 29 14.6 23 13 L22.6 23Z')+L_('M26 12.6 L27 5 M30 13.4 L31 4 M34 13.4 L34.6 4.6 M38 12.6 L38 6',hi,.6); break;
+    case 110: top=cap()+[20.6,23,19.4,41,43.4,44.6].map((x,i)=>L_('M'+(i<3?23:41)+' 7 Q'+x+' 10 '+x+' '+(17+(i%3)*4),hc,2.8)).join('')+[24,27.5,31,34.5,38].map((x,i)=>L_('M'+x+' 6 Q'+(x-1)+' 2 '+(x+(i<2?-3:3))+' '+(2.6+(i%2)*2),hc,2.8)).join(''); break;
+    case 111: top=cap('.7')+[23.4,26.6,29.8,33,36.2,39.4].map(x=>L_('M'+x+' 11.6 Q'+(x+(32-x)*.12)+' 6 '+(x+(32-x)*.3)+' 3',hc,2)+L_('M'+x+' 11 Q'+(x+(32-x)*.12)+' 6 '+(x+(32-x)*.3)+' 3.4',hi,.45)).join(''); break;
+    case 112: back=P_('M22 10 C17 16 19 23 20 28 C23 28 25 26 25 22Z M42 10 C47 16 45 23 44 28 C41 28 39 26 39 22Z'); top=P_('M20.8 18 C18 4 27 1 32 1.4 C38 1 46 4 43.2 18 C41 11 37 9 32 9 C27 9 23 11 20.8 18Z')+L_('M21.6 11 C27 8 37 8 42.4 11','#f2f2f2',2.4); break;
+    case 113: top='<ellipse cx="28.4" cy="7.6" rx="3.4" ry="1.7" fill="#fff" opacity=".35" transform="rotate(-20 28.4 7.6)"/>'; break;
+    case 115: top=cap('.4')+P_('M22.4 12 L21.6 1.4 C26 .2 38 .2 42.4 1.4 L41.6 12 C36 9 28 9 22.4 12Z')+L_('M23.4 2.6 L40.6 2.6',hi,.8); break;
+    case 116: back=P_('M22 8 C14 13 17 20 15.6 26 C18 25 19 27 17.6 29 C22 30 25 27 25 24Z M42 8 C50 13 47 20 48.4 26 C46 25 45 27 46.4 29 C42 30 39 27 39 24Z'); top=P_('M20 21 C16 5 26 .8 33 1.6 C42 1 48 8 44 21 C43 17 41 16 42 13 C39 12 37 8 36 7 C33 11 27 12 24 11 C23 14 20.6 17 20 21Z')+L_('M24 6 C27 3 30 8 34 4 M36 4 C39 4 41 7 42 10',hi,.8); break;
+    case 117: back=P_('M39 4 C50 2 52 14 47 27 C46 20 44 15 40 11Z')+L_('M41 6 C45 8 47 13 46.6 19',hi,.7); top=cap()+L_('M25 10 C28 5 34 4 40 6 M23.6 13 C24 9 27 6 30 5',hi,.7)+C_([[41,6,2.2]],'#e5334b'); break;
+    case 118: top=cap('.3')+P_('M24 11.6 C22 3 28 1 33 1.4 C40 1.6 43 5 40 11.6 C37 8.6 28 8.6 24 11.6Z')+L_('M26 9 C27 4 31 3 37 3.4 M29 9 C30 6 33 5 38 6',hi,.9); break;
+    case 119: top=cap('.55')+'<g fill="#e8d27a">'+[[25,7,3.2],[28.6,4.4,3.6],[33,3.8,3.8],[37.2,5,3.4],[40,8,2.6],[31,7.4,3],[35.6,7.6,3]].map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+q[2]+'"/>').join('')+'</g>'+L_('M27 6 q2 -2 3 0 M33 5 q2 -2 3 0','#a98f3a',.7); break;
+    case 120: top=P_('M20.8 19 C18 4 28 .6 34 1.4 C45 2 45 11 43 19 C42 15 41 13 40 11 L37 14.6 L36.4 10.6 L31 15 L31.4 10.6 L24.6 15.4 L25 11.6 C23 13 21.6 16 20.8 19Z')+L_('M25 9 C28 4 34 3 39 5',hi,.8); break;
+    case 121: top=cap()+[[22.6,11],[23,7],[25.6,4],[29,2.4],[33,2],[37,3],[40,5.6],[41.6,9.6],[27,8],[32,6.6],[37,8]].map(q=>L_('M'+q[0]+' '+(q[1]+2)+' l'+((q[0]-32)*.18)+' -3.6',hc,2.5)+'<circle cx="'+(q[0]+(q[0]-32)*.18)+'" cy="'+(q[1]-1.6)+'" r=".6" fill="'+lo+'"/>').join(''); break;
+  }
+  const m=s=>s&&flip?'<g transform="translate(64 0) scale(-1 1)">'+s+'</g>':s;
+  return {back:m(back),top:m(top)};
+}
+(function(){
+  const prev=lookOf;
+  const LIGHT=[101,103,109,113,105,102,107,116,100,106,104,108,115,117,118,119,120,112,3,16];
+  const DARK=[111,103,101,110,113,121,115,108,100,106,119,112,104,3];
+  const SHORT=[0,102,101,118,120,109,107,100];
+  const PLAIN=[0,1,4,9];
+  const clean=id=>{const p=P(id);return p?String(p.full||''):'';};
+  lookOf=function(id){
+    const L=prev.apply(this,arguments);
+    if(typeof id!=='number')return L;
+    const p=P(id); if(!p||customLooks()[clean(id)])return L;
+    const known=L.known||p.look||FIXLOOK.some(x=>nameHas(clean(id),x[0]))||LOOKS.some(x=>nameHas(clean(id),x[0]));
+    const flip=(hash('f'+id)>>>0)%2===1;
+    if(known&&!PLAIN.includes(L.st))return L;
+    /* neighbours in one squad take different styles: the player's place in the squad picks the style */
+    const c=pClub(id),mates=(c>0&&ROSTER[c]&&ROSTER[c].includes(id)?ROSTER[c]:[id]).slice().sort((a,b)=>a-b),n=Math.max(0,mates.indexOf(id));
+    let pool=known?SHORT:(L.skI>=3?DARK:LIGHT);
+    let st=pool[(n+(c>0?c%pool.length:0))%pool.length];
+    if(st===113&&pAge(id)<29)st=known?0:(L.skI>=3?121:104);
+    return Object.assign({},L,{st,flip});
+  };
+})();
+/* the same face on the pitch figures as in the squad */
+const MT_PH=new Map();
+function mtFace(id){
+  let im=MT_PH.get(id);
+  if(!im){im=new Image();try{im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 0 36 40" width="144" height="160">'+headPart(id)+'</svg>');}catch(e){}MT_PH.set(id,im);}
+  return im;
+}
 </script>
