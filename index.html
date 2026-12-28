@@ -4482,6 +4482,19 @@ function release(id){
   addNews('Contract ended: ' + P(id).name + ' is now a free agent.');
   return {ok:true, msg:'Contract ended.'};
 }
+/* transfer offers: label, validity and how far the buyer will go */
+function offerLabel(o){
+  if (!o.swap) return money(o.fee);
+  const extra = o.fee > 0.04 ? ' + ' + money(o.fee) : o.fee < -0.04 ? ' (you pay ' + money(-o.fee) + ')' : '';
+  return P(o.swap).name + extra;
+}
+function offerValid(o){ return pClub(o.pid) === S.club && (!o.swap || pClub(o.swap) === o.club); }
+function offerCap(o){
+  if (o.max != null) return;
+  const base = Math.max(Math.abs(o.fee), o.swap ? pValue(o.pid) * 0.2 : 0);
+  o.max = Math.round((o.fee + base * (0.06 + (hash(String(o.id)) % 22) / 100)) * 10) / 10;
+}
+function offerSlack(o){ return Math.max(0.1, Math.abs(o.max) * 0.12); }
 function aiOffers(){
   Object.keys(S.listed).map(Number).forEach(pid => {
     if (pClub(pid) !== S.club || R() > 0.4) return;
