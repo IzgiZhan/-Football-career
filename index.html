@@ -12183,7 +12183,7 @@ const SWAP={},KEEP=['\u{1F170}','\uFE0F','\u26BD','\u{1F45F}','\u{1F691}','\u274
 const CARD={'\u{1F7E8}':'#ffd400','\u{1F7E5}':'#e8344a'};
 function fix(n){
   const t=n.nodeValue,el=n.parentElement;
-  if(!t||!el||!has(t)||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(el.tagName)||el.closest('.nrace,#onl'))return;
+  if(!t||!el||!has(t)||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(el.tagName)||el.closest('.nrace,#onl,.lbl-emo'))return;
   if(el.namespaceURI!=='http://www.w3.org/1999/xhtml'||el.tagName==='OPTION'||el.tagName==='TITLE'){n.nodeValue=t.replace(RE,'');return;}
   const f=document.createDocumentFragment();let buf='';
   const flush=()=>{if(buf){f.appendChild(document.createTextNode(buf));buf='';}};
@@ -13290,6 +13290,68 @@ html body [data-a="pickLeague"]>.crest,html body [data-a="viewLg"]>.crest,html b
 html body .h2em>.crest,html body .h2em>img{width:54px!important;height:54px!important;padding:3px!important}
 html body .lgh:not(.eu){width:36px;height:36px}
 </style>
+<style id="icon-labels-css">
+.lbl-emo{font-style:normal;white-space:nowrap}
+</style>
+<script id="icon-labels">
+(function(){
+/* неважные подписи -> значки (название видно при наведении) */
+const ICON={'Attack':'⚔️','Midfield':'⚙️','Defence':'🛡️','Board':'👔','Morale':'🙂','Fitness':'🔋',
+'Captain':'©️','Penalties':'🥅','Free kicks':'🎯','Corners':'🚩','Team roles':'👥',
+'Top transfer':'💸','Top players':'⭐','Latest news':'📰','Club news':'📰',
+'Position':'📍','League':'🏆','Sort':'↕️','Max age':'🎂','Min OVR':'📈','Max price, €M':'💶',
+'Age':'🎂','Price':'💶','Goals':'⚽','Assists':'👟','Stadium':'🏟️','Current number':'✅','Free':'🆓',
+'Play a friend online':'🎮',
+'World news':'🌍','Next match':'📅','Next matches':'📅','Pre-season':'☀️','Formation':'📋','Transfers':'🔁','Budget':'💰','Stamina':'⚡','Spirit':'🔥','Top scorers':'⚽','Top assists':'👟','Injuries':'🚑','News':'📰','Trophies':'🏆','Calendar':'📅','Fixtures':'📅','Results':'📊','Table':'📊','Finances':'💰','Contract':'📝','Salary':'💵','Wage':'💵','Value':'💎','Coach':'👔','Stats':'📈','Matches':'🏟️'};
+const HIDE=['What do you want to play today?','Demo: made-up clubs.','The biggest club night in Europe','League phase: 8 matches for every club.'];
+function fix(n){
+  const t=(n.nodeValue||'').trim(),el=n.parentElement;
+  if(!t||!el||/^(SCRIPT|STYLE|OPTION|TITLE|TEXTAREA)$/.test(el.tagName)||el.closest('.lbl-emo,[data-a="tab"]'))return;
+  if(HIDE.includes(t)){el.style.display='none';return;}
+  const m=t.match(/^Transfers open until (.+?)\.?$/),icon=m?'🔁':Object.prototype.hasOwnProperty.call(ICON,t)?ICON[t]:null;
+  if(!icon)return;
+  const e=document.createElement('span');e.className='lbl-emo';e.title=t;e.setAttribute('aria-label',t);e.textContent=m?icon+' '+m[1]:icon;
+  /* рядом уже есть значок: второй не нужен, просто убираем слово */
+  const box=el.closest('.rt-n')||el;
+  if(box.querySelector(':scope>svg')){e.textContent=m?m[1]:'';box.title=t;}
+  n.replaceWith(e);
+}
+function walk(r){if(r.nodeType===3)return fix(r);const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(fix);}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')fix(m.target);else m.addedNodes.forEach(walk);}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+walk(document.body);
+})();
+</script>
+<style id="one-play-and-emblems">
+/* одна кнопка игры везде */
+html body button[data-a="play"],html body button[data-a="liveGo"]{display:flex!important;align-items:center;justify-content:center;width:100%!important;max-width:320px!important;height:56px!important;min-height:56px;margin:8px auto!important;padding:0!important;border:0!important;border-radius:16px!important;background:#16a34a!important;color:#fff!important;font-size:0!important;box-shadow:none!important}
+html body button[data-a="play"]>*,html body button[data-a="liveGo"]>*{display:none!important}
+html body button[data-a="play"]::after,html body button[data-a="liveGo"]::after{content:"\25B6\FE0E";font-size:26px;line-height:1}
+html body .mhero .hplay{background:#16a34a!important;color:#fff!important}
+/* эмблемы лиг: один размер, картинка целиком */
+html body .mhero .hrow .hl>.crest,html body .h2em>.crest,html body [data-a="pickLeague"]>.crest,html body [data-a="viewLg"]>.crest,html body .lgpick button>.crest{position:relative!important;box-sizing:border-box!important;flex:none!important;width:36px!important;height:36px!important;padding:3px!important;border-radius:8px!important;background:#fff!important;overflow:hidden!important}
+html body .mhero .hrow .hl>.crest img,html body .h2em>.crest img,html body [data-a="pickLeague"]>.crest img,html body [data-a="viewLg"]>.crest img,html body .lgpick button>.crest img{position:static!important;width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important;filter:none!important}
+/* у Бундеслиги свой красный квадрат: белая рамка не нужна */
+html body .crest[title="Bundesliga"]{padding:0!important;background:transparent!important}
+html body .lgh:not(.eu){width:36px!important;height:36px!important;object-fit:contain}
+</style>
+<script id="olise-long-hair">
+(function(){
+/* Олисе: длинные твисты до плеч */
+const extra=hairExtra;
+hairExtra=function(st,hc,sk,flip){
+  if(st!==130)return extra.apply(this,arguments);
+  const l=(d,w)=>'<path d="'+d+'" stroke="'+hc+'" stroke-width="'+w+'" fill="none" stroke-linecap="round" stroke-dasharray="2.6 .5"/>';
+  const both=(d,w)=>l(d,w)+'<g transform="translate(64 0) scale(-1 1)">'+l(d,w)+'</g>';
+  const back=both('M27 5 Q17 9 17.5 34',3.4)+both('M25 8 Q19.5 16 21.5 36',3.2)+both('M24 12 Q14 20 14.5 31',3);
+  const top='<path d="M21.4 17 C19 5 26 1.6 32 1.6 C38 1.6 45 5 42.6 17 C41 11 37 9.6 32 9.6 C27 9.6 23 11 21.4 17Z" fill="'+hc+'"/>'+
+    both('M29 3 Q21 6 20.6 21',2.8)+both('M31 3 Q26 6 24.4 13',2.6)+l('M32 3 Q31 7 28.6 12',2.6)+l('M33 3 Q34 7 36 11.6',2.6);
+  return {back,top};
+};
+const prev=lookOf;
+lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;
+  return p&&/michael.*olise|^m\.? olise/i.test(p.full||'')?Object.assign({},L,{st:130}):L;};
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
