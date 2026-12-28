@@ -11253,7 +11253,7 @@ function card(n){
   if(/^You take charge of /.test(n.text)){
     const cid=S.club,c=DB.clubs[cid]||{},name=coachOf(cid),real=(S.coaches&&S.coaches[cid])||c.coach;
     const bud=(n.text.match(/Transfer budget: (€[\d.,]+[MK]?)/)||[])[1]||money(S.budget);
-    return '<article class="newscard tkc"><header>Club news</header><div class="tkc-head">'+clubCrest(cid,'xl')+'</div>'+
+    return '<article class="newscard tkc"><header>New season</header><div class="tkc-head">'+clubCrest(cid,'xl')+'</div>'+
       '<div class="tkc-coach"><i>'+coachFace(cid)+'</i><div><b>'+esc(name)+'</b></div></div>'+
       '<dl><div><dd>'+bud+'</dd></div>'+(c.venue?'<div><dd>'+esc(c.venue)+'</dd></div>':'')+'</dl></article>';
   }
@@ -13298,22 +13298,22 @@ html body .lgh:not(.eu){width:36px;height:36px}
 /* неважные подписи -> значки (название видно при наведении) */
 const ICON={'Attack':'⚔️','Midfield':'⚙️','Defence':'🛡️','Board':'👔','Morale':'🙂','Fitness':'🔋',
 'Captain':'©️','Penalties':'🥅','Free kicks':'🎯','Corners':'🚩','Team roles':'👥',
-'Top transfer':'💸','Top players':'⭐','Latest news':'📰','Club news':'📰',
+
 'Position':'📍','League':'🏆','Sort':'↕️','Max age':'🎂','Min OVR':'📈','Max price, €M':'💶',
 'Age':'🎂','Price':'💶','Goals':'⚽','Assists':'👟','Stadium':'🏟️','Current number':'✅','Free':'🆓',
 'Play a friend online':'🎮',
-'World news':'🌍','Next match':'📅','Next matches':'📅','Pre-season':'☀️','Formation':'📋','Transfers':'🔁','Budget':'💰','Stamina':'⚡','Spirit':'🔥','Top scorers':'⚽','Top assists':'👟','Injuries':'🚑','News':'📰','Trophies':'🏆','Calendar':'📅','Fixtures':'📅','Results':'📊','Table':'📊','Finances':'💰','Contract':'📝','Salary':'💵','Wage':'💵','Value':'💎','Stats':'📈','Matches':'🏟️'};
+'Budget':'💰','Stamina':'⚡','Spirit':'🔥','Contract':'📝','Salary':'💵','Wage':'💵','Value':'💎',};
 const HIDE=['What do you want to play today?','Demo: made-up clubs.','The biggest club night in Europe','League phase: 8 matches for every club.'];
 function fix(n){
   const t=(n.nodeValue||'').trim(),el=n.parentElement;
   if(!t||!el||/^(SCRIPT|STYLE|OPTION|TITLE|TEXTAREA)$/.test(el.tagName)||el.closest('.lbl-emo,[data-a="tab"]'))return;
   if(HIDE.includes(t)){el.style.display='none';return;}
-  const m=t.match(/^Transfers open until (.+?)\.?$/),icon=m?'🔁':Object.prototype.hasOwnProperty.call(ICON,t)?ICON[t]:null;
+  const icon=Object.prototype.hasOwnProperty.call(ICON,t)?ICON[t]:null;
   if(!icon)return;
-  const e=document.createElement('span');e.className='lbl-emo';e.title=t;e.setAttribute('aria-label',t);e.textContent=m?icon+' '+m[1]:icon;
+  const e=document.createElement('span');e.className='lbl-emo';e.title=t;e.setAttribute('aria-label',t);e.textContent=icon;
   /* рядом уже есть значок: второй не нужен, просто убираем слово */
   const box=el.closest('.rt-n')||el;
-  if(box.querySelector(':scope>svg')){e.textContent=m?m[1]:'';box.title=t;}
+  if(box.querySelector(':scope>svg')){e.textContent='';box.title=t;}
   n.replaceWith(e);
 }
 function walk(r){if(r.nodeType===3)return fix(r);const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(fix);}
@@ -13332,27 +13332,18 @@ html body .mhero .hrow .hl>.crest,html body .h2em>.crest,html body [data-a="pick
 html body .mhero .hrow .hl>.crest img,html body .h2em>.crest img,html body [data-a="pickLeague"]>.crest img,html body [data-a="viewLg"]>.crest img,html body .lgpick button>.crest img{position:static!important;width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important;filter:none!important}
 html body .lgh:not(.eu){width:36px!important;height:36px!important;object-fit:contain}
 </style>
-<script id="olise-long-hair">
-(function(){
-/* Олисе: длинные твисты до плеч */
-const extra=hairExtra;
-hairExtra=function(st,hc,sk,flip){
-  if(st!==130)return extra.apply(this,arguments);
-  const l=(d,w)=>'<path d="'+d+'" stroke="'+hc+'" stroke-width="'+w+'" fill="none" stroke-linecap="round" stroke-dasharray="2.6 .5"/>';
-  const both=(d,w)=>l(d,w)+'<g transform="translate(64 0) scale(-1 1)">'+l(d,w)+'</g>';
-  const back=both('M27 5 Q17 9 17.5 34',3.4)+both('M25 8 Q19.5 16 21.5 36',3.2)+both('M24 12 Q14 20 14.5 31',3);
-  const top='<path d="M21.4 17 C19 5 26 1.6 32 1.6 C38 1.6 45 5 42.6 17 C41 11 37 9.6 32 9.6 C27 9.6 23 11 21.4 17Z" fill="'+hc+'"/>'+
-    both('M29 3 Q21 6 20.6 21',2.8)+both('M31 3 Q26 6 24.4 13',2.6)+l('M32 3 Q31 7 28.6 12',2.6)+l('M33 3 Q34 7 36 11.6',2.6);
-  return {back,top};
-};
-const prev=lookOf;
-lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;
-  return p&&/michael.*olise|^m\.? olise/i.test(p.full||'')?Object.assign({},L,{st:130}):L;};
-})();
-</script>
 <style id="same-league-tabs">
 /* маленькая эмблема в шапке, справа от сезона */
 html body .mhero .hrow .hl>.crest{width:24px!important;height:24px!important;padding:2px!important;border-radius:6px!important;margin-left:8px}
+</style>
+<style id="bl-logo-titles">
+/* эмблема Бундеслиги без белой полосы и надписи */
+html body .crest:has(>img[src*="/bundesliga."]):not(#_){background:#d20515!important;padding:0!important;position:relative!important;overflow:hidden!important}
+html body .crest:has(>img[src*="/bundesliga."])>img:not(#_){position:absolute!important;top:0!important;left:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;clip-path:inset(0 0 23% 0)!important;transform:translateY(11%)!important}
+html body img.lgh[src*="/bundesliga."]:not(#_){width:36px!important;height:28px!important;padding:0!important;background:none!important;border-radius:7px!important;object-fit:cover!important;object-position:top!important}
+/* ровные заголовки карточек */
+html body .newscard.tkc header{text-align:center;font-size:18px;line-height:1.3}
+html body .newscard.tkc .tkc-coach{justify-content:center}
 </style>
 </body>
 </html>
@@ -13702,6 +13693,24 @@ function mtFace(id){
   if(!im){im=new Image();try{im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 0 36 40" width="144" height="160">'+headPart(id)+'</svg>');}catch(e){}MT_PH.set(id,im);}
   return im;
 }
+</script>
+<script id="olise-long-hair">
+(function(){
+/* Олисе: длинные твисты до плеч */
+const extra=hairExtra;
+hairExtra=function(st,hc,sk,flip){
+  if(st!==130)return extra.apply(this,arguments);
+  const l=(d,w)=>'<path d="'+d+'" stroke="'+hc+'" stroke-width="'+w+'" fill="none" stroke-linecap="round" stroke-dasharray="2.6 .5"/>';
+  const both=(d,w)=>l(d,w)+'<g transform="translate(64 0) scale(-1 1)">'+l(d,w)+'</g>';
+  const back=both('M27 5 Q17 9 17.5 34',3.4)+both('M25 8 Q19.5 16 21.5 36',3.2)+both('M24 12 Q14 20 14.5 31',3);
+  const top='<path d="M21.4 17 C19 5 26 1.6 32 1.6 C38 1.6 45 5 42.6 17 C41 11 37 9.6 32 9.6 C27 9.6 23 11 21.4 17Z" fill="'+hc+'"/>'+
+    both('M29 3 Q21 6 20.6 21',2.8)+both('M31 3 Q26 6 24.4 13',2.6)+l('M32 3 Q31 7 28.6 12',2.6)+l('M33 3 Q34 7 36 11.6',2.6);
+  return {back,top};
+};
+const prev=lookOf;
+lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;
+  return p&&/michael.*olise|^m\.? olise/i.test(p.full||'')?Object.assign({},L,{st:130}):L;};
+})();
 </script>
 
 
