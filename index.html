@@ -12198,9 +12198,12 @@ function clubSum(t){
     }catch(e){ console.warn('season awards',e); }
     return out;
   };
-  const toonKit=k=>{const id='tk'+(++_svgN), B='M11 46C13 32 22 29 32 29S51 32 53 46Z';
-    const sl=(!k.pat&&k.sl)?'<path d="M10 29H19V46H10ZM45 29H54V46H45Z" fill="'+k.sl+'"/>':'';
-    return '<clipPath id="'+id+'"><path d="'+B+'"/></clipPath><g clip-path="url(#'+id+')"><g transform="translate(0 -12)">'+kitOverlay(k)+'</g>'+sl+'</g><path d="'+B+'" fill="none" stroke="#16213d" stroke-width="1.5"/>';};
+  const toonKit=(k,sk)=>{const id='tk'+(++_svgN), B='M5 48V40C8 33.5 17 29.5 26 28.5H38C47 29.5 56 33.5 59 40V48Z';
+    const sl=(!k.pat&&k.sl)?'<path d="M4 28H19L17 48H4ZM45 28H60V48H47Z" fill="'+k.sl+'"/>':'';
+    return '<defs><clipPath id="'+id+'"><path d="'+B+'"/></clipPath><linearGradient id="'+id+'g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".27" stop-color="#000" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient></defs>'
+      +'<path d="'+B+'" fill="'+k.c1+'"/><g clip-path="url(#'+id+')"><g transform="translate(0 -12)">'+kitOverlay(k)+'</g>'+sl+'<rect x="4" y="28" width="56" height="20" fill="url(#'+id+'g)"/>'
+      +'<path d="M19 34Q17 40 17.5 48M45 34Q47 40 46.5 48" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="1"/><ellipse cx="32" cy="32.5" rx="10" ry="4.5" fill="#000" opacity=".18"/></g>'
+      +'<path d="'+B+'" fill="none" stroke="#16213d" stroke-width="1.5"/><path d="M26 28.6Q32 39 38 28.6Z" fill="'+shade(sk,0.12)+'"/><path d="M26 28.6Q32 39 38 28.6" fill="none" stroke="'+k.c2+'" stroke-width="2.4" stroke-linecap="round"/>';};
   const old=avatar;
   avatar=function(id,cls){
     try{
@@ -12208,7 +12211,7 @@ function clubSum(t){
       const c=pClub(id), f=flag(p.nat), gk=p.pos==='GK'; let k=c>0?kitOf(c,KITSIDE[c]):{c1:playerColor(id),c2:'#ffffff',pat:''};
       if(gk)k={c1:(lum(k.c1)>0.6&&lum(k.c1)<0.9)?'#17b26a':'#f2c21b',c2:'#16202c',pat:''};
       const gloves=gk?[16,48].map(x=>'<g fill="#39ff88" stroke="#16202c" stroke-width="1.2"><rect x="'+(x-4.5)+'" y="31" width="9" height="11" rx="4"/><path d="M'+(x-1.5)+' 31v4M'+(x+1.5)+' 31v4" fill="none"/></g>').join(''):'';
-      return '<span class="av j '+(cls||'')+'"><svg class="toon" viewBox="10 0 44 46" aria-hidden="true"><path d="M11 46C13 32 22 29 32 29S51 32 53 46Z" fill="'+k.c1+'" stroke="#16213d" stroke-width="1.5"/>'+toonKit(k)+'<path d="M26 30Q32 37 38 30" fill="none" stroke="'+k.c2+'" stroke-width="2"/>'+headPart(id)+gloves+'<text x="32" y="43.5" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="900" font-size="11" fill="'+(lum(k.c1)>0.55?'#111':'#fff')+'" stroke="'+(lum(k.c1)>0.55?'#fff':'#000')+'" stroke-width="2" paint-order="stroke">'+esc(String(shirtNo(id)||''))+'</text></svg>'+(f?'<span class="b">'+f+'</span>':'')+'</span>';
+      return '<span class="av j '+(cls||'')+'"><svg class="toon" viewBox="10 0 44 46" aria-hidden="true">'+toonKit(k,lookOf(id).sk)+headPart(id)+gloves+'<text x="32" y="43.5" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="900" font-size="11" fill="'+(lum(k.c1)>0.55?'#111':'#fff')+'" stroke="'+(lum(k.c1)>0.55?'#fff':'#000')+'" stroke-width="2" paint-order="stroke">'+esc(String(shirtNo(id)||''))+'</text></svg>'+(f?'<span class="b">'+f+'</span>':'')+'</span>';
     }catch(e){ console.warn('toon avatar',e); return old(id,cls); }
   };
   const medal=(n,c)=>'<svg width="34" height="42" viewBox="0 0 34 42" aria-label="'+n+'"><path d="M5 0h9l6 17h-9zM29 0h-9l-6 17h9z" fill="#2f6fe4"/><circle cx="17" cy="28" r="12" fill="'+c+'" stroke="#16213d" stroke-width="2.5"/><text x="17" y="33" text-anchor="middle" font-size="14" font-weight="800" fill="#16213d">'+n+'</text></svg>';
@@ -13188,6 +13191,18 @@ html body .newscard.nrace header .lgh{height:30px;width:30px;object-fit:contain;
     if(!e.children.length&&names.includes(e.textContent.trim())&&window.lgHead)e.innerHTML=window.lgHead(e.textContent.trim());
   });
   let t=0;new MutationObserver(()=>{if(!t)t=setTimeout(()=>{t=0;fix()},30)}).observe(document.body,{childList:true,subtree:true});fix();
+})();
+</script>
+<script id="nmecha-fix">
+(function(){
+  const clean=()=>Object.values((typeof DB!=='undefined'&&DB&&DB.players)||{}).forEach(p=>{if(/nmecha/i.test(p.name||''))p.name=p.name.replace(/\s*\bKalu\b/i,'');});
+  const prevIngest=ingest;
+  ingest=function(d){prevIngest.apply(this,arguments);clean();};
+  clean();
+  const prevLook=lookOf;
+  lookOf=function(id){const L=prevLook.apply(this,arguments),p=typeof id==='number'?P(id):null;
+    if(!p||customLooks()[p.full]||!/(felix|^f\.).*nmecha/i.test((p.full||'')+'')&&!/^(felix|f\.).*nmecha/i.test(p.name||''))return L;
+    return Object.assign({},L,{hc:'#15110e',st:1,known:true});};
 })();
 </script>
 </body>
