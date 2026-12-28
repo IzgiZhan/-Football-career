@@ -13518,7 +13518,9 @@ html body .sit-pic .sit-nat{top:auto;bottom:6px;left:50%;right:auto;transform:tr
 html body .h2,html body .h2 .h2grid{height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;overflow:visible!important}
 html body .h2 .h2grid{grid-template-rows:none!important;grid-auto-rows:auto!important}
 html body .h2 .h2grid>*{grid-row:auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
-html body .h2 .h2grid>.card>.tbl{height:auto!important}
+html body .h2 .h2grid{align-items:start!important}
+html body .h2 .h2grid>.card.h2c{align-self:start!important;height:auto!important}
+html body .h2 .h2grid>.card>.tbl{height:auto!important;flex:0 0 auto!important}
 html body .wnews{position:relative;z-index:1;clear:both}
 </style>
 </body>
@@ -14028,6 +14030,13 @@ html body .h2{height:auto!important}.wnews{margin-top:16px}.wnews h3{margin-bott
 .wn p{margin:0;font-weight:700;line-height:1.35}.wn small{display:block;font-weight:500;color:var(--muted)}
 .wn.pic header{background:#5b3fd1}.wn .sit-pic{margin:0}.wn .sit-pic>svg{display:block;width:100%}
 .wn .crest{width:44px!important;height:44px!important;flex:none}
+@media(min-width:1200px){.wgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.wn .wart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0;padding:12px;background:#171c30}
+.wart>span{display:grid;place-items:center;height:150px;border-radius:12px;background:#ffffff14;overflow:hidden}
+.wn .wart>span>.crest{width:80px!important;height:80px!important}
+.wart .av{width:84px!important;height:100px!important}
+.wart .wsh{position:relative}.wn .wsh>svg{width:112px!important;height:104px!important}.wsh b,.wsh strong{position:absolute;left:0;right:0;text-align:center;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.wsh b{top:50px;font-size:11px}.wsh strong{top:64px;font-size:34px}
 </style>
 <script id="world-news">
 /* top news from all over the world: biggest transfers and league leaders */
@@ -14035,9 +14044,9 @@ html body .h2{height:auto!important}.wnews{margin-top:16px}.wnews h3{margin-bott
   /* everyday news from other leagues; the same matchday always gives the same stories */
   window.worldDaily=function(){
     const codes=DB.leagues.map(l=>l.code).filter(x=>x!==S.league);if(!codes.length||!S.md)return '';
-    return [['redc','var','inj'][S.md%3]].map((kind,i)=>{
+    return ['redc','var','inj'].map((kind,i)=>{
       const n=k=>mixh(hash('wn|'+S.year+'|'+S.md+'|'+i+'|'+k));
-      const code=codes[(n('l')+i)%codes.length],clubs=leagueClubs(code).filter(c=>c!==S.club&&(ROSTER[c]||[]).length>11);
+      const code=codes[(hash('wl|'+S.year+'|'+S.md)+i)%codes.length],clubs=leagueClubs(code).filter(c=>c!==S.club&&(ROSTER[c]||[]).length>11);
       if(clubs.length<2)return '';
       const a=clubs[n('a')%clubs.length],rest=clubs.filter(c=>c!==a),b=rest[n('b')%rest.length];
       const squad=ROSTER[a].filter(id=>P(id)&&P(id).pos!=='GK').sort((x,y)=>pOvr(y)-pOvr(x)).slice(0,11);
@@ -14045,7 +14054,9 @@ html body .h2{height:auto!important}.wnews{margin-top:16px}.wnews h3{margin-bott
       const id=squad[n('p')%squad.length],name=esc(P(id).name),m=5+n('m')%84;
       const text=kind==='redc'?name+' was sent off ('+m+'′) against '+esc(cname(b)):
         kind==='var'?'VAR ruled out a goal by '+name+' ('+m+'′) against '+esc(cname(b)):name+' picked up an injury against '+esc(cname(b));
-            return '<article class="wn pic"><header>'+esc(DB.L[code].name)+'</header><div>'+clubCrest(a,'lg')+'<p>'+text+'</p></div></article>';
+            const no=shirtNo(id),last=esc(P(id).name.split(' ').pop().toUpperCase());
+      const art='<div class="wart"><span>'+avatar(id,'xl')+'</span><span>'+clubCrest(a,'xl')+'</span><span class="wsh">'+kitShirt(kitOf(a),100).replace('<svg ','<svg preserveAspectRatio="none" ')+'<b>'+last+'</b><strong>'+no+'</strong></span></div>';
+      return '<article class="wn pic"><header>'+esc(DB.L[code].name)+'</header>'+art+'<div>'+clubCrest(a,'lg')+'<p>'+text+'<small>'+esc(cname(a))+'</small></p></div></article>';
     }).join('');
   };
   const home=vHome;
@@ -14055,13 +14066,13 @@ html body .h2{height:auto!important}.wnews{margin-top:16px}.wnews h3{margin-bott
     try{c+=window.worldDaily();}catch(e){console.warn('world daily',e);}
     try{
       (S.xfers||[]).filter(x=>x.y===S.year&&x.from!==S.club&&x.to!==S.club&&x.fee>0&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to])
-        .sort((a,b)=>b.fee-a.fee).slice(0,1).forEach(x=>{
+        .sort((a,b)=>b.fee-a.fee).slice(0,3).forEach(x=>{
           c+='<article class="wn"><header>Top transfer</header><div>'+avatar(x.pid,'xl')+'<p>'+esc(P(x.pid).name)+' joins '+esc(cname(x.to))+'<small>from '+esc(cname(x.from))+' for '+money(x.fee)+'</small></p>'+clubCrest(x.to,'lg')+'</div></article>';});
     }catch(e){console.warn('world transfers',e);}
     try{
-      window.allLeagues().tops.filter(x=>x.l.code!==S.league).slice(0,2).forEach(x=>{
+      window.allLeagues().tops.filter(x=>x.l.code!==S.league).forEach(x=>{
         const a=x.t[0];
-        c+='<article class="wn ld"><header>'+esc(x.l.name)+'</header><div>'+clubCrest(a.id,'lg')+'<p>'+esc(cname(a.id))+' lead with '+a.pts+' points</p></div></article>';});
+        c+='<article class="wn ld"><header>'+esc(x.l.name)+'</header><div>'+clubCrest(a.id,'lg')+'<p>'+esc(cname(a.id))+' lead with '+a.pts+' points<small>'+(x.t[1]?esc(cname(x.t[1].id))+' are second with '+x.t[1].pts+'. ':'')+(x.s&&P(x.s.id)?'Top scorer: '+esc(P(x.s.id).name)+' ('+x.s.g+')':'')+'</small></p></div></article>';});
     }catch(e){console.warn('world leagues',e);}
     return c?h+'<section class="wnews"><h3>World news</h3><div class="wgrid">'+c+'</div></section>':h;
   };
