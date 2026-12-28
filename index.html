@@ -13514,6 +13514,13 @@ mtEvCard=function(mt,o){
 html body .sit-pic .sit-who,html body .sit-pic .qstar{display:none!important}
 html body .sit-pic .sit-nat{top:auto;bottom:6px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
 </style>
+<style id="home-overlap-fix">
+html body .h2,html body .h2 .h2grid{height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;overflow:visible!important}
+html body .h2 .h2grid{grid-template-rows:none!important;grid-auto-rows:auto!important}
+html body .h2 .h2grid>*{grid-row:auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
+html body .h2 .h2grid>.card>.tbl{height:auto!important}
+html body .wnews{position:relative;z-index:1;clear:both}
+</style>
 </body>
 </html>
 <style id="evrow-css">
@@ -14012,7 +14019,7 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
 </script>
 
 <style id="world-news-css">
-.wnews{margin-top:16px}.wnews h3{margin-bottom:10px}
+html body .h2{height:auto!important}.wnews{margin-top:16px}.wnews h3{margin-bottom:10px}
 .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .wn{background:var(--surface);border:1px solid var(--stroke);border-radius:16px;overflow:hidden}
 .wn header{padding:8px 12px;font-weight:800;font-size:13px;color:#fff;background:#17734a}
@@ -14028,7 +14035,7 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
   /* everyday news from other leagues; the same matchday always gives the same stories */
   window.worldDaily=function(){
     const codes=DB.leagues.map(l=>l.code).filter(x=>x!==S.league);if(!codes.length||!S.md)return '';
-    return ['redc','var','inj'].map((kind,i)=>{
+    return [['redc','var','inj'][S.md%3]].map((kind,i)=>{
       const n=k=>mixh(hash('wn|'+S.year+'|'+S.md+'|'+i+'|'+k));
       const code=codes[(n('l')+i)%codes.length],clubs=leagueClubs(code).filter(c=>c!==S.club&&(ROSTER[c]||[]).length>11);
       if(clubs.length<2)return '';
@@ -14038,8 +14045,7 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
       const id=squad[n('p')%squad.length],name=esc(P(id).name),m=5+n('m')%84;
       const text=kind==='redc'?name+' was sent off ('+m+'′) against '+esc(cname(b)):
         kind==='var'?'VAR ruled out a goal by '+name+' ('+m+'′) against '+esc(cname(b)):name+' picked up an injury against '+esc(cname(b));
-      let pic='';window.PICCLUB=a;try{pic=SIT.banner(kind,id);}finally{window.PICCLUB=null;}
-      return '<article class="wn pic"><header>'+esc(DB.L[code].name)+'</header>'+pic+'<div>'+clubCrest(a,'lg')+'<p>'+text+'<small>'+esc(cname(a))+'</small></p></div></article>';
+            return '<article class="wn pic"><header>'+esc(DB.L[code].name)+'</header><div>'+clubCrest(a,'lg')+'<p>'+text+'</p></div></article>';
     }).join('');
   };
   const home=vHome;
@@ -14049,13 +14055,13 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
     try{c+=window.worldDaily();}catch(e){console.warn('world daily',e);}
     try{
       (S.xfers||[]).filter(x=>x.y===S.year&&x.from!==S.club&&x.to!==S.club&&x.fee>0&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to])
-        .sort((a,b)=>b.fee-a.fee).slice(0,4).forEach(x=>{
+        .sort((a,b)=>b.fee-a.fee).slice(0,1).forEach(x=>{
           c+='<article class="wn"><header>Top transfer</header><div>'+avatar(x.pid,'xl')+'<p>'+esc(P(x.pid).name)+' joins '+esc(cname(x.to))+'<small>from '+esc(cname(x.from))+' for '+money(x.fee)+'</small></p>'+clubCrest(x.to,'lg')+'</div></article>';});
     }catch(e){console.warn('world transfers',e);}
     try{
-      window.allLeagues().tops.filter(x=>x.l.code!==S.league).forEach(x=>{
-        const a=x.t[0],b=x.t[1],top=x.s&&P(x.s.id)?'Top scorer: '+esc(P(x.s.id).name)+' ('+x.s.g+')':'';
-        c+='<article class="wn ld"><header>'+esc(x.l.name)+'</header><div>'+clubCrest(a.id,'lg')+'<p>'+esc(cname(a.id))+' lead with '+a.pts+' points<small>'+(b?esc(cname(b.id))+' are second with '+b.pts+'. ':'')+top+'</small></p></div></article>';});
+      window.allLeagues().tops.filter(x=>x.l.code!==S.league).slice(0,2).forEach(x=>{
+        const a=x.t[0];
+        c+='<article class="wn ld"><header>'+esc(x.l.name)+'</header><div>'+clubCrest(a.id,'lg')+'<p>'+esc(cname(a.id))+' lead with '+a.pts+' points</p></div></article>';});
     }catch(e){console.warn('world leagues',e);}
     return c?h+'<section class="wnews"><h3>World news</h3><div class="wgrid">'+c+'</div></section>':h;
   };
