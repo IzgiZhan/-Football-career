@@ -8579,175 +8579,23 @@ function offerRow(o){
     '<div class="actions" style="margin-top:8px"><button class="btn sm bk b-green" data-ic="1" data-a="pAccept"' + at + '>' + ic('check') + 'Accept</button><button class="btn sm bk b-blue" data-ic="1" data-a="pHaggle" ' + at + '>' + ic(hg ? 'x' : 'send') + (hg ? 'Cancel' : 'Haggle') + '</button><button class="btn sm bk b-red" data-ic="1" data-a="pDecline"' + at + '>' + ic('x') + 'Decline</button>' + (o.swap ? '<button class="btn sm bk b-gold" data-ic="1" data-a="cashOffer"' + at + ' title="Remove their player and ask for more money instead">' + ic('coins') + 'Cash only</button>' : '') + '</div>' +
     (hg ? '<form class="row" style="margin-top:8px"><span class="small muted">Your price</span><input id="hgAmt" class="field" type="number" min="0" step="0.5" value="' + (Math.round(o.fee * 1.12 * 10) / 10) + '" style="max-width:110px"><span class="muted">\u20ACM</span><button type="submit" class="btn sm bk b-blue" data-ic="1" data-a="pCounter"' + at + '>' + ic('send') + 'Counter</button></form>' : '') + '</div>';
 }
-function sellPanel(id){
-  const w = windowInfo(), offs = (S.offers || []).filter(o => o.pid === id), listed = !!S.listed[id];
-  const quick = Math.round(pValue(id) * 0.7 * 10) / 10, asked = !!(S.asked && S.asked[id] === S.md);
-  let h = '<div class="card flat sellbox" style="margin-top:14px"><div class="spread"><b>Transfer</b><span class="tag ' + (w.open ? 'g' : 'red') + '">' + (w.open ? 'Transfers ' : 'Transfers ') + w.short + '</span></div>' +
-    '<p class="small muted" style="margin:6px 0 10px">' + esc(fmtDate(nowDate()) + '. ' + w.text) + '</p>';
-  if (w.open) {
-    if (offs.length) h += '<div class="small muted" style="margin-bottom:2px">Offers for ' + esc(P(id).name) + ' \u00B7 ' + pAge(id) + ' y.o. \u00B7 value ' + money(pValue(id)) + '. You do not have to take the first price.</div>' + offs.map(offerRow).join('');
-    else h += '<p class="small" style="margin:0 0 10px">' + (listed ? 'On the transfer list. No offers yet.' : 'Not for sale. Put him up for sale and clubs will make offers.') + '</p>';
-    h += '<div class="actions" style="margin-top:10px">' +
-      '<button class="btn ' + (offs.length ? '' : 'primary') + '" data-a="askOffers" data-id="' + id + '" ' + (asked ? 'disabled' : '') + '>' + (asked ? 'More offers after the next match' : offs.length ? 'Look for more offers' : 'Put up for sale') + '</button>' +
-'</div>';
-  }
-  h += '</div>';
-  return h;
-}
-Object.assign(ACT, {
-  startSwap(d){
-    const id = +d.id;
-    if (isOut(id)) { pmsg({ok:false, msg:P(id).name + ' cannot play: ' + S.out[id].why + '.'}); return; }
-    closeModal(); const i = userXI().indexOf(id);
-    if (i >= 0) { UI.selSlot = i; UI.selPid = null; } else { UI.selPid = id; UI.selSlot = null; }
-    UI.tab = 'squad'; render();
-  },
-  askOffers(d){
-    const id = +d.id; S.asked = S.asked || {};
-    if (!windowOpen()) { openPlayer(id); pmsg({ok:false, msg:windowText()}); return; }
-    if (S.asked[id] === S.md) { pmsg({ok:false, msg:'Clubs will answer again after the next match.'}); return; }
-    S.listed[id] = 1; S.asked[id] = S.md;
-    const n = genOffers(id, 2 + (R() < 0.5 ? 1 : 0)); UI.hg = null; saveCareer(false);
-    openPlayer(id); pmsg({ok:n > 0, msg:n ? n + (n > 1 ? ' clubs have' : ' club has') + ' made an offer.' : 'No club is interested right now.'});
-  },
-  pHaggle(d){ UI.hg = UI.hg === d.id ? null : d.id; openPlayer(+d.pid); },
-  pDecline(d){ S.offers = S.offers.filter(x => x.id !== d.id); UI.hg = null; saveCareer(false); openPlayer(+d.pid); },
-  pAccept(d){
-    const o = S.offers.find(x => x.id === d.id); if (!o) { openPlayer(+d.pid); return; }
-    if (!windowOpen()) { pmsg({ok:false, msg:windowText()}); return; }
-    if ((ROSTER[S.club] || []).length <= 16) { pmsg({ok:false, msg:'You need at least 16 players.'}); return; }
-    closeModal(); UI.hg = null; ACT.acceptOffer({id:o.id});
-  },
-  pCounter(d){
-    const pid = +d.pid, o = (S.offers || []).find(x => x.id === d.id);
-    if (!o) { UI.hg = null; openPlayer(pid); return; }
-    const ask = Math.round(parseFloat(($('#hgAmt') || {}).value) * 10) / 10;
-    if (!(ask > 0)) { pmsg({ok:false, msg:'Enter your price.'}); return; }
-    if (!windowOpen()) { pmsg({ok:false, msg:windowText()}); return; }
-    if ((ROSTER[S.club] || []).length <= 16) { pmsg({ok:false, msg:'You need at least 16 players.'}); return; }
-    if (o.max == null) o.max = Math.round(o.fee * (1.06 + (hash(String(o.id)) % 22) / 100) * 10) / 10;
-    o.tries = o.tries || 0;
-    const back = (ok, m) => { openPlayer(pid); pmsg({ok, msg:m}); };
-    if (ask <= o.max) { o.fee = Math.max(o.fee, ask); closeModal(); UI.hg = null; ACT.acceptOffer({id:o.id}); return; }
-    if (o.tries >= 2) { back(false, cname(o.club) + ' will not go any higher. Accept the offer or decline it.'); return; }
-    o.tries++;
-    if (ask <= o.max * 1.12) { o.fee = Math.min(o.max, Math.round(((o.fee + ask) / 2 * 0.5 + o.max * 0.5) * 10) / 10); saveCareer(false); back(true, cname(o.club) + ' raise their offer to ' + money(o.fee) + '.'); return; }
-    if (R() < 0.35) { S.offers = S.offers.filter(x => x !== o); addNews(cname(o.club) + ' walk away from the deal for ' + P(pid).name + '.'); UI.hg = null; saveCareer(false); back(false, cname(o.club) + ' walk away from the deal.'); return; }
-    back(false, 'Too much for ' + cname(o.club) + '. The offer stays at ' + money(o.fee) + '.');
-  }
-});
-</script>
-<script id="patch-v11-js">
-/* ===== neutral stadium for finals ===== */
-const NEUTRAL_VENUES = [
- ['Wembley Stadium','England'],['Stade de France','France'],['Olympiastadion Berlin','Germany'],['Stadio Olimpico','Italy'],
- ['Puskas Arena','Hungary'],['Ataturk Olympic Stadium','Turkey'],['Estadio de La Cartuja','Spain'],['Maracana','Brazil'],
- ['MetLife Stadium','USA'],['Rose Bowl','USA'],['Estadio Azteca','Mexico'],['Luzhniki Stadium','Russia'],['Lusail Stadium','Qatar'],
- ['Hampden Park','Scotland'],['Estadio Nacional do Jamor','Portugal']
-];
-function neutralVenue(hId, aId, lab){
-  const used = [venueOf(hId), venueOf(aId)].filter(Boolean);
-  const nats = [hId, aId].filter(k => typeof k === 'string').map(k => natName(k));
-  let pool = NEUTRAL_VENUES.filter(v => !used.includes(v[0]) && !nats.some(n => n === v[1] || (v[1] === 'USA' && /United States|USA/.test(n))));
-  if (!pool.length) pool = NEUTRAL_VENUES;
-  return pool[hash(String(lab) + '|' + hId + '|' + aId + '|' + (S ? S.year : 0)) % pool.length][0];
-}
-function venueLine(hId, lab, aId){
-  const isFinal = /\bFinal\b/.test(lab || '') && !/1\/\d+ final/.test(lab || '');
-  if (isFinal) return '<div class="small muted" style="text-align:center;margin-top:2px">Neutral stadium<br><b>' + esc(neutralVenue(hId, aId, lab)) + '</b></div>';
-  const v = venueOf(hId); return v ? '<div class="small muted" style="text-align:center;margin-top:2px" title="Stadium">Stadium<br><b>' + esc(v) + '</b></div>' : '';
-}
-
-/* ===== transfers: offers take time, are a bit under value, can be swaps ===== */
-const feeTxt = f => (f < 0 ? '-' : '') + money(Math.abs(f));
-function sellDemand(pid){
-  const o = pOvr(pid), a = pAge(pid), v = pValue(pid);
-  let d = 0.14 + (o - 60) * 0.012;
-  if (a >= 31) d -= (a - 30) * 0.035;
-  if (a <= 23) d += 0.06;
-  if (v > 60) d -= 0.1;
-  return clamp(d, 0.03, 0.5);
-}
-function offerFactor(){
-  const r = R();
-  return r < 0.75 ? rand(0.8, 0.95) : r < 0.9 ? rand(0.65, 0.8) : rand(0.95, 1.08);
-}
-function swapPartner(club, target, pid){
-  /* A swap must make sense: the same kind of player (a goalkeeper for a goalkeeper), not one of their best at that spot, and of a similar level. */
-  const g = pid != null ? grp(pid) : null, ov = pid != null ? pOvr(pid) : 0, ids = ROSTER[club] || [];
-  const same = ids.filter(id => !isOut(id) && (g == null || grp(id) === g) && pOvr(id) >= 50 && pValue(id) >= target * 0.3 && pValue(id) <= target * 1.15);
-  if (!same.length) return null;
-  const best = ids.filter(id => grp(id) === g).sort((a, b) => pOvr(b) - pOvr(a));
-  const keep = new Set(best.slice(0, g === 'GK' ? 1 : g === 'ATT' ? 3 : g === 'MID' ? 4 : 5)); // their starters stay
-  const spare = same.filter(id => !keep.has(id) && Math.abs(pOvr(id) - ov) <= 10);
-  const pool = spare.length ? spare : same.filter(id => !keep.has(id));
-  return pool.length ? pick(pool) : null;
-}
-function makeSaleOffer(pid){
-  if (!windowOpen()) return false;
-  const club = buyerFor(pid); if (club == null) return false;
-  if (S.offers.some(o => o.pid === pid && o.club === club)) return false;
-  const target = pValue(pid) * offerFactor();
-  const o = {id:Date.now() + '' + randi(100, 999), pid, club, fee:nice(target), md:S.md + 1};
-  if (R() < 0.35) {
-    const sw = swapPartner(club, target, pid);
-    if (sw != null) { o.swap = sw; o.fee = (() => { const x = target - pValue(sw) * rand(0.9, 1.0); return Math.sign(x) * nice(Math.abs(x)); })(); if (Math.abs(o.fee) < 0.3) o.fee = 0; }
-  }
-  S.offers.push(o);
-  addNews(cname(club) + (o.swap ? ' propose a swap: ' + P(o.swap).name + (o.fee > 0 ? ' + ' + money(o.fee) : o.fee < 0 ? ' for ' + P(pid).name + ' and ' + money(-o.fee) + ' from you' : '') + ' for ' : ' offer ' + money(o.fee) + ' for ') + P(pid).name + '.');
-  return true;
-}
-function offerLabel(o){
-  if (!o.swap) return money(o.fee);
-  return '\u21C4 ' + P(o.swap).name + (o.fee > 0.04 ? ' + ' + money(o.fee) : o.fee < -0.04 ? ' \u2212 ' + money(-o.fee) : '');
-}
-function offerExtra(o){
-  if (!o.swap) return '';
-  const s = o.swap;
-  return '<div class="small muted">Swap: ' + avatar(s) + ' ' + esc(P(s).name) + ' \u00B7 ' + pAge(s) + ' y.o. \u00B7 ' + P(s).pos + ' \u00B7 ovr ' + pOvr(s) + ' \u00B7 value ' + money(pValue(s)) + ' \u00B7 ' + (o.fee > 0.04 ? 'they add ' + money(o.fee) : o.fee < -0.04 ? 'you add ' + money(-o.fee) : 'even swap') + '</div>';
-}
-function offerCap(o){
-  if (o.max == null) o.max = o.swap ? Math.round((o.fee + pValue(o.pid) * (0.04 + (hash(String(o.id)) % 14) / 100)) * 10) / 10
-                                    : Math.max(o.fee + niceStep(o.fee), nice(o.fee * (1.06 + (hash(String(o.id)) % 22) / 100)));
-  return o.max;
-}
-const offerSlack = o => o.swap ? 0.1 * pValue(o.pid) : 0.12 * Math.abs(o.max);
-function offerValid(o){ return pClub(o.pid) === S.club && (!o.swap || pClub(o.swap) === o.club); }
-
-function aiOffers(){
-  S.lsince = S.lsince || {};
-  Object.keys(S.listed).map(Number).forEach(pid => {
-    if (pClub(pid) !== S.club) return;
-    if (S.lsince[pid] == null) S.lsince[pid] = S.md;
-    const waited = S.md - S.lsince[pid], need = 2 + (hash(pid + '|' + S.lsince[pid]) % 4);   // 2..5 matches
-    if (waited < need) return;
-    if (R() > sellDemand(pid)) return;
-    makeSaleOffer(pid);
-    if (R() < 0.2) makeSaleOffer(pid);
-  });
-  const mine = ROSTER[S.club] || [];
-  if (mine.length && (!S.offers.length || R() < 0.35)) { /* пока окно открыто, хотя бы одно предложение есть всегда */
-    const pid = wpick(mine, id => Math.pow(pOvr(id) - 55, 2));
-    if (pid != null && !S.offers.some(o => o.pid === pid)) makeSaleOffer(pid);
-  }
-}
-function offerRow(o){
-  const hg = UI.hg === o.id, at = 'data-id="' + o.id + '" data-pid="' + o.pid + '"';
-  const big = o.swap ? '<b class="offfee" style="font-size:16px;text-align:right">' + esc(offerLabel(o)) + '</b>' : '<b class="offfee">' + money(o.fee) + '</b>';
-  const def = o.swap ? Math.round((o.fee + pValue(o.pid) * 0.1) * 10) / 10 : nice(o.fee * 1.12);
-  return '<div class="offrow3"><div class="spread" style="flex-wrap:nowrap"><div class="row" style="gap:10px;min-width:0">' + clubCrest(o.club, 'md') + '<div style="min-width:0"><b>' + esc(cname(o.club)) + '</b><div class="small muted">' + (o.swap ? 'swap offer' : 'offer') + '</div></div></div>' + big + '</div>' + offerExtra(o) +
-    '<div class="actions" style="margin-top:8px"><button class="btn sm bk b-green" data-ic="1" data-a="pAccept"' + at + '>' + ic('check') + 'Accept</button><button class="btn sm bk b-blue" data-ic="1" data-a="pHaggle" ' + at + '>' + ic(hg ? 'x' : 'send') + (hg ? 'Cancel' : 'Haggle') + '</button><button class="btn sm bk b-red" data-ic="1" data-a="pDecline"' + at + '>' + ic('x') + 'Decline</button>' + (o.swap ? '<button class="btn sm bk b-gold" data-ic="1" data-a="cashOffer"' + at + ' title="Remove their player and ask for more money instead">' + ic('coins') + 'Cash only</button>' : '') + '</div>' +
-    (hg ? '<form class="row" style="margin-top:8px"><span class="small muted">' + (o.swap ? 'Cash from them (minus = you pay)' : 'Your price') + '</span><input id="hgAmt" class="field" type="number" ' + (o.swap ? '' : 'min="0" ') + 'step="0.5" value="' + def + '" style="max-width:110px"><span class="muted">\u20ACM</span><button type="submit" class="btn sm bk b-blue" data-ic="1" data-a="pCounter"' + at + '>' + ic('send') + 'Counter</button></form>' : '') + '</div>';
-}
+const TI={swap:'<path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.3"/>',open:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',off:'<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>'};
+const ti=k=>'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TI[k]+'</svg>';
 function sellPanel(id){
   const w = windowInfo(), offs = (S.offers || []).filter(o => o.pid === id), listed = !!S.listed[id];
   S.lsince = S.lsince || {}; if (listed && S.lsince[id] == null) S.lsince[id] = S.md;
-  const waited = listed ? S.md - S.lsince[id] : 0, ch = (c, t) => '<span class="sch ' + c + '">' + t + '</span>';
-  let h = '<div class="card flat sellbox" style="margin-top:14px"><div class="sbh"><b>\u21C4 Transfer</b><span class="tag ' + (w.open ? 'g' : 'red') + '">' + (w.open ? '\uD83D\uDD13 ' : '\uD83D\uDD12 ') + w.short + '</span></div>' +
-    '<div class="schips">' + ch('', '\uD83D\uDCC5 ' + esc(fmtDate(nowDate()))) + (w.open ? '' : ch('r', '\uD83D\uDD12 ' + esc(w.text))) + (w.open ? (listed ? ch('y', '\uD83C\uDFF7\uFE0F Listed') + ch('', '\u23F1 ' + waited + (waited === 1 ? ' match' : ' matches')) + (offs.length ? ch('g', '\uD83D\uDCE9 ' + offs.length) : ch('', '\uD83D\uDCED 0')) : ch('', '\uD83D\uDEAB Not listed')) : '') + '</div>';
+  const waited = listed ? S.md - S.lsince[id] : 0;
+  const tile = (c, i, k, v) => '<div class="tfx-t ' + c + '"><i>' + ti(i) + '</i><span><small>' + k + '</small><b>' + v + '</b></span></div>';
+  let h = '<div class="card flat sellbox tfx" style="margin-top:14px"><div class="tfx-h"><i>' + ti('swap') + '</i><b>Transfer</b><span class="' + (w.open ? 'ok' : 'no') + '">' + ti(w.open ? 'open' : 'lock') + w.short + '</span></div><div class="tfx-g">' +
+    tile('b', 'cal', 'Date', esc(fmtDate(nowDate()))) +
+    (w.open ? tile(listed ? 'y' : '', listed ? 'tag' : 'off', 'Status', listed ? 'Listed' : 'Not listed') : tile('r', 'lock', 'Window', esc(w.text))) +
+    (w.open && listed ? tile('', 'clock', 'Waiting', waited + (waited === 1 ? ' match' : ' matches')) + tile(offs.length ? 'g' : '', 'mail', 'Offers', offs.length) : '') + '</div>';
   if (w.open) {
-    if (offs.length) h += '<div class="small muted" style="margin-bottom:2px">\uD83D\uDCE9 ' + esc(P(id).name) + ' \u00B7 ' + pAge(id) + ' y.o. \u00B7 \uD83D\uDCB0 ' + money(pValue(id)) + '</div>' + offs.map(offerRow).join('');
-    h += '<div class="actions" style="margin-top:6px">' + (listed ? '<button class="btn" data-a="unlist" data-id="' + id + '">\u2715 Take off the list</button>' : '<button class="btn primary" data-a="askOffers" data-id="' + id + '">\uD83C\uDFF7\uFE0F Put up for sale</button>') + '</div>';
+    if (offs.length) h += '<div class="small muted" style="margin:10px 0 2px">' + esc(P(id).name) + ', ' + pAge(id) + ' y.o., value ' + money(pValue(id)) + '</div>' + offs.map(offerRow).join('');
+    h += '<button class="tfx-btn ' + (listed ? 'off' : '') + '" data-ic="1" data-a="' + (listed ? 'unlist' : 'askOffers') + '" data-id="' + id + '">' + ti(listed ? 'off' : 'tag') + (listed ? 'Take off the list' : 'Put up for sale') + '</button>';
   }
   return h + '</div>';
 }
@@ -11150,15 +10998,29 @@ openPlayer=function(id){
 function numberPanel(id,keepOpen){
   const body=document.getElementById('modalBody'),old=body.querySelector('.numbox');
   const owner={};(ROSTER[S.club]||[]).forEach(x=>{owner[shirtNo(x)]=x;});
-  const mine=shirtNo(id),box=document.createElement('details');
-  box.className='numbox';box.open=keepOpen;
-  let h='<summary>Shirt number: <b>'+mine+'</b></summary><div class="numwheel" tabindex="0">';
-  for(let n=1;n<=99;n++){const o=owner[n];h+='<div class="'+(o!=null&&o!==id?'taken':'')+'">'+n+'</div>';}
-  box.innerHTML=h+'</div><button type="button" class="btn sm numok" data-ic="1">✓</button>';
-  const w=box.querySelector('.numwheel'),go=()=>{if(w.clientHeight)w.scrollTop=(mine-1)*w.clientHeight;};
-  box.addEventListener('toggle',go);requestAnimationFrame(go);
-  box.querySelector('.numok').onclick=()=>{if(w.clientHeight)setNumber(id,Math.round(w.scrollTop/w.clientHeight)+1);};
-  if(old)old.replaceWith(box);else body.append(box);
+  const mine=shirtNo(id),box=document.createElement('details'),kit=kitOf(S.club);
+  box.className='numbox shirtpick';box.open=keepOpen;
+  const c1=kit.c1||'#e5334b',c2=kit.c2||'#ffffff';
+  const hex=c1.replace('#',''),light=hex.length===6&&(parseInt(hex.slice(0,2),16)*.3+parseInt(hex.slice(2,4),16)*.59+parseInt(hex.slice(4),16)*.11)>160;
+  box.innerHTML='<summary>Shirt number: <b>'+mine+'</b></summary><div class="sp-row" tabindex="0" aria-label="Shirt number">'+
+    '<button type="button" class="sp-ar" data-d="-1" aria-label="Previous number">‹</button>'+
+    '<svg viewBox="0 0 120 120" class="sp-shirt"><path d="M40 8L14 20L4 46L24 54L28 46V112H92V46L96 54L116 46L106 20L80 8Q72 20 60 20Q48 20 40 8Z" fill="'+c1+'" stroke="rgba(255,255,255,.35)" stroke-width="2"/>'+
+    '<path d="M40 8Q48 20 60 20Q72 20 80 8M8 37L27 45M112 37L93 45" fill="none" stroke="'+c2+'" stroke-width="5"/>'+
+    '<text x="60" y="80" text-anchor="middle" font-size="42" font-weight="900" fill="'+(light?'#14161c':'#fff')+'"></text></svg>'+
+    '<button type="button" class="sp-ar" data-d="1" aria-label="Next number">›</button></div><p class="sp-who"></p><button type="button" class="sp-ok">Save number</button>';
+  let cur=mine,x0=null;
+  const show=()=>{const o=owner[cur];box.querySelector('text').textContent=cur;
+    box.querySelector('.sp-who').textContent=cur===mine?'Current number':o!=null&&o!==id?'Taken by '+P(o).name+', numbers will be swapped':'Free';
+    box.querySelector('.sp-ok').disabled=cur===mine;};
+  const step=d=>{cur=(cur-1+d+99)%99+1;show();};
+  box.querySelectorAll('.sp-ar').forEach(e=>e.onclick=()=>step(+e.dataset.d));
+  const row=box.querySelector('.sp-row');
+  row.onkeydown=e=>{if(e.key==='ArrowLeft'){step(-1);e.preventDefault();}if(e.key==='ArrowRight'){step(1);e.preventDefault();}};
+  row.onpointerdown=e=>{x0=e.clientX;};
+  row.onpointerup=e=>{if(x0!=null&&Math.abs(e.clientX-x0)>30)step(e.clientX<x0?1:-1);x0=null;};
+  box.querySelector('.sp-ok').onclick=()=>setNumber(id,cur);
+  show();
+  if(old)old.replaceWith(box);else{const head=body.firstElementChild;if(head)head.after(box);else body.append(box);}
 }
 function setNumber(id,n){
   const ids=ROSTER[S.club]||[],now={};ids.forEach(x=>{now[x]=shirtNo(x);});
@@ -13872,3 +13734,29 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
   };
 })();
 </script>
+
+<style id="transfer-box-css">
+.tfx .ti{width:20px;height:20px;flex:none}
+.tfx-h{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:19px}
+.tfx-h>i{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#2456c9;color:#fff}
+.tfx-h>span{margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800}
+.tfx-h>span.ok{background:rgba(34,197,94,.16);color:#22c55e}.tfx-h>span.no{background:rgba(239,68,68,.16);color:#ef4444}
+.tfx-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tfx-t{--c:#60a5fa;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1px solid var(--stroke);background:var(--surface)}
+.tfx-t.y{--c:#f5b301}.tfx-t.g{--c:#22c55e}.tfx-t.r{--c:#ef4444}
+.tfx-t>i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.tfx-t small{display:block;font-size:12px;color:var(--muted)}.tfx-t b{font-size:16px}
+.tfx-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:14px;background:#16a34a;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.tfx-btn:hover{filter:brightness(1.1)}.tfx-btn.off{background:#dc2626}
+#modalBody .numbox{margin:10px 0}
+#modalBody .numbox>summary{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid var(--stroke);background:var(--surface-2);cursor:pointer;font-weight:700}
+</style>
+
+<style id="shirt-pick-css">
+.shirtpick .sp-row{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:12px;touch-action:pan-y;user-select:none}
+.shirtpick .sp-shirt{width:170px;height:170px}
+.shirtpick .sp-ar{width:52px;height:52px;border-radius:50%;border:1px solid var(--stroke);background:var(--surface-2);color:var(--text);font-size:30px;line-height:1;cursor:pointer}
+.shirtpick .sp-who{text-align:center;margin:6px 0 10px;color:var(--muted);font-size:14px}
+.shirtpick .sp-ok{display:block;margin:0 auto;padding:11px 28px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.shirtpick .sp-ok:disabled{opacity:.4;cursor:default}
+</style>
