@@ -14724,7 +14724,7 @@ html body section.newsbox article.wn>footer{display:flex;flex-direction:column;a
 .newsbox .wn footer small{font:italic 400 12.5px/1.25 var(--ns);color:var(--muted)}
 .newsbox .nmin{font:400 21px/1 var(--nn);letter-spacing:.03em;font-style:normal}
 .newsbox .wart .nv{font:italic 400 14px/1 var(--ns);color:var(--muted)}
-.newsbox .nmoney{font:400 1.3em/1 var(--nn);font-style:normal;letter-spacing:.02em;color:#ffd34d}
+.newsbox .nmoney{color:#ffd34d}
 html[data-theme="light"] .newsbox .nmoney{color:#a16207}
 html body section.newsbox article.newscard.nx .nx-tag{font:700 14px/1.1 var(--nh)!important;letter-spacing:.04em!important;text-transform:uppercase}
 .newsbox .nx-tag time{margin-left:auto;align-self:center}
@@ -14832,7 +14832,7 @@ vHome=function(){
     let nm=S.md+1;try{while(nm<=S.total&&!fixturesAt(nm).length)nm++;}catch(e){}
     const now=day(S.year,S.md),next=day(S.year,Math.min(nm,S.total)),n0=(S.news||[])[0],when=n0?day(n0.y,n0.md):now;
     /* our own match is the big card: at most four small ones beside it, one sensation */
-    const g=box.querySelector('.newscards');if(g){const big=g.querySelectorAll('.mres').length;if(big)g.querySelectorAll('.nrace').forEach(a=>{if(/^\s*comeback!?\s*$/i.test((a.querySelector('header')||{}).textContent||''))a.remove();});let small=[...g.querySelectorAll('article:not(.mres)')];
+    const g=box.querySelector('.newscards');if(g){const big=g.querySelectorAll('.mres').length;if(big)g.querySelectorAll('.nrace').forEach(a=>{const mid=a.querySelector('.vs>i'),own=cname(S.club);if(/^\s*comeback!?\s*$/i.test((a.querySelector('header')||{}).textContent||'')||(mid&&/\d\s*:\s*\d/.test(mid.textContent)&&[...a.querySelectorAll('.vs>div>b')].some(b=>b.textContent.trim()===own)))a.remove();});let small=[...g.querySelectorAll('article:not(.mres)')];
       if(big){const s2=small.filter(a=>/sensation/i.test(a.textContent)).slice(1);while(small.length>Math.max(0,6-2*big)){const x=s2.shift()||small[small.length-1];x.remove();small=small.filter(a=>a!==x);}g.style.setProperty('--nk',Math.max(3,small.length+2*big));}}
     box.querySelectorAll('article').forEach(a=>{try{
       if(a.classList.contains('nrace'))race(a,now,next);
@@ -14843,5 +14843,73 @@ vHome=function(){
     return t.innerHTML;
   }catch(e){console.error(e);return out;}
 };
+})();
+</script>
+<style id="brand-type">
+/* brand names: official spelling, each with its own lettering; money: small sign and unit, big number */
+.brd{font-style:normal;white-space:nowrap;line-height:1}
+.brd.k-adidas{font-family:'T-Rubik',var(--body);font-weight:800;letter-spacing:-.03em}
+.brd.k-nike{font-family:'T-Oswald',var(--display);font-weight:700;font-style:italic;letter-spacing:.02em}
+.brd.k-puma{font-family:'T-Saira',var(--display);font-weight:700;letter-spacing:.06em}
+.brd.k-emirates{font-family:Georgia,'Noto Serif','Times New Roman',serif;font-weight:700}
+.brd.k-qatar{font-family:Georgia,'Noto Serif','Times New Roman',serif;font-weight:400;letter-spacing:.03em}
+.brd.k-spotify{font-family:'T-Rubik',var(--body);font-weight:800;letter-spacing:-.02em}
+.brd.k-redbull{font-family:'T-Barlow',var(--display);font-weight:800;letter-spacing:.01em}
+.brd.k-cola{font-family:Georgia,'Noto Serif','Times New Roman',serif;font-style:italic;font-weight:700}
+.brd.k-pepsi{font-family:'T-Saira',var(--display);font-weight:700;letter-spacing:-.01em}
+.brd.k-heineken{font-family:Georgia,'Noto Serif','Times New Roman',serif;font-weight:700;letter-spacing:-.01em}
+.brd.k-samsung{font-family:'T-Saira',var(--display);font-weight:700;letter-spacing:.1em}
+.brd.k-rwanda{font-family:'T-Oswald',var(--display);font-weight:700;letter-spacing:.04em}
+.brd.k-tiktok{font-family:'T-Barlow',var(--display);font-weight:800;letter-spacing:-.01em}
+html body .newsbox .newscard.spon .spr .spn .brd{white-space:normal;line-height:1.05;overflow-wrap:normal}
+.nmoney{font:400 1.25em/1 'T-Bebas','T-Oswald',var(--display);font-style:normal;letter-spacing:.02em;white-space:nowrap}
+.nmoney>x-u{font:700 .64em/1 var(--body);font-style:normal;letter-spacing:0;opacity:.85}
+.nmoney>x-u:first-child{vertical-align:.34em;margin-right:.08em}.nmoney>x-u:last-child{margin-left:.08em}
+#sit p .nmoney,#sit .bidline .nmoney{color:#ffd34d}
+html[data-theme="light"] #sit p .nmoney,html[data-theme="light"] #sit .bidline .nmoney{color:#a16207}
+html body section.newsbox div.newscards>article.newscard.spon,html body section.newsbox article.newscard.spon{display:flex!important;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:0;padding:0!important;box-shadow:none;border:1px solid var(--stroke)!important;border-radius:16px;overflow:hidden;background:var(--surface)!important;color:var(--text)}
+html body section.newsbox article.spon>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;min-height:46px;box-sizing:border-box;background:#8a6414}
+html body section.newsbox article.spon .spr{flex:1;display:flex;align-items:center;justify-content:center;gap:8px!important;padding:12px 6px 6px;min-width:0;width:auto!important;box-sizing:border-box}
+html body section.newsbox article.spon .spr>i{width:70px!important;height:70px!important;min-width:0!important;margin:0!important;flex:none;border-radius:16px;padding:0;background:none;display:grid;place-items:center;box-sizing:border-box}
+html body section.newsbox article.spon .spr>i .crest{width:62px!important;height:62px!important}
+html body section.newsbox article.spon .spr>i.spn{padding:4px}
+html body section.newsbox article.spon .spr>i.spn .brd{zoom:.62}
+html body section.newsbox article.spon .spr em{margin:0!important;padding:0!important;width:auto!important;font:400 20px/1 var(--body);color:var(--muted)}
+html body section.newsbox article.spon>footer{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 10px 12px;text-align:center}
+html body section.newsbox article.spon>footer b{font-size:32px;line-height:1;font-weight:400}
+html body section.newsbox article.spon>footer small{font:italic 400 12.5px/1.25 Georgia,'Noto Serif',serif;color:var(--muted)}
+@media(max-width:900px){html body section.newsbox .mres .mtn b,html body section.newsbox .mres .mtn small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}}
+html body section.newsbox .mres .mvprow{max-width:100%;box-sizing:border-box;justify-content:center;gap:6px!important;padding:0 2px!important}html body section.newsbox .mres .mvprow b{white-space:normal!important;overflow:visible!important;font-size:14.5px!important;line-height:1.05;flex:0 1 auto!important;min-width:0!important;width:auto!important}html body section.newsbox .mres .mvprow>*{flex-shrink:0}
+</style>
+<script id="brand-names">
+(function(){
+/* key in the game: [official spelling, lettering class, size in the tile] */
+const B={'Adidas':['adidas','adidas',26],'Nike':['NIKE','nike',34],'Puma':['PUMA','puma',30],'Emirates':['Emirates','emirates',22],'Qatar Airways':['QATAR AIRWAYS','qatar',18],'Spotify':['Spotify','spotify',25],'Red Bull':['Red Bull','redbull',32],
+ 'Coca-Cola':['Coca\u2011Cola','cola',21],'Pepsi':['pepsi','pepsi',32],'Heineken':['Heineken','heineken',20],'Samsung':['SAMSUNG','samsung',18],'Visit Rwanda':['VISIT RWANDA','rwanda',24],'TikTok':['TikTok','tiktok',32]};
+const brd=(k,px)=>'<span class="brd k-'+B[k][1]+'"'+(px?' style="font-size:'+px+'px"':'')+'>'+B[k][0]+'</span>';
+const cash=x=>{const m=x.match(/^([+-]?\u20AC)\s?([\d.,]*\d)\s?([MKB]?)$/);return m?'<x-u>'+m[1]+'</x-u>'+m[2]+(m[3]?'<x-u>'+m[3]+'</x-u>':''):x;};
+const RE=/[+-]?\u20AC\s?[\d.,]*\d\s?[MKB]?(?![A-Za-z])/g,BR=new RegExp('(?:'+Object.keys(B).join('|')+')(?![A-Za-z])','g');
+/* "Red Bull" is also part of club names, so brands are dressed only in sponsor texts */
+window.dressText=root=>{
+  root.querySelectorAll('.nmoney').forEach(e=>{if(!e.children.length)e.innerHTML=cash(e.textContent.trim());});
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),l=[];while(w.nextNode())l.push(w.currentNode);
+  l.forEach(n=>{const t=n.data,p=n.parentElement;if(!p||p.closest('svg,script,style,time,.nmoney,.brd,.spn'))return;
+    const sp=/sponsor|^sign with|paid/i.test(t);RE.lastIndex=BR.lastIndex=0;if(!RE.test(t)&&!(sp&&BR.test(t)))return;
+    let h=esc(t).replace(RE,x=>'<em class="nmoney">'+cash(x.trim())+'</em>');if(sp)h=h.replace(BR,k=>brd(k));
+    const s=document.createElement('span');s.className='dtx';s.innerHTML=h;n.replaceWith(s);});
+};
+const tile=window.brandTile;
+window.brandTile=n=>{const h=tile(n);return B[n]&&!/<img/.test(h)?h.replace('>'+n+'<','>'+brd(n,B[n][2])+'<'):h;};
+const home=vHome;
+vHome=function(){
+  const out=home.apply(this,arguments);if(!/newsbox/.test(out))return out;
+  try{const t=document.createElement('template');t.innerHTML=out;t.content.querySelectorAll('.newsbox').forEach(b=>{
+    b.querySelectorAll('.spon').forEach(a=>{const l=a.querySelector('.spl'),r=a.querySelector('.spr');if(!l||!r)return;
+      const n=(S.news||[])[0]||{},d=mdDateRaw(n.y||S.year,Math.max(1,n.md||1),S.total),sum=l.querySelector('b'),tour=/tour/i.test(l.textContent);
+      a.innerHTML='<header><span class="nh"><b>Sponsor</b><small>'+(tour?'tour offer':'club deal')+'</small></span><time>'+d.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+'</time></header>'+r.outerHTML+'<footer><b>'+(sum?sum.innerHTML:'')+'</b>'+(tour?'<small>with a tiring tour</small>':'')+'</footer>';});
+    window.dressText(b);});return t.innerHTML;}catch(e){console.error(e);return out;}
+};
+/* decision windows and the transfer window */
+new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)if(n.nodeType===1&&!n.classList.contains('dtx')){const r=n.closest('#sit,#modal');const s=r||(n.querySelector&&n.querySelector('#sit'));if(s)try{window.dressText(s);}catch(e){console.error(e);}}}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
