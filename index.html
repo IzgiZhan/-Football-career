@@ -10607,7 +10607,82 @@ const SIT = (function(){
     return 'press';
   }
   const uid = {n:0};
-  function art(k){ const f = SCENE[k]; if (!f) return ''; const n = ++uid.n; X = context(); const defs = '<defs>' + kitDef('sg_ku', X.us) + kitDef('sg_kt', X.them) + kitDef('sg_ka', X.away) + '</defs>'; return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + (HEAD[k] ? HEAD[k][0] : k) + '">' + (defs + f()).replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg>'; }
+const EVI = {buy:['📝','#22c55e'],sell:['💰','#ffd34d'],time:['⏱️','#f59e0b'],loss:['📉','#ef4444'],inj:['🚑','#ef4444'],bonus:['💶','#ffd34d'],camp:['🗓️','#38bdf8'],press:['🎤','#38bdf8'],night:['🌙','#8b5cf6'],row:['💢','#ef4444'],spon:['🤝','#22c55e'],board:['👔','#94a3b8'],risk:['💎','#38bdf8'],loan:['🏦','#f59e0b'],fans:['📣','#f59e0b'],ref:['🟨','#ffd34d'],agent:['💼','#94a3b8'],late:['⏰','#ef4444'],cap:['©️','#ffd34d'],talk:['💬','#38bdf8'],swap:['🔁','#38bdf8'],
+    gkpass:['🧤','#38bdf8'],freekick:['🎯','#ffd34d'],winger:['💨','#ef4444'],counter:['⚡','#ffd34d'],cornerus:['🚩','#22c55e'],cornerthem:['🚩','#ef4444'],striker:['⚽','#ffd34d'],captain:['💢','#ef4444'],rain:['🌧️','#38bdf8'],snow:['❄️','#bae6fd'],crowd:['📣','#22c55e'],crowdsad:['👎','#ef4444'],breath:['🫁','#f59e0b'],offside:['🚩','#f59e0b'],oneonone:['🥅','#22c55e'],danger:['⚠️','#ef4444'],tired:['🔋','#ef4444'],
+    training:['🏋️','#22c55e'],scout:['🔭','#38bdf8'],teamtalk:['🗣️','#38bdf8'],won:['🏆','#22c55e'],lost:['💔','#ef4444'],drew:['🤝','#94a3b8'],
+    sick:['🤒','#f59e0b'],dad:['👶','#22c55e'],grief:['🖤','#64748b'],wed:['💍','#f472b6'],mum:['🏥','#ef4444'],sleep:['😴','#8b5cf6'],tooth:['🦷','#f59e0b'],virus:['🦠','#84cc16'],crash:['🚗','#ef4444'],home:['🏠','#38bdf8'],flood:['🌊','#38bdf8'],gform:['🔥','#f59e0b'],gback:['💪','#22c55e'],gaward:['🏅','#ffd34d'],gspon:['💰','#22c55e'],gfans:['👏','#22c55e'],gyouth:['🌱','#22c55e'],gboard:['👍','#22c55e'],gcharity:['❤️','#f472b6'],redc:['🟥','#ef4444'],var:['📺','#94a3b8']};
+  function kitShirt(x, pid){
+    const gk = pid != null && grp(pid) === 'GK', col = gk ? gkColor(X.usId || X.us.c1, X.us.c1) : X.us.c1, f = gk ? col : fill('sg_ku', X.us), ink = inkOn(col), edge = 'stroke="' + (lum(col) > 0.55 ? '#fff' : '#000') + '" stroke-width="3" paint-order="stroke"';
+    let nm = '', no = ''; if (pid != null) { nm = String(pShort(pid)); no = shirtNo(pid); }
+    return G(x, 101, .88, P_('M-22 -58L-52 -44L-64 -12L-42 -2L-36 -16V60H36V-16L42 -2L64 -12L52 -44L22 -58Q0 -40 -22 -58Z', f, 'stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linejoin="round"') +
+      T(0, -20, esc(nm.toUpperCase()), 12, ink, edge + (nm.length > 9 ? ' textLength="66" lengthAdjust="spacingAndGlyphs"' : '')) + T(0, 30, no, 42, ink, edge));
+  }
+  /* three separate cards: coach, club, player's shirt. Each one changes with the event. */
+  const keys_ = s => new Set(s.split(' '));
+  const MOOD = {
+    happy: keys_('buy won bonus camp dad wed gform gback gaward gspon gfans gyouth gboard gcharity spon crowd cornerus oneonone counter'),
+    sad: keys_('lost inj grief mum sick tooth tired breath loss home flood virus crash sleep var'),
+    angry: keys_('ref redc row time night fans crowdsad captain board cap danger winger')
+  };
+  const moodOf = k => Object.keys(MOOD).find(m => MOOD[m].has(k)) || 'calm';
+  const TINT = {happy:'#22c55e2b', sad:'#64748b40', angry:'#ef444430', calm:'#ffffff14'};
+  const card = (x, m, body) => R_(x - 62, 24, 124, 152, TINT[m], 14) + body;
+  const SPORT = keys_('training camp scout tactic teamtalk gkpass freekick winger counter cornerus cornerthem striker captain crowd crowdsad breath offside oneonone danger tired redc var ref inj swap');
+  const MATCHKEYS = keys_('gkpass freekick winger counter cornerus cornerthem striker captain rain snow crowd breath offside oneonone danger');
+  const BYCOACH = keys_('gkpass winger counter cornerthem offside danger ref teamtalk scout tactic');
+  const BYCLUB = keys_('crowd crowdsad');
+  function coachCard(k, m){
+    if (!X.coachName) return '';
+    const l = lookOf('coach ' + X.coachName), c1 = X.us.c1, c2 = X.us.c2;
+    const torso = f => P_('M32 174C34 143 52 133 67 130L75 140L83 130C98 133 116 143 118 174Z', f);
+    let body, over = '';
+    if (k === 'rain') body = torso('#2b6cb0') + L('M75 140V172', '#cfe8ff', 2) + P_('M50 142Q36 74 75 62Q114 74 100 142L90 132Q104 88 75 78Q46 88 60 132Z', '#2b6cb0');
+    else if (k === 'snow') { body = torso('#27303f'); over = P_('M58 130Q75 144 92 130L94 141Q75 156 56 141Z', c1) + R_(80, 140, 11, 30, c1, 3) + R_(80, 154, 11, 4, c2) + R_(80, 162, 11, 4, c2); }
+    else if (SPORT.has(k)) body = torso(c1) + P_('M32 174C34 150 44 140 54 136L50 174Z', c2) + P_('M118 174C116 150 106 140 96 136L100 174Z', c2) + L('M75 140V173', c2, 2.5) + badge(92, 154, 15);
+    else {
+      const black = k === 'grief', party = k === 'wed' || k === 'gaward' || k === 'won';
+      body = torso(black ? '#0b0d12' : '#1c2430') + P_('M67 130L75 152L83 130Q75 138 67 130Z', '#fff') +
+        (party ? P_('M75 141l-10 -5v11zM75 141l10 -5v11z', c1) : P_('M73 139h4l2 17l-4 5l-4 -5z', black ? '#000' : c1)) + (black ? R_(34, 156, 18, 8, '#000', 2, 'stroke="#fff" stroke-width=".8"') : '');
+    }
+    const skin = l.sk, eb = (d) => L(d, '#2a1a12', 1.3);
+    let face = '';
+    if (m === 'happy') face = '<ellipse cx="32" cy="27.3" rx="5" ry="2.4" fill="' + skin + '"/>' + P_('M27.6 25.8Q32 32.4 36.4 25.8Z', '#6b1f1a') + P_('M28.8 26.3H35.2L34.3 27.6H29.7Z', '#fff');
+    else if (m === 'sad') face = '<ellipse cx="32" cy="27.3" rx="5" ry="2.4" fill="' + skin + '"/>' + L('M28.4 28.6Q32 25 35.6 28.6', '#6b2a22', 1.2) + eb('M25.4 14.2L30 12.4M38.6 14.2L34 12.4');
+    else if (m === 'angry') face = '<ellipse cx="32" cy="27.3" rx="5" ry="2.4" fill="' + skin + '"/>' + '<ellipse cx="32" cy="27.6" rx="3.4" ry="2.3" fill="#5a1512"/>' + L('M29.8 26.3H34.2', '#fff', 1) + eb('M25.2 12.2L30.4 14.4M38.8 12.2L33.6 14.4');
+    return body + G(75 - 32 * 2.2, 66, 2.2, coachHead(X.coachName) + face) + over;
+  }
+  function kitMarks(k){
+    const at = (x, y) => [325 + x * .88, 101 + y * .88];
+    const sticker = (ic, bg) => { const p = at(42, -44); return C(p[0], p[1], 15, bg || '#fff', 'stroke="#111722" stroke-width="2"') + T(p[0], p[1] + 6, ic, 17, '#111'); };
+    const drops = (col, n) => Array.from({length:n}, (_, i) => L('M' + (270 + (i * 37) % 112) + ' ' + (32 + (i * 29) % 128) + 'l-3 8', col, 2)).join('');
+    const energy = v => R_(292, 160, 66, 12, '#111722', 6) + R_(294, 162, Math.max(4, Math.round(.62 * v)), 8, v < 50 ? '#ef4444' : '#22c55e', 4);
+    const mud = () => [[-18,44,9],[-6,52,6],[20,48,8],[-30,54,5],[9,40,4]].map(q => { const p = at(q[0], q[1]); return '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="' + q[2] + '" ry="' + q[2] * .65 + '" fill="#6b4a2b" opacity=".88"/>'; }).join('');
+    const armband = () => G(325, 101, .88, P_('M-57 -33L-35 -22L-40 -11L-62 -22Z', '#ffd400', 'stroke="#111722" stroke-width="1.5"') + T(-48.5, -17.5, 'C', 11, '#111'));
+    if (k === 'rain') return mud() + drops('#9fd4ff', 22);
+    if (k === 'snow') return Array.from({length:26}, (_, i) => C(270 + (i * 41) % 112, 32 + (i * 23) % 134, 1.5 + i % 3, '#ffffffdd')).join('');
+    if (k === 'tired' || k === 'breath') { const t = window.TIRED || {}; return drops('#7fd0ff', 8) + energy(k === 'breath' ? midPct() : t.st == null ? 35 : t.st); }
+    if (k === 'captain' || k === 'cap') return armband();
+    if (k === 'redc' || k === 'ref') { const p = at(42, -44); return R_(p[0] - 10, p[1] - 15, 20, 29, '#e5334b', 3, 'stroke="#fff" stroke-width="2" transform="rotate(12 ' + p[0] + ' ' + p[1] + ')"'); }
+    if (['inj','sick','virus','tooth','mum','crash'].indexOf(k) >= 0) return sticker('✚', '#ffd9dd');
+    if (k === 'grief') return G(325, 101, .88, P_('M-57 -33L-35 -22L-40 -11L-62 -22Z', '#000', 'stroke="#fff" stroke-width="1.5"'));
+    if (['buy','sell','risk','swap','late','agent'].indexOf(k) >= 0) return G(357, 148, 1, P_('M-24 -12H16L26 0L16 12H-24Z', '#ffd34d', 'stroke="#111722" stroke-width="2"') + T(-4, 6, '€', 17, '#111') + C(16, 0, 2.5, '#111722'));
+    if (['salary','talk','spon','gspon'].indexOf(k) >= 0) return sticker('✍️');
+    if (['gform','gaward','gyouth','won'].indexOf(k) >= 0) return sticker('★', '#ffd34d');
+    if (['night','sleep'].indexOf(k) >= 0) return sticker('💤', '#c4b5fd');
+    if (k === 'training' || k === 'camp') return drops('#7fd0ff', 5) + energy(70);
+    return '';
+  }
+  const isMatch = k => MATCHKEYS.has(k) || !!(typeof MTS !== 'undefined' && MTS && typeof LIVE !== 'undefined' && LIVE && liveMine() >= 0);
+  function art(k){ if (!SCENE[k]) return ''; const n = ++uid.n; X = context(); const ev = EVI[k] || ['⚽', '#ffd34d'], m = moodOf(k);
+    let pid = WHO ? WHO.pid : k === 'tired' && window.TIRED ? window.TIRED.id : null;
+    if (pid == null) pid = (X.usIds || []).filter(i => P(i)).sort((a, b) => pOvr(b) - pOvr(a))[0];
+    /* during a match: one card only, the one the moment is about */
+    const inMatch = isMatch(k);
+    const one = inMatch ? (BYCOACH.has(k) && X.coachName ? 'coach' : BYCLUB.has(k) ? 'club' : 'kit') : null;
+    const parts = {coach: () => card(75, m, coachCard(k, m)), club: () => card(200, m, badge(200, 100, 88)), kit: () => card(325, m, kitShirt(325, pid) + (inMatch ? kitMarks(k) : ''))};
+    const cards = one ? '<g transform="translate(' + {coach:125, club:0, kit:-125}[one] + ' 0)">' + parts[one]() + '</g>' : parts.coach() + parts.club() + parts.kit();
+    const body = R_(0, 0, 400, 200, '#141c2e') + R_(0, 0, 400, 7, ev[1]) + cards + (inMatch ? C(200, 28, 22, '#fff', 'stroke="' + ev[1] + '" stroke-width="5"') + T(200, 37, ev[0], 24, '#111') : '');
+    return '<svg viewBox="0 0 400 200" role="img" aria-label="' + (HEAD[k] ? HEAD[k][0] : k) + '">' + ('<defs>' + kitDef('sg_ku', X.us) + '</defs>' + body).replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg>'; }
   /* extra details for some coaches, drawn over the common cartoon head */
   function coachExtra(n, id, l){
     const hv = mixh(hash('v' + id)), ex = 3.7 + ((hv >>> 3) % 4) * 0.35, ey = 16.6 + ((hv >>> 11) % 3) * 0.5, m = nn(n);
@@ -10685,17 +10760,16 @@ const SIT = (function(){
   function duel(a, b){
     const tag = (id, x) => R_(x-80,6,160,24,'#fff',12) + T(x,23,esc(pShort(id)),14,'#1c2433');
     TAKEN = new Set(); WHO = null; const n = ++uid.n; X = context();
-    const pic = '<defs>' + kitDef('sg_ku', X.us) + kitDef('sg_kt', X.them) + kitDef('sg_ka', X.away) + '</defs>' + BG.dress() + man(110,186,{pid:a,shirt:'#e5334b',a:'point',m:'angry',s:1.2}) + man(290,186,{pid:b,shirt:'#e5334b',a:'point',m:'angry',s:1.2,flip:1}) +
-      G(200,100,1,R_(-22,-22,44,44,'#ffd400',22,'stroke="#8a6a00" stroke-width="3"') + T(0,10,'C',28,'#1c2433')) + tag(a,100) + tag(b,300);
+    const pic = '<defs>' + kitDef('sg_ku', X.us) + '</defs>' + R_(0,0,400,200,'#141c2e') + R_(0,0,400,7,'#ffd34d') + card(100, kitShirt(100, a)) + card(300, kitShirt(300, b)) + badge(200,100,70) + T(200,172,'©️',28,'#fff');
     return '<figure class="sit-pic"><svg viewBox="0 0 400 200" role="img" aria-label="Captaincy">' + pic.replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg></figure>';
   }
   function banner(k, pid){ const h = HEAD[k] || ['', ''];
-    if (k === 'cap' && typeof S !== 'undefined' && S && S.mg && S.mg.ev && S.mg.ev.k === 'cap') { const [a, b] = capPair(S.mg.ev); if (a != null && b != null) return duel(a, b); } let who = ''; try { if (pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
+    if (k === 'cap' && !isMatch(k) && typeof S !== 'undefined' && S && S.mg && S.mg.ev && S.mg.ev.k === 'cap') { const [a, b] = capPair(S.mg.ev); if (a != null && b != null) return duel(a, b); } let who = ''; try { if (!isMatch(k) && pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
     try { WHO = pid != null && P(pid) ? Object.assign({pid}, lookOf(pid)) : null; } catch (e) { WHO = null; }
     TAKEN = new Set(); let pic = art(k); WHO = null;
     pic = pic.replace(/<\/svg>\s*$/, '<defs><radialGradient id="sg_vg" cx=".5" cy=".42" r=".72"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient></defs><rect width="400" height="200" fill="url(#sg_vg)" pointer-events="none"/></svg>');
     let nat = ''; try { const q = (k === 'flood' || k === 'home') && pid != null && P(pid); if (q && q.nat) nat = '<div class="sit-nat">' + window.flag(q.nat).replace('/w40/', '/w160/') + '<span>' + esc(q.nat) + '</span></div>'; } catch (e) {}
-    return '<figure class="sit-pic">' + pic + who + nat + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
+    return '<figure class="sit-pic">' + pic + nat + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
   const emo = (k, i) => '<span class="emo sit-emo">' + ((OPT[k] || [])[i] || '⚽') + '</span>';
   SCENE.redc = () => BG.pitch() + man(130,188,{shirt:'#ffd400',pants:'#111',a:'up',m:'angry',s:1.25,hair:'#111'}) + R_(86,32,22,31,'#e5334b',3,'transform="rotate(-10 97 47)"') + man(280,188,{shirt:'#e5334b',num:'4',a:'head',m:'sad',s:1.2}) + bubble(300,30,'Off!',70,'#ff5c7a','#fff');
   HEAD.redc = ['Red card','Sent off'];
@@ -13423,6 +13497,10 @@ mtEvCard=function(mt,o){
 };
 })();
 </script>
+<style id="sit-three">
+html body .sit-pic .sit-who,html body .sit-pic .qstar{display:none!important}
+html body .sit-pic .sit-nat{top:auto;bottom:6px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+</style>
 </body>
 </html>
 <style id="evrow-css">
