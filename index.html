@@ -11391,7 +11391,7 @@ function card(n){
     const cid=S.club,c=DB.clubs[cid]||{},name=coachOf(cid),real=(S.coaches&&S.coaches[cid])||c.coach;
     const bud=(n.text.match(/Transfer budget: (€[\d.,]+[MK]?)/)||[])[1]||money(S.budget);
     return '<article class="newscard tkc"><header>Club news</header><div class="tkc-head">'+clubCrest(cid,'xl')+'<h4>You take charge of '+esc(cname(cid))+'</h4></div>'+
-      '<div class="tkc-coach"><i'+(real?' data-coach="'+esc(name)+'"':'')+'>'+coachFace(cid)+'</i><div><small>Head coach</small><b>'+esc(name)+'</b></div></div>'+
+      '<div class="tkc-coach"><i>'+coachFace(cid)+'</i><div><small>Head coach</small><b>'+esc(name)+'</b></div></div>'+
       '<dl><div><dt>Transfer budget</dt><dd>'+bud+'</dd></div>'+(c.venue?'<div><dt>Stadium</dt><dd>'+esc(c.venue)+'</dd></div>':'')+'</dl></article>';
   }
   const sp=n.text.match(/^Sponsor (.+?) (wants to support the club and offers|offers) (.+?)( for a deal with a tiring tour)?\.$/);
@@ -13781,14 +13781,14 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
 </style>
 
 <style id="takecharge-card">
-.newscard.tkc{padding:0!important;overflow:hidden;background:var(--surface);color:var(--text);text-align:left}
-.tkc header{background:#3d6fb5;color:#fff;font-weight:800;padding:10px 16px}
+.newscard.tkc{display:block!important;padding:0!important;overflow:hidden;background:var(--surface);color:var(--text);text-align:left}
+.tkc header{align-self:stretch;width:100%!important;box-sizing:border-box;margin:0!important;border-radius:0!important;background:#3d6fb5;color:#fff;font-weight:800;padding:10px 16px}
 .tkc-head{display:flex;align-items:center;gap:14px;padding:16px}
 .tkc-head .crest{width:72px!important;height:72px!important;flex:none}
 .tkc h4{margin:0;font-size:22px;line-height:1.2}
 .tkc-coach{display:flex;align-items:center;gap:14px;padding:12px 16px;border-top:1px solid var(--stroke)}
-.tkc-coach>i{width:80px;height:80px;flex:none;border-radius:50%;overflow:hidden;background:var(--surface-2);display:grid;place-items:center}
-.tkc-coach>i>*{width:80px!important;height:80px!important;margin:0!important}
+.tkc-coach>i{width:96px;height:96px;flex:none;border-radius:50%;overflow:hidden;background:var(--surface-2);display:grid;place-items:center}
+.tkc-coach>i>*,.tkc-coach>i svg{width:96px!important;height:96px!important;margin:0!important}
 .tkc-coach>i>img{object-fit:cover;object-position:50% 15%}
 .tkc small,.tkc dt{display:block;font-size:13px;color:var(--muted)}
 .tkc b{font-size:18px}
@@ -13796,18 +13796,6 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
 .tkc dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px}
 .tkc dd{margin:0;font-weight:800;font-size:18px;text-align:right}
 </style>
-<script id="coach-photo">
-/* real coach photo from Wikipedia; the drawn face stays if there is none */
-(function(){
-  const got={};
-  const load=name=>got[name]||(got[name]=fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrlimit=1&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=250&pilicense=any&gsrsearch='+encodeURIComponent(name+' football manager'))
-    .then(r=>r.json()).then(j=>{const p=j.query&&j.query.pages[0],last=name.split(' ').pop().toLowerCase();
-      return p&&p.thumbnail&&p.title.toLowerCase().includes(last)&&/football|manager|coach/i.test(p.description||'')?p.thumbnail.source:'';}).catch(()=>{delete got[name];return '';}));
-  const run=()=>document.querySelectorAll('[data-coach]').forEach(el=>{const name=el.dataset.coach;el.removeAttribute('data-coach');
-    load(name).then(u=>{if(!u)return;const im=new Image();im.alt=name;im.onload=()=>el.replaceChildren(im);im.src=u;});});
-  new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
-})();
-</script>
 
 <script id="face-detail">
 /* finer face details for everyone; long hair for Olise */
