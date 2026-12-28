@@ -5327,7 +5327,7 @@ function vPick(){
   if (UI.pickClub && DB.clubs[UI.pickClub]) {
     const c = DB.clubs[UI.pickClub];
     const top = (ROSTER[c.id] || []).slice().sort((a, b) => pOvr(b) - pOvr(a)).slice(0, 5);
-    confirm = '<div class="card" style="position:sticky;top:90px"><div class="row">' + crest(c.crest, c.short, 'lg') + '<div><h2 style="margin:0">' + esc(cname(c.id)) + '</h2><div class="muted small">' + esc(DB.L[c.league] ? DB.L[c.league].name : '') + ' \u00B7 \u2B50 ' + Math.round(clubStr(c.id)) + '</div></div></div>' + pickKits(c.id) +
+    confirm = '<div class="card" style="position:sticky;top:90px"><div class="row">' + crest(c.crest, c.short, 'lg') + '<div><h2 style="margin:0">' + esc(cname(c.id)) + '</h2><div class="muted small">' + esc(DB.L[c.league] ? DB.L[c.league].name : '') + ' \u00B7 \u2B50 ' + Math.round(clubStr(c.id)) + '</div><div style="font-weight:800;margin-top:4px">Budget ' + money(startBudget(c.id)) + '</div></div></div>' + pickKits(c.id) +
       '<h3 style="margin-top:18px">Best players</h3><div class="list">' + top.map(id => '<div>' + avatar(id) + '<span style="flex:1;font-weight:700">' + esc(P(id).name) + '</span><span class="pos">' + P(id).pos + '</span>' + ovrBadge(pOvr(id)) + '</div>').join('') + '</div>' +
       '<div class="actions" style="margin-top:14px"><button class="btn primary lg" style="flex:1" data-a="startCareer">Start career</button></div></div>';
   }
@@ -11874,7 +11874,7 @@ mtUpdate=function(mt,dg){
 })();
 </script>
 <style id="pick-coach">
-.kitcoach{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;justify-items:center;margin-top:14px}
+.kitcoach{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;justify-items:center;margin-top:14px}
 .kitcoach .kitpair{display:contents!important}
 .kitcoach .kitpair>span{display:grid;justify-items:center;gap:4px}
 .coachtile{display:grid;justify-items:center;gap:4px;max-width:150px;text-align:center}
@@ -13302,7 +13302,7 @@ const ICON={'Attack':'⚔️','Midfield':'⚙️','Defence':'🛡️','Board':'�
 'Position':'📍','League':'🏆','Sort':'↕️','Max age':'🎂','Min OVR':'📈','Max price, €M':'💶',
 'Age':'🎂','Price':'💶','Goals':'⚽','Assists':'👟','Stadium':'🏟️','Current number':'✅','Free':'🆓',
 'Play a friend online':'🎮',
-'World news':'🌍','Next match':'📅','Next matches':'📅','Pre-season':'☀️','Formation':'📋','Transfers':'🔁','Budget':'💰','Stamina':'⚡','Spirit':'🔥','Top scorers':'⚽','Top assists':'👟','Injuries':'🚑','News':'📰','Trophies':'🏆','Calendar':'📅','Fixtures':'📅','Results':'📊','Table':'📊','Finances':'💰','Contract':'📝','Salary':'💵','Wage':'💵','Value':'💎','Coach':'👔','Stats':'📈','Matches':'🏟️'};
+'World news':'🌍','Next match':'📅','Next matches':'📅','Pre-season':'☀️','Formation':'📋','Transfers':'🔁','Budget':'💰','Stamina':'⚡','Spirit':'🔥','Top scorers':'⚽','Top assists':'👟','Injuries':'🚑','News':'📰','Trophies':'🏆','Calendar':'📅','Fixtures':'📅','Results':'📊','Table':'📊','Finances':'💰','Contract':'📝','Salary':'💵','Wage':'💵','Value':'💎','Stats':'📈','Matches':'🏟️'};
 const HIDE=['What do you want to play today?','Demo: made-up clubs.','The biggest club night in Europe','League phase: 8 matches for every club.'];
 function fix(n){
   const t=(n.nodeValue||'').trim(),el=n.parentElement;
