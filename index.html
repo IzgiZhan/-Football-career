@@ -13707,3 +13707,9 @@ window.gAsk=function(title){
 };
 })();
 </script>
+
+<style id="league-logo-fit">
+/* league emblems always fit whole inside their white plate */
+html body [data-a="pickLeague"]>.crest,html body .lgpick button>.crest{position:relative!important;overflow:hidden!important;background:#fff!important;border-radius:12px!important}
+html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{position:absolute!important;top:10%!important;left:10%!important;width:80%!important;height:80%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;filter:none!important;transform:none!important}
+</style>
