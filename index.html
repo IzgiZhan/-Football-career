@@ -14703,6 +14703,78 @@ seasonAwards=function(){
 };
 })();
 </script>
+<script id="one-man-once">
+/* one footballer is one record. The same man can come from two lists: his national team and his club, or data.json and Wikipedia */
+(function(){
+const toks=p=>noAcc(p.full||p.name||'').toLowerCase().replace(/[^a-z]+/g,' ').trim().split(' ').filter(Boolean);
+const natKey=s=>{s=noAcc(s||'').toLowerCase().replace(/[^a-z ]/g,'').trim();return ({usa:'united states','korea south':'south korea','korea republic':'south korea',turkiye:'turkey','cote divoire':'ivory coast','cape verde islands':'cape verde','bosniaherzegovina':'bosnia','bosnia and herzegovina':'bosnia','congo dr':'dr congo',czechia:'czech republic'})[s]||s;};
+/* MLS squads are invented until the lists from Wikipedia have been loaded */
+let mlsReal=false;
+const mls=id=>id>=9000001&&id<9010000,wiki=id=>(mls(id)&&(mlsReal||id%100<50))||(id>=61e7&&id<64e7),invented=id=>(id>=64e7&&id<65e7)||(mls(id)&&!wiki(id));
+const real=id=>id<9000000||(id>=1e8&&id<6e8);
+const days=(a,b)=>/^\d{4}-\d\d-\d\d$/.test(a||'')&&/^\d{4}-\d\d-\d\d$/.test(b||'')&&!/-01-01$/.test(a)&&!/-01-01$/.test(b)?Math.abs(Date.parse(a)-Date.parse(b))/864e5:1e9;
+const natOk=(a,b)=>{const x=natKey(a.nat),y=natKey(b.nat);return !x||!y||x===y;};
+const gone=window.sameMan={};
+function join(keep,drop){
+  if(!keep||!drop||keep===drop||!DB.players[drop.id])return;
+  if(!keep.club&&drop.club){keep.club=drop.club;if(drop.shirt)keep.shirt=drop.shirt;}
+  else if(drop.shirt&&!keep.shirt&&keep.club===drop.club)keep.shirt=drop.shirt;
+  if(real(drop.id)&&drop.ovr>keep.ovr){keep.ovr=drop.ovr;}
+  keep.pot=Math.max(keep.pot||0,keep.ovr,real(drop.id)?drop.pot||0:0);
+  gone[drop.id]=keep.id;delete DB.players[drop.id];
+}
+/* moves that data.json shows twice (press, September 2026): [name, club he is at now] */
+const NOW=[['richard rios',/ittihad/,'r. rios']];
+function merge(){
+  try{mlsReal=!!store.get('fc:mlswiki1');}catch(e){}
+  const P0=DB.players,all=Object.values(P0),club=re=>Object.values(DB.clubs).find(c=>re.test(noAcc((c.name||'')+' '+(c.short||'')).toLowerCase()));
+  /* the spare record of Raul Asencio sits on a number that new academy players use */
+  const ra=P0[900000001],rb=all.find(p=>p.id!==900000001&&p.full==='raul asencio');if(ra&&rb&&ra.full==='raul asencio')join(rb,ra);
+  NOW.forEach(([n,re,sh])=>{const c=club(re),a=all.find(p=>real(p.id)&&p.id<1e8&&p.full===n),b=c&&all.find(p=>p.club===c.id&&p.full===sh);if(a&&b){a.club=c.id;a.shirt=b.shirt;join(a,b);}});
+  const info=all.filter(p=>P0[p.id]&&(real(p.id)||wiki(p.id))).map(p=>{const t=toks(p);return {p,t,k:t.slice().sort().join(' ')};});
+  const byName={},byDay={};
+  info.forEach(x=>{(byName[x.k]=byName[x.k]||[]).push(x);const d=x.p.dob||'';if(real(x.p.id)&&!/-01-01$/.test(d)&&d.length===10)(byDay[d.slice(0,7)]=byDay[d.slice(0,7)]||[]).push(x);});
+  Object.values(byName).forEach(l=>{if(l.length<2)return;
+    for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i].p,b=l[j].p;if(!P0[a.id]||!P0[b.id])continue;
+      const same=a.club&&a.club===b.club,free=!a.club||!b.club,two=l[i].t.length>1,wa=wiki(a.id),wb=wiki(b.id);
+      if(wa!==wb){const w=wa?a:b,r=wa?b:a;if(same||(natOk(a,b)&&(two||(!r.club&&natKey(r.nat)))))join(r,w);}
+      else if(wa){if(same)join(a.id<b.id?a:b,a.id<b.id?b:a);}
+      else if((free&&two&&natKey(a.nat)===natKey(b.nat)&&(a.pos==='GK')===(b.pos==='GK')&&days(a.dob,b.dob)<1500)||(same&&days(a.dob,b.dob)===0)){const k=a.club?a:b;join(k,k===a?b:a);}}});
+  /* same birthday and nation, a shared name: Alejandro and Alex Baena */
+  Object.values(byDay).forEach(l=>{for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i].p,b=l[j].p;if(!P0[a.id]||!P0[b.id]||!a.club===!b.club||natKey(a.nat)!==natKey(b.nat))continue;
+    const d=days(a.dob,b.dob),n=l[i].t.filter(w=>w.length>2&&l[j].t.includes(w)).length,glued=l[i].t.slice().sort().join('').split('').sort().join('')===l[j].t.join('').split('').sort().join('');
+    if((d===0&&(n||glued))||(d<4&&n>1)){const k=a.club?a:b;join(k,k===a?b:a);}}});
+  /* two invented men of one club must not share a name */
+  const seen={};Object.values(P0).forEach(p=>{if(!p.club||!invented(p.id))return;const k=p.club+'|'+p.full;if(!seen[k]){seen[k]=p;return;}
+    const mates=Object.values(P0).filter(q=>q.club!==p.club&&invented(p.id)===invented(q.id)&&natKey(q.nat)===natKey(p.nat)&&q.id!==p.id),r=rngSeed('nm'+p.id);
+    for(let n=0;n<40;n++){const q=n<20&&mates.length?mates[Math.floor(r()*mates.length)]:null,f=q?toks(q)[0]||'':noAcc(FIRST[Math.floor(r()*FIRST.length)]).toLowerCase(),s=toks(p).slice(1).join(' '),full=f+' '+s;if(f.length>2&&s&&!seen[p.club+'|'+full]){p.full=full;p.name=shortPlayer(full.replace(/\b[a-z]/g,c=>c.toUpperCase()));seen[p.club+'|'+full]=p;break;}}});
+  /* a namesake must not have the rating of the star */
+  Object.values(P0).forEach(p=>{if(p.full==='emiliano martinez'&&p.nat==='Uruguay'&&p.ovr>78){p.ovr=75;p.pot=76;}});
+  (DB.nations||[]).forEach(n=>{n.squad=[...new Set((n.squad||[]).map(i=>gone[i]||i))].filter(i=>P0[i]);});
+  Object.values(DB.clubs).forEach(c=>['short','disp'].forEach(k=>{if(c[k]==='Shaktar')c[k]='Shakhtar';}));
+}
+/* a saved career may still know the second record */
+function career(){
+  const to=i=>gone[i]&&!DB.players[i]?gone[i]:i;
+  if(S.lineup){const u=new Set();S.lineup=S.lineup.map(i=>{if(i==null)return i;const q=to(i);if(u.has(q))return null;u.add(q);return q;});}
+  ['moves','dev','nums','out','listed'].forEach(k=>{const o=S[k];if(!o||Array.isArray(o))return;Object.keys(o).forEach(i=>{const q=to(+i);if(q!==+i){if(o[q]==null)o[q]=o[i];delete o[i];}});});
+  Object.values(S.st||{}).forEach(o=>{if(!o)return;Object.keys(o).forEach(i=>{const q=to(+i);if(q===+i)return;if(Array.isArray(o[q])&&Array.isArray(o[i]))o[q]=o[q].map((v,n)=>typeof v==='number'&&typeof o[i][n]==='number'?v+o[i][n]:v);else if(!o[q])o[q]=o[i];delete o[i];});});
+}
+let base=null,count=0,car=null;
+const reb=rebuildRosters;
+rebuildRosters=function(){
+  try{
+    if(DB.players&&DB.L&&DB.L.PL&&!DB.demo){const n=Object.keys(DB.players).length;
+      if(base!==DB.players||n>count+1||(typeof S!=='undefined'&&S!==car)){merge();base=DB.players;}
+      count=Object.keys(DB.players).length;}
+    if(typeof S!=='undefined'&&S&&S!==car&&Object.keys(gone).length)career();
+    car=typeof S!=='undefined'?S:null;
+  }catch(e){console.error('one man',e);}
+  return reb.apply(this,arguments);
+};
+if(typeof DB!=='undefined'&&DB.players&&DB.L&&DB.L.PL)rebuildRosters();
+})();
+</script>
 <style id="news-type">
 /* news typography: big narrow headline, bold names, small italic details, tiny date */
 .newsbox{--nh:'T-Oswald','T-Barlow',var(--display);--nb:'T-Barlow',var(--display);--nn:'T-Bebas','T-Oswald',var(--display);--ns:Georgia,'Noto Serif','Times New Roman',serif}
