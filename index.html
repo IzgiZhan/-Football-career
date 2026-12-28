@@ -8096,7 +8096,7 @@ function vMenu(){
   const heroHtml = (attr, cid, m) => {
     const hl = (m && DB.L[m.lg]) || {}, place = m && m.cp > 0 ? '#' + m.cp : '\u2014', lpn = m && m.ln ? m.ln : 0, prog = lpn ? Math.round(m.lp / lpn * 100) : 0;
     return '<button class="mhero" ' + attr + ' style="--tc:' + keyColor(cid) + '"><span class="hc">' + clubCrest(cid, 'xl') + '</span><span class="ht"><b>' + esc(cname(cid)) + '</b>' +
-      '<span class="hrow"><span class="hl">' + (hl.emblem ? crest(hl.emblem, hl.name || '', 'sm') : ic('trophy')) + esc(hl.name || '') + '</span>' + (m && m.y ? '<span class="hl" style="margin-left:8px">' + seasonLabel(m.y) + '</span>' : '') + '</span></span>' +
+      '<span class="hrow"><span class="hl">' + esc(hl.name || '') + '</span>' + (m && m.y ? '<span class="hl" style="margin-left:8px">' + seasonLabel(m.y) + '</span>' : '') + (hl.emblem ? '<span class="hl">' + crest(hl.emblem, hl.name || '', 'sm') + '</span>' : '') + '</span></span>' +
       '<span class="hside"><span class="hrow2"><span class="hpl">' + place + (m && m.n ? '<small>/' + m.n + '</small>' : '') + '</span>' + (lpn ? '<span class="hmd">League ' + m.lp + '/' + lpn + '</span>' : '') + '</span>' +
       '<span class="hprog"><i style="width:' + prog + '%"></i></span></span><span class="hplay">' + ic('play') + '</span></button>';
   };
@@ -13352,6 +13352,11 @@ lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(
   return p&&/michael.*olise|^m\.? olise/i.test(p.full||'')?Object.assign({},L,{st:130}):L;};
 })();
 </script>
+<style id="same-league-tabs">
+/* маленькая эмблема в шапке, справа от сезона */
+html body .mhero .hrow .hl>.crest{width:24px!important;height:24px!important;padding:2px!important;border-radius:6px!important;margin-left:8px}
+html body .mhero .hrow .hl>.crest[title="Bundesliga"]{padding:0!important}
+</style>
 </body>
 </html>
 <style id="evrow-css">
