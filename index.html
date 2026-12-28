@@ -4683,7 +4683,7 @@ function clubColors(cid){
   return (_cc[cid] = cols.slice(0, 2));
 }
 function accentOf(cols){ const ok = h => { const l = lum(h); return l > 0.035 && l < 0.8; }; return ok(cols[0]) ? cols[0] : ok(cols[1]) ? cols[1] : '#6C5CFF'; }
-const keyColor = key => typeof key === 'number' ? accentOf(clubColors(key)) : hslHex(hash(key) % 360, 55, 45);
+const keyColor = key => typeof key === 'number' ? accentOf(clubColors(key)) : (window.natCol && window.natCol(key)) || hslHex(hash(key) % 360, 55, 45);
 function playerColor(id){ const c = pClub(id); return c > 0 ? accentOf(clubColors(c)) : hslHex(hash(P(id).nat || 'x') % 360, 40, 40); }
 
 /* ---------- Small pieces ---------- */
@@ -6287,7 +6287,7 @@ function mtShape(pos){
 function evColor(k){ if (k.ev) return k.ev; try { return lum(k.c1) < 0.025 || (document.documentElement.dataset.theme === 'light' && lum(k.c1) > 0.8) ? k.c2 : k.c1; } catch (e) { return k.c1; } }
 function mtInk(c){ try { return lum(c) > 0.55 ? '#10161f' : '#ffffff'; } catch (e) { return '#ffffff'; } }
 function mtKits(r){
-  const kit = (key, away) => { if (typeof key === 'number') { const k = kitOf(key, away); return {c1:k.c1, c2:k.c2}; } const c = keyColor(key); return {c1:c, c2:lum(c) > 0.5 ? '#16202c' : '#ffffff'}; };
+  const kit = (key, away) => { if (typeof key === 'number') { const k = kitOf(key, away); return {c1:k.c1, c2:k.c2}; } if (window.natKit && window.natKit(key)) { const k = kitOf(key, away); return {c1:k.c1, c2:k.c2}; } const c = keyColor(key); return {c1:c, c2:lum(c) > 0.5 ? '#16202c' : '#ffffff'}; };
   const h = kit(r.H.key, false), a = kit(r.A.key, typeof r.A.key === 'number' && !!KITSIDE[r.A.key]);
   try { if (hexDist(h.c1, a.c1) < 95) { a.c1 = hexDist(h.c1, a.c2) >= 95 ? a.c2 : '#f5b301'; a.c2 = mtInk(a.c1) === '#ffffff' ? '#ffffff' : '#10161f'; } } catch (e) {}
   h.gk = gkColor(r.H.key, [h.c1, a.c1]); a.gk = gkColor(r.A.key, [h.c1, a.c1, h.gk]);
@@ -14823,6 +14823,190 @@ rebuildRosters=function(){
   return reb.apply(this,arguments);
 };
 if(typeof DB!=='undefined'&&DB.players&&DB.L&&DB.L.PL)rebuildRosters();
+})();
+</script>
+<style id="nat-type">
+.natno{font:400 19px/1 'T-Bebas','T-Oswald',var(--display);letter-spacing:.02em;color:var(--muted);text-align:right;min-width:26px}
+.fifar{display:inline-block;font:italic 400 12.5px/1.2 Georgia,'Noto Serif',serif;color:var(--muted);margin-top:3px}
+.ncard .crest img,.crest.natflag img{border-radius:3px}
+</style>
+<script id="nations-28">
+/* national teams, December 2026: who has retired from his country, who was called, shirt numbers, FIFA ranking, colours */
+(function(){
+const SAME={'USA':'United States','Czech Republic':'Czechia','Bosnia and Herzegovina':'Bosnia-Herzegovina','T\u00fcrkiye':'Turkey','Turkiye':'Turkey','Republic of Ireland':'Ireland','Korea Republic':'South Korea','Korea, South':'South Korea','DR Congo':'Congo DR','Cape Verde':'Cape Verde Islands',"C\u00f4te d'Ivoire":'Ivory Coast',"Cote d'Ivoire":'Ivory Coast','Curacao':'Cura\u00e7ao'};
+/* they do not play for their country any more (press and Wikipedia, December 2026) */
+const RET=['Argentina:lionel messi,otamendi,di maria','Portugal:cristiano ronaldo,pepe','Brazil:neymar','Germany:neuer,rudiger,pascal gross,thomas muller,gundogan,hummels,kroos','Belgium:lukaku,witsel,sels,vertonghen,alderweireld','Mexico:ochoa','Colombia:james rodriguez','Algeria:mahrez','Senegal:sadio mane','Czechia:patrik schick','Ecuador:enner valencia','Austria:arnautovic','Spain:marcos llorente,busquets,jordi alba,sergio ramos,jesus navas','France:griezmann,giroud,lloris,varane,benzema','Denmark:eriksen,norgaard','Poland:szczesny,grosicki','Switzerland:sommer,schar,shaqiri','Uruguay:luis suarez,cavani','Scotland:craig gordon','Croatia:brozovic,rakitic','Serbia:tadic','England:trippier,vardy'];
+const FIFA='Spain 2004,Argentina 1966,France 1951,England 1939,Portugal 1801,Brazil 1801,Morocco 1791,Belgium 1790,Netherlands 1774,Colombia 1736,Germany 1730,Switzerland 1726,Mexico 1724,Italy 1717,Croatia 1714,United States 1714,Japan 1685,Senegal 1680,Norway 1651,Uruguay 1644,Denmark 1622,Austria 1602,Iran 1598,Ecuador 1593,Canada 1586,Egypt 1580,Australia 1577,Ivory Coast 1566,Nigeria 1564,South Korea 1560,Paraguay 1560,Algeria 1558,Turkey 1556,Sweden 1549,Russia 1546,Ukraine 1531,Hungary 1515,Poland 1506,Congo DR 1503,Greece 1502,Wales 1501,Cameroon 1496,Mali 1485,Scotland 1485,Panama 1482,Serbia 1471,Slovakia 1469,South Africa 1469,Slovenia 1462,Venezuela 1462,Chile 1459,Peru 1455,Czechia 1451,Saudi Arabia 1444,Costa Rica 1440,Ireland 1439,Bosnia-Herzegovina 1431,Romania 1430,Burkina Faso 1422,Uzbekistan 1418,Qatar 1409,Iraq 1401,Northern Ireland 1395,Tunisia 1393,Albania 1388,UAE 1386,Jamaica 1377,Honduras 1373,Ghana 1367,Iceland 1361,Cape Verde Islands 1360,Jordan 1358,North Macedonia 1339,Georgia 1336,Finland 1335,Israel 1329,Montenegro 1325,Kosovo 1322,Bolivia 1316,Guinea 1305,Cura\u00e7ao 1300,Oman 1298,Angola 1293,New Zealand 1283,Benin 1282,Haiti 1273,Gabon 1270,Syria 1269,Uganda 1269,Thailand 1258,Zambia 1252,Palestine 1251,Bulgaria 1247,Belarus 1246,China 1246,Bahrain 1244,Guatemala 1234,Mozambique 1231,Vietnam 1228,Tajikistan 1220'.split(',').map((x,i)=>{const m=x.match(/^(.*) (\d+)$/);return [m[1],+m[2],i+1];}).concat([['Luxembourg',1205,103],['Gambia',1186,107],['Armenia',1181,110],['Togo',1170,113],['Indonesia',1167,116],['Estonia',1165,117],['Kazakhstan',1161,119],['Guinea-Bissau',1159,120],['Azerbaijan',1145,124],['Cyprus',1138,127],['Suriname',1138,128],['Latvia',1067,145],['Lithuania',1064,146],['Andorra',931,173],['Gibraltar',826,200]]);
+const RANK={};FIFA.forEach(x=>RANK[x[0]]=x);
+/* numbers at the World Cup 2026 */
+const WC=`Czechia: 1 Kovar,2 Zima,3 Holes,4 Hranac,5 Coufal,6 Chaloupek,7 Krejci,8 Darida,9 Hlozek,11 Kuchta,12 Cerv,13 Chytil,14 Jurasek,15 Sulc,16 Stanek,17 Provod,18 Sadilek,19 Chory,20 Zeleny,21 Doudera,22 Soucek,23 Hornicek,24 Sojka,25 Sochurek,26 Visinsky
+Mexico: 1 Rangel,2 Jorge Sanchez,3 Montes,4 Edson Alvarez,5 Vasquez,6 Lira,7 Romo,8 Fidalgo,9 Raul Jimenez,10 Vega,11 Santiago Gimenez,12 Acevedo,14 Armando Gonzalez,15 Reyes,16 Quinones,17 Pineda,18 Vargas,19 Mora,20 Mateo Chavez,21 Huerta,23 Gallardo,24 Luis Chavez,25 Alvarado,26 Gutierrez
+South Africa: 1 Williams,4 Mokoena,5 Mbatha,6 Modiba,7 Appollis,8 Moremi,9 Foster,10 Mofokeng,11 Zwane,12 Maseko,13 Sithole,14 Mbokazi,15 Rayners,16 Chaine,17 Makgopa,18 Kabini,19 Sibisi,20 Mudau,21 Okon,22 Goss,23 Adams
+South Korea: 1 Seunggyu Kim,4 Min-jae Kim,6 In-beom Hwang,7 Son,8 Paik,9 Gue-sung Cho,10 Jae-sung Lee,11 Hee-chan Hwang,12 Song,16 Park,17 Bae,18 Oh,19 Kang-in Lee,20 Yang,21 Jo,22 Seol,23 Castrop,25 Eom
+Bosnia-Herzegovina: 1 Vasilj,2 Mujakic,3 Hadzikadunic,4 Muharemovic,5 Kolasinac,6 Tahirovic,7 Dedic,8 Gigovic,9 Bazdar,10 Demirovic,11 Dzeko,13 Basic,14 Sunjic,15 Memic,16 Hadziahmetovic,17 Burnic,18 Katic,19 Alajbegovic,20 Bajraktarevic,21 Radeljic,22 Zlomislic,23 Tabakovic,25 Lukic
+Canada: 1 St. Clair,2 Johnston,4 de Fougerolles,5 Waterman,6 Choiniere,7 Eustaquio,8 Kone,9 Larin,10 Jonathan David,11 Millar,12 Oluwaseyi,13 Cornelius,14 Shaffelburg,15 Bombito,16 Crepeau,17 Buchanan,19 Davies,20 Ahmed,21 Osorio,22 Laryea,23 Sigur,24 Promise David,25 Saliba,26 Nelson
+Qatar: 1 Abunada,2 Miguel,3 Mendes,5 Gaber,6 Hatem,7 Alaaeldin,8 Junior,9 Muntari,10 Haydos,11 Afif,12 Boudiaf,14 Ahmed,15 Abdurisag,16 Khoukhi,18 Brake,20 Fathy,21 Zakaria,22 Barsham,23 Madibo,25 Hussain
+Switzerland: 1 Kobel,2 Muheim,3 Widmer,4 Elvedi,5 Akanji,6 Zakaria,7 Embolo,8 Freuler,9 Manzambi,10 Xhaka,11 Ndoye,12 Mvogo,13 Rodriguez,14 Jashari,15 Sow,16 Fassnacht,17 Vargas,18 Comert,19 Okafor,20 Aebischer,21 Keller,22 Rieder,23 Amdouni,24 Amenda,25 Jaquez,26 Itten
+Brazil: 1 Alisson,3 Magalhaes,4 Marquinhos,5 Casemiro,6 Alex Sandro,7 Vinicius,8 Bruno Guimaraes,9 Matheus Cunha,11 Raphinha,12 Weverton,14 Bremer,16 Douglas Santos,17 Fabinho,18 Danilo,19 Endrick,20 Paqueta,21 Luiz Henrique,22 Martinelli,23 Ederson,24 Ibanez,25 Igor Thiago,26 Rayan
+Haiti: 1 Placide,2 Arcus,4 Ade,5 Delcroix,7 Etienne,9 Nazon,10 Bellegarde,11 Deedson,13 Lacroix,15 Providence,17 Jean Jacques,18 Isidor,20 Pierrot,21 Casimir,22 Duverne,23 Duverger
+Morocco: 1 Bounou,2 Hakimi,3 Mazraoui,4 Amrabat,5 Saadane,6 Bouaddi,7 Talbi,8 Ounahi,9 Rahimi,10 Diaz,11 Saibari,12 Mohamedi,13 El Ouahdi,14 Diop,15 El Mourabet,18 Riad,19 Belammari,20 El Kaabi,21 Amaimouni,22 Tagnaouti,23 El Khannouss,24 El Aynaoui,25 Halhal,26 Salah-Eddine
+Scotland: 1 Gunn,2 Hickey,3 Robertson,4 McTominay,5 Hanley,6 Tierney,7 McGinn,8 Fletcher,9 Dykes,10 Adams,11 Christie,12 Kelly,13 Hendry,15 Souttar,17 Doak,18 Hirst,19 Ferguson,20 Shankland,22 Patterson,23 McLean,24 Ralston,26 McKenna
+Australia: 1 Ryan,2 Degenek,3 Circati,4 Italiano,5 Bos,6 Geria,7 Leckie,8 Metcalfe,9 Toure,10 Hrustic,11 Mabil,12 Izzo,13 O'Neill,14 Devlin,16 Behich,17 Irankunda,18 Beach,19 Souttar,20 Volpato,21 Burgess,22 Irvine,23 Velupillay,24 Okon-Engstler,25 Herrington,26 Yengi
+Paraguay: 1 Fernandez,2 Velazquez,3 Alderete,4 Caceres,5 Balbuena,6 Alonso,7 Sosa,8 Diego Gomez,9 Sanabria,10 Almiron,11 Mauricio,12 Gill,13 Canale,14 Cubas,15 Gustavo Gomez,16 Bobadilla,17 Kaku,18 Arce,19 Enciso,20 Ojeda,21 Avalos,22 Olveira,23 Galarza,24 Caballero,25 Pitta
+Turkey: 1 Gunok,2 Celik,3 Demiral,4 Soyuncu,5 Ozcan,6 Kokcu,7 Akturkoglu,8 Guler,9 Gul,10 Calhanoglu,11 Yildiz,12 Bayindir,13 Elmali,14 Bardakci,15 Kabak,16 Yuksek,17 Kahveci,18 Muldur,19 Akgun,20 Kadioglu,21 Yilmaz,22 Ayhan,23 Cakir,24 Aydin,25 Akaydin,26 Uzun
+United States: 1 Turner,2 Dest,3 Richards,4 Adams,5 Antonee Robinson,6 Trusty,7 Reyna,8 McKennie,9 Pepi,10 Pulisic,11 Aaronson,12 Miles Robinson,13 Ream,14 Berhalter,15 Roldan,16 Freeman,17 Tillman,18 Arfsten,19 Wright,20 Balogun,21 Weah,22 McKenzie,23 Scally,24 Freese,25 Brady,26 Zendejas
+Cura\u00e7ao: 1 Room,2 Sambo,3 Gaari,4 van Eijma,5 Floranus,6 Roemeratoe,7 Juninho Bacuna,8 Comenencia,9 Locadia,10 Leandro Bacuna,11 Antonisse,12 Hansen,13 Noslin,14 Gorre,15 Martha,17 Kuwas,18 Obispo,19 Kastaneer,20 Brenet,21 Chong,22 Felida,23 Bazoer,24 Fonville,25 Bodak
+Ecuador: 1 Galindez,2 Torres,3 Hincapie,4 Ordonez,5 Alcivar,6 Pacho,7 Estupinan,8 Anthony Valencia,9 Yeboah,10 Paez,11 Rodriguez,12 Ramirez,14 Minda,15 Vite,16 Jordy Caicedo,17 Preciado,18 Castillo,19 Plata,20 Angulo,21 Franco,22 Valle,23 Moises Caicedo,24 Arevalo,25 Porozo,26 Medina
+Germany: 3 Anton,4 Tah,5 Pavlovic,6 Kimmich,7 Havertz,8 Goretzka,9 Leweling,10 Musiala,11 Woltemade,12 Baumann,14 Beier,15 Schlotterbeck,16 Stiller,17 Wirtz,18 Brown,19 Sane,20 Amiri,21 Nubel,22 Raum,23 Nmecha,24 Thiaw,25 Ouedraogo,26 Undav
+Ivory Coast: 1 Yahia Fofana,2 Ousmane Diomande,3 Konan,4 Seri,5 Singo,6 Seko Fofana,7 Kossounou,8 Kessie,9 Bonny,10 Adingra,11 Yan Diomande,12 Wahi,13 Operi,14 Diakite,15 Diallo,16 Kone,17 Doue,18 Sangare,19 Pepe,20 Agbadou,21 Ndicka,22 Guessand,23 Lafont,24 Toure,25 Guiagon,26 Oulai
+Japan: 1 Zion Suzuki,2 Sugawara,3 Taniguchi,4 Itakura,5 Nagatomo,6 Machino,7 Tanaka,8 Kubo,9 Goto,10 Doan,11 Maeda,12 Osako,13 Nakamura,14 Junya Ito,15 Kamada,16 Watanabe,17 Yuito Suzuki,18 Ueda,19 Ogawa,20 Seko,21 Hiroki Ito,22 Tomiyasu,23 Hayakawa,24 Sano,25 Junnosuke Suzuki,26 Shiogai
+Netherlands: 1 Verbruggen,2 Geertruida,3 de Roon,4 van Dijk,5 Ake,6 van Hecke,7 Kluivert,8 Gravenberch,9 Weghorst,10 Depay,11 Gakpo,12 Wieffer,13 Roefs,14 Reijnders,15 van de Ven,16 Til,17 Lang,18 Malen,19 Brobbey,20 Koopmeiners,21 de Jong,22 Dumfries,23 Flekken,24 Summerville,25 Hato,26 Jurrien Timber
+Sweden: 1 Zetterstrom,2 Lagerbielke,3 Lindelof,4 Hien,5 Gudmundsson,6 Herman Johansson,7 Bergvall,8 Svensson,9 Isak,10 Nygren,11 Elanga,12 Viktor Johansson,13 Sema,14 Ekdal,15 Starfelt,16 Karlstrom,17 Gyokeres,18 Ayari,19 Svanberg,20 Smith,21 Bernhardsson,22 Zeneli,23 Nordfeldt,24 Stroud,25 Nilsson,26 Ali
+Tunisia: 1 Chamakh,2 Abdi,3 Talbi,4 Rekik,5 Arous,6 Bronn,7 Achouri,8 Saad,9 Mastouri,10 Mejbri,11 Gharbi,12 Ben Ouanes,13 Khedira,14 Ayari,15 Belhadj Mahmoud,16 Dahmen,17 Skhiri,18 Elloumi,19 Chaouat,20 Valery,21 Ben Hamida,22 Ben Hessen,23 Neffati,24 Chikhaoui,25 Ben Slimane,26 Tounekti
+Belgium: 1 Courtois,2 Debast,3 Theate,4 Mechele,5 De Cuyper,7 De Bruyne,8 Tielemans,10 Trossard,11 Doku,12 Lammens,13 Penders,14 Lukebakio,15 Meunier,16 De Winter,17 De Ketelaere,18 Seys,19 Moreira,20 Vanaken,21 Castagne,22 Saelemaekers,23 Raskin,24 Onana,25 Ngoy,26 Fernandez-Pardo
+Egypt: 1 El Shenawy,2 Ibrahim,3 Hany,4 Abdelmaguid,5 Rabia,6 Abdelmonem,7 Trezeguet,8 Ashour,9 Abdelkarim,10 Salah,11 Ziko,12 Hassan,13 Fatouh,14 Fathy,15 Hafez,16 Soliman,17 Lasheen,18 Emad,19 Attia,20 Adel,21 Saber,22 Marmoush,23 Shobeir,25 Zizo
+Iran: 1 Beiranvand,2 Hardani,3 Hajsafi,4 Khalilzadeh,5 Mohammadi,6 Ezatolahi,7 Jahanbakhsh,8 Mohebi,9 Taremi,10 Ghayedi,11 Alipour,12 Niazmand,13 Kanaanizadegan,14 Ghoddos,15 Cheshmi,16 Torabi,17 Yousefi,18 Hosseinzadeh,19 Nemati,20 Moghanlou,21 Ghorbani,22 Hosseini,23 Rezaeian,24 Eckert,25 Eiri,26 Razzaghinia
+New Zealand: 1 Crocombe,2 Payne,3 de Vries,4 Bindon,5 Boxall,6 Bell,7 Rogerson,8 Stamenic,9 Wood,10 Singh,11 Just,12 Paulsen,13 Cacace,14 Rufer,15 Pijnaker,16 Surman,17 Barbarouses,18 Waine,19 Old,20 McCowatt,21 Randall,22 Woud,23 Thomas,24 Elliot,25 Bayliss,26 Smith
+Cape Verde Islands: 1 Vozinha,2 Stopira,3 Diney,4 Pico,5 Logan Costa,6 Kevin Pina,7 Jovane Cabral,8 Paulo,9 Benchimol,10 Monteiro,11 Rodrigues,12 Rosa,13 Lopes Cabral,14 Deroy Duarte,15 Laros Duarte,16 Yannick Semedo,17 Willy Semedo,18 Arcanjo,19 Livramento,20 Mendes,22 Moreira,23 dos Santos,24 Wagner Pina,25 Pires,26 Varela
+Saudi Arabia: 1 Aqidi,2 Majrashi,3 Lajami,4 Amri,5 Tambakti,6 Nasser Dawsari,7 Juwayr,8 Yahya,9 Buraikan,10 Salem Dawsari,11 Shehri,12 Abdulhamid,13 Boushal,14 Kadesh,15 Khaibari,16 Johani,17 Ghannam,18 Hejji,19 Hamdan,20 Mandash,21 Owais,22 Kassar,23 Kanno,24 Harbi,25 Thakri,26 Shamat
+Spain: 1 Raya,2 Pubill,3 Grimaldo,4 Eric Garcia,6 Merino,7 Ferran Torres,8 Fabian Ruiz,9 Gavi,10 Olmo,11 Pino,12 Porro,13 Joan Garcia,14 Laporte,15 Baena,16 Rodri,17 Nico Williams,18 Zubimendi,19 Yamal,20 Pedri,21 Oyarzabal,22 Cubarsi,23 Unai Simon,24 Cucurella,25 Victor Munoz,26 Borja Iglesias
+Uruguay: 1 Rochet,2 Jose Gimenez,3 Caceres,4 Ronald Araujo,5 Ugarte,6 Bentancur,7 de la Cruz,8 Valverde,9 Nunez,10 de Arrascaeta,11 Pellistri,12 Mele,13 Varela,14 Canobbio,15 Emiliano Martinez,16 Olivera,17 Vina,18 Brian Rodriguez,19 Aguirre,20 Maximiliano Araujo,21 Vinas,22 Piquerez,23 Muslera,24 Bueno,25 Sanabria,26 Zalazar
+France: 1 Samba,2 Gusto,3 Digne,4 Upamecano,5 Kounde,6 Manu Kone,7 Dembele,8 Tchouameni,9 Marcus Thuram,10 Mbappe,11 Olise,12 Barcola,13 Kante,14 Rabiot,15 Konate,16 Maignan,17 Saliba,18 Zaire-Emery,19 Theo Hernandez,20 Desire Doue,21 Lucas Hernandez,22 Mateta,23 Risser,24 Cherki,25 Akliouche,26 Lacroix
+Iraq: 1 Talib,2 Sulaka,3 Hussein Ali,4 Tahseen,5 Hashem,6 Younis,7 Amyn,8 Bayesh,9 Al-Hamadi,10 Mohanad Ali,11 Qasem,12 Hassan,13 Yousif,14 Iqbal,16 Ammari,17 Jasim,18 Hussein,19 Yakob,20 Sher,21 Farji,22 Basil,23 Doski,25 Saadoun,26 Putros
+Norway: 1 Nyland,2 Thorsby,3 Ajer,4 Ostigard,5 Wolfe,6 Patrick Berg,7 Sorloth,8 Berge,9 Haaland,10 Odegaard,11 Strand Larsen,12 Tangvik,13 Selvik,14 Aursnes,15 Bjorkan,16 Holmgren Pedersen,17 Heggem,18 Thorstvedt,19 Aasgaard,20 Nusa,21 Schjelderup,22 Bobb,23 Hauge,24 Langas,25 Falchener,26 Ryerson
+Senegal: 1 Yehvann Diouf,2 Mamadou Sarr,3 Koulibaly,4 Seck,5 Idrissa Gueye,6 Ciss,7 Diao,8 Lamine Camara,9 Dieng,11 Jackson,12 Cherif Ndiaye,13 Iliman Ndiaye,14 Jakobs,15 Diatta,16 Edouard Mendy,17 Pape Sarr,18 Ismaila Sarr,19 Niakhate,20 Mbaye,21 Habib Diarra,22 Bara Ndiaye,23 Diaw,24 Antoine Mendy,25 El Hadji Diouf,26 Pape Gueye
+Algeria: 1 Mastil,2 Mandi,3 Abada,4 Tougai,5 Belaid,6 Zerrouki,8 Aouar,9 Gouiri,10 Chaibi,11 Hadj Moussa,12 Benbouali,13 Hadjam,14 Boudaoui,15 Nouri,16 Benbot,17 Belghali,18 Amoura,19 Bentaleb,20 Boulbina,21 Bensebaini,22 Maza,23 Zidane,24 Titraoui,25 Ghedjemis,26 Chergui
+Argentina: 1 Musso,2 Senesi,3 Tagliafico,4 Montiel,5 Paredes,6 Lisandro Martinez,7 De Paul,8 Barco,9 Julian Alvarez,11 Lo Celso,12 Rulli,13 Romero,14 Palacios,15 Nicolas Gonzalez,16 Almada,17 Giuliano Simeone,18 Nico Paz,20 Mac Allister,21 Lopez,22 Lautaro Martinez,23 Emiliano Martinez,24 Enzo Fernandez,25 Medina,26 Molina
+Austria: 1 Alexander Schlager,2 Affengruber,3 Danso,4 Xaver Schlager,5 Posch,6 Seiwald,8 Alaba,9 Sabitzer,10 Grillitsch,11 Gregoritsch,12 Wiegele,13 Pentz,14 Kalajdzic,15 Lienhart,16 Mwene,17 Chukwuemeka,18 Schmid,19 Ljubicic,20 Laimer,21 Wimmer,22 Prass,23 Friedl,24 Wanner,25 Svoboda,26 Schopf
+Jordan: 1 Abulaila,3 Nasib,4 Abu Dahab,5 Arab,6 Jamous,7 Zrayq,8 Rawabdeh,9 Olwan,10 Taamari,12 Attiah,13 Mardi,14 Ayed,15 Saadeh,17 Obaid,19 Rosan,20 Taha,21 Rashdan,23 Haddad,24 Azaizeh,25 Dawoud,26 Badawi
+Colombia: 1 Ospina,2 Daniel Munoz,3 Lucumi,4 Santiago Arias,5 Castano,6 Rios,7 Luis Diaz,8 Carrascal,9 Cordoba,11 Jhon Arias,12 Vargas,13 Mina,14 Puerta,15 Portilla,16 Lerma,17 Mojica,18 Ditta,19 Hernandez,20 Quintero,21 Campaz,22 Machado,23 Davinson Sanchez,24 Montero,25 Suarez,26 Gomez
+Congo DR: 1 Mpasi,2 Wan-Bissaka,3 Kapuadi,4 Tuanzebe,5 Batubinsika,6 Mukau,7 Mbuku,8 Moutoussamy,9 Cipenga,10 Bongonda,11 Kakuta,12 Joris Kayembe,13 Elia,14 Sadiki,15 Tshibola,16 Fayulu,17 Bakambu,18 Pickel,19 Mayele,20 Wissa,21 Epolo,22 Mbemba,23 Banza,24 Kalulu,25 Edo Kayembe,26 Masuaku
+Portugal: 1 Diogo Costa,2 Semedo,3 Ruben Dias,4 Tomas Araujo,5 Dalot,6 Matheus Nunes,8 Bruno Fernandes,9 Goncalo Ramos,10 Bernardo Silva,11 Joao Felix,12 Sa,13 Renato Veiga,14 Inacio,15 Joao Neves,16 Trincao,17 Leao,18 Neto,19 Guedes,20 Cancelo,21 Ruben Neves,22 Rui Silva,23 Vitinha,24 Samu Costa,25 Nuno Mendes,26 Conceicao
+Uzbekistan: 1 Yusupov,2 Khusanov,3 Alijonov,4 Sayfiev,5 Ashurmatov,6 Mozgovoy,7 Shukurov,8 Iskanderov,9 Hamrobekov,10 Jiyanov,11 Urunov,12 Nematov,13 Nasrullayev,14 Shomurodov,15 Eshmurodov,16 Ergashev,17 Khamdamov,18 Abdullayev,19 Ganiev,20 Amonov,21 Sergeev,22 Fayzullaev,23 Esanov,24 Karimov,25 Ulmasaliev,26 Urozov
+Croatia: 1 Livakovic,2 Stanisic,3 Pongracic,4 Gvardiol,5 Caleta-Car,6 Sutalo,7 Moro,8 Kovacic,9 Kramaric,10 Modric,11 Budimir,12 Pandur,13 Vlasic,14 Perisic,15 Mario Pasalic,16 Baturina,17 Petar Sucic,18 Jakic,19 Fruk,20 Matanovic,21 Luka Sucic,22 Vuskovic,23 Kotarski,24 Marco Pasalic,25 Erlic,26 Musa
+England: 1 Pickford,2 Konsa,3 O'Reilly,4 Rice,5 Stones,6 Guehi,7 Saka,8 Anderson,9 Kane,10 Jude Bellingham,11 Rashford,12 Chalobah,13 Dean Henderson,14 Jordan Henderson,15 Burn,16 Mainoo,17 Rogers,18 Gordon,19 Watkins,20 Madueke,21 Eze,22 Toney,23 Trafford,24 Reece James,25 Spence,26 Quansah
+Ghana: 1 Ati-Zigi,2 Seidu,3 Yirenkyi,4 Adjetey,5 Partey,6 Mumin,7 Fatawu,8 Sibo,9 Ayew,10 Thomas-Asante,11 Semenyo,12 Anang,13 Bonsu Baah,14 Mensah,15 Owusu,16 Asare,17 Baba,18 Opoku,19 Williams,20 Boakye,21 Oppong,22 Sulemana,23 Luckassen,24 Nuamah,25 Adu,26 Senaya
+Panama: 1 Mejia,2 Blackman,3 Cordoba,4 Escobar,5 Farina,6 Martinez,8 Carrasquilla,9 Tomas Rodriguez,10 Diaz,11 Barcenas,12 Samudio,13 Ramos,14 Harvey,15 Davis,16 Andrade,17 Fajardo,18 Waterman,19 Quintero,20 Godoy,21 Yanis,22 Mosquera,23 Murillo,24 Londono,25 Miller,26 Gutierrez`;
+/* the latest call-ups, autumn 2026 (numbers for the men who were not at the World Cup) */
+const NOW=`Argentina: 1 Musso,12 Rulli,23 Emiliano Martinez,2 Balerdi,3 Tagliafico,4 Montiel,6 Lisandro Martinez,19 Giay,25 Facundo Medina,26 Troilo,33 Roman Vega,34 Anselmino,5 Equi Fernandez,8 Enzo Fernandez,14 Palacios,16 Perrone,18 Nico Paz,20 Mac Allister,24 Barco,7 Giuliano Simeone,9 Julian Alvarez,11 Almada,17 Prestianni,21 Jose Lopez,28 Soule,29 Santiago Castro,30 Mastantuono,22 Lautaro Martinez,13 Romero
+Portugal: 1 Diogo Costa,12 Rui Silva,22 Samuel Soares,2 Dalot,3 Inacio,4 Antonio Silva,5 Nazinho,13 Renato Veiga,14 Alberto Costa,20 Cancelo,6 Mateus Fernandes,8 Bruno Fernandes,15 Joao Neves,21 Ruben Neves,23 Vitinha,7 Forbs,9 Goncalo Ramos,10 Joao Felix,11 Quenda,16 Trincao,17 Pedro Neto,18 Fabio Silva,19 Rodrigo Mora,25 Nuno Mendes
+Brazil: 1 Hugo Souza,2 Vanderson,3 Gabriel Magalhaes,4 Marquinhos,6 Douglas Santos,14 Vitor Reis,16 Mauro Junior,24 Jair,5 Danilo,8 Bruno Guimaraes,18 Douglas Luiz,21 Andrey Santos,7 Vinicius,9 Endrick,11 Estevao,19 Pedro,22 Samuel Lino,26 Rayan,10 Raphinha,23 Alisson
+Germany: 1 Ter Stegen,12 Urbig,21 Nubel,2 Thiaw,3 Baku,4 Tah,11 Nathaniel Brown,13 Treu,15 Schlotterbeck,16 Jeltsch,18 Mittelstadt,5 Pavlovic,6 Kimmich,8 Felix Nmecha,10 Gruda,14 Bischof,17 Wirtz,19 Scherhant,20 El Mala,22 Lennart Karl,7 Havertz,9 Fullkrug,23 Ebnoutalib
+France: 1 Restes,16 Maignan,23 Risser,2 Gusto,3 Truffert,4 Upamecano,5 Kumbedi,13 Andy Diouf,15 Konate,17 Yoro,22 Jacquet,6 Camavinga,7 Cherki,14 Rabiot,18 Zaire-Emery,21 Da Cunha,8 Mayulu,9 Kroupi,10 Mbappe,11 Olise,12 Barcola,19 Pagis,20 Desire Doue
+England: 1 Pickford,13 Trafford,23 Steele,2 Alexander-Arnold,3 Lewis Hall,5 Konsa,6 Quansah,12 Ben White,14 Spence,15 Burn,18 James Hill,4 Rice,7 Gibbs-White,8 Anderson,10 Jude Bellingham,16 Jobe Bellingham,22 Lewis-Skelly,9 Kane,11 Gordon,17 Rogers,19 Calvert-Lewin,20 Ngumoha,21 Eze
+Spain: 1 Raya,13 Joan Garcia,23 Unai Simon,2 Pubill,4 Huijsen,5 Cubarsi,12 Porro,14 Laporte,22 Cucurella,3 Roca,6 Merino,8 Fabian Ruiz,9 Fermin,15 Baena,16 Barrios,18 Zubimendi,20 Pedri,7 Ferran Torres,10 Yamal,11 Pino,17 Nico Williams,19 Victor Munoz,21 Oyarzabal
+Belgium: 1 Lammens,12 Vandevoordt,13 Penders,2 Sabbe,3 Theate,4 Mechele,5 De Cuyper,15 Ngoy,18 Seys,21 Castagne,6 Lavia,7 De Bruyne,8 Tielemans,20 Vanaken,23 Raskin,19 Moreira,10 Trossard,11 Doku,14 Lukebakio,16 Cuypers,17 De Ketelaere,22 Godts
+Netherlands: 1 Verbruggen,13 Roefs,23 Flekken,2 Geertruida,3 Maatsen,4 Sepp van den Berg,6 van Hecke,12 Jurrien Timber,15 van de Ven,22 Dumfries,5 Quinten Timber,7 Justin Kluivert,8 Veerman,14 Reijnders,16 Til,20 Teun Koopmeiners,21 Zechiel,9 Meerdink,10 Summerville,11 Gakpo,17 Lang,18 Malen,19 van Bommel
+Croatia: 1 Livakovic,12 Pandur,23 Kotarski,2 Stanisic,3 Vuskovic,4 Gvardiol,5 Caleta-Car,6 Galesic,13 Smolcic,18 Hrgovic,7 Majer,8 Kovacic,10 Modric,15 Mario Pasalic,16 Baturina,17 Petar Sucic,22 Misic,9 Beljo,11 Budimir,14 Perisic,19 Marco Pasalic,20 Matanovic,21 Soticek
+Poland: 1 Dragowski,12 Kochalski,22 Abramowicz,2 Pyrka,3 Piatkowski,4 Kedziora,5 Bednarek,15 Puchacz,23 Potulski,6 Mazurek,8 Urbanski,10 Zielinski,16 Nowak,17 Skoras,18 Regula,19 Poreba,20 Szymanski,21 Zalewski,7 Benedyczak,9 Lewandowski,11 Swiderski,13 Zukowski
+Denmark: 1 Jungdal,16 Hermansen,22 Hansen,2 Andersen,3 Provstgaard,4 Nicolaisen,5 Maehle,6 Nelsson,13 Kristensen,15 Bak Jensen,18 Bah,7 Mathias Jensen,12 Froholdt,20 Gronbaek,21 Hjulmand,23 Hojbjerg,8 Isaksen,9 Rasmus Hojlund,10 Osula,11 Skov Olsen,14 Damsgaard,17 Lindstrom,19 Daramy
+Italy: 1 Donnarumma,12 Carnesecchi,13 Vicario,2 Kayode,3 Scalvini,4 Ahanor,5 Calafiori,6 Bastoni,11 Dimarco,14 Palestra,22 Ghilardi,8 Tonali,10 Fagioli,15 Doumbia,16 Pisilli,17 Alessandro Romano,18 Barella,7 Cisse,9 Pio Esposito,19 Liberali,20 Scamacca,21 Vergara,23 Koleosho
+Kazakhstan: 1 Shayzada,15 Anarbekov,12 Zarutskiy,2 Malyi,3 Alip,6 Kasym,11 Vorogovsky,14 Ashirbek,22 Sovet,24 Mrynskiy,4 Satanov,5 Kuat,18 Karaman,20 Orazov,16 Tapalov,8 Chesnokov,13 Sadybekov,21 Amir,7 Kenzhebek,10 Samorodov,9 Satpayev,17 Murtazayev,19 Abrayev,23 Nurymbet`;
+/* Kazakhstan, June 2026 (Wikipedia): name, position, year, club, level, potential */
+const KAZ=[['Bekkhan Shayzada','GK',1998,'ordabas',66],['Temirlan Anarbekov','GK',2003,'kairat',68,74],['Aleksandr Zarutskiy','GK',1993,'aktobe',65],['Serhiy Malyi','CB',1990,'ordabas',65],['Nuraly Alip','CB',1999,'',70,72],['Alibek Kasym','CB',1998,'astana',66],['Yan Vorogovsky','LB',1996,'astana',67],['Arsen Ashirbek','CB',2003,'yelimay|elimai',63,67],['Sagi Sovet','RB',2000,'kaisar|kaysar',63],['Aleksandr Mrynskiy','RB',2004,'kairat',65,70],['Sanzhar Satanov','LB',2001,'atyrau',61],['Islambek Kuat','CDM',1993,'zhenis|jenis',66],['Dinmukhamed Karaman','CM',2000,'astana',65],['Ramazan Orazov','CM',1998,'yelimay|elimai',66],['Yerkin Tapalov','CDM',1993,'kairat',65],['Islam Chesnokov','RW',1999,'hearts|midlothian',68],['Adilet Sadybekov','CDM',2002,'kairat',67,70],['Zhasulan Amir','CM',2006,'ordabas',60,70],['Galymzhan Kenzhebek','RW',2003,'',68,72],['Maksim Samorodov','LW',2002,'',70,73],['Dastan Satpayev','ST',2008,'burnley',70,84],['Roman Murtazayev','ST',1993,'yelimay|elimai',63],['Maksat Abrayev','LW',2008,'astana',59,72],['Abinur Nurymbet','ST',2005,'okzhetpes',62,69]];
+const KIT={Spain:'#c60b1e #ffc400',Argentina:'#75aadb #ffffff s',France:'#1f2f66 #ffffff',England:'#ffffff #13294b',Portugal:'#c8102e #006847',Brazil:'#ffdf00 #009739',Morocco:'#c1272d #006233',Belgium:'#c8102e #111111',Netherlands:'#f36c21 #111111',Colombia:'#fcd116 #003893',Germany:'#ffffff #111111',Switzerland:'#d52b1e #ffffff',Mexico:'#006847 #ffffff',Italy:'#1b5fb5 #ffffff',Croatia:'#ffffff #d5121e g','United States':'#ffffff #1f2f66',Japan:'#15296b #ffffff',Senegal:'#ffffff #00853f',Norway:'#ba0c2f #ffffff',Uruguay:'#5cb8e6 #111111',Denmark:'#c8102e #ffffff',Austria:'#d2001f #ffffff',Iran:'#ffffff #239f40',Ecuador:'#ffdd00 #034ea2',Canada:'#d80621 #ffffff',Egypt:'#ce1126 #111111',Australia:'#ffcd00 #00843d','Ivory Coast':'#f77f00 #ffffff',Nigeria:'#008751 #ffffff','South Korea':'#d8222a #111111',Paraguay:'#d52b1e #ffffff s',Algeria:'#ffffff #006233',Turkey:'#e30a17 #ffffff',Sweden:'#fecc02 #006aa7',Ukraine:'#ffd700 #0057b7',Hungary:'#c8102e #ffffff',Poland:'#ffffff #dc143c','Congo DR':'#007fff #f7d618',Greece:'#ffffff #0d5eaf',Wales:'#c8102e #ffffff',Cameroon:'#007a5e #ce1126',Mali:'#fcd116 #14b53a',Scotland:'#14254c #ffffff',Panama:'#d21034 #ffffff',Serbia:'#c6363c #ffffff',Slovakia:'#0b4ea2 #ffffff','South Africa':'#ffb612 #007a4d',Slovenia:'#ffffff #2a9d5c',Czechia:'#d7141a #11457e','Saudi Arabia':'#006c35 #ffffff',Ireland:'#169b62 #ffffff','Bosnia-Herzegovina':'#0b3a94 #fecb00',Romania:'#fcd116 #002b7f',Uzbekistan:'#ffffff #0099b5',Qatar:'#8a1538 #ffffff',Iraq:'#ffffff #007a3d',Tunisia:'#ffffff #e70013',Albania:'#e41e20 #111111',Ghana:'#ffffff #111111',Iceland:'#02529c #ffffff','Cape Verde Islands':'#003893 #ffffff',Jordan:'#ffffff #ce1126',Georgia:'#ffffff #da291c',Finland:'#ffffff #003580',Israel:'#0a4ea2 #ffffff',Kosovo:'#244aa5 #d0a650','Cura\u00e7ao':'#002b7f #f9e814','New Zealand':'#ffffff #111111',Haiti:'#00209f #d21034',Bulgaria:'#ffffff #00966e',Kazakhstan:'#00a5c4 #ffd200',Armenia:'#d90012 #ffffff',Cyprus:'#0a4ea2 #ffffff',Latvia:'#9e3039 #ffffff',Lithuania:'#fdb913 #006a44'};
+/* the last real winners, shown until the career has played its own edition */
+const LAST={WC:['Spain',2026],EURO:['Spain',2024],COPA:['Argentina',2024],UNL:['Portugal',2025]};
+
+ISO['guinea-bissau']='gw';ISO['gibraltar']='gi';ISO['andorra']='ad';
+const N=s=>nn(s).replace(/'/g,' ').replace(/\s+/g,' ').trim();
+const table=t=>{const o={};t.split('\n').forEach(l=>{const i=l.indexOf(':');o[l.slice(0,i)]=l.slice(i+1).split(',').map(x=>{const m=x.trim().match(/^(\d+) (.*)$/);return [+m[1],N(m[2])];});});return o;};
+const T1=table(NOW),T2=table(WC),RT={};RET.forEach(l=>{const i=l.indexOf(':');RT[l.slice(0,i)]=l.slice(i+1).split(',').map(N);});
+const fits=(full,key)=>{const a=full.split(' '),b=key.split(' ');return b.every(w=>a.includes(w)||(w.length>5&&full.replace(/ /g,'').includes(w.replace(/ /g,''))));};
+const nameOf=p=>N(p.full||p.name);
+window.natRetired=id=>{const p=P(id),l=p&&RT[p.nat];if(!l)return false;const f=nameOf(p);return l.some(k=>fits(f,k));};
+/* the Turkish and Saudi lists come without a country */
+const LAND={};('Serbia:s. milinkovic-savic,d. vlahovic;France:k. coman,m. simakan,a. lacazette;Spain:i. martinez;Portugal:d. pereira;Belgium:k. casteels,y. carrasco;Italy:m. retegui;Brazil:galeno,bento,g. martinelli,ibanez;Morocco:y. en-nesyri,b. bouchouari;Montenegro:s. savic;Netherlands:s. bergwijn,g. wijnaldum;Albania:e. muci;Senegal:b. mendy;Panama:a. murillo;Kosovo:m. rashica;Guinea:m. bayo;Czechia:v. cerny;Poland:m. bulka;Uruguay:n. nandez;Nigeria:p. onuachu,w. ndidi;Armenia:e. spertsyan;Cameroon:a. onana;Turkey:b. ozcan,c. ozkacar,u. akdag,a. kol,y. sari,o. tufan,e. topcu,d. alemdar,o. kocuk,o. ergun,m. mimaroglu,t. boke').split(';').forEach(l=>{const [c,n]=l.split(':');n.split(',').forEach(k=>LAND[k]=c);});
+const lands=()=>{Object.values(DB.players).forEach(p=>{if(p.id===100000526||p.id===80037)p.pos='GK';});land();};
+const land=()=>Object.values(DB.players).forEach(p=>{if(p.nat||p.id<1e8||p.id>=2e8)return;const f=noAcc(p.full||'').toLowerCase(),L=(DB.clubs[p.club]||{}).league;
+  if(LAND[f])p.nat=LAND[f];else if(L==='SPL'&&/\bal[- ]|yaslam|saleh|abdulkareem|abdulelah|makki|ghareeb|hazzazi|sharahili|baattia|abdo\b|bakor/.test(f))p.nat='Saudi Arabia';else if(L==='TSL'&&/[\u0131\u011f\u015f\u0130\u015e]/.test(p.name))p.nat='Turkey';});
+const fixNames=()=>{lands();if(DB.clubs[900001])DB.clubs[900001].disp='Inter Miami';for(const k in DB.players){const p=DB.players[k],s=SAME[p.nat];if(s)p.nat=s;}
+  const seen={};DB.nations=(DB.nations||[]).filter(n=>{n.name=SAME[n.name]||n.name;if(seen[n.name]){seen[n.name].squad=[...new Set(seen[n.name].squad.concat(n.squad))];return false;}seen[n.name]=n;return true;});
+  Object.keys(SAME).forEach(a=>{if(DB.flags[a]&&!DB.flags[SAME[a]])DB.flags[SAME[a]]=DB.flags[a];});};
+/* real men of Kazakhstan: they stay in the data also when Wikipedia does not answer */
+function kaz(){
+  if(!DB.L.KPL)return;const all=Object.values(DB.players);
+  KAZ.forEach((r,i)=>{const id=590000000+i,full=noAcc(r[0]).toLowerCase(),last=full.split(' ').pop();if(DB.players[id])return;
+    const old=all.find(p=>{const f=nameOf(p);return f===full||(p.nat==='Kazakhstan'&&f.split(' ').pop()===last&&f[0]===full[0]&&p.id<64e7&&p.id>=61e7);});
+    if(old){old.ovr=Math.max(old.ovr,r[4]);old.pot=Math.max(old.pot,r[5]||r[4]);old.nat='Kazakhstan';return;}
+    const c=r[3]?Object.values(DB.clubs).find(k=>(k.league==='KPL'||/hearts|burnley/.test(r[3]))&&new RegExp(r[3]).test(noAcc((k.name||'')+' '+(k.short||'')).toLowerCase())):null;
+    DB.players[id]={id,name:shortPlayer(r[0]),full,pos:r[1],dob:r[2]+'-06-15',nat:'Kazakhstan',club:c?c.id:0,ovr:r[4],pot:r[5]||r[4],shirt:0,posFix:1};});
+}
+const prev=ingest;ingest=function(d){prev.apply(this,arguments);try{if(!DB.demo){fixNames();kaz();rebuildRosters();}}catch(e){console.error('nations',e);}};
+try{UEFA.push('Kazakhstan','Kosovo','North Macedonia','Montenegro','Israel','Armenia','Bulgaria','Luxembourg','Cyprus','Azerbaijan','Belarus','Estonia','Latvia','Lithuania','Malta','Moldova','Gibraltar','Andorra','Faroe Islands');}catch(e){}
+
+const invented=id=>(id>=64e7&&id<65e7)||(id>=9000001&&id<9010000&&id%100>=50&&!store.get('fc:mlswiki1'));
+const pickSquad=(name,pool,wc)=>{
+  const first=!S||S.year<=DB.season,second=S&&S.year===DB.season+1,b=first?6:second?3:0,call=new Set(wc),now=T1[name]||[];
+  const f={};pool.forEach(id=>{f[id]=nameOf(P(id));});
+  const sc={};pool.forEach(id=>{sc[id]=pOvr(id)+(b&&(call.has(id)||now.some(k=>fits(f[id],k[1])))?b:0);});
+  const s=pool.slice().sort((x,y)=>sc[y]-sc[x]),out=[],take=(g,n)=>s.filter(id=>grp(id)===g&&!out.includes(id)).slice(0,n).forEach(id=>out.push(id));
+  take('GK',3);take('DEF',8);take('MID',7);take('ATT',5);
+  s.forEach(id=>{if(out.length<26&&grp(id)!=='GK'&&!out.includes(id))out.push(id);});
+  return out.sort((x,y)=>pOvr(y)-pOvr(x));
+};
+buildNations=function(){
+  if(NAT&&_natV===CACHE.v)return NAT;
+  fixNat();
+  const by={};for(const k in DB.players){const id=+k,p=DB.players[k];if(SAME[p.nat])p.nat=SAME[p.nat];if(!p.nat||pClub(id)===-1||invented(id))continue;(by[p.nat]=by[p.nat]||[]).push(id);}
+  const list=[],names=new Set(),known=new Set((DB.nations||[]).map(n=>n.name));
+  const add=(name,crest_,called,wc)=>{
+    if(names.has(name))return;names.add(name);
+    const pool=[...new Set((by[name]||[]).concat(called))].filter(id=>!window.natRetired(id));if(pool.length<11||!pool.some(id=>grp(id)==='GK'))return;
+    const iso=ISO[name.toLowerCase()],n={key:'N:'+name,name,crest:crest_||DB.flags[name]||(iso?'https://flagcdn.com/w160/'+iso+'.png':''),pool,wc,rank:(RANK[name]||[])[2]||0};
+    n.squad=pickSquad(name,pool,called);if(n.squad.length<11)return;
+    n.xi=power(bestXI(n.squad,'4-3-3'),formGroups('4-3-3')).ovr;
+    /* level: the men plus, while the career is young, the real FIFA ranking */
+    const r=RANK[name]?clamp(60+(RANK[name][1]-1000)*.027,52,88):0,w=r?(S?Math.max(0,.35-.1*Math.max(0,S.year-DB.season)):.35):0;
+    n.str=n.xi*(1-w)+r*w;list.push(n);};
+  (DB.nations||[]).forEach(n=>add(n.name,n.crest,n.squad.filter(x=>P(x)&&pClub(x)!==-1&&(!P(x).nat||P(x).nat===n.name||!known.has(P(x).nat))),true));
+  Object.keys(by).forEach(n=>{if(by[n].length>=(RANK[n]?11:16))add(n,'',[],false);});
+  NAT={list:list.sort((a,b)=>b.str-a.str),by:{}};NAT.list.forEach(n=>NAT.by[n.key]=n);_natV=CACHE.v;return NAT;
+};
+/* ---- shirt numbers of the national teams ---- */
+const cacheNo={};
+window.natNo=(key,id)=>{
+  const n=natByKey(key);if(!n)return 0;const ck=key+'|'+CACHE.v;
+  if(!cacheNo[ck]){Object.keys(cacheNo).forEach(k=>{if(k.split('|')[1]!==String(CACHE.v))delete cacheNo[k];});
+    const m={},used=new Set(),ids=n.squad.slice().sort((a,b)=>pOvr(b)-pOvr(a)),give=(i,no)=>{if(no&&!m[i]&&!used.has(no)){m[i]=no;used.add(no);}};
+    [T2[n.name],T1[n.name]].forEach(t=>(t||[]).forEach(([no,k])=>{if(used.has(no))return;const i=ids.find(x=>!m[x]&&fits(nameOf(P(x)),k));if(i!=null)give(i,no);}));
+    const free={Argentina:10,Portugal:7,Brazil:10}[n.name];if(free)used.add(free); /* the number of the man who has just left stays free */
+    ids.forEach(i=>{if(m[i])return;let no=(NUMPREF[P(i).pos]||[]).find(v=>v<27&&!used.has(v)&&(P(i).pos==='GK'||v!==1));if(!no){no=2;while(used.has(no))no++;}give(i,no);});
+    cacheNo[ck]=m;}
+  return cacheNo[ck][id]||0;
+};
+let CTX=null;
+const live=id=>{try{const r=(typeof MTS!=='undefined'&&MTS&&MTS.r&&typeof LIVE!=='undefined'&&LIVE)?MTS.r:null;if(!r)return null;for(const s of [r.H,r.A])if(s&&typeof s.key==='string'&&((s.xi||[]).includes(id)||(s.bench||[]).includes(id)||'N:'+P(id).nat===s.key))return s.key;}catch(e){}return null;};
+const sn=shirtNo;shirtNo=function(id){const k=CTX||live(id);return (k&&window.natNo(k,id))||sn.apply(this,arguments);};
+const kt=kitOf;kitOf=function(c,away){const k=typeof c==='string'?c:CTX;if(k){const v=KIT[natName(k)];if(v){const a=v.split(' ');return away?(lum(a[0])>.5?{c1:lum(a[1])<.45?a[1]:'#16202c',c2:a[0],pat:'',sl:''}:{c1:'#ffffff',c2:a[0],pat:'',sl:''}):{c1:a[0],c2:a[1],pat:a[2]||'',sl:''};}}return kt.apply(this,arguments);};
+window.natKit=k=>!!KIT[natName(k)];
+window.natCol=k=>{const v=typeof k==='string'&&KIT[natName(k)];if(!v)return '';const c=v.split(' ');return lum(c[0])>.85?c[1]:c[0];};
+let SET=null;const ms=mtSetup;mtSetup=function(r){SET=r;try{return ms.apply(this,arguments);}finally{SET=null;}};
+/* two men with one surname in the same eleven: L. Martinez and E. Martinez, or first names when the initial is the same too */
+const ps=pShort;pShort=function(id){const n=ps.apply(this,arguments);
+  try{const r=SET||(typeof LIVE!=='undefined'&&LIVE&&MTS&&MTS.r);if(!r||!n)return n;
+    const side=[r.H,r.A].find(q=>q&&((q.xi||[]).includes(id)||(q.bench||[]).includes(id)));if(!side)return n;
+    if(!side.twin){const m={};(side.xi||[]).concat(side.bench||[]).forEach(i=>{if(i==null||!P(i))return;const k=ps(i);(m[k]=m[k]||[]).push(i);});side.twin=m;}
+    const l=side.twin[n]||[];if(l.length<2)return n;const full=P(id).name,f=(P(id).full||'').split(' ')[0];if(!full.includes(' '))return n;
+    return l.some(i=>i!==id&&P(i).name===full)&&f.length>2?f[0].toUpperCase()+f.slice(1):full;}catch(e){return n;}};
+const mk=mtMk;mtMk=function(mt,id,s){const o=mk.apply(this,arguments),r=SET||(mt&&mt.r),k=r&&(s?r.A:r.H).key;if(typeof k==='string'&&o){const n=window.natNo(k,id);if(n)o.num=n;}return o;};
+const av=avatar;avatar=function(id){const k=CTX?null:live(id);if(!k)return av.apply(this,arguments);CTX=k;try{return av.apply(this,arguments);}finally{CTX=null;}};
+const rankTag=n=>n.rank?'<span class="fifar">FIFA #'+n.rank+'</span>':'';
+openNation=function(key){
+  const n=natByKey(key);if(!n)return;CTX=key;let rows='';
+  try{rows=n.squad.slice().sort((a,b)=>GORD[grp(a)]-GORD[grp(b)]||pOvr(b)-pOvr(a)).map(id=>{const c=pClub(id);return '<tr class="click" data-a="player" data-id="'+id+'"><td class="natno">'+(window.natNo(key,id)||'')+'</td><td>'+avatar(id)+'</td><td><b>'+esc(P(id).name)+'</b></td><td class="pos">'+P(id).pos+'</td><td class="small">'+(c>0?'@'+c+'@':'<span class="muted">other club</span>')+'</td><td class="r">'+ovrBadge(pOvr(id))+'</td></tr>';}).join('');}finally{CTX=null;}
+  rows=rows.replace(/@(\d+)@/g,(m,c)=>clubCell(+c));
+  openModal('<div class="phead">'+crest(n.crest,n.name,'xl')+'<div><h2>'+esc(n.name)+'</h2>'+starsFor(n.str,true)+' '+rankTag(n)+'</div></div><div class="actions" style="margin:16px 0"><button class="btn primary" data-a="friendlyWith" data-k="'+esc(key)+'">Play a friendly</button></div><div class="tscroll"><table class="tbl"><tbody>'+rows+'</tbody></table></div>');
+};
+/* ---- tournaments ---- */
+try{const w=TOURNAMENTS.find(t=>t.key==='WC');w.size=48;TOUR.WC.tag='48 nations, every 4 years';TOUR.WC.rules[0]='48 national teams, one knockout bracket.';}catch(e){}
+const vn=vNations;vNations=function(){let h=vn.apply(this,arguments);
+  buildNations().list.forEach(n=>{h=h.replace('data-k="'+esc(n.key)+'">','data-k="'+esc(n.key)+'" data-fr="'+n.rank+'">');});
+  h=h.replace(/(<button class="ncard"[^>]*data-fr="(\d+)">[\s\S]*?)<\/button>/g,(m,a,r)=>a+(+r?'<span class="fifar">FIFA #'+r+'</span>':'')+'</button>');
+  TOURNAMENTS.forEach(t=>{const l=LAST[t.key];if(!l||(S&&(S.tourLast||{})[t.key]))return;h=h.replace(esc(t.name)+'</b><span class="muted">not played yet</span>',esc(t.name)+'</b>'+clubCrest('N:'+l[0],'sm')+'<span>'+l[1]+': <b>'+l[0]+'</b></span>');});return h;};
+const vc=vCups;vCups=function(){const h=vc.apply(this,arguments),l=LAST[UI.cupSel];return l&&!(S&&(S.tourLast||{})[UI.cupSel])?h.replace(/First edition: [\d-]+/,'Last winner: '+l[0]+' ('+l[1]+')'):h;};
+const op=openPlayer;openPlayer=function(id){op.apply(this,arguments);try{if(window.natRetired(id)){const h=document.querySelector('#modalBody .phead h2');if(h&&!document.querySelector('#modalBody .natret'))h.insertAdjacentHTML('afterend','<div class="fifar natret">retired from '+esc(P(id).nat)+'</div>');}}catch(e){}};
+if(DB.L&&DB.L.PL&&!DB.demo){fixNames();kaz();rebuildRosters();}
 })();
 </script>
 <style id="news-type">
