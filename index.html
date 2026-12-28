@@ -4945,7 +4945,7 @@ function hairCut(st,hc,hl){
     /* текстурный кроп: квадратный верх и рваная чёлка */
     case 0: return fade+f('M22.6 11.8 L22 5 L25 2.2 L28 3.4 L30.8 .8 L33.8 2.8 L37.4 1 L39.4 3.4 L42.6 4.4 L41.6 11.8 L39 9.4 L36.8 11.6 L34.2 9.2 L31.4 11.4 L28.8 9.4 L26.4 11.4 L24.6 9.6Z')+l('M27 6.6 L28.6 4 M32 6.2 L34 3.8 M37 6.6 L39 4.6');
     /* ёжик с ровной линией лба */
-    case 1: return f('M21.8 16 L22 9 C23.2 5 27 3.8 32 3.8 C37 3.8 40.8 5 42 9 L42.2 16 L40.6 11 L39 9.4 L25 9.4 L23.4 11Z',' opacity=".75"');
+    case 1: return f('M21.6 16.4 L21.8 9 C23 4.4 27 3 32 3 C37 3 41 4.4 42.2 9 L42.4 16.4 L40.8 11.2 L39 9.6 L25 9.6 L23.2 11.2Z',' opacity=".93"');
     /* высокий кок набок */
     case 4: return fade+f('M23 11.8 C21.4 8 22.4 4.4 25.4 3.4 C28 -.8 37.4 -2.2 45.6 2.2 C43 2.6 42.4 3.6 42.8 5.2 C43.4 7.6 42.8 10 41.8 12.2 C40.4 9.2 38.6 8 35.4 8.2 C30 8.4 26.4 9.4 23 11.8Z')+l('M25.6 7.6 C28 2.6 35 .6 41 2.2 M29 8 C32 4.6 36 3.6 40 4.2',.8);
     /* назад, с углами на висках */
@@ -14309,6 +14309,10 @@ const LOOK=[
  [/nuno mendes/,1,'#0f0b09',0,D],[/^vini(cius)?\b/,148,'#0f0b09',0,D],[/raphinha/,145,'#15100d',4,C],[/gakpo/,1,'#0f0b09',2,C],[/musiala/,148,'#22160f',0,L],[/dembele/,1,'#0f0b09',3,M],[/saliba/,1,'#0f0b09',4,C],
  [/marcus.*rashford/,145,'#120d0a',0,M],[/jude.*bellingham/,148,'#120d0a',0,C],[/bukayo.*saka/,148,'#0f0b09',0,D],[/djed.*spence/,151,'#5a3220',4,C],[/theo.*hernandez/,150,'#1d1510',1,null],
  [/joao felix/,18,'#5d4028',0,null],[/luis diaz/,148,'#120d0a',1,L],[/achraf.*hakimi/,148,'#17100c',0,L],[/cherki/,148,'#17100c',2,null],[/yan.*diomande/,142,'#15100d',0,D],[/^endrick/,1,'#0f0b09',0,M],[/summerville/,145,'#0f0b09',1,M],
+ /* men with normal short hair who looked almost bald; "ARG" only the goalkeeper of Argentina */
+ [/^(damian )?emiliano martinez/,4,'#2a1c13',1,'#e9be96','Argentina'],[/gregor.*kobel/,4,'#6b4a2f',1,null],[/bruno.*guimaraes/,21,'#15100d',2,null],[/mctominay/,4,'#6a4a30',1,null],[/hakan.*calhanoglu/,21,'#17110d',1,null],
+ [/jordan.*pickford/,4,'#a9814f',0,null],[/granit.*xhaka/,21,'#4a3322',1,null],[/mile.*svilar/,9,'#2a1c13',1,null],[/pedro.*porro/,4,'#1f1510',1,null],[/gundogan/,21,'#17110d',2,null],[/leon.*goretzka/,4,'#3a2718',1,null],
+ [/^raul asencio/,21,'#1a120d',0,null],[/palhinha/,1,'#3a2a1e',1,null],[/konrad.*laimer/,1,'#8a5c34',2,null],[/bettinelli/,1,'#2a1c13',1,null],
  /* skin and hair that were plainly wrong */
  [/brice.*samba/,1,'#0f0b09',4,D],[/niakhate/,1,'#0f0b09',2,D],[/nicolas.*pepe/,148,'#0f0b09',0,D],[/simakan/,1,'#0f0b09',2,D],[/maxence.*lacroix/,1,'#0f0b09',0,D],[/tolisso/,1,'#120d0a',2,C],[/federico.*dimarco/,1,'#7a5c3c',1,W],[/guendouzi/,18,'#1d1510',1,L],
  [/manzambi/,148,'#0f0b09',0,D],[/kroupi/,148,'#0f0b09',0,D],[/ridle.*baku/,148,'#120d0a',0,C],[/jonathan.*rowe/,1,'#0f0b09',0,D],[/alvaro.*djalo/,148,'#0f0b09',0,D],[/diego.*moreira/,148,'#120d0a',0,C],[/malik.*tillman/,148,'#120d0a',0,C],[/nathan.*tella/,1,'#0f0b09',0,D],[/trai.*hume/,4,'#4a3222',1,W],[/leweling/,148,'#120d0a',0,C],
@@ -14319,7 +14323,7 @@ const LOOK=[
 const prev=lookOf;
 lookOf=function(id){
   const L0=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p||customLooks()[p.full])return L0;
-  const n=nn(p.full||p.name),q=LOOK.find(x=>x[0].test(n));if(!q)return L0;
+  const n=nn(p.full||p.name),q=LOOK.find(x=>x[0].test(n)&&(!x[5]||x[5]===p.nat));if(!q)return L0;
   const o=Object.assign({},L0,{st:q[1],hc:q[2],beard:q[3],known:true,flip:false});
   if(q[4]){o.sk=q[4];o.skI=q[4]===D||q[4]===M?4:q[4]===C?3:q[4]===W?1:2;}
   return o;
