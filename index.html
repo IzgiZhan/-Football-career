@@ -2289,7 +2289,7 @@ Aleix García,CDM,84
 Waldemar Anton,CB,84
 Angelo Stiller,CDM,83
 Patrik Schick,ST,83
-Ismael Saibari,CM,83
+Ismael Saibari,ST,83
 David Raum,LB,83
 Aleksandar Pavlović,CDM,83
 Exequiel Palacios,CM,83
@@ -2424,7 +2424,7 @@ Aleix García,CM,84
 Oliver Baumann,GK,84
 Waldemar Anton,CB,84
 David Raum,LB,83
-Ismael Saibari,CAM,83
+Ismael Saibari,ST,83
 Aleksandar Pavlović,CDM,83
 Exequiel Palacios,CM,83
 Maximilian Mittelstädt,LB,83
@@ -5580,7 +5580,7 @@ function chip(si, id, g){
   const dp = formPos(S.form)[si] || g, sel = UI.selSlot === si ? ' sel' : '';
   if (id == null) return '<button class="chip empty' + sel + '" data-a="slot" data-si="' + si + '"><span class="hd">+</span><span class="nm">' + dp + '</span></button>';
   const e = Math.round(effOvr(id, g, dp)), off = grp(id) !== g && !canPlay(id, dp), yc = seasonTot(id)[4], f = S.fit[id] != null ? Math.round(S.fit[id]) : 100;
-  return '<button class="chip' + (off ? ' off' : '') + sel + '" data-a="slot" data-si="' + si + '" data-pid="' + id + '" title="' + esc(P(id).name) + (off ? ' (wrong position)' : '') + ', fitness ' + f + '"><span class="hd">' + avatar(id) + '<span class="ov">' + e + '</span><span class="sp' + (canPlay(id, dp) ? '' : ' x') + '">' + dp + '</span>' + (!canPlay(id, dp) && Math.round(pOvr(id) - tire(id) - effOvr(id, g, dp)) > 0 ? '<span class="minus">-' + Math.round(pOvr(id) - tire(id) - effOvr(id, g, dp)) + '</span>' : '') +
+  return '<button class="chip' + (off ? ' off' : '') + sel + '" data-a="slot" data-si="' + si + '" data-pid="' + id + '" title="' + esc(P(id).name) + (off ? ' (wrong position)' : '') + ', fitness ' + f + '"><span class="hd">' + avatar(id) + '<span class="ov">' + e + '</span><span class="sp' + (canPlay(id, dp) ? '' : ' x') + '">' + dp + '</span>' + (Math.round(pOvr(id) - tire(id) - effOvr(id, g, dp)) > 0 ? '<span class="minus">-' + Math.round(pOvr(id) - tire(id) - effOvr(id, g, dp)) + '</span>' : '') +
     (yc ? '<span class="cb" title="' + s_(yc, 'yellow card') + '">' + ICO.cy + '</span>' : '') + '</span><span class="fb ' + (f < 60 ? 'lo' : f < 80 ? 'mid' : 'hi') + '"><i style="width:' + f + '%"></i></span><span class="nm">' + esc(pShort(id)) + '</span></button>';
 }
 function subRow(id){
@@ -8197,8 +8197,8 @@ const ALTPOS = [['mikel oyarzabal','LW,RW'],['joshua kimmich','RB,CDM,CM'],['ber
  ['akanji','RB'],['pavard','RB'],['darmian','CB,RM'],['carlos augusto','LM,LW'],['luis henrique','RM'],['ibrahima konate','RB'],
  ['khephren thuram','CDM'],['douglas luiz','CDM'],['kalulu','RB'],['cambiaso','LB,LM'],['mckennie','RM,RB'],['francisco conceicao','LW'],['zhegrova','LW'],['jeremie boga','RW'],['nicolas gonzalez','RW'],['locatelli','CM'],['lloyd kelly','LB']];
 ALTPOS.unshift(['jude bellingham','CM,CAM,CDM'],['kylian mbappe','LW,RW,ST'],['piero hincapie','LB,CB'],['erling haaland','ST'],['julian alvarez','ST,CAM,LW'],['lautaro martinez','ST'],['alexander isak','ST,LW'],['viktor gyokeres','ST,LW'],['robert lewandowski','ST'],['victor osimhen','ST'],['hugo ekitike','ST,LW'],['benjamin sesko','ST'],['joao pedro','ST,CAM,LW'],['ollie watkins','ST,LW'],['jonathan david','ST,CAM'],['marcus thuram','ST,LW'],['kai havertz','ST,CAM,CM'],['gabriel jesus','ST,LW,RW'],['darwin nunez','ST,LW'],['matheus cunha','ST,CAM,LW'],['omar marmoush','ST,LW,CAM'],['randal kolo muani','ST,RW'],['goncalo ramos','ST'],['serhou guirassy','ST'],['endrick','ST,RW'],['lamine yamal','RW,LW,CAM'],['vinicius junior','LW,ST'],['raphinha','LW,RW,CAM'],['ousmane dembele','RW,LW,ST,CAM'],['khvicha kvaratskhelia','LW,RW'],['bradley barcola','LW,RW,ST'],['desire doue','RW,LW,CAM,CM'],['michael olise','RW,CAM'],['rodrygo','RW,LW,ST'],['luis diaz','LW,RW,ST'],['nico williams','LW,RW'],['rafael leao','LW,ST'],['gabriel martinelli','LW,RW'],['leandro trossard','LW,ST,CAM'],['anthony gordon','LW,RW,ST'],['marcus rashford','LW,ST,RW'],['cody gakpo','LW,ST'],['bryan mbeumo','RW,ST'],['mohammed kudus','RW,CAM,LW'],['antoine semenyo','RW,LW,ST'],['noni madueke','RW,LW'],['kingsley coman','LW,RW'],['serge gnabry','RW,LW,CAM,ST'],['christian pulisic','LW,RW,CAM'],['nico paz','CAM,CM,RW'],['arda guler','CAM,RW,CM'],['franco mastantuono','RW,CAM'],['lionel messi','RW,CAM,ST'],['cristiano ronaldo','ST,LW'],['neymar','LW,CAM'],['antoine griezmann','ST,CAM,CM'],['paulo dybala','CAM,ST,RW'],['cole palmer','CAM,RW,ST'],['phil foden','CAM,LW,RW,CM'],['jamal musiala','CAM,LW,CM'],['florian wirtz','CAM,LW,CM'],['martin odegaard','CAM,CM,RW'],['bruno fernandes','CAM,CM'],['kevin de bruyne','CAM,CM,RW'],['dani olmo','CAM,LW,RW,CM'],['eberechi eze','CAM,LW,CM'],['rayan cherki','CAM,RW,LW'],['xavi simons','CAM,LW,CM'],['dominik szoboszlai','CAM,CM,RW,RB'],['james maddison','CAM,CM'],['morgan gibbs-white','CAM,CM'],['fermin lopez','CAM,CM,LW'],['pedri','CM,CAM'],['gavi','CM,CAM,LM'],['frenkie de jong','CM,CDM'],['federico valverde','CM,RM,RB,CDM'],['eduardo camavinga','CM,CDM,LB'],['aurelien tchouameni','CDM,CM,CB'],['declan rice','CM,CDM'],['rodri','CDM,CM,CB'],['vitinha','CM,CDM,CAM'],['joao neves','CM,CDM,RB'],['fabian ruiz','CM,CAM'],['nicolo barella','CM,CAM,CDM'],['sandro tonali','CM,CDM'],['moises caicedo','CDM,CM,RB'],['enzo fernandez','CM,CDM,CAM'],['alexis mac allister','CM,CDM,CAM'],['ryan gravenberch','CDM,CM'],['martin zubimendi','CDM,CM'],['bruno guimaraes','CM,CDM'],['joshua kimmich','CDM,CM,RB'],['aleksandar pavlovic','CDM,CM'],['leon goretzka','CM,CDM'],['tijjani reijnders','CM,CAM'],['adrien rabiot','CM,CDM,LM'],['kobbie mainoo','CM,CDM'],['warren zaire-emery','CM,CDM,RB'],['luka modric','CM,CAM,CDM'],['bernardo silva','CM,CAM,RW'],['achraf hakimi','RB,RM,RW'],['nuno mendes','LB,LM,LW'],['alphonso davies','LB,LM,LW'],['theo hernandez','LB,LM'],['alejandro grimaldo','LB,LM,LW,CM'],['marc cucurella','LB,CB,LM'],['federico dimarco','LB,LM'],['andrew robertson','LB,LM'],['alejandro balde','LB,LM'],['david raum','LB,LM'],['destiny udogie','LB,LM'],['milos kerkez','LB,LM'],['trent alexander-arnold','RB,RM,CM,CDM'],['jules kounde','RB,CB'],['reece james','RB,CDM,CM'],['jeremie frimpong','RB,RM,RW'],['denzel dumfries','RB,RM'],['pedro porro','RB,RM'],['ben white','RB,CB'],['jurrien timber','RB,CB,LB'],['william saliba','CB,RB'],['gabriel magalhaes','CB'],['virgil van dijk','CB'],['ruben dias','CB'],['josko gvardiol','CB,LB'],['alessandro bastoni','CB,LB'],['riccardo calafiori','LB,CB,CM'],['pau cubarsi','CB'],['dean huijsen','CB'],['marquinhos','CB,CDM,RB'],['willian pacho','CB,LB'],['antonio rudiger','CB'],['eder militao','CB,RB'],['ibrahima konate','CB,RB'],['dayot upamecano','CB,RB'],['jonathan tah','CB'],['micky van de ven','CB,LB'],['cristian romero','CB'],['lisandro martinez','CB,LB,CDM'],['john stones','CB,CDM,RB'],['nathan ake','CB,LB'],['ronald araujo','CB,RB'],['david alaba','CB,LB,CDM']);
-ALTPOS.unshift(["scott mctominay","CM,CAM,CDM"],["youri tielemans","CM,CDM,CAM"],["granit xhaka","CDM,CM"],["hakan calhanoglu","CDM,CM,CAM"],["konrad laimer","RB,CM,CDM,LB"],["eric garcia","CB,RB,CDM"],["marc guehi","CB"],["deniz undav","ST,CAM"],["felix nmecha","CM,CDM,CAM"],["ruben neves","CM,CDM"],["marcos llorente","RB,CM,RM"],["morgan rogers","CAM,LW,CM"],["elliot anderson","CDM,CM"],["jeremy doku","LW,RW"],["ezri konsa","CB,RB"],["boubacar kamara","CDM,CB"],["aymeric laporte","CB,LB"],["kenan yildiz","CAM,LW,ST"],["aleix garcia","CM,CDM"],["milinkovic-savic","CM,CAM"],["julian quinones","LW,ST"],["john mcginn","CM,RM,CAM"],["o'reilly","LB,CM,CAM"],["matheus nunes","RB,CM"],["lewis hall","LB,CM"],["mikel merino","CM,CDM,ST"],["isco","CAM,CM,LW"],["joao cancelo","LB,RB,RM"],["donyell malen","ST,RW,LW"],["angelo stiller","CDM,CM"],["ismael saibari","CAM,CM,ST"],["exequiel palacios","CM,CDM"],["kim min jae","CB"],["francisco trincao","RW,CAM"],["joao felix","CAM,ST,LW"],["mason greenwood","RW,ST,LW"],["pablo barrios","CM,CDM"],["david hancko","CB,LB"],["alex baena","LM,CAM,LW"],["ademola lookman","ST,LW,RW"],["alexander sorloth","ST,RW"],["daniel munoz","RB,RM"],["james garner","CDM,CM,RB"],["jack grealish","LM,LW,CAM"],["iliman ndiaye","LM,RW,ST"],["adam wharton","CM,CDM"],["karim adeyemi","RM,LW,ST"],["palhinha","CDM,CM"],["corentin tolisso","CM,CAM,CDM"],["karim benzema","ST,CAM"],["sadio mane","LW,ST,RW"],["moussa diaby","RW,LW"],["yannick carrasco","LM,LW,LB"],["marco asensio","CAM,RW,LW,ST"],["kokcu","CM,CAM"],["julian ryerson","RB,LB"],["christoph baumgartner","CAM,CM,ST"],["zambo anguissa","CM,CDM"],["giovanni di lorenzo","RB,CB"],["piotr zielinski","CM,CAM"],["riccardo orsolini","RM,RW"],["mattia zaccagni","LW,LM"],["domenico berardi","RW,CAM"],["oihan sancet","CAM,CM,ST"],["pedro goncalves","LM,CAM,LW,CM"],["ricardo horta","CAM,LW,ST"],["jakub kiwior","CB,LB"],["amadou onana","CDM,CM,CB"],["kiernan dewsbury-hall","CAM,CM"],["dejan kulusevski","CM,RW,CAM"],["matty cash","RB,RM"],["rayan ait-nouri","LB,LM,LW"],["kaoru mitoma","LM,LW"],["pedro neto","RM,RW,LW"],["tino livramento","RB,LB"],["mateo kovacic","CM,CDM"],["ismaila sarr","RW,ST,LW"],["nordi mukiele","RB,CB"],["denis zakaria","CDM,CM,CB"],["lucas hernandez","CB,LB"],["maghnes akliouche","CAM,RW,RM"],["anderson talisca","CAM,ST"],["marcel sabitzer","CM,CAM,RM,LB"],["emre can","CB,CDM,CM"],["maximilian beier","CAM,ST,LW"],["andrej kramaric","CAM,ST"],["manu kone","CM,CDM"],["mkhitaryan","CM,CAM"],["de ketelaere","CAM,ST,RW"],["david neres","LW,RW"],["fornals","CM,CAM,LM"],["gerard moreno","ST,RW,CAM"],["nicolas pepe","RW,ST"],["iago aspas","RW,ST,CAM"],["fredrik aursnes","CM,RM,RB,LB"],["joelinton","CM,CDM,LW"],["mingueza","RB,CB,LB"],["noussair mazraoui","RB,LB,CDM"],["federico chiesa","RM,LW,RW,ST"],["emiliano buendia","LM,CAM,RW"],["mikkel damsgaard","CAM,LW,CM"],["harvey barnes","LW,ST"],["ethan ampadu","CDM,CB,CM"],["neco williams","LB,RB"],["levi colwill","CB,LB"],["yoane wissa","ST,LW"],["josip stanisic","RB,CB,LB"],["ferdi kadioglu","LB,RB,CM"],["alex iwobi","LM,CM,CAM"],["savinho","RW,LW"]);
-ALTPOS.unshift(['harry kane','ST,CAM'],['saibari','ST,CAM,CM']);
+ALTPOS.unshift(["scott mctominay","CM,CAM,CDM"],["youri tielemans","CM,CDM,CAM"],["granit xhaka","CDM,CM"],["hakan calhanoglu","CDM,CM,CAM"],["konrad laimer","RB,CM,CDM,LB"],["eric garcia","CB,RB,CDM"],["marc guehi","CB"],["deniz undav","ST,CAM"],["felix nmecha","CM,CDM,CAM"],["ruben neves","CM,CDM"],["marcos llorente","RB,CM,RM"],["morgan rogers","CAM,LW,CM"],["elliot anderson","CDM,CM"],["jeremy doku","LW,RW"],["ezri konsa","CB,RB"],["boubacar kamara","CDM,CB"],["aymeric laporte","CB,LB"],["kenan yildiz","CAM,LW,ST"],["aleix garcia","CM,CDM"],["milinkovic-savic","CM,CAM"],["julian quinones","LW,ST"],["john mcginn","CM,RM,CAM"],["o'reilly","LB,CM,CAM"],["matheus nunes","RB,CM"],["lewis hall","LB,CM"],["mikel merino","CM,CDM,ST"],["isco","CAM,CM,LW"],["joao cancelo","LB,RB,RM"],["donyell malen","ST,RW,LW"],["angelo stiller","CDM,CM"],["ismael saibari","ST,LW,RW,CAM"],["exequiel palacios","CM,CDM"],["kim min jae","CB"],["francisco trincao","RW,CAM"],["joao felix","CAM,ST,LW"],["mason greenwood","RW,ST,LW"],["pablo barrios","CM,CDM"],["david hancko","CB,LB"],["alex baena","LM,CAM,LW"],["ademola lookman","ST,LW,RW"],["alexander sorloth","ST,RW"],["daniel munoz","RB,RM"],["james garner","CDM,CM,RB"],["jack grealish","LM,LW,CAM"],["iliman ndiaye","LM,RW,ST"],["adam wharton","CM,CDM"],["karim adeyemi","RM,LW,ST"],["palhinha","CDM,CM"],["corentin tolisso","CM,CAM,CDM"],["karim benzema","ST,CAM"],["sadio mane","LW,ST,RW"],["moussa diaby","RW,LW"],["yannick carrasco","LM,LW,LB"],["marco asensio","CAM,RW,LW,ST"],["kokcu","CM,CAM"],["julian ryerson","RB,LB"],["christoph baumgartner","CAM,CM,ST"],["zambo anguissa","CM,CDM"],["giovanni di lorenzo","RB,CB"],["piotr zielinski","CM,CAM"],["riccardo orsolini","RM,RW"],["mattia zaccagni","LW,LM"],["domenico berardi","RW,CAM"],["oihan sancet","CAM,CM,ST"],["pedro goncalves","LM,CAM,LW,CM"],["ricardo horta","CAM,LW,ST"],["jakub kiwior","CB,LB"],["amadou onana","CDM,CM,CB"],["kiernan dewsbury-hall","CAM,CM"],["dejan kulusevski","CM,RW,CAM"],["matty cash","RB,RM"],["rayan ait-nouri","LB,LM,LW"],["kaoru mitoma","LM,LW"],["pedro neto","RM,RW,LW"],["tino livramento","RB,LB"],["mateo kovacic","CM,CDM"],["ismaila sarr","RW,ST,LW"],["nordi mukiele","RB,CB"],["denis zakaria","CDM,CM,CB"],["lucas hernandez","CB,LB"],["maghnes akliouche","CAM,RW,RM"],["anderson talisca","CAM,ST"],["marcel sabitzer","CM,CAM,RM,LB"],["emre can","CB,CDM,CM"],["maximilian beier","CAM,ST,LW"],["andrej kramaric","CAM,ST"],["manu kone","CM,CDM"],["mkhitaryan","CM,CAM"],["de ketelaere","CAM,ST,RW"],["david neres","LW,RW"],["fornals","CM,CAM,LM"],["gerard moreno","ST,RW,CAM"],["nicolas pepe","RW,ST"],["iago aspas","RW,ST,CAM"],["fredrik aursnes","CM,RM,RB,LB"],["joelinton","CM,CDM,LW"],["mingueza","RB,CB,LB"],["noussair mazraoui","RB,LB,CDM"],["federico chiesa","RM,LW,RW,ST"],["emiliano buendia","LM,CAM,RW"],["mikkel damsgaard","CAM,LW,CM"],["harvey barnes","LW,ST"],["ethan ampadu","CDM,CB,CM"],["neco williams","LB,RB"],["levi colwill","CB,LB"],["yoane wissa","ST,LW"],["josip stanisic","RB,CB,LB"],["ferdi kadioglu","LB,RB,CM"],["alex iwobi","LM,CM,CAM"],["savinho","RW,LW"]);
+ALTPOS.unshift(['harry kane','ST,CAM'],['saibari','ST,LW,RW,CAM']);
 function applyAltPos(){ Object.values(DB.players).forEach(p => { const h = ALTPOS.find(x => nameHas(p.full, x[0])); p.alt = h ? h[1].split(',').filter(z => z !== p.pos) : null; }); }
 const canPlay = (id, dp) => { const p = P(id); return !!p && (p.pos === dp || (p.alt && p.alt.indexOf(dp) >= 0)); };
 const _ingestPos = ingest;
@@ -11011,7 +11011,7 @@ function numberPanel(id,keepOpen){
     '<button type="button" class="sp-ar" data-d="1" aria-label="Next number">›</button></div><p class="sp-who"></p><button type="button" class="sp-ok">Save number</button>';
   let cur=mine,x0=null;
   const show=()=>{const o=owner[cur];box.querySelector('text').textContent=cur;
-    box.querySelector('.sp-who').textContent=cur===mine?'Current number':o!=null&&o!==id?'Taken by '+P(o).name+', numbers will be swapped':'Free';
+    box.querySelector('.sp-who').textContent=cur===mine?'Current number':o!=null&&o!==id?P(o).name:'Free';
     box.querySelector('.sp-ok').disabled=cur===mine;};
   const step=d=>{cur=(cur-1+d+99)%99+1;show();};
   box.querySelectorAll('.sp-ar').forEach(e=>e.onclick=()=>step(+e.dataset.d));
@@ -11631,7 +11631,7 @@ function strongest(){
   ids.forEach(id=>{
     /* свежесть важнее: усталость считается в полтора раза (в effOvr она уже вычтена один раз) */
     /* чужая позиция: обычный штраф из effOvr и ещё половина сверху */
-    const score=groups.map((g,si)=>{const e=effOvr(id,g,dps[si]),off=Math.max(0,pOvr(id)-tire(id)-e);return 1000+e-tire(id)*0.5-off*0.5;});
+    const score=groups.map((g,si)=>{const e=effOvr(id,g,dps[si]),off=Math.max(0,pOvr(id)-tire(id)-e);return 1000+e-tire(id)*0.5-off*0.5+(P(id).pos===dps[si]?4:0)-((P(id).pos==='GK')!==(dps[si]==='GK')?100:0);});
     const next=best.slice();
     for(let m=0;m<=FULL;m++){const b=best[m];if(!b)continue;
       for(let si=0;si<11;si++){if(m&(1<<si))continue;const n=m|(1<<si),v=b.v+score[si];
@@ -12165,7 +12165,7 @@ lookOf=function(id){
 <script id="pos-recheck">
 /* позиции популярных игроков: первая основная, остальные дополнительные */
 (function(){
-const FIX=[["ismael saibari","ST,CAM,CM"],["rayan cherki","CAM,CM,RW"],["phil foden","CAM,RW"],["cole palmer","CAM,RW"],["jamal musiala","CAM,LW,CM"],["florian wirtz","CAM,LW,CM"],["jude bellingham","CAM,CM"],["martin odegaard","CAM,CM"],["bruno fernandes","CAM,CM"],["dani olmo","CAM,LW,CM"],["fermin lopez","CAM,CM,LW"],["eberechi eze","CAM,LW"],["dominik szoboszlai","CAM,CM,RW,RB"],["arda guler","CAM,CM,RW"],["nico paz","CAM,CM"],["xavi simons","CAM,LW,CM"],["morgan rogers","CAM,LW"],["pedri","CM,CAM"],["gavi","CM,CAM"],["frenkie de jong","CM,CDM"],["federico valverde","CM,RM,RB,CDM"],["vitinha","CM,CDM,CAM"],["joao neves","CM,CDM"],["fabian ruiz","CM,CAM"],["declan rice","CDM,CM"],["enzo fernandez","CM,CDM,CAM"],["alexis mac allister","CM,CDM,CAM"],["nicolo barella","CM,CAM"],["youri tielemans","CM,CDM"],["bruno guimaraes","CM,CDM"],["bernardo silva","CM,CAM,RW"],["kevin de bruyne","CAM,CM"],["ayyoub bouaddi","CDM,CM"],["elliot anderson","CM,CDM"],["sandro tonali","CDM,CM"],["moises caicedo","CDM,CM"],["rodri","CDM,CM"],["joshua kimmich","CDM,CM,RB"],["martin zubimendi","CDM,CM"],["aurelien tchouameni","CDM,CB,CM"],["eduardo camavinga","CM,CDM,LB"],["lamine yamal","RW"],["mohamed salah","RW,ST"],["bukayo saka","RW,RM"],["michael olise","RW,CAM"],["desire doue","RW,LW,CAM"],["ousmane dembele","ST,RW,LW"],["rodrygo","RW,LW,ST"],["antoine semenyo","RW,LW,ST"],["bryan mbeumo","RW,ST"],["lionel messi","RW,CAM,ST"],["vinicius junior","LW,ST"],["raphinha","LW,RW,CAM"],["khvicha kvaratskhelia","LW,RW"],["bradley barcola","LW,RW"],["rafael leao","LW,ST"],["jeremy doku","LW,RW"],["luis diaz","LW,ST"],["nico williams","LW,RW"],["cody gakpo","LW,ST"],["kylian mbappe","ST,LW"],["erling haaland","ST"],["harry kane","ST,CAM"],["julian alvarez","ST,CAM"],["lautaro martinez","ST"],["alexander isak","ST"],["viktor gyokeres","ST"],["hugo ekitike","ST,LW"],["cristiano ronaldo","ST"],["robert lewandowski","ST"],["achraf hakimi","RB,RM"],["trent alexander-arnold","RB,CM"],["jules kounde","RB,CB"],["reece james","RB,CDM"],["nuno mendes","LB,LM"],["alphonso davies","LB,LM"],["marc cucurella","LB"],["alejandro balde","LB"],["joao cancelo","RB,LB"],["josko gvardiol","CB,LB"],["nico o'reilly","LB,CM"]];
+const FIX=[["saibari","ST,LW,RW,CAM"],["ismael saibari","ST,LW,RW,CAM"],["rayan cherki","CAM,CM,RW"],["phil foden","CAM,RW"],["cole palmer","CAM,RW"],["jamal musiala","CAM,LW,CM"],["florian wirtz","CAM,LW,CM"],["jude bellingham","CAM,CM"],["martin odegaard","CAM,CM"],["bruno fernandes","CAM,CM"],["dani olmo","CAM,LW,CM"],["fermin lopez","CAM,CM,LW"],["eberechi eze","CAM,LW"],["dominik szoboszlai","CAM,CM,RW,RB"],["arda guler","CAM,CM,RW"],["nico paz","CAM,CM"],["xavi simons","CAM,LW,CM"],["morgan rogers","CAM,LW"],["pedri","CM,CAM"],["gavi","CM,CAM"],["frenkie de jong","CM,CDM"],["federico valverde","CM,RM,RB,CDM"],["vitinha","CM,CDM,CAM"],["joao neves","CM,CDM"],["fabian ruiz","CM,CAM"],["declan rice","CDM,CM"],["enzo fernandez","CM,CDM,CAM"],["alexis mac allister","CM,CDM,CAM"],["nicolo barella","CM,CAM"],["youri tielemans","CM,CDM"],["bruno guimaraes","CM,CDM"],["bernardo silva","CM,CAM,RW"],["kevin de bruyne","CAM,CM"],["ayyoub bouaddi","CDM,CM"],["elliot anderson","CM,CDM"],["sandro tonali","CDM,CM"],["moises caicedo","CDM,CM"],["rodri","CDM,CM"],["joshua kimmich","CDM,CM,RB"],["martin zubimendi","CDM,CM"],["aurelien tchouameni","CDM,CB,CM"],["eduardo camavinga","CM,CDM,LB"],["lamine yamal","RW"],["mohamed salah","RW,ST"],["bukayo saka","RW,RM"],["michael olise","RW,CAM"],["desire doue","RW,LW,CAM"],["ousmane dembele","ST,RW,LW"],["rodrygo","RW,LW,ST"],["antoine semenyo","RW,LW,ST"],["bryan mbeumo","RW,ST"],["lionel messi","RW,CAM,ST"],["vinicius junior","LW,ST"],["raphinha","LW,RW,CAM"],["khvicha kvaratskhelia","LW,RW"],["bradley barcola","LW,RW"],["rafael leao","LW,ST"],["jeremy doku","LW,RW"],["luis diaz","LW,ST"],["nico williams","LW,RW"],["cody gakpo","LW,ST"],["kylian mbappe","ST,LW"],["erling haaland","ST"],["harry kane","ST,CAM"],["julian alvarez","ST,CAM"],["lautaro martinez","ST"],["alexander isak","ST"],["viktor gyokeres","ST"],["hugo ekitike","ST,LW"],["cristiano ronaldo","ST"],["robert lewandowski","ST"],["achraf hakimi","RB,RM"],["trent alexander-arnold","RB,CM"],["jules kounde","RB,CB"],["reece james","RB,CDM"],["nuno mendes","LB,LM"],["alphonso davies","LB,LM"],["marc cucurella","LB"],["alejandro balde","LB"],["joao cancelo","RB,LB"],["josko gvardiol","CB,LB"],["nico o'reilly","LB,CM"]];
 const match=(full,key)=>key.indexOf(' ')<0?full===key:nameHas(full,key);
 const apply=()=>Object.values(DB.players||{}).forEach(p=>{if(p.pos==='GK')return;const f=FIX.find(x=>match(p.full||'',x[0]));if(f){const a=f[1].split(',');p.pos=a[0];p.alt=a.slice(1);p.posFix=1;}});
 const prev=ingest;
@@ -13234,15 +13234,16 @@ const prev=ingest; ingest=function(d){prev.apply(this,arguments);apply();};
 if(typeof DB!=='undefined'&&DB.players)apply();
 
 /* минусы за чужую позицию: 2 похожая, 4 соседняя, 5-6 та же линия, 8 соседняя линия, 14 через линию, 30 ворота */
-const T={2:'CDM|CM CM|CAM LB|LM RB|RM LM|LW RM|RW LW|RW CAM|ST',4:'LB|RB CB|CDM CAM|LW CAM|RW CM|LM CM|RM LM|RM LW|ST RW|ST LB|LW RB|RW CAM|CDM LM|RW RM|LW CAM|LM CAM|RM',5:'CB|LB CB|RB'};
+const T={2:'CDM|CM CM|CAM LB|LM RB|RM LM|LW RM|RW LW|RW CAM|ST',4:'LB|RB CB|CDM CAM|LW CAM|RW CM|LM CM|RM LM|RM LW|ST RW|ST LB|LW RB|RW CAM|CDM LM|RW RM|LW CAM|LM CAM|RM'};
 const PAIR={};Object.keys(T).forEach(v=>T[v].split(' ').forEach(k=>{const a=k.split('|');PAIR[k]=PAIR[a[1]+'|'+a[0]]=+v;}));
 const line=s=>POS[s]||'MID';
 function loss(id,slot){
   const p=P(id);
-  if(p.pos===slot||canPlay(id,slot))return 0;
-  if(p.pos==='GK'||slot==='GK')return 30;
+  if(p.pos===slot)return 0;
+  if(canPlay(id,slot))return PAIR[p.pos+'|'+slot]===2?1:2;
+  if(p.pos==='GK'||slot==='GK')return 10;
   const d=Math.abs(GORD[grp(id)]-GORD[line(slot)]);
-  const k=PAIR[p.pos+'|'+slot]??(d===0?6:d===1?8:14);
+  const k=d===0&&line(slot)==='DEF'?2:PAIR[p.pos+'|'+slot]??(d===0?4:d===1?5:8);
   /* у игроков без точной позиции штраф внутри своей линии вдвое меньше */
   return p.coarse&&!p.posFix&&d===0?Math.ceil(k/2):k;
 }
@@ -13250,9 +13251,9 @@ effOvr=function(id,sg,dp){
   const o=pOvr(id)-tire(id),g=grp(id);
   if(dp)return o-loss(id,dp);
   if(g===sg)return o;
-  return o-(g==='GK'||sg==='GK'?30:Math.abs(GORD[g]-GORD[sg])===1?8:14);
+  return o-(g==='GK'||sg==='GK'?10:Math.abs(GORD[g]-GORD[sg])===1?5:8);
 };
-posCost=loss;
+posCost=function(id,slot){return loss(id,slot)+((P(id).pos==='GK')!==(slot==='GK')?20:0);};
 })();
 </script>
 <style id="shirt-compact">
@@ -13270,6 +13271,24 @@ posCost=loss;
 html body .tkc .tkc-head{justify-content:center}
 html body .tkc dl>div{justify-content:center}
 html body .tkc dl dd{margin:0}
+</style>
+<style id="hero-league-logo">
+html body .mhero .hrow .hl{align-items:center;gap:12px;font-size:17px}
+html body .mhero .hrow .hl>:first-child:not(svg){width:52px!important;height:52px!important;padding:3px!important;border-radius:10px!important;background:#fff!important}
+html body .mhero .hrow .hl>:first-child img{width:100%;height:100%;object-fit:contain}
+</style>
+<script id="olise-hair">
+(function(){
+/* короткие аккуратные кудри вместо длинных косичек */
+const prev=lookOf;
+lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;
+  return p&&/michael.*olise|^m\.? olise/i.test(p.full||'')?Object.assign({},L,{st:15,hc:'#17100c',beard:1,known:true}):L;};
+})();
+</script>
+<style id="league-logo-all">
+html body [data-a="pickLeague"]>.crest,html body [data-a="viewLg"]>.crest,html body .lgpick button>.crest{width:34px!important;height:34px!important}
+html body .h2em>.crest,html body .h2em>img{width:54px!important;height:54px!important;padding:3px!important}
+html body .lgh:not(.eu){width:36px;height:36px}
 </style>
 </body>
 </html>
@@ -13728,18 +13747,6 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
       add+='<circle cx="'+(x+.45)+'" cy="'+(ey-.4)+'" r=".35" fill="#fff"/>'+L('M'+(x-1.8)+' '+(ey-1.1)+' Q'+x+' '+(ey-2.2)+' '+(x+1.8)+' '+(ey-1.1),sd,.45,.8)+L('M'+(x-1.3)+' '+(ey+1.7)+' Q'+x+' '+(ey+2.2)+' '+(x+1.3)+' '+(ey+1.7),sd,.35,.5)+
         L('M'+e+' 17.6 q'+(d*1.3)+' 1.4 0 3.4',sd,.6,.7)+'<ellipse cx="'+(32+d*7)+'" cy="22.6" rx="2.4" ry="1.5" fill="#e0685a" opacity="'+(k.skI<3?.16:.07)+'"/>';});
     add+=L('M33 18 Q33.6 21 33.2 22.6',sd,.5,.55)+L('M30.4 30.6 Q32 31.3 33.6 30.6',sd,.5,.45);
-    const p=typeof id==='number'?P(id):null;
-    if(p&&/olise/i.test((p.full||'')+' '+(p.name||''))){
-      /* medium braids gathered with a hair tie, a few hanging loose by the face */
-      const h=k.hc,hl=shade(h,-.5);
-      const braid=(x,y,dx,n,r)=>Array.from({length:n},(_,i)=>{const cx=x+dx*i/n+(i%2?.35:-.35),cy=y+i*r*1.35;return '<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+r+'" ry="'+(r*1.15)+'" fill="'+h+'"/>'+L('M'+(cx-r*.6)+' '+(cy-.3)+' l'+(r*1.2)+' .8',hl,.4,.8);}).join('');
-      const bunch=[[-8,4],[-5,1],[-1,-.5],[3,0],[7,2],[-3,3],[2,3]].map(q=>'<ellipse cx="'+(32+q[0])+'" cy="'+(2.5+q[1])+'" rx="3.4" ry="2.9" fill="'+h+'"/>'+L('M'+(30+q[0])+' '+(1.5+q[1])+'q2 1.6 4 0',hl,.45,.8)).join('');
-      const back=braid(21,16,-3,8,2)+braid(43,16,3,8,2);
-      let f='<path d="M21 17.5 C19.8 8 25.5 4.5 32 4.5 C38.5 4.5 44.2 8 43 17.5 C41.4 12.4 37.6 10.6 32 10.6 C26.4 10.6 22.6 12.4 21 17.5Z" fill="'+h+'"/>';
-      [23.5,26.5,29.5,32.5,35.5,38.5,41].forEach(x=>f+=L('M'+x+' 11 Q'+(32+(x-32)*.8)+' 6 '+(32+(x-32)*.3)+' 3.5',hl,.5,.9));
-      f+=bunch+L('M26.5 5.6 Q32 8 37.5 5.6','#e9e4da',1.6)+braid(21.6,13,-2.4,9,1.6)+braid(42.4,13,2.4,9,1.6);
-      return back+out+add+f;
-    }
     return out+add;
   };
 })();
