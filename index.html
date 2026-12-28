@@ -9723,7 +9723,7 @@ afterMatchday=function(md,res){
   after.apply(this,arguments);
   const g=G();
   res.forEach(u=>{const r=u.res,h=r.H.key===S.club,d=r.sc[h?0:1]-r.sc[h?1:0];
-    g.mor=cl(g.mor+(d>0?3:d<0?-4:0));g.board=cl(g.board+(d>0?2:d<0?-3:-1));g.rep=cl(g.rep+(d>0?1:d<0?-1:0));});
+    g.mor=cl(g.mor+(d>0?3:d<0?-4:0));{const foe=h?r.A.key:r.H.key,gap=typeof foe==='number'?clubStr(foe)-clubStr(S.club):0;if(g.by!==S.year){g.by=S.year;g.board=Math.max(g.board,55);}g.board=cl(g.board+(d>0?(gap>2?4:2.5):d<0?(gap>4?-.5:gap>1?-1.5:-3):(gap>1?1:-.5)));}g.rep=cl(g.rep+(d>0?1:d<0?-1:0));});
   g.boost*=0.6;
   if(g.mor<25&&Math.random()<.3){const id=pick(ros().slice(0,8));S.out[id]={n:1,why:'conflict',since:md};addNews(P(id).name+' refuses to play after a conflict.');}
   if(S.budget<0){g.board=cl(g.board-2);}
@@ -14534,6 +14534,9 @@ const EMPTY=[['SCO',/celtic/,'Celtic F.C.'],['SCO',/rangers/,'Rangers F.C.'],['S
 /* the other real teams of the league phases (Wikipedia, December 2026): name, page, level, country, shirt, cup (2 = Europa League, 3 = Conference League) */
 const MORE=[['Omonia','AC Omonia',70,'Cyprus','#00843d','#ffffff',2],['Ferencváros','Ferencvárosi TC',74,'Hungary','#00843d','#ffffff',2,'s'],['Olympiacos','Olympiacos F.C.',77,'Greece','#e2001a','#ffffff',2,'s'],['Sparta Prague','AC Sparta Prague',75,'Czech Republic','#8a1538','#ffffff',2],['Union Saint-Gilloise','Royale Union Saint-Gilloise',76,'Belgium','#ffdd00','#0b4ea2',2],['Dinamo Zagreb','GNK Dinamo Zagreb',74,'Croatia','#0b3f94','#ffffff',2],['Jagiellonia','Jagiellonia Białystok',71,'Poland','#ffdd00','#d71920',2,'s'],['OFI','OFI Crete F.C.',68,'Greece','#ffffff','#111111',2],['Torreense','S.C.U. Torreense',66,'Portugal','#0b4ea2','#c8102e',2],['Salzburg','FC Red Bull Salzburg',75,'Austria','#ffffff','#d2003c',2],['Lillestrøm','Lillestrøm SK',68,'Norway','#ffdd00','#111111',2],['Hapoel Beer Sheva',"Hapoel Be'er Sheva F.C.",70,'Israel','#d71920','#ffffff',2],['Levski Sofia','PFC Levski Sofia',69,'Bulgaria','#0b4ea2','#ffffff',2],['Sturm Graz','SK Sturm Graz',72,'Austria','#ffffff','#111111',2],['Viktoria Plzeň','FC Viktoria Plzeň',73,'Czech Republic','#0b4ea2','#d71920',2,'s'],['Ararat-Armenia','FC Ararat-Armenia',63,'Armenia','#ffffff','#0b4ea2',2],['Celje','NK Celje',68,'Slovenia','#0b4ea2','#ffdd00',2],['Lech Poznań','Lech Poznań',72,'Poland','#0b4ea2','#ffffff',2],
 ['Copenhagen','F.C. Copenhagen',74,'Denmark','#ffffff','#0b4ea2',3],['Mjällby','Mjällby AIF',69,'Sweden','#ffdd00','#111111',3],['Sint-Truiden','Sint-Truidense V.V.',70,'Belgium','#ffdd00','#0b4ea2',3],['Lugano','FC Lugano',71,'Switzerland','#111111','#ffffff',3],['Brann','SK Brann',69,'Norway','#d71920','#ffffff',3],['Hajduk Split','HNK Hajduk Split',70,'Croatia','#ffffff','#0b4ea2',3],['Panathinaikos','Panathinaikos F.C.',74,'Greece','#00693c','#ffffff',3],['Midtjylland','FC Midtjylland',74,'Denmark','#111111','#d71920',3],['Nordsjælland','FC Nordsjælland',71,'Denmark','#d71920','#ffdd00',3],['Egnatia','KF Egnatia',60,'Albania','#0b4ea2','#ffffff',3],['Riga FC','Riga FC',64,'Latvia','#7fb5e6','#0b2a5b',3],['Craiova','CS Universitatea Craiova',69,'Romania','#1b6ec2','#ffffff',3],['Jablonec','FK Jablonec',69,'Czech Republic','#00843d','#ffffff',3],['Red Star Belgrade','Red Star Belgrade',75,'Serbia','#d71920','#ffffff',3,'s'],['Borac','FK Borac Banja Luka',62,'Bosnia and Herzegovina','#d71920','#0b4ea2',3],['Lincoln Red Imps','Lincoln Red Imps F.C.',56,'Gibraltar','#d71920','#111111',3],['CSKA Sofia','PFC CSKA Sofia',68,'Bulgaria','#d71920','#ffffff',3],['AGF','Aarhus Gymnastikforening',70,'Denmark','#ffffff','#0b4ea2',3],['Thun','FC Thun',70,'Switzerland','#d71920','#ffffff',3],['KuPS','Kuopion Palloseura',64,'Finland','#ffdd00','#111111',3],['Pafos','Pafos FC',71,'Cyprus','#0b4ea2','#ffffff',3],['Iberia 1999','FC Iberia 1999',60,'Georgia','#d71920','#ffffff',3],["Inter d'Escaldes","Inter Club d'Escaldes",52,'Andorra','#0b4ea2','#111111',3,'s'],['Kauno Žalgiris','FK Kauno Žalgiris',62,'Lithuania','#00843d','#ffffff',3]];
+/* clubs that were missing from the Scottish and Belgian leagues: league, name, page, level, coach, shirt */
+const ADD=[['SCO','Dundee','Dundee F.C.',64,'David Longwell','#14305f','#ffffff'],['SCO','Dundee United','Dundee United F.C.',66,'Jim Goodwin','#f58113','#111111'],['SCO','Falkirk','Falkirk F.C.',64,'John McGlynn','#14305f','#ffffff'],['SCO','St Mirren','St Mirren F.C.',65,'Craig McLeish','#111111','#ffffff'],['SCO','St Johnstone','St Johnstone F.C.',63,'Simo Valakari','#0b5cab','#ffffff'],
+['BEL','Zulte Waregem','SV Zulte Waregem',66,'Michael Beale','#c8102e','#00843d'],['BEL','Kortrijk','KV Kortrijk',65,'Daniel Beichler','#d71920','#ffffff'],['BEL','Beveren','SK Beveren',64,'Tim Bakens','#ffdd00','#0b4ea2'],['BEL','La Louvière','RAAL La Louvière',65,'Sven Vandenbroeck','#00843d','#ffffff'],['BEL','Lommel','Lommel SK',63,'','#00843d','#ffffff']];
 const REAL2=[/juventus/,/leverkusen/,/benfica/,/besiktas/,/bournemouth/,/lyon/,/sunderland/,/rennais|rennes/,/crystal palace/,/^(?!.*inter).*\bac milan|\bmilan\b(?!o)/,/\baz\b/,/real sociedad/,/\bnec\b/,/anderlecht/,/celta/,/hoffenheim/,/marseille/,/celtic/];
 const REAL3=[/brighton/,/trabzon/,/atalanta/,/freiburg/,/monaco/,/\bgent\b/,/twente/,/getafe/,/kairat/,/midlothian|hearts/,/ajax/,/braga/];
 const nm=c=>noAcc((c.name||'')+' '+(c.short||'')).toLowerCase();
@@ -14546,7 +14549,8 @@ function list(){
   const l=[];
   EMPTY.forEach((e,i)=>{const c=Object.values(DB.clubs).find(k=>k.league===e[0]&&e[1].test(nm(k)));if(c)l.push({c,i,page:e[2]});});
   MORE.forEach((m,j)=>{const id=801000+j,c=DB.clubs[id];if(c)l.push({c,i:EMPTY.length+j,page:m[1]});});
-  let k=EMPTY.length+MORE.length;
+  ADD.forEach((m,j)=>{const c=DB.clubs[802000+j];if(c)l.push({c,i:EMPTY.length+MORE.length+j,page:m[2]});});
+  let k=EMPTY.length+MORE.length+ADD.length;
   Object.values(DB.clubs).filter(c=>c.league==='KPL').sort((a,b)=>a.id-b.id).forEach(c=>l.push({c,i:k++,page:null}));
   return l;
 }
@@ -14586,9 +14590,18 @@ function foreign(){
     DB.clubs[id]={id,disp:m[0],name:m[0],short:m[0],tla:noAcc(m[0]).replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(),crest:(cache&&cache.c[m[1]]&&cache.c[m[1]].crest)||'',league:'CL',cl:false,rank:0,str:m[2],colors:'',venue:'',coach:'',nat:m[3],cupReal:m[6]};
     KITS.unshift([new RegExp('^'+noAcc(m[0]).toLowerCase().replace(/[^a-z0-9 ]/g,'.')+' '),m[4],m[5],m[7]||'']);});
 }
+function complete(){
+  const has=(lg,n)=>Object.values(DB.clubs).some(c=>c.league===lg&&noAcc(c.name).toLowerCase().includes(noAcc(n).toLowerCase())&&c.id!==undefined);
+  ADD.forEach((m,j)=>{const id=802000+j;if(!DB.L[m[0]]||DB.clubs[id]||(m[1]!=='Dundee'&&has(m[0],m[1])))return;
+    DB.clubs[id]={id,disp:m[1],name:m[1],short:m[1],tla:noAcc(m[1]).replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(),crest:(cache&&cache.c[m[2]]&&cache.c[m[2]].crest)||'',league:m[0],cl:false,rank:0,str:m[3],colors:'',venue:'',coach:m[4]};
+    KITS.unshift([new RegExp('^'+noAcc(m[1]).toLowerCase()+' '+noAcc(m[1]).toLowerCase()+'$'),m[5],m[6]]);});
+  /* Club Brugge, Union and Sint-Truiden play in the Belgian league, not only in Europe */
+  if(DB.L.BEL)Object.values(DB.clubs).forEach(c=>{if(c.league==='CL'&&/club brugge|union saint-gilloise|sint-truiden/i.test(c.name))c.league='BEL';});
+  try{fixCrests();}catch(e){}
+}
 function fill(){
   if(DB.demo||!DB.L.PL)return;
-  foreign();
+  foreign();complete();
   const count={};Object.values(DB.players).forEach(p=>{count[p.club]=(count[p.club]||0)+1;});
   list().forEach(x=>{
     if((count[x.c.id]||0)>=14)return;
@@ -14613,7 +14626,7 @@ rebuildRosters=function(){
 const prev=ingest;ingest=function(d){prev.apply(this,arguments);try{fill();}catch(e){console.error('clubs28',e);}};
 async function load(){
   if(cache&&Date.now()-cache.t<12096e5)return;
-  const pages=EMPTY.map(e=>e[2]).concat(MORE.map(m=>m[1])),res={t:Date.now(),c:{}};
+  const pages=EMPTY.map(e=>e[2]).concat(MORE.map(m=>m[1]),ADD.map(m=>m[2])),res={t:Date.now(),c:{}};
   for(let a=0;a<pages.length;a+=10){
     const part=pages.slice(a,a+10);
     const q=(await (await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=revisions%7Cpageimages&rvprop=content&rvslots=main&piprop=thumbnail&pithumbsize=250&pilicense=any&pilimit=50&titles='+encodeURIComponent(part.join('|')))).json()).query;
@@ -14638,7 +14651,7 @@ window.euTeams=function(kind,used){
   const abroad=all.filter(c=>c.league==='CL').sort((a,b)=>str(b)-str(a)),first=!(S.elNext&&S.elNext.length);
   let pref=[];
   if(first){const re=kind===2?REAL2:REAL3;
-    re.forEach(r=>{const c=all.find(k=>UEFA.includes(k.league)&&r.test(nm(k)));if(c)pref.push(c);});
+    re.forEach(r=>{const c=all.find(k=>UEFA.includes(k.league)&&!k.cupReal&&r.test(nm(k)));if(c)pref.push(c);});
     pref=pref.concat(all.filter(c=>c.cupReal===kind));}
   const small=all.filter(c=>['BEL','SCO','TSL','PPL','DED','KPL'].includes(c.league)).sort((a,b)=>str(b)-str(a)),big=all.filter(c=>UEFA.includes(c.league)).sort((a,b)=>str(b)-str(a));
   const other=kind===2?3:2;
@@ -14655,7 +14668,7 @@ secondaryQualifiers=function(tbl,cl){
 };
 
 /* the second divisions that had invented towns: real clubs */
-const SECOND={KPL:'Shakhter Karaganda,Taraz,Turan,Akzhayik,Ekibastuz,Maktaaral,Khan-Tengri,Aksu,Kyran,Zhaiyk,Bayterek,SD Family',SPL:'Damac,Al Okhdood,Al Najma,Al Orobah,Al Tai,Al Raed,Al Wehda,Al Adalah,Al Jabalain,Al Jandal,Al Arabi,Al Bukiryah',SCO:'Dundee,Dundee United,Falkirk,St Mirren,St Johnstone,Partick Thistle,Ross County,Livingston,Ayr United,Dunfermline',BEL:'Zulte Waregem,Kortrijk,Beveren,La Louvière,Lommel,Eupen,Lokeren,Beerschot,RFC Liège,Patro Eisden',TSL:'Kayserispor,Antalyaspor,Sivasspor,Hatayspor,Adana Demirspor,Bodrum FK,Bandırmaspor,Sakaryaspor,Pendikspor,Esenler Erokspor,Iğdır FK,Boluspor'};
+const SECOND={KPL:'Shakhter Karaganda,Taraz,Turan,Akzhayik,Ekibastuz,Maktaaral,Khan-Tengri,Aksu,Kyran,Zhaiyk,Bayterek,SD Family',SPL:'Damac,Al Okhdood,Al Najma,Al Orobah,Al Tai,Al Raed,Al Wehda,Al Adalah,Al Jabalain,Al Jandal,Al Arabi,Al Bukiryah',SCO:'Partick Thistle,Ross County,Livingston,Ayr United,Dunfermline',BEL:'Eupen,Lokeren,Beerschot,RFC Liège,Patro Eisden,Francs Borains,Seraing,Dender',TSL:'Kayserispor,Antalyaspor,Sivasspor,Hatayspor,Adana Demirspor,Bodrum FK,Bandırmaspor,Sakaryaspor,Pendikspor,Esenler Erokspor,Iğdır FK,Boluspor'};
 const rs=realSecond;
 realSecond=function(code){const l=rs.apply(this,arguments)||[],e=SECOND[code];if(!e||l.length>=8)return l;
   const have=new Set(l.map(x=>noAcc(x.name).toLowerCase()).concat(leagueClubs(code).map(id=>noAcc((DB.clubs[id]||{}).name||'').toLowerCase())));
@@ -14671,10 +14684,10 @@ seasonAwards=function(){
     const seen={};['L','E','F','G','C'].forEach(k=>Object.keys(S.st[k]||{}).forEach(q=>{seen[q]=1;}));
     const set=(name,id,txt,extra)=>{const a=out.find(x=>x[0]===name),row=[name,id,txt];if(extra)row.push(extra);if(a)out[out.indexOf(a)]=row;else out.unshift(row);};
     let best=null,bv=-1e9;
-    Object.keys(seen).map(Number).filter(id=>P(id)&&pOvr(id)>=82).forEach(id=>{const t=seasonTot(id);if(t[0]<10)return;
+    Object.keys(DB.players).map(Number).filter(id=>pOvr(id)>=84&&DB.clubs[pClub(id)]).forEach(id=>{const t=seen[id]?seasonTot(id):[0,0,0,0];if(t[0]<10){const w=(pOvr(id)-80)*2.2+team(id)+(grp(id)==='ATT'?5:0)-(grp(id)==='GK'?6:grp(id)==='DEF'?3:0)+Math.random()*3;if(w>bv){bv=w;best=id;}return;}
       const g=grp(id),v=(pOvr(id)-80)*2.2+(t[3]/t[0]/10-6.5)*7+t[1]*(g==='ATT'?.3:.45)+t[2]*.35+team(id)-(g==='GK'?6:g==='DEF'?3:0)+Math.random()*3;
       if(v>bv){bv=v;best=id;}});
-    if(best!=null){const t=seasonTot(best);set("Ballon d'Or",best,t[1]+'G + '+t[2]+'A',places[pClub(best)]||[]);}
+    if(best!=null){const t=seen[best]?seasonTot(best):[0,0,0];set("Ballon d'Or",best,t[0]<10?'rating '+pOvr(best):t[1]+'G + '+t[2]+'A',places[pClub(best)]||[]);}
     /* Golden Boy: the best player under 21 in the top leagues; nobody wins it twice */
     const won=S.gboys=S.gboys||[],top=['PL','PD','SA','BL1','FL1','PPL','DED'];let yb=null,yv=-1e9;
     Object.keys(DB.players).map(Number).forEach(id=>{const c=DB.clubs[pClub(id)];if(!c||!top.includes(c.league)||won.includes(id)||pAge(id)>20)return;
