@@ -4927,7 +4927,7 @@ function headPart(id){
     CAP(),
     '<path d="M21.7 17.5 C21.5 6.5 26.5 3 32 3 C37.5 3 42.5 6.5 42.3 17.5 C40.8 12.2 37 10.6 32 10.6 C27 10.6 23.2 12.2 21.7 17.5Z" fill="' + hc + '" opacity=".9"/>',
     '',
-    '<path d="M22 12 C23.5 7 27 5.4 32 5.4 C37 5.4 40.5 7 42 12" fill="none" stroke="' + shade(sk, 0.1) + '" stroke-width=".8" opacity=".5"/>',
+    '<g></g>',
     '<path d="M21.2 18 C19.4 5 27 .8 35.5 2.4 C41.5 3.6 43.6 8 42.8 18 C41.8 12 38 9.2 31 9.8 C26 10.2 22.8 13 21.2 18Z" fill="' + hc + '"/><path d="M26 6.6 C29 4.8 34 4.6 38 6.4" fill="none" stroke="rgba(255,255,255,.3)" stroke-width=".9"/>',
     CAP() + '<circle cx="32" cy="1.6" r="4.6" fill="' + hc + '"/>',
     '<path d="M21.2 17.5 C19.5 6 26 2 32 2 C38 2 44.5 6 42.8 17.5 C41.6 12 38 10 32 10 C26 10 22.4 12 21.2 17.5Z" fill="' + hc + '"/>' + [[24,4],[28,2.4],[32,2],[36,2.4],[40,4],[22.4,9],[41.6,9]].map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.6" fill="' + hc + '"/>').join(''),
@@ -11253,9 +11253,9 @@ function card(n){
   if(/^You take charge of /.test(n.text)){
     const cid=S.club,c=DB.clubs[cid]||{},name=coachOf(cid),real=(S.coaches&&S.coaches[cid])||c.coach;
     const bud=(n.text.match(/Transfer budget: (€[\d.,]+[MK]?)/)||[])[1]||money(S.budget);
-    return '<article class="newscard tkc"><header>Club news</header><div class="tkc-head">'+clubCrest(cid,'xl')+'<h4>You take charge of '+esc(cname(cid))+'</h4></div>'+
-      '<div class="tkc-coach"><i>'+coachFace(cid)+'</i><div><small>Head coach</small><b>'+esc(name)+'</b></div></div>'+
-      '<dl><div><dt>Transfer budget</dt><dd>'+bud+'</dd></div>'+(c.venue?'<div><dt>Stadium</dt><dd>'+esc(c.venue)+'</dd></div>':'')+'</dl></article>';
+    return '<article class="newscard tkc"><header>Club news</header><div class="tkc-head">'+clubCrest(cid,'xl')+'</div>'+
+      '<div class="tkc-coach"><i>'+coachFace(cid)+'</i><div><b>'+esc(name)+'</b></div></div>'+
+      '<dl><div><dd>'+bud+'</dd></div>'+(c.venue?'<div><dd>'+esc(c.venue)+'</dd></div>':'')+'</dl></article>';
   }
   const sp=n.text.match(/^Sponsor (.+?) (wants to support the club and offers|offers) (.+?)( for a deal with a tiring tour)?\.$/);
   if(sp)return '<article class="newscard spon"><div class="spl"><small>'+(sp[4]?'Tour offer':'New sponsor')+'</small><b>'+esc(sp[3])+'</b><span>'+(sp[4]?'for a deal with a tiring tour':'to the club')+'</span></div><div class="spr"><i>'+clubCrest(S.club,'xl')+'</i><em>\u00D7</em>'+brandTile(sp[1])+'</div></article>';
@@ -13266,6 +13266,11 @@ posCost=loss;
 #modalBody .shirtpick button::before,#modalBody .shirtpick button::after{content:none!important}
 #modalBody .shirtpick button>:is(svg,i,img){display:none!important}
 </style>
+<style id="tkc-clean">
+html body .tkc .tkc-head{justify-content:center}
+html body .tkc dl>div{justify-content:center}
+html body .tkc dl dd{margin:0}
+</style>
 </body>
 </html>
 <style id="evrow-css">
@@ -13529,7 +13534,7 @@ function previews(){
       text=d?'1️⃣ leg|📈 '+cname(d>0?x.h:x.a)+' +'+Math.abs(d):'1️⃣ leg|🤝 Level';
     }else if(x.lab===lname()&&tbl.some(r=>r.p))text='🏠 '+ord(pos(x.h))+'|⚔️|✈️ '+ord(pos(x.a));
     else text='🏠 '+cname(x.h)+'|⏳ Next';
-    return card('#0b5c73','Preview: '+x.lab,x.h,x.a,x.first?x.first[0]+':'+x.first[1]:'VS',text);
+    return card('#0b5c73',x.lab,x.h,x.a,x.first?x.first[0]+':'+x.first[1]:'VS',text);
   }).join('');
 }
 
