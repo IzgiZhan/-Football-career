@@ -7572,7 +7572,7 @@ function pmsg(r){ const el = $('#pmsg'); if (el) el.innerHTML = '<div class="msg
 function authMsg(text){ const el = $('#authMsg'); if (el) el.innerHTML = text ? '<div class="msg bad">' + esc(text) + '</div>' : ''; }
 function afterAuth(r){
   AUTH = {login:r.login, token:r.token, name:r.name || ''}; writeAuth(AUTH); UI.authMode = 'in';
-  try { const t = (UI.typedLogin || '').trim(); if (t && t.indexOf('@') < 0 && t.toLowerCase() === String(r.login).toLowerCase()) { const m = JSON.parse(store.get('fc:disp') || '{}'); m[r.login] = t; store.set('fc:disp', JSON.stringify(m)); } store.set('fc:lastuser', r.login); } catch (e) {}
+  try { const t = (UI.typedLogin || '').trim(); if (t && t.indexOf('@') < 0 && t.toLowerCase() === String(r.login).toLowerCase()) { const m = JSON.parse(store.get('fc:disp') || '{}'); m[r.login] = t; store.set('fc:disp', JSON.stringify(m)); } store.set('fc:lastuser', r.name || r.login); } catch (e) {}
   return refreshSaves().catch(() => []).then(() => { UI.screen = 'menu'; render(); });
 }
 function savesModal(note){
@@ -9927,17 +9927,23 @@ if(HAS_GAS||!SUPABASE_URL.startsWith('https://')||!window.supabase)return;
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const ok=r=>{if(r.error)throw new Error(r.error.message);return r.data;};
 const clean=l=>{l=String(l||'').trim().toLowerCase();if(!/^[a-z][a-z0-9_.-]{2,19}$/.test(l))throw new Error('Username: 3–20 latin letters or numbers.');return l;};
-const me=l=>JSON.stringify({login:l,token:'sb'});
+const me=(l,n)=>JSON.stringify({login:l,token:'sb',name:n||undefined});
+/* the nickname and the first part of the address lead to the email on this device, also when the server cannot look it up */
+const know=(m,n)=>{try{[n,m.split('@')[0]].forEach(k=>{k=String(k||'').trim().toLowerCase();if(k)store.set('fc:mail:'+k,m);});}catch(e){}};
 const user=async()=>{const s=ok(await db.auth.getSession()).session;if(!s)throw new Error('Please sign in again.');return s.user;};
 const demo=LOCAL.getData;
 const mail=l=>{l=String(l||'').trim().toLowerCase();return l.includes('@')?l:clean(l)+'@fc-game.app';};
 const num=s=>+String(s).replace(/\D/g,'');
 Object.assign(LOCAL,{
   async getData(){try{for(let n=0;n<2;n++){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const r=await fetch('data.json',{cache:'no-cache',signal:c.signal});if(r.ok)return await r.text();}catch(e){}finally{clearTimeout(t);}}}catch(e){}return demo();},
-  async register(l,p,e){e=String(e||'').trim().toLowerCase();if(!e.includes('@'))throw new Error('Enter your real email.');const m=mail(e),u=String(l||'').trim().toLowerCase();l=m.split('@')[0];const d=ok(await db.auth.signUp({email:m,password:p,options:{data:{nick:u}}}));if(u)store.set('fc:mail:'+u,m);if(!d.session)throw new Error('Check your email to confirm the account, then log in.');return me(l);},
-  async login(l,p){const u=String(l||'').trim().toLowerCase(),found=u.includes('@')?'':(await db.rpc('login_email',{p_nick:u,p_pass:p})).data,m=found||(!u.includes('@')&&store.get('fc:mail:'+u))||mail(u);const r=await db.auth.signInWithPassword({email:m,password:p});if(r.error){if(/invalid login/i.test(r.error.message))throw new Error(u.includes('@')?'Wrong email or password.':'Wrong password, or log in with your email instead of the username.');throw new Error(r.error.message);}return me(m.split('@')[0]);},
-  async session(){const u=await user();return JSON.stringify({login:u.email.split('@')[0],name:(u.user_metadata||{}).nick});},
-  async setNick(t,v){await user();v=String(v||'').trim().slice(0,20);if(!v)throw new Error('Enter a name.');ok(await db.auth.updateUser({data:{nick:v}}));return JSON.stringify({name:v});},
+  async register(l,p,e){e=String(e||'').trim().toLowerCase();if(!e.includes('@'))throw new Error('Enter your real email.');const m=mail(e),u=String(l||'').trim().toLowerCase();l=m.split('@')[0];const d=ok(await db.auth.signUp({email:m,password:p,options:{data:{nick:u}}}));know(m,u);if(!d.session)throw new Error('Check your email to confirm the account, then log in.');return me(l,u);},
+  async login(l,p){const u=String(l||'').trim().toLowerCase(),byMail=u.includes('@');let found='',lost=false;
+    if(!byMail){try{const q=await db.rpc('login_email',{p_nick:u,p_pass:p});found=q.data||'';lost=!!q.error;}catch(e){lost=true;}}
+    const kept=byMail?'':store.get('fc:mail:'+u);
+    if(!byMail&&!found&&!kept&&lost)throw new Error('This device does not know this username yet. Log in with your email once, then the username will work.');
+    const m=found||kept||(byMail?u:mail(u));const r=await db.auth.signInWithPassword({email:m,password:p});if(r.error){if(/invalid login/i.test(r.error.message))throw new Error(u.includes('@')?'Wrong email or password.':'Wrong password, or log in with your email instead of the username.');throw new Error(r.error.message);}const n=((r.data.user||{}).user_metadata||{}).nick||'';know(m,n);return me(m.split('@')[0],n);},
+  async session(){const u=await user();know(u.email,(u.user_metadata||{}).nick);return JSON.stringify({login:u.email.split('@')[0],name:(u.user_metadata||{}).nick});},
+  async setNick(t,v){await user();v=String(v||'').trim().slice(0,20);if(!v)throw new Error('Enter a name.');const w=ok(await db.auth.updateUser({data:{nick:v}}));if(w.user&&w.user.email)know(w.user.email,v);return JSON.stringify({name:v});},
   async changePassword(t,o,n){const u=await user();ok(await db.auth.signInWithPassword({email:u.email,password:o}));ok(await db.auth.updateUser({password:n}));return JSON.stringify({token:'sb'});},
   async listSaves(){const u=await user();return JSON.stringify(ok(await db.from('saves').select('slot,info,ts').eq('user_id',u.id)).filter(r=>num(r.slot)>0).map(r=>({slot:'Career '+num(r.slot),info:r.info,ts:r.ts,updated:new Date(r.ts).toLocaleString()})));},
   async saveGame(t,slot,info,json){const u=await user();ok(await db.from('saves').upsert({user_id:u.id,slot:num(slot),info,data:json,ts:Date.now()}));return 'ok';},
@@ -15154,6 +15160,19 @@ vHome=function(){
     }catch(e){console.warn('news type',e);}});
     return t.innerHTML;
   }catch(e){console.error(e);return out;}
+};
+})();
+</script>
+<script id="auth-keep">
+/* squads arrive while someone is logging in: the page is drawn again, but the typed text and the message stay */
+(function(){
+const r=render;let mode='';
+render=function(){
+  const on=UI.screen==='auth'&&document.getElementById('authMsg')&&mode===UI.authMode,keep={};let msg='';
+  if(on){document.querySelectorAll('#app input[id]').forEach(e=>{if(e.value)keep[e.id]=e.value;});msg=document.getElementById('authMsg').innerHTML;}
+  const o=r.apply(this,arguments);
+  if(UI.screen==='auth'){if(on){Object.keys(keep).forEach(k=>{const e=document.getElementById(k);if(e)e.value=keep[k];});const m=document.getElementById('authMsg');if(m&&msg)m.innerHTML=msg;}mode=UI.authMode;}else mode='';
+  return o;
 };
 })();
 </script>
