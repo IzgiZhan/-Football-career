@@ -12794,7 +12794,7 @@ function close(){clearInterval(timer);clearInterval(clock);if(ch)db.removeChanne
 function screen(h){
   let e=document.getElementById('onl');
   if(!e){e=document.createElement('div');e.id='onl';document.body.appendChild(e);}
-  e.innerHTML='<div class="onbox"><div class="onhd"><b>Play a friend</b><button type="button" id="onx" aria-label="Close">\u2715</button></div>'+h+'</div>';
+  e.innerHTML='<div class="onbox"><div class="onhd"><b>Play a friend</b><button type="button" id="onx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+h+'</div>';
   $o('#onx').onclick=close;
 }
 function sim(a,b){
@@ -12822,7 +12822,7 @@ function play(M){
     m++;
     while(shown<M.ev.length&&M.ev[shown].m<=m){
       const e=M.ev[shown++],s=e.s?1:0;score[s]++;sc.textContent=score[0]+' : '+score[1];
-      const d=document.createElement('div');d.className=s?'r':'l';d.innerHTML=(+e.m)+"' "+face(e)+'<span></span> '+score[0]+':'+score[1];d.querySelector('span:last-of-type').textContent=e.n;gl.prepend(d);
+      const d=document.createElement('div');d.className=s?'r':'l';d.innerHTML=(+e.m)+"' "+face(e)+'<span class="onsc"></span><b>'+score[0]+':'+score[1]+'</b>';d.querySelector('.onsc').textContent=e.n;gl.prepend(d);
     }
     mi.textContent=m<90?m+"'":'Full time';bar.style.width=(m/90*100)+'%';
     if(m>=90){clearInterval(clock);const w=document.createElement('div');w.className='onwin';w.textContent=score[0]===score[1]?'Draw!':(M.t[score[0]>score[1]?0:1].team+' win!');gl.before(w);if(again){const b=document.createElement('button');b.type='button';b.className='onb main';b.textContent='Play again';b.onclick=again;w.after(b);}}
@@ -12854,7 +12854,7 @@ function room(code,host){
 }
 function menu(){
   close();
-  screen('<button type="button" class="onb main" id="onc">➕ Create room</button><div class="onor">or join your friend</div><input id="oni" maxlength="5" placeholder="CODE" aria-label="Room code" autocomplete="off"><button type="button" class="onb" id="onj" disabled>🎮 Join</button>');
+  screen('<button type="button" class="onb main" id="onc">Create room</button><div class="onor">or join with a code</div><div class="onjoin"><input id="oni" maxlength="5" placeholder="Code" aria-label="Room code" autocomplete="off" spellcheck="false"><button type="button" class="onb" id="onj" disabled>Join</button></div>');
   $o('#oni').oninput=e=>{$o('#onj').disabled=e.target.value.trim().length!==5;};
   $o('#oni').onkeydown=e=>{if(e.key==='Enter')$o('#onj').click();};
   $o('#onc').onclick=()=>room(Math.random().toString(36).slice(2,7).toUpperCase().padEnd(5,'X'),true);
@@ -14322,7 +14322,7 @@ const LOOK=[
  [/marcus.*rashford/,145,'#120d0a',0,M],[/jude.*bellingham/,148,'#120d0a',0,C],[/bukayo.*saka/,148,'#0f0b09',0,D],[/djed.*spence/,151,'#5a3220',4,C],[/theo.*hernandez/,150,'#1d1510',1,null],
  [/joao felix/,18,'#5d4028',0,null],[/luis diaz/,148,'#120d0a',1,L],[/achraf.*hakimi/,148,'#17100c',0,L],[/cherki/,148,'#17100c',2,null],[/yan.*diomande/,142,'#15100d',0,D],[/^endrick/,1,'#0f0b09',0,M],[/summerville/,145,'#0f0b09',1,M],
  /* men with normal short hair who looked almost bald; "ARG" only the goalkeeper of Argentina */
- [/^(damian )?emiliano martinez/,4,'#2a1c13',1,'#e9be96','Argentina'],[/gregor.*kobel/,4,'#6b4a2f',1,null],[/bruno.*guimaraes/,21,'#15100d',2,null],[/mctominay/,4,'#6a4a30',1,null],[/hakan.*calhanoglu/,21,'#17110d',1,null],
+ [/^(damian )?emiliano martinez/,4,'#2a1c13',1,'#e9be96','Argentina'],[/bryan.*mbeumo|^b\.? mbeumo/,3,'#17100c',2,'#b9865c'],[/enzo.*fernandez/,0,'#1d140f',0,'#dba97c','Argentina'],[/gregor.*kobel/,4,'#6b4a2f',1,null],[/bruno.*guimaraes/,21,'#15100d',2,null],[/mctominay/,4,'#6a4a30',1,null],[/hakan.*calhanoglu/,21,'#17110d',1,null],
  [/jordan.*pickford/,4,'#a9814f',0,null],[/granit.*xhaka/,21,'#4a3322',1,null],[/mile.*svilar/,9,'#2a1c13',1,null],[/pedro.*porro/,4,'#1f1510',1,null],[/gundogan/,21,'#17110d',2,null],[/leon.*goretzka/,4,'#3a2718',1,null],
  [/^raul asencio/,21,'#1a120d',0,null],[/palhinha/,1,'#3a2a1e',1,null],[/konrad.*laimer/,1,'#8a5c34',2,null],[/bettinelli/,1,'#2a1c13',1,null],
  /* skin and hair that were plainly wrong */
@@ -15176,6 +15176,49 @@ render=function(){
 };
 })();
 </script>
+<style id="online-look">
+#onl{position:fixed!important;inset:0!important;z-index:9999;display:grid!important;place-items:center!important;padding:16px!important;background:rgba(2,10,16,.72)!important;backdrop-filter:blur(4px)}
+html body #onl .onbox{width:100%!important;max-width:352px!important;max-height:calc(100vh - 32px);overflow:auto;margin:0!important;padding:16px!important;border:1px solid var(--stroke)!important;border-radius:14px!important;background:var(--surface)!important;color:var(--text)!important;box-shadow:0 18px 50px rgba(0,0,0,.5)!important;box-sizing:border-box;font:500 14px/1.4 var(--body)}
+html body #onl .onbox:has(.two){max-width:560px!important}
+html body #onl .onhd{display:flex!important;align-items:center;justify-content:space-between;margin:0 0 14px!important;padding:0!important}
+html body #onl .onhd b{font:700 17px/1.2 var(--body)!important;letter-spacing:0}
+html body #onl #onx{width:32px!important;height:32px!important;min-height:0!important;display:grid;place-items:center;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--muted)!important;font-size:0!important;cursor:pointer}
+html body #onl #onx svg{width:18px;height:18px}
+html body #onl #onx:hover{background:var(--surface-2)!important;color:var(--text)!important}
+html body #onl .onb{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%!important;height:42px!important;min-height:0!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:8px!important;background:var(--surface-2)!important;color:var(--text)!important;font:700 14px/1 var(--body)!important;cursor:pointer;box-shadow:none!important}
+html body #onl .onb.main,html body #onl #onj:not(:disabled){background:var(--red,#ff0046)!important;color:#fff!important}
+html body #onl .onb:hover:not(:disabled){filter:brightness(1.08)}
+html body #onl .onb:disabled{opacity:.5!important;cursor:default}
+html body #onl .onb svg{width:17px;height:17px;flex:none}
+html body #onl .onor{display:flex!important;align-items:center;gap:10px;margin:14px 0 10px!important;color:var(--muted)!important;font:500 12.5px/1 var(--body)!important}
+html body #onl .onor::before,html body #onl .onor::after{content:"";flex:1;height:1px;background:var(--stroke)}
+html body #onl .onjoin{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+html body #onl #oni{width:100%!important;height:42px!important;min-height:0!important;margin:0!important;padding:0 12px!important;box-sizing:border-box;border:1px solid var(--stroke)!important;border-radius:8px!important;background:var(--bg,transparent)!important;color:var(--text)!important;font:700 16px/1 var(--body)!important;letter-spacing:.12em!important;text-align:left!important;text-transform:uppercase;outline:none}
+html body #onl #oni::placeholder{color:var(--muted)!important;font-weight:500;letter-spacing:0;text-transform:none;opacity:.8}
+html body #onl #oni:focus{border-color:var(--red,#ff0046)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--red,#ff0046) 22%,transparent)!important}
+html body #onl p{margin:0 0 10px!important;color:var(--muted);font:500 14px/1.4 var(--body)!important;text-align:left}
+html body #onl .oncode{margin:0 0 10px!important;padding:12px!important;border:1px dashed var(--stroke-2,var(--stroke))!important;border-radius:8px!important;background:var(--bg,transparent)!important;color:var(--text)!important;font:700 26px/1 var(--body)!important;letter-spacing:.22em!important;text-align:center;text-indent:.22em}
+html body #onl .onwait{display:flex;align-items:center;gap:8px;margin:12px 0 0!important}
+html body #onl .onwait::before{content:"";width:14px;height:14px;flex:none;box-sizing:border-box;border:2px solid var(--stroke);border-top-color:var(--red,#ff0046);border-radius:50%;animation:onspin .8s linear infinite}
+@keyframes onspin{to{transform:rotate(360deg)}}
+html body #onl .onscore{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center}
+html body #onl .onscore b{font:700 15px/1.2 var(--body)}
+html body #onl .onscore strong{padding:6px 12px!important;border-radius:8px!important;background:var(--surface-2)!important;color:var(--text)!important;font:700 26px/1 var(--body)!important;font-variant-numeric:tabular-nums}
+html body #onl .mi{color:var(--muted);font:600 12.5px/1 var(--body);text-align:center}
+html body #onl .onbar{height:3px!important;background:var(--surface-2)!important}html body #onl .onbar u{background:var(--red,#ff0046)!important}
+html body #onl .onteam{padding:10px!important;border-radius:8px!important;background:var(--surface-2)!important;gap:4px!important;text-align:left}
+html body #onl .onteam>b{font:700 14px/1.2 var(--body)}html body #onl .onteam small,html body #onl .onteam i{color:var(--muted)!important}
+html body #onl .onteam em{color:var(--text)!important}
+html body #onl .onwin{margin:4px 0!important;color:var(--text)!important;font:700 18px/1.2 var(--body)!important}
+html body #onl .onteam>div{display:grid!important;grid-template-columns:26px 28px minmax(0,1fr) auto!important;align-items:center;gap:6px!important;text-align:left}
+html body #onl .onteam>div>span{text-align:left}
+html body #onl .gl{gap:4px;max-height:132px}
+html body #onl .gl>div{display:flex;align-items:center;gap:8px;font:500 13px/1.2 var(--body);text-align:left}
+html body #onl .gl>.r{flex-direction:row-reverse}
+html body #onl .gl b{font-weight:700;font-variant-numeric:tabular-nums}
+html body #onl .gl .av{width:28px!important;height:31px!important}
+@media(max-width:480px){html body #onl .onteam>div{grid-template-columns:24px minmax(0,1fr) auto!important}html body #onl .onteam>div>i{display:none}}
+</style>
 <style id="brand-type">
 /* brand names: official spelling, each with its own lettering; money: small sign and unit, big number */
 .brd{font-style:normal;white-space:nowrap;line-height:1}
@@ -15193,9 +15236,9 @@ render=function(){
 .brd.k-rwanda{font-family:'T-Oswald',var(--display);font-weight:700;letter-spacing:.04em}
 .brd.k-tiktok{font-family:'T-Barlow',var(--display);font-weight:800;letter-spacing:-.01em}
 html body .newsbox .newscard.spon .spr .spn .brd{white-space:normal;line-height:1.05;overflow-wrap:normal}
-.nmoney{font:400 1.25em/1 'T-Bebas','T-Oswald',var(--display);font-style:normal;letter-spacing:.02em;white-space:nowrap}
-.nmoney>x-u{font:700 .64em/1 var(--body);font-style:normal;letter-spacing:0;opacity:.85}
-.nmoney>x-u:first-child{vertical-align:.34em;margin-right:.08em}.nmoney>x-u:last-child{margin-left:.08em}
+.nmoney{font:inherit;font-style:normal;white-space:nowrap}
+.nmoney>x-u{font:inherit}
+.newsbox .nmoney{font:400 1.25em/1 'T-Bebas','T-Oswald',var(--display);letter-spacing:.02em}
 #sit p .nmoney,#sit .bidline .nmoney{color:#ffd34d}
 html[data-theme="light"] #sit p .nmoney,html[data-theme="light"] #sit .bidline .nmoney{color:#a16207}
 html body section.newsbox div.newscards>article.newscard.spon,html body section.newsbox article.newscard.spon{display:flex!important;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:0;padding:0!important;box-shadow:none;border:1px solid var(--stroke)!important;border-radius:16px;overflow:hidden;background:var(--surface)!important;color:var(--text)}
