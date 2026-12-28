@@ -14330,6 +14330,52 @@ lookOf=function(id){
 };
 })();
 </script>
+<script id="looks-28">
+/* hair colour, skin and length checked man by man (December 2026). Keys are "initial.surname" as the game shows them */
+(function(){
+const HC={k:'#17110d',d:'#2c1d13',b:'#4f3826',l:'#8a683f',y:'#cfa860',g:'#96552a'};
+const SK={W:'#f3d0b3',L:'#eabf98',C:'#c08a5c',M:'#83553b',D:'#6f4732'};
+const IDX={W:1,L:1,C:3,M:4,D:4};
+const COL={};const col=(c,s)=>s.split(',').forEach(n=>COL[n.trim()]=c);
+col('k',"isco,e.audero,e.can,m.zaccagni,h.bellerin,d.kamada,h.morita,t.watanabe,r.doan,r.rios,w.al johani,n.amiri,g.rulli");
+col('d',"p.goncalves,a.remiro,f.garcia,n.williams|Wales,j.angel carmona,r.mandragora,d.ghilardi,j.ramon,g.martin,k.trapp,t.meunier,a.ruibal,b.prados,r.gomez,i.munoz,m.bernal,l.ajorque,g.scamacca,s.ricci,c.tarrega,i.fresneda,castrin,n.barella,a.laporte,a.bastoni,a.rabiot,d.olmo,c.pulisic,b.sesko,b.cristante,a.buongiorno,p.torres,m.gabbia,n.milenkovic,v.milinkovic-savic,s.milinkovic-savic,g.vicario,b.leno,k.havertz,r.floriani,n.pope,d.de gea,w.falcone,l.milla,g.moreno,g.guedes,m.cash,s.comesana,g.guruzeta,a.ratiu,a.berenguer,d.zappacosta,m.gutierrez,o.mingueza,m.roca,c.soler,t.pobega,a.febas,a.osambela,k.lewis-potter,a.pinamonti,s.caceres,a.douvikas,j.cuenca,a.jashari,f.terracciano,a.zakharyan,r.mendoza,u.egiluz,s.savic,b.radunovic,m.baturina,s.lukic,f.kostic,d.mota carvalho,a.vergara");
+col('b',"m.sels,a.thomasson,m.hermoso,e.lepaul,a.saelemaekers,p.sulc,k.de winter,r.gosens,m.schwabe,r.andrich,m.ginter,r.zentner,g.restes,a.kinsky,m.grimes,m.gregoritsch,a.pieper,j.oblak,d.rice,f.valverde,l.hall,j.stones,h.maguire,d.henderson,j.garner,s.lammens,a.meret,m.sabitzer,s.botman,r.le normand,m.beier,a.nubel,h.barnes,b.andre,v.coufal,t.parrott,a.trubin,g.til,j.henderson,l.cook,j.butez,t.morton,c.gallagher,c.cresswell,z.debast,c.lenglet,r.descamps,j.clauss,e.dier,m.o'riley,p.lees melou,p.kohn,s.lynen,j.kaminski,h.hackney,t.lemperle,r.reitz,l.querfeld,q.merlin,d.brooks,j.gouweleeuw,j.hofmann,n.olij,d.mcneil,f.kastenmeier,c.rushworth,a.hainaut,o.baumann,l.vuskovic,n.vlasic,i.smolcic,f.wirtz,n. seiwald,k.dewsbury hall,j.kiwior,n.elvedi,s.posch,j.rodon,p.nebel,l.miley,f.dahmen,a.prass,m.nicolas,d.ballard,w.orban,f.bacher,o.boscagli,j.schouten,l.schouten");
+col('l',"p.gross,j.burkardt,j.hill,j.hinshelwood,m.hjulmand,v.froholdt,k.casteels,r.roefs,t.kleindienst,m.damsgaard,j.branthwaite,d.svensson,k.dolberg,m.wieffer,f.ronnow,a.golovin,h.vanaken,m.kempf,o.nielsen,w.burger,d.rots,g.promel,s.szymanski,p.wimmer,m.bidstrup,m.eggestein,k.scherpen,k.kairinen,m.ter stegen,j.brandt,j.paul van hecke,m.de roon,a.stach,p.emile hojbjerg,m.de cuyper,a.theate,a.dreyer,v.nilsson-lindelof,s.lammers,m.friedl,k.askildsen,o.edvardsen,v.mykolenko,l.delap,a.gray,p.frankowski,g.gudmundsson,f.de jong,j.veerman,m.van de ven,b.verbruggen,j.bednarek,l.hradecky,m.biereth,h.larsson,p.struijk,s.mijnans,j.andersen,m.jensen");
+col('y',"a.christensen,j.strand larsen,w.hughes,k.ajer");col('g',"r.christie,a.mac allister");
+const TONE={};const tone=(c,s)=>s.split(',').forEach(n=>TONE[n.trim()]=c);
+tone('D',"a.lauriente,n.atubolu,c.chukwuemeka,a.claude maurice,y.mvogo,n.tavares,l.bade,l.koleosho,j.duranville,h.massengo,o.nkambadio,j.monteiro,s.idumbo-muzambo,j.canvot,i.meite,a.maitland-niles,j.willock,j.kadile,j.addai,j.quinones,d.zapata,t.oluwaseyi,i.hien,t.iroegbunam,t.barry,d.bakwa,b.locko,y.gboho,r.sessegnon,j.anthony,j.philogene-bidace,s.baidoo,j.bahoya,s.diawara,p.david,r.ache,z.suzuki,a.sambi lokonga,l.blas,florentino,c.ugochukwu,e.chadaille bitshiabu,j.makengo,l.gourna-douath,m.adopo,s.niakate,n.elphege,j.jose bengui joao,a.plea,n.kouassi,n.nkounkou,b.fadiga,i.balde,j.belocian,j.louis-jean,m.foe ondoa,o.solet,a.zagre,t.pembele,l.tchaouna,t.eyoum,t.m'madi,s.alvero,d.zagadou,d.methalie,i.gomis,a.matusiwa,a.milambo,e.banzuzi,k.ehizibue,l.zeefuik,i.cissoko,r.nelson,f.azeez,d.gyabi,t.nyoni,a.alese,m.godo,c.drameh,o.mangala,e.matazo,a.sishuba,j.bisiwu,k.furo,m.djalo,c.forbs,j.justin,a.zambo anguissa,m.kean,j.sonni-lambie");
+tone('M',"j.jacquet,c.adams,n.okafor,wesley,x.severina,r.daal,l.bogarde,g.zechiel,j.st. juste,d.furlong,j.dasilva,m.aarons,b.norton-cuffy,r.mundle,j.simpson-pusey,r.mcaidoo,m.van ewijk,w.bondo,l.assignon,t.santos,g.borges,weverson,alysson,j.paula,m.gomes,f.tomori,i.toney,r.veiga,j.oosterwolde");
+tone('C',"sannadi,m.greenwood,j.ramsey,t.adams,t.dolan,j.bogle,a.obispo,g.busio,t.noslin,m.tavernier,w.odobert,g.rutter,n.o'reilly,r.kluivert,c.egan-riley,t.kehrer,j.gomes,abner,kaiki,r.muniz,k.fitz-jim,p.sandler,o.wijndal,g.hamer,q.hartman,v.livramento,k.kesler,c.ngonge,i.van der brempt,t.tomas,f.correia,m.de carvalho,l.brassier,a.nordin,l.barreiro martins,c.verdonk");
+tone('W',"r.perraud,j.gradit,m.esteve,p.pagis,a.rabillard,c.brackelmann,n.remberg,g.waldschmidt,s.tigges,m.kinzig,l.ullrich,d.geiger,r.schallenberg,m.bizot,m.flekken,j.drommel,r.postema,t.dallinga,e.van ee,r.van den berg,l.perri,b.chilwell,m.keane,j.butland,m.gillespie,a.cairns,j.greaves,j.van neck,l.audoor,t.de smet,z.van den bosch,x.schlager,f.aursnes,k.haugen,o.mcburnie,l.ferguson,b.gannon doak,a.lunin,p.schick,j.moder");
+tone('L',"d.raum,g.sara,d.callai,m.junior,a.silva,m.fernandes,d.fernandes,a.moreira,s.soares,d.veiga,a.ferreira,t.domingos,h.son,h.lee,j.alvarez,isco,v.gendrey,m.araujo,m.olivera,s.mourino,a.vasovic,e.meichtry");
+/* hair that came out too long or too short: [style, beard] */
+const CUT={'i.toney':[1,2],'k.coman':[1,1],'a.rudiger':[1,2],'e.tapsoba':[1,2],'f.kessie':[1,2],murillo:[1,1],'b.brobbey':[1,1],'j.gvardiol':[4,2],'m.senesi':[4,1],'v.muriqi':[21,2],'n.mazraoui':[21,2],'e.palacios':[4,1],'n.dominguez':[4,1],'a.zambo anguissa':[1,1],'f.tomori':[1,0],'t.adarabioyo':[1,0],'m.kean':[1,0],'a.iwobi':[15,1],'m.rogers':[15,0],'b.johnson':[15,0],'o.aina':[15,1],'i.sarr':[15,0],
+ isco:[21,2],'h.son':[4,0],'n.o\'reilly':[148,0],'a.lauriente':[148,1],'e.can':[21,2],'d.de gea':[9,2],'a.lacazette':[1,2],'n.aguerd':[21,1],'k.yıldız':[18,0],'b.verbruggen':[18,0],'k.ajer':[5,1],'g.scamacca':[21,2],'h.bellerin':[17,1]};
+const HAIRS={sannadi:'k','j.gvardiol':'d','m.senesi':'b','v.muriqi':'d','n.dominguez':'b','x.schlager':'l','m.bizot':'l','o.mcburnie':'l','k.haugen':'y','r.postema':'y','c.brackelmann':'y','g.waldschmidt':'l','t.dallinga':'l'};
+/* men from these countries are drawn dark only when their name says so */
+const LIGHT=/^(Argentina|Uruguay|Spain|Italy|Turkey|Turkiye|Türkiye|Croatia|Serbia|Greece|Romania|Poland|Czech Republic|Czechia|Slovakia|Slovenia|Hungary|Ukraine|Austria|Georgia|Albania|Kosovo|Bosnia.*|Japan|South Korea|Korea.*|Chile|Paraguay|Mexico|Scotland|Northern Ireland|Ireland|Norway|Denmark|Sweden|Russia|Armenia|Bulgaria|Montenegro|North Macedonia|Iceland|Finland)$/;
+const NOT=/kean|kayode|udogie|gnonto|cisse|doumbia|sadick|traore|diallo|^jordan$|danso|cajuste|nusa|hien|baidoo|suzuki|araujo|yamal|williams|balde|toure|koleosho|okafor|ndiaye|diop|camara|kone|sow|bah\b|obi\b|osula|dorgu|isak|elanga|bardghji|ayari|emegha|idah|obafemi|ogbene|omobamidele|oluwa|adaramola|awoniyi|bobb|ajer.*mensah|mensah|sannadi|akhomach|fati|omorodion|aghehowa|fresnau|raul asencio|agu\b|alaba|adeyemi|mbuyi|ngom|keita|sissoko|coulibaly|diarra|diawara|boateng|sarr|gueye|cham|onyeka|nwakali|ebere|chukwu|mvoue|koum|abankwah|lookman|adams|nelson|sylla|dabo|baldeh|jallow|ceesay|darboe|faye|yeboah|wade|ba\b|idrissi|tamimi|moise/;
+const AFR=/^(Senegal|Ivory Coast|C.te d'Ivoire|Nigeria|Ghana|Cameroon|Mali|Congo.*|DR Congo|Guinea.*|Equatorial Guinea|Gabon|Gambia|The Gambia|Burkina Faso|Angola|Jamaica|Togo|Benin|Mozambique|Zimbabwe|Zambia|Sierra Leone|Liberia|Uganda|Kenya|Haiti|Rwanda|Burundi)$/;
+const sum=c=>hexRgb(c).reduce((a,b)=>a+b),key=p=>nn(p.full||p.name).replace(/^(\w)\S+ /,'$1.');
+const RAW=p=>noAcc(p.full||p.name||'').toLowerCase().replace(/^(\w)\S+ /,'$1.');
+const prev=lookOf;
+lookOf=function(id){
+  const L0=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p||customLooks()[p.full])return L0;
+  const k=RAW(p),nat=p.nat||'',h=hash(p.full||'x');
+  let t=TONE[k];const c=HAIRS[k]||COL[k]||COL[k+'|'+(p.nat||'')],cut=CUT[k],s=sum(L0.sk);
+  if(!t&&!L0.known){if(LIGHT.test(nat)&&s<520&&!NOT.test(nn(p.full)))t='L';else if(AFR.test(nat)&&s>400&&!/jakobs/.test(k))t=h%3?'D':'M';}
+  if(!t&&!c&&!cut)return L0;
+  const o=Object.assign({},L0);
+  if(t&&!(L0.known&&!TONE[k])){const dark=t==='D'||t==='M'||t==='C',was=s<520;o.sk=SK[t];o.skI=IDX[t];
+    if(dark&&!was){o.hc='#120d0a';if(!cut)o.st=t==='C'?[148,1,15][h%3]:[1,1,148,15][h%4];}
+    if(!dark&&was){if(!c)o.hc=HC[t==='W'?['d','b','b','d'][h%4]:['k','d'][h%2]];if(!cut)o.st=[4,21,0,9][(h>>>3)%4];}}
+  if(c)o.hc=HC[c];
+  if(cut){o.st=cut[0];o.beard=cut[1];o.flip=false;}
+  return o;
+};
+window.lookKey=RAW;window._looks28={COL,TONE,CUT,HAIRS};
+})();
+</script>
 <style id="match2-css">
 #lvOv .evw.goal{background:none;align-items:center;justify-content:flex-start;padding:14px}
 #lvOv .evw.goal.r{justify-content:flex-end}
