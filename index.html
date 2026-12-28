@@ -8168,7 +8168,7 @@ function vMenu(){
   const heroHtml = (attr, cid, m) => {
     const hl = (m && DB.L[m.lg]) || {}, place = m && m.cp > 0 ? '#' + m.cp : '\u2014', lpn = m && m.ln ? m.ln : 0, prog = lpn ? Math.round(m.lp / lpn * 100) : 0;
     return '<button class="mhero" ' + attr + ' style="--tc:' + keyColor(cid) + '"><span class="hc">' + clubCrest(cid, 'xl') + '</span><span class="ht"><b>' + esc(cname(cid)) + '</b>' +
-      '<span class="hrow"><span class="hl">' + esc(hl.name || '') + '</span>' + (m && m.y ? '<span class="hl" style="margin-left:8px">' + seasonLabel(m.y) + '</span>' : '') + (hl.emblem ? '<span class="hl">' + crest(hl.emblem, hl.name || '', 'sm') + '</span>' : '') + '</span></span>' +
+      '<span class="hrow">' + (hl.emblem ? '<span class="hl hlem">' + crest(hl.emblem, hl.name || '', 'sm') + '</span>' : '') + '<span class="hl">' + esc(hl.name || '') + '</span>' + (m && m.y ? '<span class="hl" style="margin-left:8px">' + seasonLabel(m.y) + '</span>' : '') + '</span></span>' +
       '<span class="hside"><span class="hrow2"><span class="hpl">' + place + (m && m.n ? '<small>/' + m.n + '</small>' : '') + '</span>' + (lpn ? '<span class="hmd">League ' + m.lp + '/' + lpn + '</span>' : '') + '</span>' +
       '<span class="hprog"><i style="width:' + prog + '%"></i></span></span><span class="hplay">' + ic('play') + '</span></button>';
   };
@@ -14365,6 +14365,11 @@ lookOf=function(id){
 #onl .av{width:26px!important;height:29px!important;vertical-align:middle;animation:none!important;flex:none}
 #onl .gl .av{width:34px!important;height:38px!important}
 #onl .onwin{font:800 24px/1.2 var(--display);color:#ffd34d;text-align:center;margin:8px 0}
+html body .mhero .hrow{gap:10px;margin-top:6px}
+html body .mhero .hrow .hl.hlem>:first-child:not(svg){width:32px!important;height:32px!important;margin:0!important;padding:3px!important;border-radius:8px!important}
+@media(max-width:640px){html body .mhero{flex-wrap:wrap;gap:12px 14px!important;padding:16px!important}html body .mhero .hc .crest,html body .mhero .hc .cr{width:60px!important;height:60px!important}
+html body .mhero .hrow{flex-wrap:nowrap;gap:8px}html body .mhero .hrow .hl{font-size:14px;white-space:nowrap;margin-left:0!important}html body .mhero .hrow .hl.hlem>:first-child:not(svg){width:26px!important;height:26px!important;padding:2px!important}
+html body .mhero .hside{order:3;flex:1 0 100%;flex-direction:row;align-items:center;min-width:0;margin:0}html body .mhero .hside .hprog{flex:1;width:auto}}
 </style>
 <script id="match2">
 (function(){
