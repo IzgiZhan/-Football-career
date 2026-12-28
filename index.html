@@ -4071,6 +4071,14 @@ function afterMatchday(md, userRes){
     const r = u.res, home = r.H.key === S.club, gf = r.sc[home ? 0 : 1], ga = r.sc[home ? 1 : 0], opp = home ? r.A.key : r.H.key;
     let word = gf > ga ? 'Win' : gf < ga ? 'Loss' : 'Draw';
     if (r.pens) word = winnerOf(r, r.H.key, r.A.key) === S.club ? 'Win on penalties' : 'Loss on penalties';
+    /* red cards and VAR, added before the result so the result stays on top */
+    r.ev.forEach(e => { if ((e.t === 'r' || e.t === 'r2') && P(e.pid)) addNews('Red card: ' + P(e.pid).name + ' was sent off (' + e.m + "') against " + cname(e.s === (home ? 0 : 1) ? opp : S.club) + '.'); });
+    if (Math.random() < 0.25) {
+      const side = Math.random() < 0.5 ? 0 : 1, m = 5 + Math.floor(Math.random() * 84);
+      const pool = (side ? r.A : r.H).xi.filter(x => x != null).slice(1).filter(id => P(id) && !r.ev.some(e => e.m <= m && ((e.t === 'sub' && e.out === id) || ((e.t === 'r' || e.t === 'r2' || e.t === 'inj') && e.pid === id))));
+      const id = pool[Math.floor(Math.random() * pool.length)];
+      if (id != null) addNews('VAR: goal by ' + P(id).name + ' ruled out for offside (' + m + "') against " + cname(side === (home ? 0 : 1) ? opp : S.club) + '.');
+    }
     addNews(word + ' ' + gf + '-' + ga + ' vs ' + cname(opp) + ' (' + u.comp + ').');
     /* события матча для карточки: только последнего игрового дня */
     if (!S.mev || S.mev.md !== S.year + '|' + S.md) S.mev = {md:S.year + '|' + S.md, m:{}};
@@ -10499,7 +10507,7 @@ const SIT = (function(){
   const coachLook = cid => { const l = lookOf('coach ' + coachOf(cid)); return {sk:l.sk, hc:l.hc, bald:l.st === 3}; };
   function context(){
     const mine = !!S, live = typeof MTS !== 'undefined' && MTS && typeof LIVE !== 'undefined' && LIVE && liveMine() >= 0 ? MTS : null;
-    const club = mine ? S.club : null, side = live ? liveMine() : 0;
+    const club = mine ? (window.PICCLUB || S.club) : null, side = live ? liveMine() : 0;
     let home = club, opp = null;
     if (live) { home = live.r.H.key; opp = live.r[side ? 'H' : 'A'].key; }
     else if (mine) { const f = S.fx.filter(q => q[0] > S.md && (q[1] === club || q[2] === club)).sort((a, b) => a[0] - b[0])[0]; if (f) { home = f[1]; opp = f[1] === club ? f[2] : f[1]; }
@@ -10507,7 +10515,7 @@ const SIT = (function(){
     const us = live ? live.kits[side] : mine ? kitOf(club) : {c1:'#e5334b', c2:'#ffffff', pat:''};
     let them = live ? live.kits[1 - side] : opp != null ? kitOf(opp, awayWears(home, opp) && home === club) : {c1:'#2563eb', c2:'#ffffff', pat:''};
     const c = mine && DB.clubs[club];
-    const ids = (cid, s) => live ? live.pl[s].filter(p => p.state === 'on' && p.id != null).map(p => p.id) : cid != null ? (cid === club ? userXI() : aiXI(cid)).filter(i => i != null) : [];
+    const ids = (cid, s) => live ? live.pl[s].filter(p => p.state === 'on' && p.id != null).map(p => p.id) : cid != null ? (cid === S.club ? userXI() : aiXI(cid)).filter(i => i != null) : [];
     let usIds = [], themIds = []; try { usIds = ids(club, side); themIds = ids(opp, 1 - side); } catch (e) {}
     return {usIds, themIds, us, them, away: mine ? kitOf(club, true) : {c1:'#e8e8ee', c2:us.c1, pat:''}, coach: mine ? coachLook(club) : null, coachName: mine ? coachOf(club) : '',
       stadium: (home != null && venueOf(home)) || (c ? c.short : ''), name: c ? c.short : '', crest: c ? c.crest : ''};
@@ -10586,6 +10594,12 @@ const SIT = (function(){
     }
     if (o.bride) b += P_('M-11 -110Q-19 -100 -15 -87Q-13 -78 -20 -66Q-7 -74 -11 -86Q-14 -98 -6 -108Z', hair) + P_('M11 -110Q19 -100 15 -87Q13 -78 20 -66Q7 -74 11 -86Q14 -98 6 -108Z', hair);
     if (o.m === 'angry') b += L('M-9 -103L-2 -100','#1b1b1b',2.2) + L('M9 -103L2 -100','#1b1b1b',2.2);
+    /* fine details: hands, cuffs, folds, badge, buttons, socks, shoe shine */
+    arms.forEach(d => { const q = d.slice(1).split('L').pop().trim().split(' ').map(Number); if (!isKeeper) b += C(q[0], q[1], 4.2, sk, 'stroke="rgba(0,0,0,.25)" stroke-width=".8"') + L('M'+(q[0]-2)+' '+(q[1]+1)+'l4 1', 'rgba(0,0,0,.25)', .8); });
+    b += L('M-9 -60Q-4 -55 -8 -48M9 -58Q5 -52 8 -46', 'rgba(0,0,0,.18)', 1.2) + L('M11 -76Q13 -62 10 -46', 'rgba(255,255,255,.22)', 1.6);
+    if (suit && !cas) b += [-42,-49].map(v => C(0, v, 1.3, 'rgba(255,255,255,.55)')).join('') + L('M-7 -81L-11 -68L-3 -55M7 -81L11 -68L3 -55', 'rgba(255,255,255,.2)', 1.1) + P_('M6 -66h6l-1 4h-5z', '#fff', 'opacity=".8"') + L('M-13 -44H13', '#0d0f14', 2.6) + R_(-2.5, -45.5, 5, 3, '#d8b458', .5);
+    else if (!cas && !o.bride) b += P_('M5 -70h8v5q0 4 -4 6q-4 -2 -4 -6z', X.us.c2, 'stroke="#fff" stroke-width=".8"') + C(9, -66, 1.5, X.us.c1) + L('M'+(lx-1)+' -12l7 1M'+(rx-6)+' -11l7 -1', '#fff', 1.6);
+    b += L('M'+(lx-6)+' -5l5 -1M'+(rx+2)+' -6l5 1', 'rgba(255,255,255,.55)', 1);
     return G(x, y, s, '<g transform="scale('+(o.flip?-1:1)+' 1)">'+b+'</g>');
   }
   const bill = (x,y,rot,s) => G(x,y,s||1, R_(-22,-12,44,24,'#35b56a',3,'stroke="#0f6b37" stroke-width="2"') + C(0,0,7,'#d9f7e4') + T(0,4,'€',11,'#0f6b37'), rot);
@@ -10605,6 +10619,19 @@ const SIT = (function(){
     press: () => sky('#14304f','#0c1a2e','sg_pr') + Array.from({length:18},(_,i)=>R_(10+(i%6)*66,10+Math.floor(i/6)*36,52,22,i%2?X.us.c1:'#eef2f8',4)+(i%2 ? T(36+(i%6)*66,24+Math.floor(i/6)*36,esc(X.name),9,inkOn(X.us.c1),X.name.length>9?'textLength="48" lengthAdjust="spacingAndGlyphs"':'') : badge(36+(i%6)*66,21+Math.floor(i/6)*36,18))).join(''),
     street: () => sky('#ffb36b','#ffe2b8','sg_st') + R_(40,44,320,124,'#8b95a8') + P_('M28 46L200 6L372 46Z','#6b7488') + [66,120,262,316].map(x=>R_(x,60,20,100,'#e8ebf2')).join('') + R_(0,166,400,34,'#59606e')
   };
+  /* extra background details */
+  const plant = (x,y) => R_(x-9,y-16,18,16,'#b5623a',3)+[[-9,-30,-35],[0,-38,0],[9,-30,35],[-4,-25,-60],[5,-25,60]].map(q=>'<ellipse cx="'+(x+q[0])+'" cy="'+(y+q[1])+'" rx="5" ry="12" fill="#2f9e58" transform="rotate('+q[2]+' '+(x+q[0])+' '+(y+q[1])+')"/>').join('');
+  const lamp = (x) => L('M'+x+' 0V20','#222a3a',2)+P_('M'+(x-13)+' 32Q'+x+' 12 '+(x+13)+' 32Z','#f2c14e')+P_('M'+(x-13)+' 32L'+(x-38)+' 130H'+(x+38)+'L'+(x+13)+' 32Z','#fff3c4','opacity=".08"');
+  const boards = y => Array.from({length:9},(_,i)=>L('M'+(i*50)+' '+y+'L'+(i*50-14)+' 200','rgba(0,0,0,.18)',1.2)).join('')+L('M0 '+y+'H400','rgba(255,255,255,.18)',2);
+  const EXTRA = {
+    office: () => lamp(200)+R_(382,96,18,104,'#5a3b22')+[100,124,148].map((y,j)=>[0,1,2].map(i=>R_(385+i*5,y+(i%2)*3,4,20-(i%2)*3,['#e5484d','#3e7bfa','#f2c14e'][(i+j)%3])).join('')).join('')+boards(170)+plant(18,184),
+    dress: () => [8,86,164,242,320].map(x=>C(x+36,22,3,'#d8d3ea')+R_(x+8,120,26,14,'#1c2433',4)+R_(x+40,124,22,10,'#e8ebf2',3)).join('')+lamp(122)+lamp(280),
+    pitch: () => [24,376].map(x=>L('M'+x+' 62V12','#8b95a8',3)+R_(x-13,4,26,13,'#2b3550',2)+[0,1,2,3].map(i=>C(x-9+i*6,10,2.3,'#fffbe0')).join('')).join('')+'<ellipse cx="200" cy="134" rx="52" ry="17" fill="none" stroke="#e8ffe8" stroke-width="2"/>'+Array.from({length:60},(_,i)=>L('M'+((i*53)%398)+' '+(140+(i*17)%56)+'l1.5 -4','rgba(255,255,255,.22)',1)).join(''),
+    night: () => [[10,90,60],[76,60,50],[132,104,46],[300,76,54],[356,96,44]].map(q=>[58,80].map(v=>q[1]+v<160?R_(q[0]+10,q[1]+v,9,12,'#56628f')+R_(q[0]+28,q[1]+v-22,9,12,'#ffcf5c','','opacity=".6"'):'').join('')).join('')+L('M236 168V92q0 -8 12 -8','#59627f',3)+C(250,86,5,'#ffe9a3')+P_('M250 88L220 170H282Z','#ffe9a3','opacity=".10"')+L('M20 186h40M110 186h40M200 186h40M290 186h40','#8c93ad',3),
+    press: () => lamp(60)+lamp(340),
+    street: () => [88,158,210,284].map(x=>R_(x,68,26,30,'#9fd0ff',3,'stroke="#e8ebf2" stroke-width="3"')+L('M'+(x+13)+' 68v30','#e8ebf2',2)).join('')+R_(182,116,36,52,'#7c4f2a',3)+C(210,144,2.5,'#f2c14e')+[18,382].map(x=>R_(x-4,120,8,48,'#7c4f2a')+C(x,104,22,'#3f9d5a')+C(x-9,116,14,'#35884c')+C(x+9,96,13,'#4fb56b')).join('')+L('M0 186H400','#c9ced8',2)
+  };
+  Object.keys(EXTRA).forEach(k => { const f = BG[k]; BG[k] = () => f() + EXTRA[k](); });
   const desk = (x,w) => R_(x,130,w,12,'#a8703f',3) + R_(x+10,142,w-20,40,'#7c4f2a',3);
   const SCENE = {
     buy: () => BG.office() + man(92,184,{coach:1,shirt:'#26334d',tie:'#e5334b',a:'give',m:'happy',s:1.2}) + man(308,184,{shirt:'#2f2f36',tie:'#ffd400',a:'reach',m:'happy',s:1.2,hair:'#777'}) + doc(200,96,-6,1.05,'PLAYER FOR SALE') + bill(162,150,-14) + bill(240,154,12) + bubble(200,26,'For sale!',92),
@@ -10732,7 +10759,7 @@ const SIT = (function(){
   HEAD.grief = ["Горе в семье", "Команда рядом"]; OPT.grief = ["🏠", "🤝", "⚽"];
   SCENE.tired = () => { const t = window.TIRED || {}, v = t.st == null ? 40 : t.st; return BG.pitch() + man(200,184,{shirt:'#e5334b',num:'10',a:'head',m:'sad',s:1.05,pid:t.id}) + R_(290,120,64,28,'none',5,'stroke="#fff" stroke-width="4"')+R_(295,125,Math.round(.54*v),18,'#ef4444',2) + T(322,172,v+'%',18,'#fff') + bubble(200,30,'Worn out…',100); };
   HEAD.tired = ["Новости: усталость", "Пора восстановиться"]; OPT.tired = ["🛌", "⚽"];
-  const room = night => R_(0,0,400,200,night?'#2b3355':'#cfe0ea') + R_(0,170,400,30,night?'#3d3048':'#a98a6d') + R_(262,26,70,62,night?'#101838':'#8fd0ff',6,'stroke="#fff" stroke-width="5"') + L('M297 26V88M262 57H332','#fff',3) + (night?C(316,42,8,'#ffe9a3'):C(316,42,8,'#ffd34d'));
+  const room = night => R_(0,0,400,200,night?'#2b3355':'#cfe0ea') + R_(0,170,400,30,night?'#3d3048':'#a98a6d') + R_(262,26,70,62,night?'#101838':'#8fd0ff',6,'stroke="#fff" stroke-width="5"') + L('M297 26V88M262 57H332','#fff',3) + (night?C(316,42,8,'#ffe9a3'):C(316,42,8,'#ffd34d')) + R_(252,22,12,74,'#c05a6a',4) + R_(330,22,12,74,'#c05a6a',4) + R_(24,30,52,38,'#fff',3,'stroke="#7c4f2a" stroke-width="4"') + P_('M28 64L44 44L54 56L62 48L72 64Z','#4fb56b') + lamp(196) + boards(170) + plant(380,182);
   SCENE.wed = () => BG.office() + man(150,184,{casual:1,tie:'#c8102e',shirt:'#1c2433',pants:'#1c2433',num:'10',a:'give',m:'happy'}) + man(244,184,{bride:1,shirt:'#ffffff',pants:'#ffffff',hair:'#5b3a22',m:'happy',a:'reach'}) + bubble(200,30,'Cheers!',91);
   HEAD.wed = ["Свадьба", "Большой праздник"]; OPT.wed = ["🎉", "⚽"];
   SCENE.mum = () => room(0) + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(300,184,{cry:1,casual:1,shirt:'#5b6b7f',num:'10',a:'give',m:'sad'}) + R_(176,30,48,48,'#fff',8)+R_(194,38,12,32,'#ef4444')+R_(184,48,32,12,'#ef4444');
@@ -10783,9 +10810,14 @@ const SIT = (function(){
     if (k === 'cap' && typeof S !== 'undefined' && S && S.mg && S.mg.ev && S.mg.ev.k === 'cap') { const [a, b] = capPair(S.mg.ev); if (a != null && b != null) return duel(a, b); } let who = ''; try { if (pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
     try { WHO = pid != null && P(pid) ? Object.assign({pid}, lookOf(pid)) : null; } catch (e) { WHO = null; }
     TAKEN = new Set(); let pic = art(k); WHO = null;
+    pic = pic.replace(/<\/svg>\s*$/, '<defs><radialGradient id="sg_vg" cx=".5" cy=".42" r=".72"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient></defs><rect width="400" height="200" fill="url(#sg_vg)" pointer-events="none"/></svg>');
     let nat = ''; try { const q = (k === 'flood' || k === 'home') && pid != null && P(pid); if (q && q.nat) nat = '<div class="sit-nat">' + window.flag(q.nat).replace('/w40/', '/w160/') + '<span>' + esc(q.nat) + '</span></div>'; } catch (e) {}
     return '<figure class="sit-pic">' + pic + who + nat + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
   const emo = (k, i) => '<span class="emo sit-emo">' + ((OPT[k] || [])[i] || '⚽') + '</span>';
+  SCENE.redc = () => BG.pitch() + man(130,188,{shirt:'#ffd400',pants:'#111',a:'up',m:'angry',s:1.25,hair:'#111'}) + R_(86,32,22,31,'#e5334b',3,'transform="rotate(-10 97 47)"') + man(280,188,{shirt:'#e5334b',num:'4',a:'head',m:'sad',s:1.2}) + bubble(300,30,'Off!',70,'#ff5c7a','#fff');
+  HEAD.redc = ['Red card','Sent off'];
+  SCENE.var = () => BG.pitch() + R_(24,62,104,76,'#111722',8,'stroke="#e8ebf2" stroke-width="3"') + R_(32,70,88,54,'#2f8a46') + L('M84 70V124','#ff5468',2) + C(72,100,5,'#e5334b') + C(92,108,5,'#fff') + T(76,86,'VAR',15,'#fff') + L('M76 138V184','#59627f',6) + man(200,188,{shirt:'#ffd400',pants:'#111',a:'shrug',m:'flat',s:1.15,hair:'#111'}) + man(322,188,{shirt:'#e5334b',num:'9',a:'head',m:'sad',s:1.15}) + ball(262,174,11) + bubble(214,30,'NO GOAL',110,'#ff5c7a','#fff');
+  HEAD.var = ['VAR check','Goal ruled out'];
   return {art, banner, emo, byWords, keyFor, coach, keys:Object.keys(SCENE)};
 })();
 /* whose face belongs on the picture */
@@ -11303,6 +11335,8 @@ const NI={board:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V
   heart:'<path d="M12 20S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 15 12 20 12 20z"/>',star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
   swap:'<path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',tac:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/>',news:'<path d="M4 5h13v15H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-2 2M8 9h5M8 13h5M8 17h3"/>'};
 const NEWSTHEME=[
+  [/^Red card:/,'Red card','#e0344a','#3d0a12',NI.news],
+  [/^VAR:/,'VAR','#5b3fd1','#1c1140',NI.tac],
   [/^You switched/,'Tactics','#0f8a7e','#06302d',NI.tac],
   [/^Sponsor |sponsor/i,'Sponsor','#1f6fe0','#0b1f4d',NI.money],
   [/board|delighted/i,'Board','#c99a2e','#3a2a08',NI.board],
@@ -11330,7 +11364,7 @@ function evList(n,lab){
   return rows?'<ul class="nev">'+rows+'</ul>':'';
 }
 /* картинка новости по ситуации */
-const SCN=[[/flood/,'flood'],[/flu\b/,'sick'],[/virus/,'virus'],[/become a father/,'dad'],[/newborn/,'sleep'],[/passed away/,'grief'],[/exhausted/,'tired'],[/married/,'wed'],[/mother of .+ hospital/,'mum'],[/tooth/,'tooth'],[/car accident/,'crash'],[/misses home/,'home'],[/form of his life/,'gform'],[/fit again/,'gback'],[/player of the month/,'gaward'],[/children/,'gcharity'],[/fans/i,'gfans'],[/academy/i,'gyouth'],[/board is delighted/i,'gboard'],[/playing time/,'time'],[/^Injury|picked up a knock/,'inj'],[/out late/,'night']];
+const SCN=[[/^Red card:/,'redc'],[/^VAR:/,'var'],[/flood/,'flood'],[/flu\b/,'sick'],[/virus/,'virus'],[/become a father/,'dad'],[/newborn/,'sleep'],[/passed away/,'grief'],[/exhausted/,'tired'],[/married/,'wed'],[/mother of .+ hospital/,'mum'],[/tooth/,'tooth'],[/car accident/,'crash'],[/misses home/,'home'],[/form of his life/,'gform'],[/fit again/,'gback'],[/player of the month/,'gaward'],[/children/,'gcharity'],[/fans/i,'gfans'],[/academy/i,'gyouth'],[/board is delighted/i,'gboard'],[/playing time/,'time'],[/^Injury|picked up a knock/,'inj'],[/out late/,'night']];
 function board(tac){
   const us=kitOf(S.club).c1;
   const X={Defend:[62,108,160],Balanced:[90,180,275],Attack:[130,240,335]}[tac];
@@ -13235,7 +13269,7 @@ html body .newscard.nrace header .lgh{height:30px;width:30px;object-fit:contain;
   ['yelimay|elimai','Yelimay','Andrey Karpovich'],['irtys','Irtysh Pavlodar','Erlan Shoytymov'],['zhenis|jenis|zhenys','Zhenis','Vladimir Slišković'],['kairat|qairat','Kairat','Zhora Arutyunyan'],
   ['kaisar|kaysar','Kaisar','Dmitriy Karpov'],['kaspiy|caspiy','Caspiy','Ruslan Esatov'],['kyzyl|qyzyl','Kyzylzhar','Vitaly Zhukovsky'],['okzhetpes','Okzhetpes','Rinat Alyuetov'],
   ['ordabas','Ordabasy','Andrei Martin'],['tobol|tobyl','Tobol','Miroslav Romashchenko'],['ulytau','Ulytau','Nurken Mazbayev'],['zhetysu|jetisu','Zhetysu','Samat Smakov']];
-  const KEY='fc:kpl1', BASE=610000000;
+  const KEY='fc:kpl2', BASE=610000000;
   const cache=()=>{try{return JSON.parse(store.get(KEY)||'{}');}catch(e){return {};}};
   const find=i=>Object.values(DB.clubs).find(c=>c.league==='KPL'&&new RegExp(K[i][0],'i').test(c.name+' '+c.short));
   function parse(text){
@@ -13244,9 +13278,10 @@ html body .newscard.nrace header .lgh{height:30px;width:30px;object-fit:contain;
       if(!/\{\{\s*(fs|football squad)[ _]?2? ?player/i.test(line))return;
       const get=k=>{const m=line.match(new RegExp('\\|\\s*'+k+'\\s*=\\s*(\\[\\[[^\\]]*\\]\\]|\\{\\{[^}]*\\}\\}|[^|}<]*)','i'));return m?m[1].trim():'';};
       let n=get('name');
+      const w=n.startsWith('[[')?n.slice(2,-2).split('|')[0].trim():'';
       if(n.startsWith('[['))n=n.slice(2,-2).split('|').pop();else if(n.startsWith('{{'))n=n.slice(2,-2).split('|').slice(1,3).join(' ');
       const pos=get('pos').toUpperCase().slice(0,2);
-      if(n&&/GK|DF|MF|FW/.test(pos))out.push({n:n.replace(/\s*\(.*\)\s*$/,''),pos,nat:get('nat'),no:+get('no')||0});
+      if(n&&/GK|DF|MF|FW/.test(pos))out.push({w,n:n.replace(/\s*\(.*\)\s*$/,''),pos,nat:get('nat'),no:+get('no')||0});
     });
     return out;
   }
@@ -13261,14 +13296,36 @@ html body .newscard.nrace header .lgh{height:30px;width:30px;object-fit:contain;
       const list=saved[i]&&saved[i].p;
       if(!list||list.length<14)return;
       Object.keys(DB.players).forEach(id=>{if(DB.players[id].club===c.id&&+id<BASE)delete DB.players[id];});
-      const n={DF:0,MF:0,FW:0};
-      list.slice(0,40).forEach((x,j)=>{
-        const id=BASE+i*100+j, pos=x.pos==='GK'?'GK':x.pos==='DF'?['CB','CB','LB','RB'][n.DF++%4]:x.pos==='MF'?['CM','CDM','CAM','LM','RM'][n.MF++%5]:['ST','LW','RW'][n.FW++%3];
+            list.slice(0,40).forEach((x,j)=>{
+        const id=BASE+i*100+j, real=x.pos!=='GK'&&x.ps&&x.ps.length?x.ps:null, pos=x.pos==='GK'?'GK':real?real[0]:{DF:'CB',MF:'CM',FW:'ST'}[x.pos];
+        const alt=real?real.slice(1):{DF:['LB','RB'],MF:['CDM','CAM','LM','RM'],FW:['LW','RW']}[x.pos]||null;
         const age=20+(x.n.length*7+j)%13, ovr=Math.max(48,Math.min(74,Math.round((c.str||62)-5+(x.n.length*13+j*5)%10)));
-        DB.players[id]={id,name:shortPlayer(x.n),full:noAcc(x.n).toLowerCase(),pos,dob:(DB.season-age)+'-03-15',nat:NAT[x.nat]||x.nat||'Kazakhstan',club:c.id,ovr,pot:ovr+(age<23?6:0),shirt:x.no};
+        DB.players[id]={id,name:shortPlayer(x.n),full:noAcc(x.n).toLowerCase(),pos,alt,kalt:alt,dob:(DB.season-age)+'-03-15',nat:NAT[x.nat]||x.nat||'Kazakhstan',club:c.id,ovr,pot:ovr+(age<23?6:0),shirt:x.no};
       });
     });
     CACHE.v++; rebuildRosters();
+  }
+  if(typeof applyAltPos==='function'){const base=applyAltPos;applyAltPos=function(){base.apply(this,arguments);Object.values(DB.players).forEach(p=>{if(p.kalt&&!p.alt)p.alt=p.kalt;});};}
+  /* "Centre-back, left-back" -> ['CB','LB'], in the order the article gives them */
+  const POS=[['CB',/cent(re|er|ral)[ -]?(back|half|defender)/],['LB',/left[ -]?(wing[ -]?)?back|left[ -]defender/],['RB',/right[ -]?(wing[ -]?)?back|right[ -]defender/],
+    ['CDM',/defensive[ -]mid|holding mid/],['CAM',/attacking[ -]mid|playmaker/],['CM',/central[ -]mid|box-to-box/],['LM',/left[ -]mid/],['RM',/right[ -]mid/],
+    ['LW',/left[ -]?wing(?!.?back)|(?<!right[ -])\bwinger/],['RW',/right[ -]?wing(?!.?back)|(?<!left[ -])\bwinger/],['ST',/striker|forward/]];
+  function readPos(text){
+    const m=String(text).match(/\|\s*position\s*=([^\n]*)/i);if(!m)return [];
+    const v=m[1].replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').toLowerCase();
+    return POS.map(q=>[q[0],v.search(q[1])]).filter(q=>q[1]>=0).sort((a,b)=>a[1]-b[1]).map(q=>q[0]);
+  }
+  window.kplPos=readPos;
+  async function positions(list){
+    const todo=list.filter(x=>x.w&&x.pos!=='GK');
+    for(let k=0;k<todo.length;k+=40){
+      const part=todo.slice(k,k+40);
+      const d=await (await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=revisions&rvprop=content&rvslots=main&titles='+encodeURIComponent(part.map(x=>x.w).join('|')))).json();
+      const q=d.query||{},move={};(q.normalized||[]).concat(q.redirects||[]).forEach(r=>move[r.from]=r.to);
+      part.forEach(x=>{let t=x.w;for(let n=0;n<3&&move[t];n++)t=move[t];
+        const pg=(q.pages||[]).find(g=>g.title===t),c=pg&&pg.revisions&&pg.revisions[0].slots.main.content;
+        if(c&&/football/i.test(c))x.ps=readPos(c);});
+    }
   }
   let busy=false;
   async function load(){
@@ -13282,6 +13339,7 @@ html body .newscard.nrace header .lgh{height:30px;width:30px;object-fit:contain;
         ((d.query&&d.query.pages)||[]).forEach(pg=>{
           if(!new RegExp(K[i][0],'i').test(pg.title)||/women|under.?\d|reserve|academy|season/i.test(pg.title))return;
           const q=parse(pg.revisions&&pg.revisions[0]&&pg.revisions[0].slots.main.content); if(q.length>best.length)best=q;});
+        try{await positions(best);}catch(e){console.warn('KPL positions',K[i][1],e);}
         saved[i]={ts:Date.now(),p:best}; added++; store.set(KEY,JSON.stringify(saved));
       }catch(e){console.warn('KPL squad',K[i][1],e);}
     }
@@ -13389,6 +13447,7 @@ function monthCard(){
 }
 
 let cache=null;
+window.allLeagues=()=>leagues();
 function leagues(){
   const key=S.club+'|'+S.year+'|'+S.md;
   if(cache&&cache.key===key)return cache;
@@ -13747,5 +13806,81 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
   const run=()=>document.querySelectorAll('[data-coach]').forEach(el=>{const name=el.dataset.coach;el.removeAttribute('data-coach');
     load(name).then(u=>{if(!u)return;const im=new Image();im.alt=name;im.onload=()=>el.replaceChildren(im);im.src=u;});});
   new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
+})();
+</script>
+
+<script id="face-detail">
+/* finer face details for everyone; long hair for Olise */
+(function(){
+  const base=headPart;
+  const L=(d,c,w,o)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" opacity="'+(o||1)+'"/>';
+  headPart=function(id){
+    const k=lookOf(id),hv=mixh(hash('v'+id)),ex=3.7+((hv>>>3)%4)*.35,ey=16.6+((hv>>>11)%3)*.5,shp=hv%3,ear=shp===0?20.8:shp===1?21.4:22.2,sd=shade(k.sk,.35);
+    let out=base.apply(this,arguments),add='';
+    [-1,1].forEach(d=>{const x=32+d*ex,e=32+d*(32-ear);
+      add+='<circle cx="'+(x+.45)+'" cy="'+(ey-.4)+'" r=".35" fill="#fff"/>'+L('M'+(x-1.8)+' '+(ey-1.1)+' Q'+x+' '+(ey-2.2)+' '+(x+1.8)+' '+(ey-1.1),sd,.45,.8)+L('M'+(x-1.3)+' '+(ey+1.7)+' Q'+x+' '+(ey+2.2)+' '+(x+1.3)+' '+(ey+1.7),sd,.35,.5)+
+        L('M'+e+' 17.6 q'+(d*1.3)+' 1.4 0 3.4',sd,.6,.7)+'<ellipse cx="'+(32+d*7)+'" cy="22.6" rx="2.4" ry="1.5" fill="#e0685a" opacity="'+(k.skI<3?.16:.07)+'"/>';});
+    add+=L('M33 18 Q33.6 21 33.2 22.6',sd,.5,.55)+L('M30.4 30.6 Q32 31.3 33.6 30.6',sd,.5,.45);
+    const p=typeof id==='number'?P(id):null;
+    if(p&&/olise/i.test((p.full||'')+' '+(p.name||''))){
+      const h=k.hc,hl=shade(h,-.45),lock=(a,w)=>L(a,h,w||2.7)+L(a,hl,.6,.55);
+      const back='<path d="M20 12 C15 24 16 36 19 43 L26 41 L25 18 L39 18 L38 41 L45 43 C48 36 49 24 44 12Z" fill="'+h+'"/>';
+      let f='<path d="M20.8 18 C19 6 25.5 1.4 32 1.4 C38.5 1.4 45 6 43.2 18 C41.6 12 37.6 9.6 32 9.6 C26.4 9.6 22.4 12 20.8 18Z" fill="'+h+'"/>';
+      [['M23 8 C17 16 20 25 17 41'],['M22 13 C20 21 23 29 21 43'],['M21.6 18 C23 26 19.5 32 24 39',2.3],['M41 8 C47 16 44 25 47 41'],['M42 13 C44 21 41 29 43 43'],['M42.4 18 C41 26 44.5 32 40 39',2.3],['M30 3 C25 5 22 9 21.4 15'],['M34 3 C39 5 42 9 42.6 15'],['M31 4 C28 6 26.5 8 26 11',2],['M34 4 C36.5 6 38 8 38.4 11',2]].forEach(a=>f+=lock(a[0],a[1]));
+      return back+out+add+f;
+    }
+    return out+add;
+  };
+})();
+</script>
+
+<style id="world-news-css">
+.wnews{margin-top:16px}.wnews h3{margin-bottom:10px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.wn{background:var(--surface);border:1px solid var(--stroke);border-radius:16px;overflow:hidden}
+.wn header{padding:8px 12px;font-weight:800;font-size:13px;color:#fff;background:#17734a}
+.wn.ld header{background:#2456c9}
+.wn div{display:flex;align-items:center;gap:10px;padding:12px}
+.wn p{margin:0;font-weight:700;line-height:1.35}.wn small{display:block;font-weight:500;color:var(--muted)}
+.wn.pic header{background:#5b3fd1}.wn .sit-pic{margin:0}.wn .sit-pic>svg{display:block;width:100%}
+.wn .crest{width:44px!important;height:44px!important;flex:none}
+</style>
+<script id="world-news">
+/* top news from all over the world: biggest transfers and league leaders */
+(function(){
+  /* everyday news from other leagues; the same matchday always gives the same stories */
+  window.worldDaily=function(){
+    const codes=DB.leagues.map(l=>l.code).filter(x=>x!==S.league);if(!codes.length||!S.md)return '';
+    return ['redc','var','inj'].map((kind,i)=>{
+      const n=k=>mixh(hash('wn|'+S.year+'|'+S.md+'|'+i+'|'+k));
+      const code=codes[(n('l')+i)%codes.length],clubs=leagueClubs(code).filter(c=>c!==S.club&&(ROSTER[c]||[]).length>11);
+      if(clubs.length<2)return '';
+      const a=clubs[n('a')%clubs.length],rest=clubs.filter(c=>c!==a),b=rest[n('b')%rest.length];
+      const squad=ROSTER[a].filter(id=>P(id)&&P(id).pos!=='GK').sort((x,y)=>pOvr(y)-pOvr(x)).slice(0,11);
+      if(!squad.length)return '';
+      const id=squad[n('p')%squad.length],name=esc(P(id).name),m=5+n('m')%84;
+      const text=kind==='redc'?name+' was sent off ('+m+'′) against '+esc(cname(b)):
+        kind==='var'?'VAR ruled out a goal by '+name+' ('+m+'′) against '+esc(cname(b)):name+' picked up an injury against '+esc(cname(b));
+      let pic='';window.PICCLUB=a;try{pic=SIT.banner(kind,id);}finally{window.PICCLUB=null;}
+      return '<article class="wn pic"><header>'+esc(DB.L[code].name)+'</header>'+pic+'<div>'+clubCrest(a,'lg')+'<p>'+text+'<small>'+esc(cname(a))+'</small></p></div></article>';
+    }).join('');
+  };
+  const home=vHome;
+  vHome=function(){
+    const h=home.apply(this,arguments);if(!S||S.phase==='end')return h;
+    let c='';
+    try{c+=window.worldDaily();}catch(e){console.warn('world daily',e);}
+    try{
+      (S.xfers||[]).filter(x=>x.y===S.year&&x.from!==S.club&&x.to!==S.club&&x.fee>0&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to])
+        .sort((a,b)=>b.fee-a.fee).slice(0,4).forEach(x=>{
+          c+='<article class="wn"><header>Top transfer</header><div>'+avatar(x.pid,'xl')+'<p>'+esc(P(x.pid).name)+' joins '+esc(cname(x.to))+'<small>from '+esc(cname(x.from))+' for '+money(x.fee)+'</small></p>'+clubCrest(x.to,'lg')+'</div></article>';});
+    }catch(e){console.warn('world transfers',e);}
+    try{
+      window.allLeagues().tops.filter(x=>x.l.code!==S.league).forEach(x=>{
+        const a=x.t[0],b=x.t[1],top=x.s&&P(x.s.id)?'Top scorer: '+esc(P(x.s.id).name)+' ('+x.s.g+')':'';
+        c+='<article class="wn ld"><header>'+esc(x.l.name)+'</header><div>'+clubCrest(a.id,'lg')+'<p>'+esc(cname(a.id))+' lead with '+a.pts+' points<small>'+(b?esc(cname(b.id))+' are second with '+b.pts+'. ':'')+top+'</small></p></div></article>';});
+    }catch(e){console.warn('world leagues',e);}
+    return c?h+'<section class="wnews"><h3>World news</h3><div class="wgrid">'+c+'</div></section>':h;
+  };
 })();
 </script>
