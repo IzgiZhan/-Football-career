@@ -11463,7 +11463,7 @@ vHome=function(){const h=home.apply(this,arguments);if(!S||!S.news||(S.mg&&S.mg.
   syncScores();
   const small=t=>/^(Transfer|Young talent)\b/.test(t)&&!(+((t.match(/€\s?([\d.]+)\s?M/)||[])[1])>=30);
   const main=S.news.filter(n=>!/^(Decision|Progress|Decline|Contract ended|New youth)/.test(n.text)&&!small(n.text)).filter((n,i,a)=>{const k=t=>(t.text.match(/^(?:Win|Draw|Loss)[^\d]*\d+-\d+ (vs .+)$/)||[])[1];return !k(n)||a.findIndex(x=>x.y===n.y&&k(x)===k(n))===i;}).filter((n,i,a)=>n.y===a[0].y&&n.md===a[0].md).slice(0,5);
-  const top=main.map(card).join('');
+  const top=main.map(n=>card(n).replace(/<\/article>$/,()=>'<p class="desc">'+esc(n.text)+'</p></article>')).join('');
   const box='<section class="newsbox"><h3>Latest news</h3>'+(top?'<div class="newscards">'+top+'</div>':'<p>No news yet.</p>')+'</section>';
   return h+box;};
 })();
@@ -12946,7 +12946,7 @@ function goalParty(mt,sc,k,e){
 }
 (function(){
   function tidy(){
-    document.querySelectorAll('.newsbox .newscard:not(.nrace) p:not([data-s])').forEach(p=>{p.dataset.s=1;const t=p.textContent,m=t.match(/^.{25,}?[.!?](?=\s+[A-ZА-Я])/);if(m&&!p.children.length){p.title=t;p.textContent=m[0];}});
+    document.querySelectorAll('.newsbox .newscard:not(.nrace) p:not([data-s]):not(.desc)').forEach(p=>{p.dataset.s=1;const t=p.textContent,m=t.match(/^.{25,}?[.!?](?=\s+[A-ZА-Я])/);if(m&&!p.children.length){p.title=t;p.textContent=m[0];}});
     
   }
   new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true});
@@ -14040,6 +14040,14 @@ html body .h2>.offcard>.offrow2{display:flex;flex-direction:column;gap:8px;min-w
 html body .h2>.offcard .offbtns{margin-top:auto;flex-wrap:wrap}
 @media(max-width:900px){html body .h2>.offcard{grid-template-columns:1fr}}
 </style>
+<style id="news-text-css">
+.xfcard{display:none!important}
+html body section.newsbox article.newscard:has(>.desc) p:not(.desc){display:none!important}
+html body section.newsbox article.newscard>p.desc{display:block!important;position:static!important;height:auto!important;min-height:0!important;margin:0!important;padding:10px 12px!important;font-size:15px!important;line-height:1.4;text-align:center;align-self:stretch}
+.newsbox .wgrid{margin-top:12px;grid-auto-rows:auto}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-top:12px}
+.tgrid>.card{margin:0;overflow-x:auto}.tgrid h3{margin:0 0 8px;font-size:15px}
+</style>
 <script id="world-news">
 /* world news as pictures, plus transfer offers in one row */
 (function(){
@@ -14055,12 +14063,12 @@ html body .h2>.offcard .offbtns{margin-top:auto;flex-wrap:wrap}
       const squad=ROSTER[a].filter(id=>P(id)&&P(id).pos!=='GK').sort((x,y)=>pOvr(y)-pOvr(x)).slice(0,11);
       if(!squad.length)return '';
       const id=squad[n('p')%squad.length],ico={redc:'🟥',var:'📺❌',inj:'🚑'}[kind],min=kind==='inj'?'':(5+n('m')%84)+'′';
-      return card('ev',esc(DB.L[code].name),col(avatar(id,'xl'))+col('<i>'+ico+'</i>'+min)+col(clubCrest(a,'lg'))+col('vs')+col(clubCrest(b,'lg')),esc(P(id).name));
+      return card('ev',esc(DB.L[code].name),col(avatar(id,'xl'))+col('<i>'+ico+'</i>'+min)+col(clubCrest(a,'lg'))+col('vs')+col(clubCrest(b,'lg')),esc({redc:P(id).name+' ('+cname(a)+') was sent off in minute '+parseInt(min)+' against '+cname(b)+'.',var:'VAR ruled out a goal by '+P(id).name+' ('+cname(a)+') against '+cname(b)+'.',inj:P(id).name+' ('+cname(a)+') got injured in the match against '+cname(b)+'.'}[kind]));
     }).filter(Boolean);
   }
   function transfer(){
     const x=(S.xfers||[]).filter(x=>x.y===S.year&&x.from!==S.club&&x.to!==S.club&&x.fee>0&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to]).sort((a,b)=>b.fee-a.fee)[0];
-    return x?[card('tr','Top transfer',col(clubCrest(x.from,'lg'))+col('<i>→</i>')+col(avatar(x.pid,'xl'))+col('<i>→</i>')+col(clubCrest(x.to,'lg')),esc(P(x.pid).name)+' · '+money(x.fee))]:[];
+    return x?[card('tr','Top transfer',col(clubCrest(x.from,'lg'))+col('<i>→</i>')+col(avatar(x.pid,'xl'))+col('<i>→</i>')+col(clubCrest(x.to,'lg')),esc(P(x.pid).name+' moves from '+cname(x.from)+' to '+cname(x.to)+' for '+money(x.fee)+'.'))]:[];
   }
   function leagues(n){
     return window.allLeagues().tops.filter(x=>x.l.code!==S.league).slice(0,n).map(x=>{
@@ -14074,9 +14082,37 @@ html body .h2>.offcard .offbtns{margin-top:auto;flex-wrap:wrap}
     const h=home.apply(this,arguments);if(!S||S.phase==='end')return h;
     let c=[];
     try{c=events().concat(transfer());}catch(e){console.warn('world events',e);}
-    try{c=c.concat(leagues(8-c.length));}catch(e){console.warn('world leagues',e);}
-    return c.length?h+'<section class="wnews"><h3>World news</h3><div class="wgrid">'+c.join('')+'</div></section>':h;
+    const t=document.createElement('template');t.innerHTML=h;
+    t.content.querySelectorAll('.xfcard').forEach(e=>e.remove());
+    let box=t.content.querySelector('.newsbox');
+    if(!box){box=document.createElement('section');box.className='newsbox';box.innerHTML='<h3>Latest news</h3>';t.content.append(box);}
+    /* leader cards become tables; match cards get a sentence */
+    box.querySelectorAll('article.nrace').forEach(e=>{
+      const head=e.querySelector('header'),names=[...e.querySelectorAll('.vs>div>b')].map(x=>x.textContent),mid=e.querySelector('.vs>i').textContent;
+      const title=(head.textContent.trim()||'')+[...head.querySelectorAll('img')].map(x=>' '+x.alt).join('');
+      if(/title race|top scorers|Golden|Ballon|Top assists|Player of the Month/i.test(title)){e.remove();return;}
+      const p=document.createElement('p');p.className='desc';
+      p.textContent=title.trim()+': '+names[0]+(mid==='VS'?' play against ':' '+mid+' ')+names[1]+'.';e.append(p);
+    });
+    if(c.length){const g=document.createElement('div');g.className='wgrid';g.innerHTML=c.join('');box.append(g);}
+    let out=t.innerHTML;
+    try{out+='<div class="tgrid">'+leaders()+'</div>';}catch(e){console.warn('leaders',e);}
+    return out;
   };
+  const table=(title,cols,rows)=>rows.length?'<div class="card"><h3>'+title+'</h3><table class="tbl compact"><thead><tr><th>#</th>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,n)=>'<tr><td class="num">'+(n+1)+'</td>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
+  const man=x=>'<b>'+esc(P(x.id).name)+'</b><div class="small muted">'+esc(cname(x.club||pClub(x.id)))+'</div>';
+  function leaders(){
+    const L=window.allLeagues(),st=(S.st&&S.st.L)||{};
+    const own=Object.keys(st).map(Number).filter(id=>P(id)&&st[id][1]>0).sort((x,y)=>st[y][1]-st[x][1]).slice(0,5);
+    return table('Title race',['Club','Games','Pts'],leagueTable().filter(r=>r.p).slice(0,5).map(r=>[esc(cname(r.id)),r.p,r.pts]))+
+      table('Your league: top scorers',['Player','Goals','Assists'],own.map(id=>[man({id}),st[id][1],st[id][2]]))+
+      table('Golden Boot: all leagues',['Player','Goals','Points'],L.boot.slice(0,5).map(x=>[man(x),x.g,x.pts]))+
+      table('Top assists: all leagues',['Player','Assists','Goals'],L.assist.map(x=>[man(x),x.a,x.g]))+
+      table('Ballon d’Or race',['Player','Goals','Assists'],L.ball.map(x=>[man(x),x.g,x.a]))+
+      table('Golden Glove',['Goalkeeper','Conceded per match'],L.glove.map(x=>[man(x),x.c.toFixed(2)]))+
+      table('Golden Boy (21 and under)',['Player','Goals','Assists'],L.young.map(x=>[man(x),x.g,x.a]))+
+      table('Leaders of other leagues',['Club','League','Pts'],L.tops.filter(x=>x.l.code!==S.league&&x.t[0]).map(x=>[esc(cname(x.t[0].id)),esc(x.l.name),x.t[0].pts]));
+  }
   const draw=render;
   render=function(){
     draw.apply(this,arguments);
