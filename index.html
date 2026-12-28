@@ -5345,7 +5345,7 @@ function vAuth(){
   const m = UI.authMode, btn = (a, t) => '<div style="margin-top:22px"><button class="btn primary lg" style="width:100%" data-a="' + a + '">' + t + '</button></div><div id="authMsg"></div>';
   const back = '<p class="alt"><button class="link" data-a="authMode" data-v="in">Back to log in</button></p>';
   let f;
-  if (m === 'up') f = '<h1>Create account</h1>' + fld('au', 'Username', 'text', 'username', 'omar10') + fld('ae', 'Email', 'email', 'email', 'you@gmail.com') + fld('ap', 'Password', 'password', 'new-password') +
+  if (m === 'up') f = '<h1>Create account</h1>' + fld('au', 'Username', 'text', 'username', 'Izgi_Zhan') + fld('ae', 'Email', 'email', 'email', 'you@gmail.com') + fld('ap', 'Password', 'password', 'new-password') +
     btn('doRegister', 'Create account') + '<p class="alt">Already have an account? <button class="link" data-a="authMode" data-v="in">Log in</button></p>';
   else if (m === 'forgot') f = '<h1>Reset password</h1>' + fld('ar', 'Email or username', 'text', 'email') + btn('doForgot', 'Send link') + back;
   else if (m === 'code') f = '<h1>Check your email</h1><p class="sub">We sent a 6-digit code.</p>' + fld('ac', 'Code', 'text', 'one-time-code', '123456') + fld('ap', 'New password', 'password', 'new-password') +
@@ -14700,6 +14700,148 @@ seasonAwards=function(){
     if(yb!=null){won.push(yb);set('Golden Boy',yb,'age '+pAge(yb));}
   }catch(e){console.error('awards',e);}
   return out;
+};
+})();
+</script>
+<style id="news-type">
+/* news typography: big narrow headline, bold names, small italic details, tiny date */
+.newsbox{--nh:'T-Oswald','T-Barlow',var(--display);--nb:'T-Barlow',var(--display);--nn:'T-Bebas','T-Oswald',var(--display);--ns:Georgia,'Noto Serif','Times New Roman',serif}
+html body section.newsbox>h3{font:700 22px/1.1 var(--nh);letter-spacing:.01em;margin:0 0 12px}
+html body section.newsbox article.nrace>header,html body section.newsbox article.wn>header{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px!important;text-align:left!important;min-height:46px;box-sizing:border-box}
+.newsbox .nh{display:flex;flex-direction:column;gap:2px;min-width:0}
+.newsbox .nh b{font:700 17px/1.05 var(--nh);letter-spacing:.02em;text-transform:uppercase}
+.newsbox .nh small{display:flex;align-items:center;gap:5px;font:italic 400 12px/1.2 var(--ns);opacity:.88}
+html body section.newsbox .nh small .lgh{width:18px!important;height:18px!important;padding:2px!important;margin:0!important;border-radius:4px!important}
+.newsbox time{flex:none;font:500 10.5px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;opacity:.75;white-space:nowrap}
+html body section.newsbox article.nrace .vs>div>b{font:800 16px/1.08 var(--nb)!important;letter-spacing:.01em}
+html body section.newsbox article.nrace .vs>div.lost>b{opacity:.55}
+html body section.newsbox article.nrace .vs>div>small{font:italic 400 12.5px/1.2 var(--ns);color:var(--muted)}
+html body section.newsbox article.nrace .vs>i{font:400 38px/1 var(--nn)!important;letter-spacing:.02em}
+html body section.newsbox article.nrace .vs>i.v{font:italic 400 17px/1 var(--ns)!important;color:var(--muted)!important}
+html body section.newsbox article.nrace p.ncap{display:block!important;margin:auto 0 0!important;padding:4px 10px 12px!important;text-align:center;font:italic 400 13px/1.35 var(--ns)!important;color:var(--muted)}
+html body section.newsbox article.wn>footer{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 10px 12px}
+.newsbox .wn footer b{font:800 19px/1.05 var(--nb);letter-spacing:.01em}
+.newsbox .wn footer small{font:italic 400 12.5px/1.25 var(--ns);color:var(--muted)}
+.newsbox .nmin{font:400 21px/1 var(--nn);letter-spacing:.03em;font-style:normal}
+.newsbox .wart .nv{font:italic 400 14px/1 var(--ns);color:var(--muted)}
+.newsbox .nmoney{font:400 1.3em/1 var(--nn);font-style:normal;letter-spacing:.02em;color:#ffd34d}
+html[data-theme="light"] .newsbox .nmoney{color:#a16207}
+html body section.newsbox article.newscard.nx .nx-tag{font:700 14px/1.1 var(--nh)!important;letter-spacing:.04em!important;text-transform:uppercase}
+.newsbox .nx-tag time{margin-left:auto;align-self:center}
+html body section.newsbox article.newscard.nx p:not(.desc){display:block!important;font:800 19px/1.2 var(--nb)!important;letter-spacing:.005em}
+html body section.newsbox article.newscard.nx p small{display:block;margin-top:6px;font:italic 400 12.5px/1.35 var(--ns);color:var(--muted)}
+html body section.newsbox article.newscard.mres .rhd{position:relative;font:700 26px/1.1 var(--nh)!important;letter-spacing:.03em}
+.newsbox .mres .rhd time{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
+html body section.newsbox .mres .mt-score{font:400 40px/1 var(--nn)!important}
+.newsbox .mres .mtn b{font:800 15px/1.05 var(--nb)}
+.newsbox .mres .mtn small{font:italic 400 11.5px/1.2 var(--ns)!important}
+.newsbox .mres .mt-clock{font:500 10px/1 var(--body)!important;letter-spacing:.09em;text-transform:uppercase}
+html body section.newsbox .mres .nev li{font:500 13px/1.3 var(--body)!important}
+html body section.newsbox .mres .nev li>b{font:400 16px/1 var(--nn)!important}
+html body section.newsbox article.newscard.mres .rhd{align-self:stretch;padding:9px 12px!important;text-align:center}
+html body section.newsbox .mres .nev{align-self:stretch}
+html body section.newsbox .mres .mvprow{padding:0 6px;gap:8px}html body section.newsbox .mres .mvprow b{font:800 16px/1.1 var(--nb)!important;white-space:nowrap}
+html body section.newsbox .mres .nev li>span{font:800 14px/1.2 var(--nb)}
+html body section.newsbox article>header,html body section.newsbox article>header *,html body section.newsbox article .nx-tag,html body section.newsbox article .nx-tag *,html body section.newsbox .mres .rhd,html body section.newsbox .mres .rhd *{color:#fff!important}
+html[data-theme="light"] body section.newsbox article.nrace .vs>i:not(.v){color:#a16207!important}
+html[data-theme="light"] body section.newsbox .mres .nev li,html[data-theme="light"] body section.newsbox .mres .nev li *,html[data-theme="light"] body section.newsbox .mres .cchip-row,html[data-theme="light"] body section.newsbox .mres .cchip-row *{color:var(--text)!important}
+html[data-theme="light"] body section.newsbox article.newscard.nx p{color:var(--text)!important}
+html[data-theme="light"] body section.newsbox article.newscard.nx p small{color:#5b6b7c!important}
+html[data-theme="light"] body section.newsbox .mres .cdots i{background:#cbd5e1}html[data-theme="light"] body section.newsbox .mres .cdots i.on{background:var(--text)}
+html[data-theme="light"] body section.newsbox .mres .nev li{border-color:var(--stroke)!important}
+html body section.newsbox .mres .nev li{display:grid!important;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)!important;gap:4px;align-items:center}
+html body section.newsbox .mres .nev li>b{text-align:center}
+html body section.newsbox .mres .mvprow b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html body section.newsbox .mres .mvprow .av{flex:none}
+html body section.newsbox article.nrace .vs>div{min-width:0}html body section.newsbox article.nrace .vs>div>b{max-width:100%}html body section.newsbox div.newscards>article.nrace .vs>div>b.lng{font-size:12.5px!important;letter-spacing:-.01em}
+@media(min-width:901px){
+html body section.newsbox div.newscards:has(>.mres) .nrace .vs>div>b{font-size:14.5px!important}
+html body section.newsbox .mres .mvprow .crest{display:none!important}
+html body section.newsbox div.newscards>article.newscard.mres:not(:has(.nev li)){grid-template-columns:minmax(0,1fr)}
+html body section.newsbox div.newscards:has(>.mres) .nrace .vs .crest:not(.sm){width:58px!important;height:58px!important;padding:8px}
+html body section.newsbox div.newscards:has(>.mres) .nrace .vs>i{height:58px;font-size:31px!important}
+html body section.newsbox div.newscards:has(>.mres) .nrace .vs{gap:4px}
+html body section.newsbox div.newscards:has(>.mres){grid-template-columns:repeat(var(--nk,6),minmax(0,1fr))!important}
+html body section.newsbox div.newscards>article.newscard.mres{grid-column:span 2;display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;column-gap:8px}
+html body section.newsbox .mres>.rhd{grid-column:1/-1}
+html body section.newsbox .mres>.cchip-row{grid-column:1;justify-self:center}
+html body section.newsbox .mres>.nlive{grid-column:1;align-self:center}
+html body section.newsbox .mres>.nev{grid-column:2;grid-row:2/4;max-height:262px!important;overflow:auto!important;padding:6px 10px!important}
+html body section.newsbox .mres>.nstats,html body section.newsbox .mres>p{grid-column:1/-1}
+}
+</style>
+<script id="news-typography">
+(function(){
+const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const day=(y,md)=>{if(!(md>0))return 'Pre-season';const d=mdDateRaw(y,md,S.total);return d.getUTCDate()+' '+M[d.getUTCMonth()];};
+const pic=/[\u{1F000}-\u{1FAFF}\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u20E3]/gu;
+const bare=t=>String(t).replace(pic,'').replace(/\s+/g,' ').trim();
+const time=t=>'<time>'+esc(t)+'</time>';
+const names=a=>[...a.querySelectorAll('.wart .crest')].map(e=>{const n=e.getAttribute('title')||'',c=Object.values(DB.clubs).find(k=>k.short===n||k.name===n);return c?cname(c.id):n;}).filter(Boolean);
+function race(a,now,next){
+  const h=a.querySelector('header'),mid=a.querySelector('.vs>i'),p=a.querySelector('p');if(!h||!mid)return;
+  const vs=/^\s*vs\s*$/i.test(mid.textContent),imgs=[...h.querySelectorAll('img')],raw=bare(h.textContent);
+  let t=/sensation/i.test(raw)?'Sensation':/comeback/i.test(raw)?'Comeback':'',rest=raw.replace(/sensation!?|:?\s*comeback!?/ig,'').trim();
+  if(!t){const f=!/\d\/\d+\s*final$/i.test(raw)&&raw.match(/(cup final|final)$/i);if(f){t='Final';rest=raw.replace(/:?\s*(cup )?final$/i,'').trim()||'Cup';}else{t=vs?'Next match':'Result';}}
+  const lg=imgs.map(i=>{const k=i.cloneNode(true);k.setAttribute('onerror','this.remove()');k.alt='';return k.outerHTML;}).join('')+esc([imgs.map(i=>i.alt).filter(x=>x&&!rest.includes(x)).join(' '),rest].filter(Boolean).join(' '));
+  const chips=p?[...p.querySelectorAll('span')].map(s=>s.textContent):[];
+  h.innerHTML='<span class="nh"><b>'+t+'</b>'+(lg?'<small>'+lg+'</small>':'')+'</span>'+time(vs&&t==='Next match'?next:now);
+  const side=a.querySelectorAll('.vs>div'),sc=mid.textContent.match(/(\d+)\s*:\s*(\d+)/);
+  if(sc&&side.length===2&&sc[1]!==sc[2])side[+sc[1]>+sc[2]?1:0].classList.add('lost');
+  side.forEach(d=>{const b=d.querySelector('b');if(b&&b.textContent.split(/[\s-]/).some(w=>w.length>9))b.classList.add('lng');});
+  if(vs)mid.classList.add('v'),mid.textContent='vs';
+  const cap=[];
+  chips.forEach(c=>{const b=bare(c),home=/🏠/u.test(c),away=/✈/u.test(c);
+    if(/^\d+(st|nd|rd|th)$/.test(b)&&(home||away)&&side.length===2){side[home?0:1].insertAdjacentHTML('beforeend','<small>'+b+' place</small>');return;}
+    if(!b||/^(shock|comeback|next|final|win|cup final|1 match)$/i.test(b))return;
+    if(/⚽/u.test(c)&&/^\d+$/.test(b))return void cap.push(b+' goals');
+    if(/✅/u.test(c))return void cap.push(b+' won');
+    if(/^-\d+$/.test(b))return void cap.push('from '+b.slice(1)+' down');
+    if(/^1?\s*leg$/i.test(b))return void cap.push('first leg');
+    if(home&&vs)return;
+    cap.push(b);});
+  if(p){if(cap.length){p.className='ncap';p.textContent=cap.join(' \u00B7 ');}else p.remove();}
+}
+function world(a,now){
+  const h=a.querySelector('header'),f=a.querySelector('footer');if(!h)return;
+  const league=h.textContent.trim(),tr=a.classList.contains('tr'),i=a.querySelector('.wart i'),ic=i?i.textContent:'',n=names(a);
+  const t=tr?'Top transfer':/🟥/u.test(ic)?'Red card':/🚑/u.test(ic)?'Injury':/📺|❌/u.test(ic)?'No goal':'';
+  if(!t){h.innerHTML='<span class="nh"><b>'+esc(league)+'</b></span>'+time(now);return;}
+  h.innerHTML='<span class="nh"><b>'+t+'</b>'+(tr?'':'<small>'+esc(league)+'</small>')+'</span>'+time(now);
+  if(f){const m=f.textContent.match(/^(.*?)\s*\u00B7\s*(\u20AC.*)$/),who=m?m[1]:f.textContent;
+    f.innerHTML='<b>'+esc(who)+(m?' <em class="nmoney">'+esc(m[2])+'</em>':'')+'</b>'+(n.length>1?'<small>'+esc(tr?n[0]+' to '+n[n.length-1]:n[0]+' against '+n[1])+'</small>':'');}
+  a.querySelectorAll('.wart>span').forEach(s=>{
+    if(!s.children.length&&s.textContent.trim()==='vs')s.className='nv';
+    [...s.childNodes].forEach(q=>{if(q.nodeType===3&&/^\d+\u2032$/.test(q.textContent.trim())){const e=document.createElement('em');e.className='nmin';e.textContent=q.textContent.trim();q.replaceWith(e);}});
+  });
+}
+function club(a,when){
+  const g=a.querySelector('.nx-tag');if(g)g.insertAdjacentHTML('beforeend',time(when));
+  const p=a.querySelector('p');if(!p||p.children.length)return;
+  let t=p.textContent.trim();const first=t.match(/^.{25,}?[a-zа-я\d)%]{2}[.!?](?=\s+[A-ZА-Я])/);if(first){p.title=t;t=first[0];}
+  const am=t.match(/^Player of the Month \((\w+)\): (.+?) - (.+?)\.?$/);if(am){p.dataset.s=1;p.innerHTML=esc(am[2])+'<small>Player of the month, '+esc(am[1])+'<br>'+esc(am[3])+'</small>';return;}
+  const par=t.match(/\s*\(([^()]{3,})\)\.?$/);let d='';if(par){d=par[1];t=t.slice(0,par.index)+'.';}
+  p.dataset.s=1;if(/^\d+\u2032$/.test(t)){p.innerHTML='<em class="nmin">'+t+'</em>';return;}
+  p.innerHTML=esc(t).replace(/[+-]?\u20AC\s?[\d.,]*\d\s?[MKB]?/g,x=>'<em class="nmoney">'+x+'</em>')+(d?'<small>'+esc(d)+'</small>':'');
+}
+const home=vHome;
+vHome=function(){
+  const out=home.apply(this,arguments);if(!S||S.phase==='end'||!/newsbox/.test(out))return out;
+  try{
+    const t=document.createElement('template');t.innerHTML=out;const box=t.content.querySelector('.newsbox');if(!box)return out;
+    let nm=S.md+1;try{while(nm<=S.total&&!fixturesAt(nm).length)nm++;}catch(e){}
+    const now=day(S.year,S.md),next=day(S.year,Math.min(nm,S.total)),n0=(S.news||[])[0],when=n0?day(n0.y,n0.md):now;
+    /* our own match is the big card: at most four small ones beside it, one sensation */
+    const g=box.querySelector('.newscards');if(g){const big=g.querySelectorAll('.mres').length;if(big)g.querySelectorAll('.nrace').forEach(a=>{if(/^\s*comeback!?\s*$/i.test((a.querySelector('header')||{}).textContent||''))a.remove();});let small=[...g.querySelectorAll('article:not(.mres)')];
+      if(big){const s2=small.filter(a=>/sensation/i.test(a.textContent)).slice(1);while(small.length>Math.max(0,6-2*big)){const x=s2.shift()||small[small.length-1];x.remove();small=small.filter(a=>a!==x);}g.style.setProperty('--nk',Math.max(3,small.length+2*big));}}
+    box.querySelectorAll('article').forEach(a=>{try{
+      if(a.classList.contains('nrace'))race(a,now,next);
+      else if(a.classList.contains('wn'))world(a,now);
+      else if(a.classList.contains('mres')){const r=a.querySelector('.rhd');if(r)r.insertAdjacentHTML('beforeend',time(when));}
+      else club(a,when);
+    }catch(e){console.warn('news type',e);}});
+    return t.innerHTML;
+  }catch(e){console.error(e);return out;}
 };
 })();
 </script>
