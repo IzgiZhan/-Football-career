@@ -11222,22 +11222,17 @@ function numberPanel(id,keepOpen){
   box.className='numbox shirtpick';box.open=keepOpen;
   const c1=kit.c1||'#e5334b',c2=kit.c2||'#ffffff';
   const hex=c1.replace('#',''),light=hex.length===6&&(parseInt(hex.slice(0,2),16)*.3+parseInt(hex.slice(2,4),16)*.59+parseInt(hex.slice(4),16)*.11)>160;
-  box.innerHTML='<summary>Shirt number: <b>'+mine+'</b></summary><div class="sp-row" tabindex="0" aria-label="Shirt number">'+
-    '<button type="button" class="sp-ar" data-d="-1" aria-label="Previous number">‹</button>'+
-    '<svg viewBox="0 0 120 120" class="sp-shirt"><path d="M40 8L14 20L4 46L24 54L28 46V112H92V46L96 54L116 46L106 20L80 8Q72 20 60 20Q48 20 40 8Z" fill="'+c1+'" stroke="rgba(255,255,255,.35)" stroke-width="2"/>'+
-    '<path d="M40 8Q48 20 60 20Q72 20 80 8M8 37L27 45M112 37L93 45" fill="none" stroke="'+c2+'" stroke-width="5"/>'+
-    '<text x="60" y="80" text-anchor="middle" font-size="42" font-weight="900" fill="'+(light?'#14161c':'#fff')+'"></text></svg>'+
-    '<button type="button" class="sp-ar" data-d="1" aria-label="Next number">›</button></div><p class="sp-who"></p><button type="button" class="sp-ok">Save number</button>';
-  let cur=mine,x0=null;
-  const show=()=>{const o=owner[cur];box.querySelector('text').textContent=cur;
-    box.querySelector('.sp-who').textContent=cur===mine?'Current number':o!=null&&o!==id?P(o).name:'Free';
+  const ink=light?'#14161c':'#fff',shirt=(cls,n)=>'<svg viewBox="0 0 120 120" class="'+cls+'" aria-hidden="true"><path d="M40 8L14 20L4 46L24 54L28 46V112H92V46L96 54L116 46L106 20L80 8Q72 20 60 20Q48 20 40 8Z" fill="'+c1+'" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linejoin="round"/><path d="M40 8Q48 20 60 20Q72 20 80 8M8 37L27 45M112 37L93 45" fill="none" stroke="'+c2+'" stroke-width="5"/><text x="60" y="84" text-anchor="middle" font-size="46" font-weight="900" fill="'+ink+'">'+n+'</text></svg>';
+  let chips='';for(let n=1;n<=99;n++)chips+='<button type="button" class="sp-n'+(n===mine?' own':owner[n]!=null?' busy':'')+'" data-n="'+n+'"'+(owner[n]!=null&&n!==mine?' title="'+esc(P(owner[n]).name)+'"':'')+'>'+n+'</button>';
+  box.innerHTML='<summary>'+shirt('sp-mini',mine)+'<span>Shirt number</span></summary><div class="sp-body"><div class="sp-side">'+shirt('sp-shirt',mine)+'<p class="sp-who"></p></div><div class="sp-grid" role="group" aria-label="Shirt number">'+chips+'</div><button type="button" class="sp-ok">Save number</button></div>';
+  let cur=mine;
+  const show=()=>{const o=owner[cur],who=box.querySelector('.sp-who');box.querySelector('.sp-shirt text').textContent=cur;
+    box.querySelectorAll('.sp-n').forEach(e=>{const on=+e.dataset.n===cur;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);});
+    who.textContent=cur===mine?'Current':o!=null&&o!==id?'Swap with '+P(o).name:'Free';who.dataset.s=cur===mine?'':o!=null?'busy':'free';
     box.querySelector('.sp-ok').disabled=cur===mine;};
-  const step=d=>{cur=(cur-1+d+99)%99+1;show();};
-  box.querySelectorAll('.sp-ar').forEach(e=>e.onclick=()=>step(+e.dataset.d));
-  const row=box.querySelector('.sp-row');
-  row.onkeydown=e=>{if(e.key==='ArrowLeft'){step(-1);e.preventDefault();}if(e.key==='ArrowRight'){step(1);e.preventDefault();}};
-  row.onpointerdown=e=>{x0=e.clientX;};
-  row.onpointerup=e=>{if(x0!=null&&Math.abs(e.clientX-x0)>30)step(e.clientX<x0?1:-1);x0=null;};
+  const grid=box.querySelector('.sp-grid'),seen=()=>{const e=grid.querySelector('.on');if(e)grid.scrollTop=e.offsetTop-grid.clientHeight/2+e.offsetHeight/2;};
+  grid.onclick=e=>{const c=e.target.closest('.sp-n');if(c){cur=+c.dataset.n;show();}};
+  box.ontoggle=()=>{if(box.open)seen();};
   box.querySelector('.sp-ok').onclick=()=>setNumber(id,cur);
   show();
   if(old)old.replaceWith(box);else{const head=body.firstElementChild;if(head)head.after(box);else body.append(box);}
@@ -12338,7 +12333,7 @@ function clubSum(t){
       const c=pClub(id), f=flag(p.nat), gk=p.pos==='GK'; let k=c>0?kitOf(c,KITSIDE[c]):{c1:playerColor(id),c2:'#ffffff',pat:''};
       if(gk){const g=gkColor(c>0?c:p.nat,k.c1);k={c1:g,c2:lum(g)>0.4?'#16202c':'#ffffff',pat:''};}
       const gloves=gk?[16,48].map(x=>'<g fill="'+(hexDist(k.c1,'#39ff88')<150?'#ffffff':'#39ff88')+'" stroke="#16202c" stroke-width="1.2"><rect x="'+(x-4.5)+'" y="31" width="9" height="11" rx="4"/><path d="M'+(x-1.5)+' 31v4M'+(x+1.5)+' 31v4" fill="none"/></g>').join(''):'';
-      return '<span class="av j '+(cls||'')+'"><svg class="toon" viewBox="10 0 44 46" aria-hidden="true">'+toonKit(k,lookOf(id).sk)+headPart(id)+'<text x="32" y="43.5" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="900" font-size="11" fill="'+(lum(k.c1)>0.55?'#111':'#fff')+'" stroke="'+(lum(k.c1)>0.55?'#fff':'#000')+'" stroke-width="2" paint-order="stroke">'+esc(String(shirtNo(id)||''))+'</text></svg>'+(f?'<span class="b">'+f+'</span>':'')+'</span>';
+      return '<span class="av j '+(cls||'')+'"><svg class="toon" viewBox="10 0 44 46" aria-hidden="true">'+toonKit(k,lookOf(id).sk)+headPart(id)+'<text x="32" y="44.7" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="900" font-size="10" fill="'+(lum(k.c1)>0.55?'#111':'#fff')+'" stroke="'+(lum(k.c1)>0.55?'#fff':'#000')+'" stroke-width="2" paint-order="stroke">'+esc(String(shirtNo(id)||''))+'</text></svg>'+(f?'<span class="b">'+f+'</span>':'')+'</span>';
     }catch(e){ console.warn('toon avatar',e); return old(id,cls); }
   };
   const medal=(n,c)=>'<svg width="34" height="42" viewBox="0 0 34 42" aria-label="'+n+'"><path d="M5 0h9l6 17h-9zM29 0h-9l-6 17h9z" fill="#2f6fe4"/><circle cx="17" cy="28" r="12" fill="'+c+'" stroke="#16213d" stroke-width="2.5"/><text x="17" y="33" text-anchor="middle" font-size="14" font-weight="800" fill="#16213d">'+n+'</text></svg>';
@@ -15219,6 +15214,89 @@ html body #onl .gl b{font-weight:700;font-variant-numeric:tabular-nums}
 html body #onl .gl .av{width:28px!important;height:31px!important}
 @media(max-width:480px){html body #onl .onteam>div{grid-template-columns:24px minmax(0,1fr) auto!important}html body #onl .onteam>div>i{display:none}}
 </style>
+<style id="news-mid">
+@media(min-width:561px) and (max-width:1180px){
+html body section.newsbox div.newscards:has(>.mres){grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important}
+html body section.newsbox div.newscards>article.newscard.mres{grid-column:1/-1!important;order:-1;display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important}
+html body section.newsbox div.newscards>article.newscard.mres:not(:has(.nev li)){grid-template-columns:minmax(0,1fr)!important}
+html body section.newsbox div.newscards>article.newscard.mres>*{grid-column:1/-1}
+html body section.newsbox div.newscards>article.newscard.mres>.rhd{grid-row:1}
+html body section.newsbox div.newscards>article.newscard.mres:has(.nev li)>.nlive,html body section.newsbox div.newscards>article.newscard.mres:has(.nev li)>.cchip-row{grid-column:1}
+html body section.newsbox div.newscards>article.newscard.mres>.nev{grid-column:2;grid-row:2/4}
+}
+@media(min-width:761px) and (max-width:1180px){html body section.newsbox div.newscards:has(>.mres){grid-template-columns:repeat(min(4,max(1,var(--nk,5) - 2)),minmax(0,1fr))!important}}
+@media(min-width:561px) and (max-width:760px){
+html body section.newsbox div.newscards>article.newscard.mres{grid-template-columns:minmax(0,1fr)!important}
+html body section.newsbox div.newscards>article.newscard.mres>.nev{grid-column:1!important;grid-row:auto}
+}
+html body .newsbox :is(.tr-fee,.nfee) .nmoney{color:inherit!important}
+</style>
+<style id="armband-place">
+/* the captain's badge drops below the red minus instead of hiding under it */
+html body .chip .hd .armb{top:17px!important}
+html body section.newsbox div.newscards>article.nrace .vs{max-width:100%;box-sizing:border-box}
+@media(min-width:561px) and (max-width:1180px){html body section.newsbox div.newscards:has(>.mres) .nrace .vs .crest:not(.sm){width:52px!important;height:52px!important}}
+</style>
+<script id="looks-29">
+/* players whose hair was drawn too light or too long: [colour, style, beard, skin], null keeps what was there */
+(function(){
+const K='#15110e',D='#1f1510',N='#2c1d13',B='#3a2718',M='#5a3c22';
+const FIX={
+ 'j.zirkzee':['#17100c',99,1],'l.yoro':[K,142,1],'m.mount':[D,4,1],'h.maguire':[D,4,1],'y.tielemans':[K,1,2,'#c98f66'],
+ 'y.bounou':[K,4,2],'d.neres':[K],'k.lee|South Korea':[K],'k.lee|Korea Republic':[K],'s.amrabat':[K,1,2],'c.henrique':[K],'d.vasquez':[K],'b.yilmaz':[K],'o.alderete':[K],'i.maza':[K],'c.hernandez|Colombia':[K],
+ 'm.retegui':[D],'g.lo celso':[D,4,1],'m.di gregorio':[D],'d.vlahovic':[D],'g.mancini':[D],'u.simon':[D],'m.oyarzabal':[D],'g.gaetano':[D],'c.mandas':[D],'s.castro':[D],'r.riquelme':[D,4],'k.barja':[D],'s.herrera':[D],'j.areso':[D],'s.cardona':[D],'a.valle':[D],
+ 'koke':[N],'i.aspas':[N],'a.moleiro':[N],'r.zalazar':[N],'d.vivian':[N],'d.soria':[N],'h.wilson':[N],'j.maddison':[N],'m.skriniar':[N],'d.livakovic':[N],'c.baumgartner':[N],'m.hermoso':[N],'e.dzeko':[N],'m.pasalic':[N],'v.grifo':[N],'e.comert':[N],'f.kadıoglu':[N],'j.panichelli':[N],'b.pavard':[N],'t.courtois':[N],'g.scalvini':[N],'e.caprile':[N],'gila':[N],'d.petrovic':[N],'j.stanisic':[N],'m.perrone':[N],
+ 'd.rice':[B],'j.oblak':[B],'r.lewandowski':[B],'l.digne':[B],'l.shaw':[B],'p.foden':[B],'f.thauvin':[B],'j.stones':[B],'l.hall':[B],'b.white':[B],'n.vlasic':[B],'m.sels':[B],'l.vuskovic':[B],
+ 'c.palmer':[M],'w.anton':[M],'t.muller|Germany':[M],'d.kulusevski':[M],'a.stiller':[M],'p.gulacsi':[M]};
+const prev=lookOf;
+lookOf=function(id){
+  const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p||customLooks()[p.full])return L;
+  const k=lookKey(p),f=FIX[k+'|'+(p.nat||'')]||FIX[k];if(!f)return L;
+  const o=Object.assign({},L);if(f[0])o.hc=f[0];if(f[1]!=null){o.st=f[1];o.flip=false;}if(f[2]!=null)o.beard=f[2];if(f[3])o.sk=f[3];
+  return o;
+};
+window._looks29=FIX;
+})();
+</script>
+<style id="shirt-picker">
+html body #modalBody .shirtpick{margin:8px 0;padding:0;border:0;background:none;text-align:left}
+html body #modalBody .shirtpick>summary{display:inline-flex!important;align-items:center;gap:8px;width:auto;min-height:40px;margin:0;padding:4px 12px 4px 8px;box-sizing:border-box;border:1px solid var(--stroke);border-radius:8px;background:var(--surface-2);color:var(--text);font:600 13.5px/1 var(--body);cursor:pointer;list-style:none}
+html body #modalBody .shirtpick>summary::-webkit-details-marker{display:none}
+html body #modalBody .shirtpick>summary::before{content:none!important}
+html body #modalBody .shirtpick>summary::after{content:""!important;display:block;width:7px;height:7px;margin:-4px 2px 0 4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);background:none}
+html body #modalBody .shirtpick[open]>summary::after{margin-top:4px;transform:rotate(225deg)}
+html body #modalBody .shirtpick>summary:hover{border-color:var(--muted)}
+html body #modalBody .shirtpick .sp-mini{width:30px;height:30px;flex:none}
+html body #modalBody .shirtpick .sp-body{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px 14px;align-items:center;max-width:520px;margin-top:8px;padding:12px;box-sizing:border-box;border:1px solid var(--stroke);border-radius:10px;background:var(--surface-2)}
+html body #modalBody .shirtpick .sp-side{display:grid;justify-items:center;gap:6px;min-width:0}
+html body #modalBody .shirtpick .sp-shirt{width:92px;height:92px}
+html body #modalBody .shirtpick .sp-who{margin:0;max-width:100%;color:var(--muted);font:600 12px/1.25 var(--body);text-align:center;overflow-wrap:anywhere}
+html body #modalBody .shirtpick .sp-who[data-s=free]{color:#22b573}
+html body #modalBody .shirtpick .sp-who[data-s=busy]{color:#f0a020}
+html body #modalBody .shirtpick .sp-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;max-height:131px;overflow:auto;overscroll-behavior:contain;padding:1px 4px 1px 1px;scrollbar-width:thin}
+html body #modalBody .shirtpick button.sp-n{display:grid;place-items:center;width:auto;min-width:0;height:39px;min-height:0;margin:0;padding:0;box-sizing:border-box;border:1px solid var(--stroke);border-radius:7px;background:var(--surface);color:var(--text);box-shadow:none;font:700 14px/1 var(--body);font-variant-numeric:tabular-nums;cursor:pointer}
+html body #modalBody .shirtpick button.sp-n.busy{border-color:transparent;background:transparent;color:var(--muted);opacity:.75}
+html body #modalBody .shirtpick button.sp-n:hover{border-color:var(--muted)}
+html body #modalBody .shirtpick button.sp-n.own:not(.on){border-color:var(--red,#ff0046)}
+html body #modalBody .shirtpick button.sp-n.on{border-color:var(--red,#ff0046);background:var(--red,#ff0046);color:#fff;opacity:1}
+html body #modalBody .shirtpick button.sp-ok{grid-column:1/-1;display:block;width:100%;min-height:40px;margin:0;padding:0 14px;border:0;border-radius:8px;background:#16a34a;color:#fff;font:700 14px/1 var(--body)}
+html body #modalBody .shirtpick button.sp-ok:disabled{display:none!important}
+@media(max-width:480px){html body #modalBody .shirtpick .sp-body{grid-template-columns:84px minmax(0,1fr)}html body #modalBody .shirtpick .sp-shirt{width:76px;height:76px}}
+</style>
+<script id="wide-men">
+/* nobody's first position is LM or RM any more: wingers are wingers, full-backs are full-backs; the old place stays as a second one */
+(function(){
+const REAL={'f.dimarco':'LB','p.dorgu':'LB','m.araujo|Uruguay':'LB','d.moreira|Belgium':'LB','d.zappacosta':'RB','a.khalaili':'RB','j.mcginn':'CM','j.castrop':'CM','g.hamer':'CM','r.fellhauer':'CM','e.buendia':'CAM','i.kebbal':'CAM','a.ibrahimovic':'CAM','r.malinovskyi':'CAM','e.bardhi':'CAM','d.mcneil':'LW','t.tomas':'ST'};
+const fix=()=>{Object.values(DB.players||{}).forEach(p=>{
+  if(p.pos==='LM'||p.pos==='RM'){const k=lookKey(p),was=p.pos;p.wide=was;p.pos=REAL[k+'|'+p.nat]||REAL[k]||(was==='LM'?'LW':'RW');
+    p.alt=(p.alt||[]).filter(x=>x!==p.pos);}
+  if(p.wide&&p.pos!==p.wide&&!(p.alt||[]).includes(p.wide))p.alt=(p.alt||[]).concat(p.wide);
+});};
+const a=rebuildRosters;rebuildRosters=function(){fix();const r=a.apply(this,arguments);fix();return r;};
+if(typeof applyAltPos==='function'){const b=applyAltPos;applyAltPos=function(){const r=b.apply(this,arguments);fix();return r;};}
+window._wideFix=fix;
+})();
+</script>
 <style id="brand-type">
 /* brand names: official spelling, each with its own lettering; money: small sign and unit, big number */
 .brd{font-style:normal;white-space:nowrap;line-height:1}
