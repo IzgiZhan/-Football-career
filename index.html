@@ -14022,28 +14022,31 @@ html body [data-a="pickLeague"]>.crest img,html body .lgpick button>.crest img{p
 
 <style id="world-news-css">
 html body .h2{height:auto!important}.wnews{margin-top:16px}.wnews h3{margin-bottom:10px}
-.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.wn{background:var(--surface);border:1px solid var(--stroke);border-radius:16px;overflow:hidden}
-.wn header{padding:8px 12px;font-weight:800;font-size:13px;color:#fff;background:#17734a}
-.wn.ld header{background:#2456c9}
-.wn div{display:flex;align-items:center;gap:10px;padding:12px}
-.wn p{margin:0;font-weight:700;line-height:1.35}.wn small{display:block;font-weight:500;color:var(--muted)}
-.wn.pic header{background:#5b3fd1}.wn .sit-pic{margin:0}.wn .sit-pic>svg{display:block;width:100%}
-.wn .crest{width:44px!important;height:44px!important;flex:none}
-@media(min-width:1200px){.wgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.wn .wart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0;padding:12px;background:#171c30}
-.wart>span{display:grid;place-items:center;height:150px;border-radius:12px;background:#ffffff14;overflow:hidden}
-.wn .wart>span>.crest{width:80px!important;height:80px!important}
-.wart .av{width:84px!important;height:100px!important}
-.wart .wsh{position:relative}.wn .wsh>svg{width:112px!important;height:104px!important}.wsh b,.wsh strong{position:absolute;left:0;right:0;text-align:center;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
-.wsh b{top:50px;font-size:11px}.wsh strong{top:64px;font-size:34px}
+.wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+@media(max-width:1000px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.wgrid{grid-template-columns:1fr}}
+.wn{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--stroke);border-radius:16px;overflow:hidden}
+.wn header{padding:8px 12px;font-weight:800;font-size:13px;color:#fff;background:#2456c9}
+.wn.ev header{background:#5b3fd1}.wn.tr header{background:#17734a}
+.wart{flex:1;display:flex;align-items:center;justify-content:space-around;gap:6px;padding:14px 8px;min-height:130px}
+.wart>span{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:900}
+.wn .wart .crest{width:56px!important;height:56px!important}
+.wn .wart .av{width:64px!important;height:76px!important}
+.wart b{font-size:24px;line-height:1.1}.wart i{font-style:normal;font-size:34px;line-height:1}
+.wn footer{padding:0 8px 10px;text-align:center;font-weight:800;font-size:14px}
+html body .h2>.offcard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;height:auto!important;overflow:visible!important;flex:0 0 auto}
+html body .h2>.offcard>h3{grid-column:1/-1}
+html body .h2>.offcard>.offrow2{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;border:0}
+html body .h2>.offcard .offbtns{margin-top:auto;flex-wrap:wrap}
+@media(max-width:900px){html body .h2>.offcard{grid-template-columns:1fr}}
 </style>
 <script id="world-news">
-/* top news from all over the world: biggest transfers and league leaders */
+/* world news as pictures, plus transfer offers in one row */
 (function(){
-  /* everyday news from other leagues; the same matchday always gives the same stories */
-  window.worldDaily=function(){
-    const codes=DB.leagues.map(l=>l.code).filter(x=>x!==S.league);if(!codes.length||!S.md)return '';
+  const card=(cls,head,art,foot)=>'<article class="wn '+cls+'"><header>'+head+'</header><div class="wart">'+art+'</div>'+(foot?'<footer>'+foot+'</footer>':'')+'</article>';
+  const col=x=>'<span>'+x+'</span>';
+  function events(){
+    const codes=DB.leagues.map(l=>l.code).filter(x=>x!==S.league);if(!codes.length||!S.md)return [];
     return ['redc','var','inj'].map((kind,i)=>{
       const n=k=>mixh(hash('wn|'+S.year+'|'+S.md+'|'+i+'|'+k));
       const code=codes[(hash('wl|'+S.year+'|'+S.md)+i)%codes.length],clubs=leagueClubs(code).filter(c=>c!==S.club&&(ROSTER[c]||[]).length>11);
@@ -14051,30 +14054,34 @@ html body .h2{height:auto!important}.wnews{margin-top:16px}.wnews h3{margin-bott
       const a=clubs[n('a')%clubs.length],rest=clubs.filter(c=>c!==a),b=rest[n('b')%rest.length];
       const squad=ROSTER[a].filter(id=>P(id)&&P(id).pos!=='GK').sort((x,y)=>pOvr(y)-pOvr(x)).slice(0,11);
       if(!squad.length)return '';
-      const id=squad[n('p')%squad.length],name=esc(P(id).name),m=5+n('m')%84;
-      const text=kind==='redc'?name+' was sent off ('+m+'′) against '+esc(cname(b)):
-        kind==='var'?'VAR ruled out a goal by '+name+' ('+m+'′) against '+esc(cname(b)):name+' picked up an injury against '+esc(cname(b));
-            const no=shirtNo(id),last=esc(P(id).name.split(' ').pop().toUpperCase());
-      const art='<div class="wart"><span>'+avatar(id,'xl')+'</span><span>'+clubCrest(a,'xl')+'</span><span class="wsh">'+kitShirt(kitOf(a),100).replace('<svg ','<svg preserveAspectRatio="none" ')+'<b>'+last+'</b><strong>'+no+'</strong></span></div>';
-      return '<article class="wn pic"><header>'+esc(DB.L[code].name)+'</header>'+art+'<div>'+clubCrest(a,'lg')+'<p>'+text+'<small>'+esc(cname(a))+'</small></p></div></article>';
-    }).join('');
-  };
+      const id=squad[n('p')%squad.length],ico={redc:'🟥',var:'📺❌',inj:'🚑'}[kind],min=kind==='inj'?'':(5+n('m')%84)+'′';
+      return card('ev',esc(DB.L[code].name),col(avatar(id,'xl'))+col('<i>'+ico+'</i>'+min)+col(clubCrest(a,'lg'))+col('vs')+col(clubCrest(b,'lg')),esc(P(id).name));
+    }).filter(Boolean);
+  }
+  function transfer(){
+    const x=(S.xfers||[]).filter(x=>x.y===S.year&&x.from!==S.club&&x.to!==S.club&&x.fee>0&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to]).sort((a,b)=>b.fee-a.fee)[0];
+    return x?[card('tr','Top transfer',col(clubCrest(x.from,'lg'))+col('<i>→</i>')+col(avatar(x.pid,'xl'))+col('<i>→</i>')+col(clubCrest(x.to,'lg')),esc(P(x.pid).name)+' · '+money(x.fee))]:[];
+  }
+  function leagues(n){
+    return window.allLeagues().tops.filter(x=>x.l.code!==S.league).slice(0,n).map(x=>{
+      const team=(t,medal)=>t?col(clubCrest(t.id,'lg')+'<b>'+t.pts+'</b>'+medal):'';
+      const top=x.s&&P(x.s.id)?col(avatar(x.s.id,'xl')+'<span>⚽ '+x.s.g+'</span>'):'';
+      return card('ld',esc(x.l.name),team(x.t[0],'🥇')+team(x.t[1],'🥈')+top,'');
+    });
+  }
   const home=vHome;
   vHome=function(){
     const h=home.apply(this,arguments);if(!S||S.phase==='end')return h;
-    let c='';
-    try{c+=window.worldDaily();}catch(e){console.warn('world daily',e);}
-    try{
-      (S.xfers||[]).filter(x=>x.y===S.year&&x.from!==S.club&&x.to!==S.club&&x.fee>0&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to])
-        .sort((a,b)=>b.fee-a.fee).slice(0,3).forEach(x=>{
-          c+='<article class="wn"><header>Top transfer</header><div>'+avatar(x.pid,'xl')+'<p>'+esc(P(x.pid).name)+' joins '+esc(cname(x.to))+'<small>from '+esc(cname(x.from))+' for '+money(x.fee)+'</small></p>'+clubCrest(x.to,'lg')+'</div></article>';});
-    }catch(e){console.warn('world transfers',e);}
-    try{
-      window.allLeagues().tops.filter(x=>x.l.code!==S.league).forEach(x=>{
-        const a=x.t[0];
-        c+='<article class="wn ld"><header>'+esc(x.l.name)+'</header><div>'+clubCrest(a.id,'lg')+'<p>'+esc(cname(a.id))+' lead with '+a.pts+' points<small>'+(x.t[1]?esc(cname(x.t[1].id))+' are second with '+x.t[1].pts+'. ':'')+(x.s&&P(x.s.id)?'Top scorer: '+esc(P(x.s.id).name)+' ('+x.s.g+')':'')+'</small></p></div></article>';});
-    }catch(e){console.warn('world leagues',e);}
-    return c?h+'<section class="wnews"><h3>World news</h3><div class="wgrid">'+c+'</div></section>':h;
+    let c=[];
+    try{c=events().concat(transfer());}catch(e){console.warn('world events',e);}
+    try{c=c.concat(leagues(8-c.length));}catch(e){console.warn('world leagues',e);}
+    return c.length?h+'<section class="wnews"><h3>World news</h3><div class="wgrid">'+c.join('')+'</div></section>':h;
+  };
+  const draw=render;
+  render=function(){
+    draw.apply(this,arguments);
+    const off=document.querySelector('.h2 .h2grid .offcard'),grid=document.querySelector('.h2 .h2grid');
+    if(off&&grid)grid.parentNode.insertBefore(off,grid);
   };
 })();
 </script>
