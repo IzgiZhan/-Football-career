@@ -14555,6 +14555,17 @@ html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td .c
 html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td .av{width:44px!important;height:44px!important}
 html body #live#live.rsx .in #lvAfter .livecards.livecards>.card.h2pl table.tbl :is(th,td):nth-child(2){width:58px!important}
 }
+/* both sides alike: icon, minute beside it, name */
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1{grid-template-columns:20px 50px minmax(0,1fr)!important;gap:8px!important;justify-content:start!important;text-align:left!important}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .ic{grid-column:1!important;display:grid!important;place-items:center!important;width:20px!important;height:20px!important;margin:0!important;padding:0!important;text-align:center!important;line-height:0!important;transform:none!important}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .ic>*{display:block!important;margin:0!important;transform:none!important;position:static!important}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .ic svg{width:17px!important;height:17px!important;margin:0!important;display:block!important}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .emn{grid-column:2!important;text-align:left!important;color:var(--text)!important}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .en{grid-column:3!important;text-align:left!important}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .en :is(.cw,.ea){display:inline!important;margin:0!important;font:500 13px/1.3 var(--body)!important;color:var(--muted)!important;opacity:1!important}
+@media(max-width:640px){html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1{grid-template-columns:16px 36px minmax(0,1fr)!important;gap:5px!important}html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .ic{width:16px!important}html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .en :is(.cw,.ea){font-size:12px!important}}
+/* the place number stands away from the coloured line */
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl :is(th,td):first-child{width:46px!important;min-width:46px!important;box-sizing:border-box!important;padding:0 6px 0 14px!important;text-align:left!important}
 /* the flag beside the best man never covers his number */
 html body #live#live.rsx .mvprow .av{overflow:visible!important;margin-right:12px!important;width:40px!important;height:40px!important}
 html body #live#live.rsx .mvprow .av .b{width:17px!important;height:12px!important;min-width:0!important;left:auto!important;right:-11px!important;top:auto!important;bottom:-1px!important;border-width:1px!important;transform:none!important;box-sizing:border-box!important}
