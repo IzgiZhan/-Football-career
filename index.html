@@ -4499,9 +4499,19 @@ function makeOffer(id, amount){
   return {ok:true, msg:name + ' is your player now! Fee: ' + money(amount) + '.'};
 }
 function buyerFor(id){
-  const o = pOvr(id);
-  const pool = Object.keys(DB.clubs).map(Number).filter(c => c !== S.club && c !== pClub(id) && (ROSTER[c] || []).length < 34 && Math.abs(clubStr(c) - o) <= 6);
-  return pool.length ? pick(pool) : pick(Object.keys(DB.clubs).map(Number).filter(c => c !== S.club));
+  const o = pOvr(id), mine = S.club, ln = p => ({LM:'LW', RM:'RW', LWB:'LB', RWB:'RB', CF:'ST'})[p] || p, now = (S.xfers || []).filter(x => x.y === S.year), had = {}, busy = {}, asks = {};
+  now.forEach(x => { busy[x.to] = (busy[x.to] || 0) + 1; if (x.from === mine) had[x.to] = (had[x.to] || 0) + 1; });
+  (S.offers || []).forEach(q => { asks[q.club] = (asks[q.club] || 0) + 1; });
+  const R1 = [[/real madrid/i, /barcelona|tl[e\u00e9]tico/i], [/manchester united/i, /liverpool|manchester city/i], [/^arsenal/i, /tottenham|chelsea/i], [/internazionale/i, /milan|juventus/i], [/dortmund/i, /bayern/i], [/paris saint/i, /marseille/i]], nm = c => DB.clubs[c].name || '', foe = c => R1.some(q => q[0].test(nm(c)) && q[1].test(nm(mine)) || q[1].test(nm(c)) && q[0].test(nm(mine)));
+  const all = Object.keys(DB.clubs).map(Number).filter(c => c !== mine && c !== pClub(id) && (ROSTER[c] || []).length < 34);
+  for (const d of [6, 9, 13]) {
+    const l = [];
+    all.forEach(c => { const gap = clubStr(c) - o; if (Math.abs(gap) > d || had[c] || asks[c] || foe(c)) return; if (o >= 80 && !['PL', 'PD', 'SA', 'BL1', 'FL1'].includes(DB.clubs[c].league) && R() < .85) return;
+      const best = Math.max(0, ...(ROSTER[c] || []).filter(i => P(i) && ln(P(i).pos) === ln(P(id).pos)).map(pOvr));
+      l.push([c, (best <= o ? 1 : .2) / (1 + (busy[c] || 0) * 1.5)]); });
+    if (l.length >= 3 || d === 13 && l.length) { let x = R() * l.reduce((a, b) => a + b[1], 0); for (const q of l) { x -= q[1]; if (x <= 0) return q[0]; } return l[0][0]; }
+  }
+  return all.length ? pick(all) : null;
 }
 function sellNow(id){
   if (!windowOpen()) return {ok:false, msg:'The transfer window is closed.'};
@@ -5627,7 +5637,7 @@ function vHomeOld(){
 }
 function negModal(o, msg){
   const p = P(o.pid), def = o.swap ? Math.round((o.fee + pValue(o.pid) * 0.1) * 10) / 10 : Math.round(o.fee * 1.12 * 10) / 10;
-  const card = (id, lab) => '<div class="neg-p"><div class="neg-lab">' + lab + '</div>' + avatar(id, 'xl') + '<b>' + esc(P(id).name) + '</b><div class="small muted">' + P(id).pos + ' \u00B7 ' + ic('calendar') + pAge(id) + ' y.o. \u00B7 ' + ic('star') + pOvr(id) + ' \u00B7 ' + ic('coins') + money(pValue(id)) + '</div></div>';
+  const card = (id, lab) => '<div class="neg-p"><div class="neg-lab">' + lab + '</div>' + avatar(id, 'xl') + '<b>' + esc(P(id).name) + '</b><div class="neg-i"><span>' + P(id).pos + '</span><span>' + ic('calendar') + pAge(id) + ' y.o.</span><span>' + ic('star') + pOvr(id) + '</span><span>' + ic('coins') + money(pValue(id)) + '</span></div></div>';
   const cash = o.swap ? (o.fee > 0.04 ? '<span class="neg-cash plus">+' + money(o.fee) + '</span>' : o.fee < -0.04 ? '<span class="neg-cash minus">\u2212' + money(-o.fee) + '</span>' : '') : '';
   const right = o.swap ? card(o.swap, esc(cname(o.club))) : '<div class="neg-p"><div class="neg-lab">' + esc(cname(o.club)) + '</div>' + clubCrest(o.club, 'xl') + '<div class="neg-money">' + money(o.fee) + '</div></div>';
   return '<div class="neg">' + (window.SIT ? SIT.banner(o.swap ? 'swap' : 'talk', o.pid, {to:o.club, fee:o.fee}) : '') +
@@ -6301,14 +6311,14 @@ function mtTick(mt, e){
   if (e.t === 'goal') { const pm = mt.pm || (mt.pm = {}), m = pm[e.og || e.pid] || (pm[e.og || e.pid] = {g:0, og:0}); if (e.og) m.og++; else m.g++; }
   const el = $('#lvTick'); if (!el) return;
   const nm = id => esc(pShort(id) || ''), club = cname(e.s === 0 ? mt.r.H.key : mt.r.A.key); let ic, tx;
-  if (e.t === 'goal') { ic = e.og ? ICON_OG : '\u26BD'; tx = '<b>' + nm(e.og || e.pid) + '</b>' + (e.og ? ' <small class="cw">\u00B7 Own goal</small>' : '') + (e.pen ? ' <small class="cw">\u00B7 Penalty</small>' : '') + (e.aid != null ? ' (' + nm(e.aid) + ' <b class="asA">🅰️</b>)' : ''); }
-  else if (e.t === 'y') { ic = ICO.cy; tx = nm(e.pid) + ' <small class="cw">\u00B7 ' + esc(cardWhy(e, 1)) + '</small>'; }
-  else if (e.t === 'r') { ic = ICO.cr; tx = nm(e.pid) + ' <small class="cw">\u00B7 ' + esc(cardWhy(e, 1)) + '</small>'; }
-  else if (e.t === 'r2') { ic = ICO.cyr; tx = nm(e.pid) + ' <small class="cw">\u00B7 2nd yellow \u00B7 ' + esc(cardWhy(e, 1)) + '</small>'; }
-  else if (e.t === 'inj') { ic = ICO.inj; tx = nm(e.pid) + ' <small class="cw">\u00B7 ' + esc(injName(e)) + '</small>'; }
+  if (e.t === 'goal') { ic = e.og ? ICON_OG : '\u26BD'; tx = '<b>' + nm(e.og || e.pid) + '</b>' + (e.og ? ' <small class="cw">(Own goal)</small>' : '') + (e.pen ? ' <small class="cw">(Penalty)</small>' : '') + (e.aid != null ? ' (' + nm(e.aid) + ' <b class="asA">🅰️</b>)' : ''); }
+  else if (e.t === 'y') { ic = ICO.cy; tx = nm(e.pid) + ' <small class="cw">(' + esc(cardWhy(e, 1)) + ')</small>'; }
+  else if (e.t === 'r') { ic = ICO.cr; tx = nm(e.pid) + ' <small class="cw">(' + esc(cardWhy(e, 1)) + ')</small>'; }
+  else if (e.t === 'r2') { ic = ICO.cyr; tx = nm(e.pid) + ' <small class="cw">(2nd yellow, ' + esc(cardWhy(e, 1)) + ')</small>'; }
+  else if (e.t === 'inj') { ic = ICO.inj; tx = nm(e.pid) + ' <small class="cw">(' + esc(injName(e)) + ')</small>'; }
   else if (e.t === 'sub') { ic = ICO.sub; tx = subIn + ' ' + nm(e.pid) + ' ' + subOut + ' ' + nm(e.out); }
-  else if (e.t === 'penmiss') { ic = '\u274C'; tx = nm(e.pid) + ' \u00B7 Penalty missed'; }
-  else { ic = '<svg class="sbi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#475569"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'; tx = nm(e.pid) + ' ' + ({save:'\u00B7 Saved', miss:'\u00B7 Missed', post:'\u00B7 Post', block:'\u00B7 Blocked', offside:'\u00B7 Offside'}[e.how] || ''); }
+  else if (e.t === 'penmiss') { ic = '\u274C'; tx = nm(e.pid) + ' <small class="cw">(Penalty missed)</small>'; }
+  else { ic = '<svg class="sbi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#475569"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'; tx = nm(e.pid) + ' ' + ({save:'<small class="cw">(Saved)</small>', miss:'<small class="cw">(Missed)</small>', post:'<small class="cw">(Post)</small>', block:'<small class="cw">(Blocked)</small>', offside:'<small class="cw">(Offside)</small>'}[e.how] || ''); }
   const d = document.createElement('div'); d.className = 'tk'; d.innerHTML = '<b class="tm">' + e.m + '\u2032</b><span class="ti">' + ic + '</span><span class="tt">' + tx + '</span><em>' + esc(club) + '</em>';
   el.insertBefore(d, el.firstChild); while (el.children.length > 40) el.removeChild(el.lastChild);
 }
@@ -7831,11 +7841,11 @@ function liveFinish(){
   const nm = id => esc(P(id) ? P(id).name : '');
   const key = r.ev.filter(e => e.t === 'goal' || e.t === 'y' || e.t === 'r' || e.t === 'r2');
   const goals = r.ev.filter(e => e.t === 'goal' || e.t === 'penmiss'), cards = r.ev.filter(e => e.t === 'y' || e.t === 'r' || e.t === 'r2');
-  const gl1 = e => { const miss = e.t === 'penmiss'; return '<div class="ev1' + (miss ? ' miss' : '') + '"><span class="ic">' + (miss ? '<b class="xmark">\u2715</b>' : e.og ? ICON_OG : ICON_BALL) + '</span><b class="emn">' + mt(e) + "'</b><span class=\"en\">" + esc(pShort(e.og || e.pid)) + (miss ? ' <span class="ea">\u00B7 Penalty missed</span>' : e.pen ? ' <span class="ea">\u00B7 Penalty</span>' : '') + (e.aid && !miss ? ' <span class="ea">(' + esc(pShort(e.aid)) + ' <b class="asA">🅰️</b>)</span>' : '') + (e.og ? '<small class="ogl">(Own goal)</small>' : '') + '</span></div>'; };
+  const gl1 = e => { const miss = e.t === 'penmiss'; return '<div class="ev1' + (miss ? ' miss' : '') + '"><span class="ic">' + (miss ? '<b class="xmark">\u2715</b>' : e.og ? ICON_OG : ICON_BALL) + '</span><b class="emn">' + mt(e) + "'</b><span class=\"en\">" + esc(pShort(e.og || e.pid)) + (miss ? ' <span class="ea">(Penalty missed)</span>' : e.pen ? ' <span class="ea">(Penalty)</span>' : '') + (e.aid && !miss ? ' <span class="ea">(' + esc(pShort(e.aid)) + ' <b class="asA">🅰️</b>)</span>' : '') + (e.og ? '<small class="ogl">(Own goal)</small>' : '') + '</span></div>'; };
   const cd1 = e => '<span class="cd">' + (e.t === 'y' ? ICO.cy : e.t === 'r' ? ICO.cr : ICO.cyr) + esc(pShort(e.pid)) + ' ' + mt(e) + "'" + '</span>';
   const tl1 = e => (e.t === 'goal' || e.t === 'penmiss') ? gl1(e) : e.t === 'inj'
-    ? '<div class="ev1"><span class="ic">' + ICO.inj + '</span><b class="emn">' + mt(e) + "'</b><span class=\"en\">" + esc(pShort(e.pid)) + ' <span class="ea">\u00B7 ' + esc(injName(e)) + '</span></span></div>'
-    : '<div class="ev1"><span class="ic">' + (e.t === 'y' ? ICO.cy : e.t === 'r' ? ICO.cr : ICO.cyr) + '</span><b class="emn">' + mt(e) + "'</b><span class=\"en\">" + esc(pShort(e.pid)) + ' <small class="cw">\u00B7 ' + esc((e.t === 'r2' ? 'Second yellow · ' : '') + cardWhy(e, 1)) + '</small></span></div>';
+    ? '<div class="ev1"><span class="ic">' + ICO.inj + '</span><b class="emn">' + mt(e) + "'</b><span class=\"en\">" + esc(pShort(e.pid)) + ' <span class="ea">(' + esc(injName(e)) + ')</span></span></div>'
+    : '<div class="ev1"><span class="ic">' + (e.t === 'y' ? ICO.cy : e.t === 'r' ? ICO.cr : ICO.cyr) + '</span><b class="emn">' + mt(e) + "'</b><span class=\"en\">" + esc(pShort(e.pid)) + ' <small class="cw">(' + esc((e.t === 'r2' ? 'Second yellow, ' : '') + cardWhy(e, 1)) + ')</small></span></div>';
   const col = sd => '<div class="evc">' + r.ev.filter(e => e.s === sd && (e.t === 'goal' || e.t === 'penmiss' || e.t === 'y' || e.t === 'r' || e.t === 'r2' || e.t === 'inj')).sort((x, y) => (x.m - y.m) || ((x.x || 0) - (y.x || 0))).map(tl1).join('') + '</div>';
   const cds = sd => '';
   const kicks = sd => (r.pk && r.pk[sd] ? r.pk[sd].map(g => g ? '<b class="kk">\u2713</b>' : '<b class="xmark">\u2715</b>').join(' ') : '');
@@ -9007,7 +9017,7 @@ function sellPanel(id){
 }
 function negModal(o, msg){
   const p = P(o.pid), def = o.swap ? Math.round((o.fee + pValue(o.pid) * 0.1) * 10) / 10 : Math.round(o.fee * 1.12 * 10) / 10;
-  const card = (id, lab) => '<div class="neg-p"><div class="neg-lab">' + lab + '</div>' + avatar(id, 'xl') + '<b>' + esc(P(id).name) + '</b><div class="small muted">' + P(id).pos + ' \u00B7 ' + ic('calendar') + pAge(id) + ' y.o. \u00B7 ' + ic('star') + pOvr(id) + ' \u00B7 ' + ic('coins') + money(pValue(id)) + '</div></div>';
+  const card = (id, lab) => '<div class="neg-p"><div class="neg-lab">' + lab + '</div>' + avatar(id, 'xl') + '<b>' + esc(P(id).name) + '</b><div class="neg-i"><span>' + P(id).pos + '</span><span>' + ic('calendar') + pAge(id) + ' y.o.</span><span>' + ic('star') + pOvr(id) + '</span><span>' + ic('coins') + money(pValue(id)) + '</span></div></div>';
   const cash = o.swap ? (o.fee > 0.04 ? '<span class="neg-cash plus">+' + money(o.fee) + '</span>' : o.fee < -0.04 ? '<span class="neg-cash minus">\u2212' + money(-o.fee) + '</span>' : '') : '';
   const right = o.swap ? card(o.swap, esc(cname(o.club))) : '<div class="neg-p"><div class="neg-lab">' + esc(cname(o.club)) + '</div>' + clubCrest(o.club, 'xl') + '<div class="neg-money">' + money(o.fee) + '</div></div>';
   return '<div class="neg">' + (window.SIT ? SIT.banner(o.swap ? 'swap' : 'talk', o.pid, {to:o.club, fee:o.fee}) : '') +
@@ -11275,7 +11285,7 @@ const stripes = (y, a, b) => Array.from({length:8}, (_, i) => R_(i * 50, y, 50, 
     if (k === 'cap') { const l = pid != null && P(pid) ? [pid] : top.slice(0, 1); return bg + l.map(id => man(id, 200, 66, {band:1})).join(''); }
     if (!THING[k]) return bg + (pid != null && P(pid) ? man(pid, 200, 66, {m}) : badge(200, 100, 112));
     if (window._buyer != null && pid != null && P(pid) && coachOf(window._buyer)) { const n = String(coachOf(window._buyer)).split(' ').slice(-1)[0], w = Math.max(70, n.length * 8.8 + 24);
-      return bg + man(pid, 78, 66, {m}) + G(200, 100, .82, THING[k]()) + avaCoach(322, 92, 66, 'flat', window._buyer) + R_(322 - w / 2, 149, w, 21, '#0a1019', 6, 'opacity=".92"') + R_(322 - w / 2, 153, 3, 13, kitOf(window._buyer).c1, 1.5) + T(324, 164.5, esc(n), 14, '#fff'); }
+      return bg + man(pid, 78, 66, {m}) + G(200, 100, .82, THING[k]()) + avaCoach(322, 92, 66, 'calm', window._buyer) + R_(322 - w / 2, 149, w, 21, '#0a1019', 6, 'opacity=".92"') + R_(322 - w / 2, 153, 3, 13, kitOf(window._buyer).c1, 1.5) + T(324, 164.5, esc(n), 14, '#fff'); }
     return bg + (pid != null && P(pid) ? man(pid, 106, 66, {m}) : badge(106, 96, 120)) + G(286, 98, 1.150, THING[k]());
   }
   /* the press room: the manager, the man they ask about, the competition with our place in it */
@@ -11946,7 +11956,7 @@ function evList(n,lab){
   const x=S.mev&&S.mev.md===n.y+'|'+n.md&&S.mev.m[lab];if(!x)return '';
   const IC={goal:'⚽',y:'🟨',r:'🟥',r2:'🟨🟥',penmiss:'❌',inj:'🚑'};
   const rows=x.ev.filter(e=>IC[e.t]).sort((a,b)=>a.m-b.m).map(e=>{
-    const id=e.og!=null?e.og:e.pid,txt=IC[e.t]+' '+esc(pShort(id)||'')+(e.og!=null?' (OG)':'')+(e.t==='goal'&&e.pen?' (P)':'')+(e.t==='goal'&&e.og==null&&e.aid?' <small>('+esc(pShort(e.aid)||'')+' <b class="asA">🅰️</b>)</small>':'')+(/^(y|r|r2)$/.test(e.t)?' <small>('+(e.t==='r2'?'Second yellow · ':'')+esc(cardWhy(e))+')</small>':e.t==='inj'?' <small>('+esc(injName(e))+')</small>':'');
+    const id=e.og!=null?e.og:e.pid,txt=IC[e.t]+' '+esc(pShort(id)||'')+(e.og!=null?' (OG)':'')+(e.t==='goal'&&e.pen?' (P)':'')+(e.t==='goal'&&e.og==null&&e.aid?' <small>('+esc(pShort(e.aid)||'')+' <b class="asA">🅰️</b>)</small>':'')+(/^(y|r|r2)$/.test(e.t)?' <small>('+(e.t==='r2'?'Second yellow, ':'')+esc(cardWhy(e))+')</small>':e.t==='inj'?' <small>('+esc(injName(e))+')</small>':'');
     const mine=e.s===x.me;
     return '<li><span>'+(mine?txt:'')+'</span><b>'+e.m+'′</b><span>'+(mine?'':txt)+'</span></li>';}).join('');
   return rows?'<ul class="nev">'+rows+'</ul>':'';
@@ -14566,6 +14576,8 @@ html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .en :is(.c
 @media(max-width:640px){html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1{grid-template-columns:16px 36px minmax(0,1fr)!important;gap:5px!important}html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .ic{width:16px!important}html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .en :is(.cw,.ea){font-size:12px!important}}
 /* the place number stands away from the coloured line */
 html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl :is(th,td):first-child{width:46px!important;min-width:46px!important;box-sizing:border-box!important;padding:0 6px 0 14px!important;text-align:left!important}
+.neg-i{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:2px;font:500 14px/1.2 var(--body);color:var(--muted)}.neg-i span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.neg-i .i,.neg-i svg{width:16px!important;height:16px!important;margin:0!important;flex:none;position:static!important}
+.neg .neg-flow{align-items:start!important}.neg .neg-flow .neg-mid{align-self:center!important}.neg .neg-p{gap:8px!important}.neg .neg-p .av{width:84px!important;height:84px!important}
 /* the flag beside the best man never covers his number */
 html body #live#live.rsx .mvprow .av{overflow:visible!important;margin-right:12px!important;width:40px!important;height:40px!important}
 html body #live#live.rsx .mvprow .av .b{width:17px!important;height:12px!important;min-width:0!important;left:auto!important;right:-11px!important;top:auto!important;bottom:-1px!important;border-width:1px!important;transform:none!important;box-sizing:border-box!important}
@@ -14670,6 +14682,14 @@ refDraw=function(g,mt,at,rad){
   g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,h*.022);[-.5,0,.5].forEach(a=>{g.beginPath();g.moveTo(wx+h*.12,wy+Math.sin(a)*h*.05);g.lineTo(wx+h*.2,wy+Math.sin(a)*h*.13);g.stroke();});g.restore();
 };
 })();
+</script>
+<script id="fresh-page">
+/* a newer version on the site is opened at once, without Ctrl+F5 */
+(function(){try{
+  if(location.protocol!=='https:'||!window.fetch)return;const own=Date.parse(document.lastModified);
+  fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(r=>{const t=r.ok&&Date.parse(r.headers.get('last-modified')||'');if(!t||!own||t<=own+2000||sessionStorage.getItem('fc:v')===String(t))return;
+    if(typeof MTS!=='undefined'&&MTS||performance.now()>15000)return;sessionStorage.setItem('fc:v',String(t));location.reload();}).catch(()=>{});
+}catch(e){}})();
 </script>
 <script id="top-deals">
 /* transfers between the big clubs: a club looks for its weakest place and buys a man who is better there */
@@ -17281,7 +17301,7 @@ window._carry=function(mt,p,s,dir){
     const h=ev.apply(this,arguments);
     if(!/^(y|r|r2)$/.test(e.t))return h;
     const name=esc(P(e.pid)?P(e.pid).name:''),ico=e.t==='y'?ICO.cy:e.t==='r'?ICO.cr:ICO.cyr;
-    return '<span class="evx">'+ico+'<span>'+name+' <span class="small muted">('+(e.t==='r2'?'Second yellow · ':'')+esc(cardWhy(e))+')</span></span></span>';
+    return '<span class="evx">'+ico+'<span>'+name+' <span class="small muted">('+(e.t==='r2'?'Second yellow, ':'')+esc(cardWhy(e))+')</span></span></span>';
   };
   const card=mtEvCard;
   mtEvCard=function(mt,o){
