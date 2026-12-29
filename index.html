@@ -9307,7 +9307,7 @@ function vSeasonEnd(){
   const sec = (ico, title, sub) => '<div class="sesec"><span class="sei">' + ico + '</span><div><h3>' + title + '</h3><span class="small muted">' + sub + '</span></div></div>';
   const win = (kind, label, id) => id == null ? '' : '<div class="sewin' + (id === S.club ? ' mine' : '') + '"' + sti() + '><div class="sewl"><span class="sei">' + trophySvg(kind, 38) + '</span><span class="small muted">' + label + '</span></div>' + clubCrest(id, 'xl') + '<b>' + esc(cname(id)) + '</b>' + (id === S.club ? '<span class="sei">\uD83C\uDF89</span>' : '') + '</div>';
   const natWin = (S.natNow || []).map(n => '<div class="sewin"><div class="sewl"><span class="sei">\uD83C\uDF0D</span><span class="small muted">' + esc(n.name) + ' ' + n.y + '</span></div>' + clubCrest(n.winner, 'xl') + '<b>' + esc(natName(n.winner)) + '</b>' + (n.scorer ? '<span class="small muted">\u26BD ' + esc(n.scorer) + ' (' + n.goals + ')</span>' : '') + '</div>').join('');
-  const wins = '<div class="sewins">' + natWin + win('league', esc(L.name || 'League'), s.champ) + win('cup', 'Cup', s.cup) + win('ucl', 'Champions League', s.euro) + win('uel', 'Europa League', s.uel) + win('uecl', 'Conference League', s.uecl) + xwin('\u2694\uFE0F', 'Best attack', atk, atk ? atk.gf + ' goals scored' : '') + xwin('\uD83D\uDEE1\uFE0F', 'Best defence', dfn, dfn ? dfn.ga + ' goals conceded' : '') + '</div>';
+  const wins = '<div class="sewins">' + natWin + win('league', esc(L.name || 'League'), s.champ) + win('cup', esc(CUP_NAMES[S.league] || 'Cup'), s.cup) + win('ucl', 'Champions League', s.euro) + win('uel', 'Europa League', s.uel) + win('uecl', 'Conference League', s.uecl) + xwin('\u2694\uFE0F', 'Best attack', atk, atk ? atk.gf + ' goals scored' : '') + xwin('\uD83D\uDEE1\uFE0F', 'Best defence', dfn, dfn ? dfn.ga + ' goals conceded' : '') + '</div>';
   const AW = {"Ballon d'Or":'\uD83E\uDD47', 'Golden Boot':'\uD83D\uDC5F', 'Golden Glove':'\uD83E\uDDE4', 'Golden Boy':'\uD83C\uDF1F', 'Puskas Award':'\uD83D\uDE80'};
   const AWL = {"Ballon d'Or":"Golden Ball (Ballon d'Or)"};
   si = 0;
@@ -15411,7 +15411,7 @@ html body .cx-tabs button>:is(svg,i),html body .cx th>:is(svg,i){display:none!im
 .cx td{height:33px;padding:0 6px;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--stroke) 55%,transparent)}
 .cx th.c,.cx td.c{text-align:left}.cx th:not(.c){width:34px}.cx th:last-child{width:38px}.cx th.n,.cx td.n{width:30px;padding-left:0;text-align:left}
 .cx td.n i{display:inline-grid;place-items:center;width:24px;height:22px;border-radius:5px;background:var(--surface-2);font:700 12px/1 var(--body)}
-.cx td.n i.a{background:#17a34a;color:#fff}.cx td.n i.b{background:#e0a100;color:#1b1500}
+.cx td.n i.a{background:#17a34a;color:#fff}.cx td.n i.b{background:#e0a100;color:#1b1500}.cx td.n i.c{background:#dc2626;color:#fff}
 .cx tr.me td{background:var(--surface-2);font-weight:700}
 .cx .cl{display:flex;align-items:center;gap:8px;min-width:0}.cx .cl .crest{width:22px!important;height:22px!important;flex:none}
 .cx .cl .av{width:30px!important;height:33px!important;flex:none}
@@ -15446,6 +15446,10 @@ html body .cx-list button.cx-it.on{border-color:var(--ta,var(--primary));box-sha
 .cx .x{display:none}.cx-ties{grid-template-columns:repeat(2,minmax(0,1fr))}.cx-t{padding:6px 8px}.cx-t div{gap:6px;font-size:13px}
 }
 </style>
+<style id="real-cups">
+.trlogo{display:inline-block;flex:none;box-sizing:border-box;object-fit:contain;padding:2px;border-radius:6px;background:#fff;vertical-align:middle}
+.sei .trlogo{padding:4px;border-radius:8px}
+</style>
 <script id="cups-28">
 /* trophies: one proper cup shape, metal and ribbon differ */
 (function(){
@@ -15460,13 +15464,38 @@ const draw=k=>()=>{const p=PAL[k]||PAL.gold,m=M[p[0]],i='cg'+(++n),e=' stroke="'
   '<path d="M18 54H42V60H18Z" fill="url(#'+i+')"'+e+'/><path d="M13 60H47V69H13Z" fill="'+p[2]+'"/><path d="M23 62.500H37V66.500H23Z" fill="'+m[2]+'"/>';};
 if(typeof TR_EMO!=='undefined')Object.keys(TR_EMO).forEach(k=>{TR_EMO[k]=draw(k);});
 })();
+
+/* the official emblem of every competition, by its name; a drawn cup only where there is no emblem */
+(function(){
+const F={'FA Cup':'england/700x700/emirates-fa-cup.34212029','Carabao Cup':'england/700x700/efl-cup.09d6ba91','Community Shield':'england/700x700/fa-community-shield.6c1793a2',
+'Copa del Rey':'spain/700x700/copa-del-rey.a3ebbbe0','Supercopa de Espa\u00f1a':'spain/700x700/supercopa-de-espana.9dd7781a','DFB-Pokal':'germany/700x700/dfb-pokal.97dbec3a','German Supercup':'germany/700x700/franz-beckenbauer-supercup.8b104317',
+'Coppa Italia':'italy/700x700/coppa-italia.a62c208e','Supercoppa Italiana':'italy/700x700/italian-super-cup.4364d07a','Coupe de France':'france/700x700/french-cup.2e92a519','Troph\u00e9e des Champions':'france/700x700/trophee-des-champions.afeb7389',
+'Turkish Cup':'turkey/700x700/turkish-cup.e298a147','Turkish Super Cup':'turkey/700x700/turkish-super-cup.8b387c9b','Ta\u00e7a de Portugal':'portugal/700x700/taca-de-portugal.5ace9934','Ta\u00e7a da Liga':'portugal/700x700/taca-da-liga.76659f8a','Superta\u00e7a':'portugal/700x700/supertaca-candido-de-oliveira.849ef28a',
+'KNVB Cup':'netherlands/700x700/knvb-cup.a908d441','Johan Cruyff Shield':'netherlands/700x700/johan-cruijff-shield.8c81b396','Belgian Cup':'belgium/700x700/belgian-cup.523dfaa9','Scottish Cup':'scotland/700x700/scottish-cup.17e24ffd','Saudi Super Cup':'saudi-arabia/700x700/saudi-super-cup.4bf91a60','US Open Cup':'usa/700x700/us-open-cup.69791577',
+'Champions League':'tournaments/700x700/uefa-champions-league.c16cec3d','Europa League':'tournaments/700x700/uefa-europa-league.cec59481','Conference League':'tournaments/700x700/uefa-conference-league.4a977457','Nations League':'tournaments/700x700/uefa-nations-league.178b1e72'};
+/* emblems of national tournaments belong to one year only; other years show the federation */
+const Y={WC:{2026:'tournaments/700x700/fifa-world-cup-2026.7042846f',2030:'tournaments/700x700/fifa-world-cup-2030.773a4f9e',x:'700x700/fifa.f4b95618'},EURO:{2028:'tournaments/700x700/uefa-euro-2028.803d4112',x:'700x700/uefa.601d07f2'},COPA:{2024:'tournaments/700x700/conmebol-copa-america-2024.4b3f575d',x:'700x700/conmebol.0b61f8ff'}};
+const names=Object.keys(F).sort((a,b)=>b.length-a.length);
+window._compLogo=(s,y)=>{if(!s)return '';const n=Y[s];let p=n?n[y]||n.x:F[s];if(!p){const k=names.find(x=>String(s).includes(x));p=k&&F[k];}return p?CREST_BASE+p+'.png':'';};
+const old=trophySvg;window._trDraw=old;
+window._trFail=e=>{const d=document.createElement('span');d.innerHTML=old(e.dataset.k,+e.dataset.p);e.replaceWith(d.firstChild||d);};
+const nameOf=k=>{const l=typeof S!=='undefined'&&S&&S.league;return ({ucl:'Champions League',uel:'Europa League',uecl:'Conference League',cup:l&&CUP_NAMES[l],lcup:l&&LCUP_NAMES[l],scup:l&&SCUP_NAMES[l],UNL:'Nations League'})[k];};
+trophySvg=function(kind,px,pal){
+  if(pal)return old.apply(this,arguments);
+  const y=Y[kind]&&S&&S.tourLast&&S.tourLast[kind]?S.tourLast[kind].y:0,src=kind==='league'?S&&DB.L[S.league]&&DB.L[S.league].emblem:Y[kind]?window._compLogo(kind,y):window._compLogo(nameOf(kind)),dk=({lcup:'cup',scup:'cup',UNL:'gold'})[kind]||(Y[kind]?'gold':kind);
+  if(!src)return old(dk,px,pal);
+  const h=Math.round((px||30)*1.2);
+  return '<img class="trlogo" src="'+src+'" alt="" width="'+h+'" height="'+h+'" style="width:'+h+'px;height:'+h+'px" data-k="'+dk+'" data-p="'+(px||30)+'" decoding="async" referrerpolicy="no-referrer" onerror="_trFail(this)">';
+};
+})();
 /* the Cups page */
 (function(){
-const LOGO={UCL:'uefa-champions-league.c16cec3d',UEL:'uefa-europa-league.cec59481',UECL:'uefa-conference-league.4a977457',WC:'fifa-world-cup-2026.7042846f',EURO:'uefa-euro-2028.803d4112',COPA:'conmebol-copa-america-2024.4b3f575d',UNL:'uefa-nations-league.178b1e72'};
 const HOME={DC:'cup',DL:'lcup',DS:'scup'};
-window._cxLogo=e=>{const s=e.parentElement;s.classList.add('t');s.innerHTML=trophySvg(s.dataset.k,30);};
-const small=k=>({UCL:'ucl',UEL:'uel',UECL:'uecl'})[k]||(HOME[k]?'cup':'gold');
-const logo=k=>LOGO[k]?'<span class="cx-lo" data-k="'+small(k)+'"><img src="'+CREST_BASE+'tournaments/700x700/'+LOGO[k]+'.png" alt="" decoding="async" referrerpolicy="no-referrer" onerror="_cxLogo(this)"></span>':'<span class="cx-lo t">'+trophySvg(small(k),30)+'</span>';
+window._cxLogo=e=>{const s=e.parentElement;s.classList.add('t');s.innerHTML=window._trDraw(s.dataset.k,30);};
+const small=k=>({UCL:'ucl',UEL:'uel',UECL:'uecl'})[k]||HOME[k]||k;
+const plain=k=>({UCL:'ucl',UEL:'uel',UECL:'uecl'})[k]||(HOME[k]?'cup':'gold');
+const logo=k=>{const src=k==='UNL'?window._compLogo('Nations League'):TOUR[k]&&TOUR[k].kind!=='club'?window._compLogo(k,nextTourYear(k)):window._compLogo(comp(k)?comp(k).name:TOUR[k]&&TOUR[k].name);
+  return src?'<span class="cx-lo" data-k="'+plain(k)+'"><img src="'+src+'" alt="" decoding="async" referrerpolicy="no-referrer" onerror="_cxLogo(this)"></span>':'<span class="cx-lo t">'+window._trDraw(plain(k),30)+'</span>';};
 const comp=k=>HOME[k]?S[HOME[k]]:TOUR[k]&&TOUR[k].kind==='club'?S[TOUR[k].k]:null;
 const isIn=C=>{if(!C)return false;const h=x=>x&&x.indexOf&&x.indexOf(S.club)>=0;return h(C.teams)||h(C.next)||h(C.byes)||(C.rounds||[]).some(r=>r.ties.some(t=>t[0]===S.club||t[1]===S.club));};
 const played=C=>{const l=(C.lpfx||[]).filter(f=>f[3]>=0);return l.length?Math.max(...l.map(f=>f[0])):0;};
@@ -15499,8 +15528,8 @@ function ko(C,k){
 }
 function phase(C){
   const t=table(C),half=Math.ceil(t.length/2),gd=r=>(r.gf-r.ga>0?'+':'')+(r.gf-r.ga);
-  const part=(l,s)=>'<table><thead><tr><th class="n">#</th><th class="c">Club</th><th>P</th><th class="x">W</th><th class="x">D</th><th class="x">L</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+l.map((r,i)=>{const p=s+i;return '<tr'+(r.id===S.club?' class="me"':'')+'><td class="n"><i class="'+(p<8?'a':p<24?'b':'')+'">'+(p+1)+'</i></td><td class="c"><span class="cl">'+clubCrest(r.id,'sm')+'<b>'+esc(cname(r.id))+'</b></span></td><td>'+r.p+'</td><td class="x">'+r.w+'</td><td class="x">'+r.d+'</td><td class="x">'+r.l+'</td><td>'+gd(r)+'</td><td class="p">'+r.pts+'</td></tr>';}).join('')+'</tbody></table>';
-  return '<div class="cx-two">'+part(t.slice(0,half),0)+part(t.slice(half),half)+'</div><div class="cx-key"><span><i style="background:#17a34a"></i>Round of 16</span><span><i style="background:#e0a100"></i>Play-off</span><span><i></i>Out</span></div>';
+  const part=(l,s)=>'<table><thead><tr><th class="n">#</th><th class="c">Club</th><th>P</th><th class="x">W</th><th class="x">D</th><th class="x">L</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+l.map((r,i)=>{const p=s+i;return '<tr'+(r.id===S.club?' class="me"':'')+'><td class="n"><i class="'+(p<8?'a':p<24?'b':'c')+'">'+(p+1)+'</i></td><td class="c"><span class="cl">'+clubCrest(r.id,'sm')+'<b>'+esc(cname(r.id))+'</b></span></td><td>'+r.p+'</td><td class="x">'+r.w+'</td><td class="x">'+r.d+'</td><td class="x">'+r.l+'</td><td>'+gd(r)+'</td><td class="p">'+r.pts+'</td></tr>';}).join('')+'</tbody></table>';
+  return '<div class="cx-two">'+part(t.slice(0,half),0)+part(t.slice(half),half)+'</div><div class="cx-key"><span><i style="background:#17a34a"></i>Round of 16</span><span><i style="background:#e0a100"></i>Play-off</span><span><i style="background:#dc2626"></i>Out</span></div>';
 }
 const people=(st,k,h)=>{const l=topList(st,k,10);return l.length?'<table><thead><tr><th class="n">#</th><th class="c">'+h+'</th><th></th></tr></thead><tbody>'+l.map((x,i)=>{const c=pClub(x.id);return '<tr class="click'+(c===S.club?' me':'')+'" data-a="player" data-id="'+x.id+'" tabindex="0"><td class="n">'+(i+1)+'</td><td class="c"><span class="cl">'+avatar(x.id)+(c>0?clubCrest(c,'sm'):'')+'<b>'+esc(pShort(x.id))+'</b></span></td><td class="p">'+x.a[k]+'</td></tr>';}).join('')+'</tbody></table>':'<p class="cx-no">'+h+': no data yet</p>';};
 vCups=function(){
@@ -15517,7 +15546,7 @@ vCups=function(){
   let body='';
   if(tab==='rules')body='<ul class="cx-ru">'+T.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>';
   else if(nat){
-    if(!last){const w=was&&buildNations().list.find(n=>n.name===was[0]);body='<div class="cx-win">'+(w?crest(w.crest,w.name,'lg'):'')+'<div><small>'+(was?'Last winner, '+esc(String(was[1])):'Next edition')+'</small><b>'+esc(was?was[0]:String(next||'-'))+'</b></div>'+trophySvg('gold',44)+'</div><p class="cx-no">Played in the summer of '+(next||'-')+'</p>';}
+    if(!last){const w=was&&buildNations().list.find(n=>n.name===was[0]);body='<div class="cx-win">'+(w?crest(w.crest,w.name,'lg'):'')+'<div><small>'+(was?'Last winner, '+esc(String(was[1])):'Next edition')+'</small><b>'+esc(was?was[0]:String(next||'-'))+'</b></div>'+window._trDraw('gold',44)+'</div><p class="cx-no">Played in the summer of '+(next||'-')+'</p>';}
     else if(tab==='table')body=champ(last.winner,natName,'Winner, '+last.y,k)+done(last.rounds,natName);
     else if(tab==='scorers')body=last.top&&last.top.length?'<table><thead><tr><th class="n">#</th><th class="c">Goals</th><th></th></tr></thead><tbody>'+last.top.map((x,i)=>'<tr><td class="n">'+(i+1)+'</td><td class="c"><b>'+esc(x[0])+'</b> <span class="muted">'+esc(x[2]||'')+'</span></td><td class="p">'+x[1]+'</td></tr>').join('')+'</tbody></table>':'<p class="cx-no">No data yet</p>';
     else body=last.awards?awardRows(last.awards):'<p class="cx-no">No data yet</p>';
@@ -15636,9 +15665,8 @@ const day=md=>{if(!(md>0))return '';const d=mdDateRaw(S.year,md,S.total);return 
 const TOP={PL:4,PD:3.5,SA:3,BL1:3,FL1:2,PPL:1,DED:1};
 const pw=id=>DB.clubs[id]?clubStr(id):0; /* the strength of the squad, one scale for every league */
 const mdOf=(W,md)=>clamp(Math.round(md/Math.max(1,S.total)*W.total),0,W.total);
-const CUPS=[['Champions League','uefa-champions-league.c16cec3d'],['Europa League','uefa-europa-league.cec59481'],['Conference League','uefa-conference-league.4a977457']];
 /* the emblem of the tournament stands in the header */
-const logo=s=>{s=String(s||'');const e=CUPS.find(x=>s.includes(x[0])),l=!e&&DB.leagues.filter(x=>x.emblem&&s.includes(x.name)).sort((a,b)=>b.name.length-a.name.length)[0],src=e?CREST_BASE+'tournaments/700x700/'+e[1]+'.png':l?l.emblem:'';
+const logo=s=>{s=String(s||'');const src=window._compLogo(s)||(DB.leagues.filter(x=>x.emblem&&s.includes(x.name)).sort((a,b)=>b.name.length-a.name.length)[0]||{}).emblem||'';
   return src?'<img class="wnx-i" src="'+src+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';};
 const head=(c,t,s,md)=>'<article class="wnx-c" style="--c:'+c+'"><header>'+logo(s)+'<span><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</span><time>'+day(md)+'</time></header><div class="wnx-b">';
 const end='</div></article>';
@@ -15868,11 +15896,11 @@ function hat(y,b,md){if(!S||S.year!==y)return;const g=goals(),l=Object.keys(g).m
 <script id="card-reasons">
 /* every card says what it was for */
 (function(){
-  window.cardWhy=function(e,short){
-    if(!e)return '';const v=e.vic!=null&&P(e.vic)?' on '+pShort(e.vic):'';
-    if(e.why==='dive')return short?'Simulation':'Simulation: he dived';
-    if(e.why==='fight'||e.why==='fight2')return 'Fight'+(e.foe!=null&&P(e.foe)?' with '+pShort(e.foe):'');
-    return (e.t==='r'?(short?'Bad tackle':'Dangerous tackle'):'Foul')+v;
+  window.cardWhy=function(e){
+    if(!e)return '';
+    if(e.why==='dive')return 'Simulation';
+    if(e.why==='fight'||e.why==='fight2')return 'Fight';
+    return e.t==='r'?'Dangerous tackle':'Foul';
   };
   const ev=evText;
   evText=function(e){
@@ -15983,7 +16011,7 @@ html body .ndx-p .nm .crest{width:16px!important;height:16px!important;flex:none
       const a=l[0],b=l.slice(1).find(x=>x[2]<=a[2]*.8)||l[1],two=[a,b].filter(Boolean);two.forEach(x=>used.add(x[0]));out.push([n,two]);
     }
     if(!out.length)return '';
-    return '<section class="ndx"><h3 data-ic="1">Your team needs</h3><div class="ndx-g">'+out.map(([n,l])=>'<div class="ndx-c"><header><b>'+n.q+'</b>'+(n.id!=null?'<span>Now: '+esc(pShort(n.id))+', '+pAge(n.id)+'</span><em>'+pOvr(n.id)+'</em>':'<span>Nobody</span>')+'</header>'+
+    return '<section class="ndx"><h3 data-ic="1">Recommendations</h3><div class="ndx-g">'+out.map(([n,l])=>'<div class="ndx-c"><header><b>'+n.q+'</b>'+(n.id!=null?'<span>Now: '+esc(pShort(n.id))+', '+pAge(n.id)+'</span><em>'+pOvr(n.id)+'</em>':'<span>Nobody</span>')+'</header>'+
       l.map(x=>{const id=x[0],c=pClub(id);return '<button type="button" class="ndx-p" data-ic="1" data-a="player" data-id="'+id+'">'+avatar(id)+'<span class="nm"><b>'+esc(P(id).name)+'</b><small>'+(c>0?clubCrest(c,'sm')+esc(cname(c)):'Free agent')+', '+pAge(id)+'</small></span><span class="ov">'+ovrBadge(pOvr(id))+(pPot(id)>pOvr(id)?'<small title="Potential">\u2191 '+pPot(id)+'</small>':'')+'</span><span class="pr">'+(x[2]?money(x[2]):'free')+'</span></button>';}).join('')+'</div>').join('')+'</div></section>';
   }
   const mk=vMarket;
