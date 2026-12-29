@@ -13691,6 +13691,34 @@ html body #onl .lobby .lbform{font-size:12px}
 html body #onl .lobby .lbwait{width:30px;height:30px;border-width:3px}
 html body #onl .lobby #lbgo{height:46px!important;min-height:0!important;font-size:17px!important;border-radius:10px!important}
 </style>
+<script id="crest-fit">
+/* Keeps a club emblem fully inside its card: if an edge cuts it, shift it back in. */
+(function(){
+  var PAD=6, queued=false;
+  function fit(){
+    queued=false;
+    document.querySelectorAll('.crest').forEach(function(c){
+      if(c.style.translate) c.style.translate='';
+      var r=c.getBoundingClientRect(); if(!r.width) return;
+      for(var p=c.parentElement;p&&p!==document.body;p=p.parentElement){
+        var ox=getComputedStyle(p).overflowX;
+        if(ox==='auto'||ox==='scroll') return;            /* scrollable rows are fine */
+        if(ox!=='hidden'&&ox!=='clip') continue;
+        var b=p.getBoundingClientRect(), dx=0;
+        if(r.left<b.left&&r.right>b.left) dx=b.left-r.left+PAD;
+        else if(r.right>b.right&&r.left<b.right) dx=b.right-r.right-PAD;
+        if(dx) c.style.translate=dx+'px 0';
+        return;
+      }
+    });
+  }
+  function later(){ if(!queued){ queued=true; requestAnimationFrame(fit); } }
+  new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
+  ['resize','load'].forEach(function(e){ addEventListener(e,later); });
+  ['animationend','transitionend'].forEach(function(e){ document.addEventListener(e,later,true); });
+  later();
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
