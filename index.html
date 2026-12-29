@@ -10475,7 +10475,7 @@ const SIT = (function(){
     return pid == null ? null : pid;
   }
   function coachHead(n){ const id = 'coach ' + n, l = lookOf(id);
-    return headPart(id) + coachExtra(n, id, l) + (l.glasses ? '<g fill="none" stroke="#1b1b1b" stroke-width=".9"><rect x="24.6" y="14.8" width="6.2" height="4.6" rx="1.4"/><rect x="33.2" y="14.8" width="6.2" height="4.6" rx="1.4"/><path d="M30.8 16.4h2.4"/></g>' : ''); }
+    return '<g transform="translate(32 0) scale(.885 1.02) translate(-32 -.4)">' + headPart(id) + coachExtra(n, id, l) + (l.glasses ? '<g fill="none" stroke="#1b1b1b" stroke-width=".9"><rect x="24.6" y="14.8" width="6.2" height="4.6" rx="1.4"/><rect x="33.2" y="14.8" width="6.2" height="4.6" rx="1.4"/><path d="M30.8 16.4h2.4"/></g>' : '') + '</g>'; }
   function man(x,y,o){
     o = o || {}; const star = WHO && !o.coach && o.num && !WHO.used; let face = star ? WHO.pid : null, keeper = null;
     const isGk = o.shirt === '#22c55e', team = isGk ? (o.own ? 'us' : 'them') : o.shirt === '#e5334b' ? 'us' : o.shirt === '#2563eb' ? 'them' : null;
@@ -10667,16 +10667,24 @@ const SIT = (function(){
     sad: keys_('lost inj grief mum sick tooth tired breath loss home flood virus crash sleep var'),
     angry: keys_('ref redc row time night fans crowdsad captain board cap danger winger')
   };
+  const FEEL = k => ({buy:'happy', wed:'happy', dad:'happy', gform:'happy', gback:'happy', gaward:'happy', gcharity:'happy', bonus:'happy', inj:'sad', sick:'sad', grief:'sad', mum:'sad', tooth:'sad', crash:'sad', home:'sad', flood:'sad', sleep:'sad', var:'sad', time:'angry', row:'angry', night:'sad'})[k] || '';
   const moodOf = k => Object.keys(MOOD).find(m => MOOD[m].has(k)) || 'calm';
   const MATCHKEYS = keys_('gkpass freekick winger counter cornerus cornerthem striker captain rain snow crowd breath offside oneonone danger');
+  /* the face says how it went: joy, sorrow, anger, calm */
+  const moodFace = (l, m) => {
+    if (!m || m === 'calm') return ''; const bd = l.beard === 2, cv = '<ellipse cx="32" cy="27.200" rx="' + (bd ? 4.200 : 4.800) + '" ry="1.900" fill="' + (bd ? l.brow || l.hc : l.sk) + '"/>', br = l.brow || (lum(l.hc) > .45 ? '#6b4a2f' : l.hc), li = shade(l.sk, .45);
+    if (m === 'happy') return cv + P_('M27.400 25.700Q32 27 36.600 25.700Q35.600 30.600 32 30.600Q28.400 30.600 27.400 25.700Z', '#6b1f1a') + P_('M28 26.100Q32 27.200 36 26.100L35.300 28Q32 28.900 28.700 28Z', '#fff') + L('M25.200 21.600Q24 22.600 25 23.900M38.800 21.600Q40 22.600 39 23.900', li, .5);
+    if (m === 'sad') return cv + L('M28.500 28.800Q32 25.300 35.500 28.800', '#6b2a22', 1.200) + L('M24.900 14.300L30 11.900M39.100 14.300L34 11.900', br, 1.100) + L('M29.600 10.300Q32 9.500 34.400 10.300', li, .5);
+    return cv + P_('M28 26Q32 24.900 36 26L35.300 29.300Q32 28.300 28.700 29.300Z', '#5b1512') + P_('M28.600 26.300Q32 25.300 35.400 26.300L35.200 27.300Q32 26.500 28.800 27.300Z', '#fff') + L('M25 12.300L30.700 14.900M39 12.300L33.300 14.900', br, 1.700) + L('M31.100 12.900V11M32.900 12.900V11', li, .6);
+  };
+  const SLIM = 'translate(32 0) scale(.885 1.020) translate(-32 -.4)';
+  window._moodFace = (l, m) => moodFace(l, m);
   /* the manager is drawn only where he is the one speaking: at a press conference */
   function speaker(m){
     if (!X.coachName) return '';
-    const l = lookOf('coach ' + X.coachName), skin = l.sk, eb = d => L(d, '#2a1a12', 1.3);
-    let face = '';
-    if (m === 'happy') face = '<ellipse cx="32" cy="27.3" rx="5" ry="2.4" fill="' + skin + '"/>' + P_('M27.6 25.8Q32 32.4 36.4 25.8Z', '#6b1f1a') + P_('M28.8 26.3H35.2L34.3 27.6H29.7Z', '#fff');
-    else if (m === 'sad') face = '<ellipse cx="32" cy="27.3" rx="5" ry="2.4" fill="' + skin + '"/>' + L('M28.4 28.6Q32 25 35.6 28.6', '#6b2a22', 1.2) + eb('M25.4 14.2L30 12.4M38.6 14.2L34 12.4');
-    return '<g transform="translate(0 -14)">' + P_('M157 174C159 143 177 133 192 130L200 140L208 130C223 133 241 143 243 174Z', '#1c2430') + P_('M192 130L200 152L208 130Q200 138 192 130Z', '#fff') + P_('M198 139h4l2 17l-4 5l-4 -5z', X.us.c1) + G(200 - 32 * 2.2, 66, 2.2, coachHead(X.coachName) + face) + '</g>';
+    const l = lookOf('coach ' + X.coachName), sk = l.sk, sd = shade(sk, .18);
+    return G(200, 122, .9, P_('M-13 -76H13V-54Q0 -40 -13 -54Z', sd) + P_('M-12 -58C-24 -54 -44 -53 -54 -44C-62 -36 -65 -10 -68 40L-70 120H70L68 40C65 -10 62 -36 54 -44C44 -53 24 -54 12 -58L0 -40Z', '#1d2736') + P_('M-12 -58L0 -38L12 -58L17 -52L2 12H-2L-17 -52Z', '#fff') + P_('M-4.500 -38H4.500L3 -31L6.500 0L0 9L-6.500 0L-3 -31Z', X.us.c1) + P_('M-12 -58L-24 -52L-30 -30L-20 -26L-3 14L-1 14Q-14 -20 -17 -52ZM12 -58L24 -52L30 -30L20 -26L3 14L1 14Q14 -20 17 -52Z', '#2a374b') + L('M-46 -20Q-50 20 -50 80M46 -20Q50 20 50 80', '#0f1622', 2) +
+      G(-32 * 2.200, -(57 + 32 * 2.200), 2.200, coachHead(X.coachName) + '<g transform="' + SLIM + '">' + moodFace(l, m) + '</g>'));
   }
   /* line icons, 24 x 24: they are drawn, so nothing can cut them out of the picture the way emoji were */
   const GL = {
@@ -10692,8 +10700,12 @@ const SIT = (function(){
     sick:['cross','#f59e0b'],dad:['baby','#22c55e'],grief:['heart','#94a3b8'],wed:['ring','#f472b6'],mum:['cross','#ef4444'],sleep:['zzz','#a78bfa'],tooth:['tooth','#f59e0b'],virus:['virus','#84cc16'],crash:['car','#ef4444'],home:['home','#38bdf8'],flood:['wave','#38bdf8'],gform:['flame','#f59e0b'],gback:['up','#22c55e'],gaward:['cup','#ffd34d'],gspon:['pen','#22c55e'],gfans:['horn','#22c55e'],gyouth:['sprout','#22c55e'],gboard:['thumb','#22c55e'],gcharity:['heart','#f472b6'],won:['cup','#22c55e']};
   /* which stories are about one player; the others show the club */
   const ABOUT = keys_('buy sell time inj night row risk agent late sick dad grief wed mum sleep tooth crash home flood gform gback gaward gcharity talk swap salary redc var tired');
-  const sign = (name, col, x, y, r) => C(x, y, r, '#0d1626', 'stroke="' + col + '" stroke-width="4"') + '<g transform="translate(' + (x - r * .62) + ' ' + (y - r * .62) + ') scale(' + r * 1.24 / 24 + ')"><path d="' + GL[name] + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>';
-  const panel = col => R_(0, 0, 400, 200, '#141c2e') + '<defs><radialGradient id="sg_gl"><stop offset="0" stop-color="' + col + '" stop-opacity=".42"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></radialGradient></defs>' + R_(0, 0, 400, 200, 'url(#sg_gl)');
+  const sign = (name, col, x, y, r) => R_(x - r + 2, y - r + 4, r * 2, r * 2, '#000', r * .42, 'opacity=".28"') + R_(x - r, y - r, r * 2, r * 2, col, r * .42) + R_(x - r, y - r, r * 2, r, '#fff', r * .42, 'opacity=".12"') + '<g transform="translate(' + (x - r * .66) + ' ' + (y - r * .66) + ') scale(' + r * 1.32 / 24 + ')"><path d="' + GL[name] + '" fill="none" stroke="' + (lum(col) > .5 ? '#14161c' : '#fff') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  /* backdrop of a TV graphic: the club's colour, light stripes, the crest behind */
+  const dark = c => { let q = /^#[0-9a-f]{6}$/i.test(c) ? c : '#1c2a44'; for (let i = 0; i < 9 && lum(q) > .07; i++) q = shade(q, .22); return lum(q) < .012 ? '#1a2334' : q; };
+  const panel = (col, them, noCrest) => { const K = them ? X.them : X.us, a = dark(K.c1), id = them ? X.themId : (S && S.club), c = id != null && DB.clubs[id] && DB.clubs[id].crest;
+    return '<defs><linearGradient id="sg_bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="#0a1019"/></linearGradient><radialGradient id="sg_gl" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' + R_(0, 0, 400, 200, 'url(#sg_bg)') + R_(0, 0, 400, 200, 'url(#sg_gl)') +
+      P_('M232 0H286L214 200H160ZM304 0H322L250 200H232Z', '#fff', 'opacity=".055"') + (c && !noCrest ? '<image href="' + esc(c) + '" x="226" y="14" width="172" height="172" opacity=".2" onerror="this.remove()"/>' : ''); };
   /* a shirt, any team; s = size, o.name, o.num, o.band */
   function shirt(x, y, s, team, pid, o){
     o = o || {}; const K = team === 'them' ? X.them : X.us, gk = pid != null && grp(pid) === 'GK', col = gk ? K.gk || gkColor(K.c1, K.c1) : K.c1, f = gk ? col : fill(team === 'them' ? 'sg_kt' : 'sg_ku', K);
@@ -10715,13 +10727,26 @@ const SIT = (function(){
   const dotK = (x, y, K, num, keeper) => { const p = m_(x, y), c = keeper ? K.gk || '#ffb020' : K.c1; return '<ellipse cx="' + p[0] + '" cy="' + (p[1] + 8) + '" rx="9" ry="4" fill="#000" opacity=".3"/>' + C(p[0], p[1], 10, c, 'stroke="' + (keeper ? '#10161f' : hexDist(c, K.c2) < 60 ? inkOn(c) : K.c2) + '" stroke-width="2.500"') + (num !== '' && num != null ? T(p[0], p[1] + 4, num, 11, inkOn(c)) : ''); };
   const token = (x, y, K, id, keeper) => { if (id === '' || id == null || !P(id)) return dotK(x, y, K, '', keeper); const p = m_(x, y), c = keeper ? K.gk || '#ffb020' : K.c1, e = hexDist(c, K.c2) < 60 || keeper ? inkOn(c) : K.c2, no = shirtNo(id);
     return '<ellipse cx="' + p[0] + '" cy="' + (p[1] + 13) + '" rx="12" ry="4" fill="#000" opacity=".3"/>' + C(p[0], p[1], 12.500, c, 'stroke="' + e + '" stroke-width="2.500"') + G(p[0] - 32 * .64, p[1] - 21 * .64, .64, headPart(id)) + (no ? R_(p[0] - 9, p[1] + 8, 18, 12, c, 4, 'stroke="' + e + '" stroke-width="1.300"') + T(p[0], p[1] + 17.300, no, 9.500, inkOn(c)) : ''); };
-  /* a footballer: face, neck, shirt with his number */
+  /* a footballer to the waist: head, neck, shoulders, arms, his club's kit and crest; everything below the picture's edge is cropped, not cut out */
   function bust(x, y, s, team, pid, o){
-    if (pid == null || !P(pid)) return shirt(x, y, s, team, pid, o);
-    let sk = '#e9bd95'; try { sk = lookOf(pid).sk || sk; } catch (e) {}
-    const q = Object.assign({plain:1}, o || {});
-    return G(x, y, s, P_('M-15 -76H15V-54Q0 -38 -15 -54Z', sk, 'stroke="#16202c" stroke-width="2"')) + shirt(x, y, s, team, pid, q) + G(x - 32 * 2.200 * s, y - (57 + 32 * 2.200) * s, 2.200 * s, headPart(pid)) + (q.nm === 0 ? '' : T(x, y + 76 * s, esc(String(pShort(pid) || '')), Math.max(11, 15 * s), '#fff', 'stroke="#0b1220" stroke-width="3" paint-order="stroke"'));
+    if (pid == null || !P(pid)) return badge(x, y - 10 * s, 100 * s);
+    o = o || {}; const sk = (lookOf(pid) || {}).sk || '#e9bd95', sd = shade(sk, .18), K = team === 'them' ? X.them : X.us, gk = grp(pid) === 'GK', col = gk ? K.gk || gkColor(K.c1, K.c1) : K.c1, f = gk ? col : fill(team === 'them' ? 'sg_kt' : 'sg_ku', K), ink = inkOn(col), trim = gk ? ink : hexDist(K.c1, K.c2) < 60 ? ink : K.c2, no = shirtNo(pid), cid = team === 'them' ? X.themId : (S && S.club), cr = cid != null && DB.clubs[cid] && DB.clubs[cid].crest, u = 'sg_s' + (team === 'them' ? 't' : 'u');
+    const BODY = 'M-12 -58C-22 -54 -37 -53 -45 -46C-50 -42 -52 -37 -53 -30L-60 0L-41 6L-37 -14C-34 20 -35 60 -36 190H36C35 60 34 20 37 -14L41 6L60 0L53 -30C52 -37 50 -42 45 -46C37 -53 22 -54 12 -58Q0 -47 -12 -58Z';
+    const arm = d => G(0, 0, 1, '<g transform="scale(' + d + ' 1)">' + P_('M42 2L59 -3C62 22 63 40 62 66C62 100 60 130 58 190H44C47 130 46 100 45 70C45 40 44 24 42 2Z', sk) + P_('M42 2L48 1C50 30 50 60 50 100C50 130 49 160 48 190H44C47 130 46 100 45 70C45 40 44 24 42 2Z', sd, 'opacity=".55"') + '</g>');
+    return G(x, y, s, arm(-1) + arm(1) + P_('M-13 -76H13V-54Q0 -40 -13 -54Z', sd) + P_('M-13 -68Q0 -56 13 -68V-62Q0 -50 -13 -62Z', '#000', 'opacity=".16"') +
+      P_(BODY, f) + P_('M-37 -14C-34 20 -35 60 -36 190H-20C-24 90 -24 30 -37 -14ZM37 -14C34 20 35 60 36 190H20C24 90 24 30 37 -14Z', '#000', 'opacity=".17"') + P_('M-45 -46C-37 -53 -22 -54 -12 -58L-4 -53C-18 -48 -34 -44 -48 -34Z', '#fff', 'opacity=".12"') + L('M-37 -14Q-33 -22 -34 -32M37 -14Q33 -22 34 -32', '#000', 1.6).replace('/>', ' opacity=".25"/>') +
+      L('M-12.500 -58Q0 -45 12.500 -58', trim, 4) + L('M-59 -3L-41 3M59 -3L41 3', trim, 3.600) + (cr ? '<image href="' + esc(cr) + '" x="11" y="-36" width="17" height="17" onerror="this.remove()"/>' : '') +
+      (o.band ? P_('M39 -28L55 -34L59 -20L42 -14Z', '#ffd400') + T(49, -20, 'C', 11, '#111') : '') +
+      T(0, 16, no, 36, ink, 'stroke="' + (lum(col) > .55 ? '#fff' : '#000') + '" stroke-opacity=".35" stroke-width="2" paint-order="stroke"') +
+      G(-32 * 2.200, -(57 + 32 * 2.200), 2.200, headPart(pid) + '<g transform="' + SLIM + '">' + moodFace(lookOf(pid), o.m) + '</g>'));
   }
+  /* name strip at the foot of the picture */
+  const strap = (x, pid) => { const n = String(pShort(pid) || ''), w = Math.max(74, n.length * 9.400 + 28); return R_(x - w / 2, 170, w, 23, '#0a1019', 5, 'opacity=".88"') + R_(x - w / 2, 170, 4, 23, X.us.c1, 1.500) + T(x + 2, 187, esc(n), 15, '#fff'); };
+  /* dressing room: lockers with a light strip */
+  const lockers = () => { const a = dark(X.us.c1); return R_(0, 0, 400, 200, '#141a24') + [0, 1, 2, 3, 4, 5].map(i => { const x = i * 70 - 10; return R_(x, 12, 64, 170, '#222b39', 3) + R_(x + 4, 24, 56, 132, '#171e2a', 2) + R_(x, 12, 64, 9, a) + R_(x + 8, 27, 48, 2.500, '#ffe9b0', 1, 'opacity=".9"') + P_('M' + (x + 6) + ' 30H' + (x + 58) + 'L' + (x + 50) + ' 74H' + (x + 14) + 'Z', '#ffe9b0', 'opacity=".07"') + L('M' + (x + 14) + ' 40H' + (x + 50), '#4a566a', 2); }).join('') + R_(0, 0, 400, 12, a); };
+  /* training ground: trees, fence, grass, cones far behind */
+  const grounds = () => sky('#7fb6e6', '#d9ecf8', 'sg_we') + Array.from({length:15}, (_, i) => C(i * 30 - 6, 74 - (i % 3) * 5, 21 + i % 2 * 5, i % 2 ? '#2d6b3f' : '#357a49')).join('') + R_(0, 78, 400, 14, '#2a5f3a') + L('M0 70H400M0 88H400' + Array.from({length:21}, (_, i) => 'M' + i * 20 + ' 70V94').join(''), '#e8eef5', 1).replace('/>', ' opacity=".45"/>') + R_(0, 92, 400, 108, '#3f9a55') + P_('M0 112H400V136H0ZM0 164H400V200H0Z', '#388c4c') + L('M0 104H400', '#ffffffb0', 2) +
+    L('M282 104V60H384V104', '#fff', 3.500) + '<path d="' + Array.from({length:9}, (_, i) => 'M' + (292 + i * 11) + ' 61V104').join('') + 'M283 72H383M283 83H383M283 94H383" stroke="#fff" stroke-width=".7" opacity=".6" fill="none"/>' + [[46, 116, .8], [92, 122, .9], [142, 130, 1]].map(q => G(q[0], q[1], q[2], '<ellipse cx="0" cy="22" rx="17" ry="4" fill="#000" opacity=".18"/>' + P_('M-3 -10H3L11 19H-11Z', '#f47a1f') + P_('M-5.500 0H5.500L8 9H-8Z', '#fff') + R_(-14, 18, 28, 4, '#d9620f', 1.500))).join('');
   const theBall = (x, y) => { const p = m_(x, y); return C(p[0], p[1], 5.500, '#fff', 'stroke="#10161f" stroke-width="2"') + C(p[0], p[1], 2, '#10161f'); };
   /* a = from, c = bend, b = to; run = dashed */
   function move(a, c, b, col, run){ const A = m_(a[0], a[1]), Q = m_(c[0], c[1]), B = m_(b[0], b[1]), an = Math.atan2(B[1] - Q[1], B[0] - Q[0]), h = d => [B[0] - Math.cos(an + d) * 12, B[1] - Math.sin(an + d) * 12].map(v => v.toFixed(1)).join(' ');
@@ -10762,42 +10787,41 @@ const SIT = (function(){
     else h += Array.from({length:60}, (_, i) => L('M' + (8 + rn(i) * 384).toFixed(0) + ' ' + (66 + rn(i + 99) * 112).toFixed(0) + 'l-5 14', '#bfe3ff', 2.200)).join('') + [[122, 178, 46], [292, 172, 40], [204, 188, 56]].map(q => '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="' + q[2] * .17 + '" fill="#7fb4d8" stroke="#cfe8ff" stroke-width="1.500"/>').join('') + L('M172 172L160 160M178 164L172 150M228 172L240 160M222 164L228 150', '#e6f5ff', 3) + ball(200, 168, 19);
     return h;
   }
-  /* the stands: supporters in the club's colours, happy or whistling */
+  /* the stands: a full tier in the club's colours, flags, a banner with the crest */
   function standsPic(sad){
-    const c1 = X.us.c1, c2 = X.us.c2, SK = ['#f0c29e', '#c98d5f', '#80533a', '#f6dcc6'];
-    let h = R_(0, 0, 400, 200, sad ? '#1a2130' : '#22304a');
-    [0, 1, 2].forEach(r => { const y = 62 + r * 46; h += R_(0, y + 20, 400, 30, r % 2 ? '#2d3a55' : '#33425f');
-      for (let i = 0; i < 9; i++) { const x = 20 + i * 45 + (r % 2) * 20, sk = SK[(i * 3 + r) % 4], a = (i + r) % 2 ? c1 : hexDist(c2, '#ffffff') < 40 || lum(c2) > .05 ? c2 : c1;
-        h += (sad ? L('M' + (x - 11) + ' ' + (y + 16) + 'L' + (x - 5) + ' ' + (y + 4) + 'M' + (x + 11) + ' ' + (y + 16) + 'L' + (x + 5) + ' ' + (y + 4), sk, 4.500) : L('M' + (x - 10) + ' ' + (y + 14) + 'L' + (x - 15) + ' ' + (y - 10) + 'M' + (x + 10) + ' ' + (y + 14) + 'L' + (x + 15) + ' ' + (y - 10), sk, 4.500)) +
-          P_('M' + (x - 14) + ' ' + (y + 34) + 'Q' + (x - 14) + ' ' + (y + 11) + ' ' + x + ' ' + (y + 11) + 'Q' + (x + 14) + ' ' + (y + 11) + ' ' + (x + 14) + ' ' + (y + 34) + 'Z', a, 'stroke="#0d1626" stroke-width="1.500"') + C(x, y, 10, sk, 'stroke="#0d1626" stroke-width="1.500"') + P_('M' + (x - 10) + ' ' + (y - 1) + 'Q' + (x - 9) + ' ' + (y - 12) + ' ' + x + ' ' + (y - 12) + 'Q' + (x + 9) + ' ' + (y - 12) + ' ' + (x + 10) + ' ' + (y - 1) + 'Q' + x + ' ' + (y - 9) + ' ' + (x - 10) + ' ' + (y - 1) + 'Z', (i + r) % 3 ? '#2a1b12' : '#6b4a2b') +
-          C(x - 3.500, y, 1.300, '#111') + C(x + 3.500, y, 1.300, '#111') + (sad ? L('M' + (x - 3) + ' ' + (y + 6) + 'q3 -3 6 0', '#5b2a22', 1.600) : P_('M' + (x - 4) + ' ' + (y + 3) + 'h8q-4 6 -8 0z', '#5b2a22')); } });
-    return h + R_(0, 0, 400, 30, c1) + R_(0, 30, 400, 4, c2) + badge(200, 27, 46);
+    const c1 = X.us.c1, c2 = hexDist(X.us.c1, X.us.c2) < 60 ? inkOn(X.us.c1) : X.us.c2, SK = ['#e6b48f', '#c08a60', '#7d5239', '#f0cbb0'], HR = ['#1b1310', '#3a2618', '#6b4a2f', '#0f0c0b'];
+    let h = '<defs><linearGradient id="sg_bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b111b"/><stop offset="1" stop-color="' + dark(c1) + '"/></linearGradient></defs>' + R_(0, 0, 400, 200, 'url(#sg_bg)') + [60, 200, 340].map(x => '<ellipse cx="' + x + '" cy="4" rx="70" ry="34" fill="#fff" opacity=".1"/>').join('');
+    for (let r = 0; r < 6; r++) { const y = 40 + r * 25, z = .62 + r * .1, st = 27 * z + 3, n = Math.ceil(400 / st) + 1; h += R_(0, y + 11 * z, 400, 40, '#0d1522', 0, 'opacity=".55"');
+      for (let i = 0; i < n; i++) { const q = rn(r * 57 + i), x = i * st - (r % 2) * st / 2 + (q - .5) * 5, yy = y + (rn(r * 31 + i * 7) - .5) * 6, a = q < .62 ? c1 : q < .85 ? c2 : '#1f2938', sk = SK[Math.floor(q * 37) % 4], up = !sad && rn(i * 13 + r) > .55;
+        h += G(x, yy, z, (up ? L('M-9 14L-13 -9M9 14L13 -9', sk, 4.500) : '') + P_('M-15 40V22Q-14 11 0 11Q14 11 15 22V40Z', a) + P_('M-15 40V22Q-14 11 -5 11.500V40Z', '#000', 'opacity=".14"') + (q > .4 && q < .75 ? R_(-8, 10, 16, 5, q < .6 ? c2 : c1, 2.500) : '') + C(0, 0, 8.800, sk) + P_('M-9 0Q-10 -10.500 0 -10.500Q10 -10.500 9 0Q6 -5.500 0 -5.500Q-6 -5.500 -9 0Z', HR[Math.floor(q * 53) % 4]) + (sad ? L('M-3 5q3 -2.500 6 0', '#5b2a22', 1.400) : P_('M-3.500 3h7q-3.500 5 -7 0z', '#5b2a22')) + C(-3, -.5, .9, '#111') + C(3, -.5, .9, '#111')); } }
+    if (!sad) h += [[58, 60, -8], [334, 54, 9]].map(q => '<g transform="rotate(' + q[2] + ' ' + q[0] + ' ' + q[1] + ')">' + L('M' + q[0] + ' ' + (q[1] - 48) + 'V' + (q[1] + 40), '#d7dee8', 2.500) + P_('M' + q[0] + ' ' + (q[1] - 47) + 'q16 -7 30 0t30 0v32q-14 7 -30 0t-30 0z', c1) + P_('M' + q[0] + ' ' + (q[1] - 36) + 'q16 -7 30 0t30 0v10q-14 7 -30 0t-30 0z', c2) + '</g>').join('');
+    return h + R_(0, 178, 400, 22, '#0a1019') + R_(0, 178, 400, 3, c1) + badge(200, 160, 62);
   }
   function shirtsPic(list, bars){
-    const l = list.slice(0, 3), n = l.length, w = 80;
-    return l.map((q, i) => { const x = 200 + (i - (n - 1) / 2) * w; return bust(x, 88, .56, 'us', q.id, {nm:0}) + (bars ? R_(x - 30, 128, 60, 14, '#0d1626', 7, 'stroke="#e8eef5" stroke-width="2"') + R_(x - 27, 131, Math.max(5, 54 * q.st / 100), 8, q.st < 40 ? '#ef4444' : q.st < 70 ? '#f59e0b' : '#22c55e', 4) + T(x, 162, Math.round(q.st) + '%', 16, '#fff') : ''); }).join('');
+    const l = list.slice(0, 3), n = l.length, w = 118, xs = i => 200 + (i - (n - 1) / 2) * w;
+    return l.map((q, i) => bust(xs(i), 112, .84, 'us', q.id)).join('') + (bars ? l.map((q, i) => { const x = xs(i); return R_(x - 46, 166, 92, 26, '#0a1019', 6, 'opacity=".9"') + R_(x - 38, 175, 44, 8, '#ffffff33', 4) + R_(x - 38, 175, Math.max(4, 44 * q.st / 100), 8, q.st < 40 ? '#ef4444' : q.st < 70 ? '#f59e0b' : '#22c55e', 4) + T(x + 26, 185, Math.round(q.st) + '%', 14, '#fff'); }).join('') : '');
   }
   const isMatch = k => MATCHKEYS.has(k) || !!(typeof MTS !== 'undefined' && MTS && typeof LIVE !== 'undefined' && LIVE && liveMine() >= 0);
+  window._art = k => art(k);
   function art(k){ if (!SCENE[k]) return ''; const n = ++uid.n; X = context(); const m = moodOf(k), sg = SIGN[k] || ['chat', '#38bdf8'];
     const best = (ids, no) => (ids || []).filter(i => P(i) && !(no || []).includes(i)).sort((a, b) => pOvr(b) - pOvr(a));
     let pid = WHO ? WHO.pid : k === 'tired' && window.TIRED ? window.TIRED.id : null, body = '';
     if (['press','won','lost','drew'].indexOf(k) >= 0) {
-      body = BG.press() + speaker(m) + R_(40,140,320,60,'#8a5a36',6,'stroke="#f4e3c8" stroke-width="3"') +
-        mic(150,140,28,'#e5334b') + mic(178,136,10,'#ffd400') + mic(222,136,-10,'#22d3ee') + mic(250,140,-28,'#22c55e') + T(200,180,'PRESS CONFERENCE',14,'#fff');
+      body = BG.press() + R_(0, 0, 400, 200, '#0a1019', 0, 'opacity=".38"') + speaker(m) + R_(0, 166, 400, 34, '#101826') + R_(0, 166, 400, 4, X.us.c1) + [[128, '#e5334b', 1], [160, '#ffd400', 1], [240, '#22c55e', -1], [272, '#38bdf8', -1]].map(q => L('M' + q[0] + ' 168Q' + q[0] + ' 152 ' + (q[0] + q[2] * 12) + ' 145', '#3b4659', 3) + '<g transform="rotate(' + q[2] * 52 + ' ' + (q[0] + q[2] * 14) + ' 142)">' + R_(q[0] + q[2] * 14 - 5, 131, 10, 17, '#1b2230', 5) + R_(q[0] + q[2] * 14 - 5.500, 143, 11, 6, q[1], 1.500) + '</g>').join('') + badge(200, 184, 24);
     } else if (k === 'rain' || k === 'snow') body = weatherPic(k === 'snow');
     else if (k === 'crowd' || k === 'crowdsad' || k === 'gfans' || k === 'fans') body = standsPic(k === 'crowdsad' || k === 'fans');
     else if (k === 'tactic' || k === 'teamtalk' && !(X.usIds || []).length) body = planPic();
-    else if (k === 'teamtalk') body = R_(0,0,400,200,'#3b2a20') + [0,1,2,3,4,5,6,7].map(i => R_(i * 50, 0, 48, 200, i % 2 ? '#6b4a30' : '#745236')).join('') + R_(0,14,400,8,'#2a1c14') + R_(0,150,400,14,'#c08a55') + R_(0,164,400,36,'#2a1c14') + best(X.usIds).slice(0, 3).map((id, i) => bust(120 + i * 80, 104, .58, 'us', id, {nm:0})).join('');
-    else if (k === 'scout') body = turf(3.400) + [[0,4,'GK'],[-22,16,'DEF'],[-8,14,'DEF'],[8,14,'DEF'],[22,16,'DEF'],[-14,29,'MID'],[0,31,'MID'],[14,29,'MID'],[-18,43,'ATT'],[18,43,'ATT']].map(q => dotK(q[0], q[1], X.them, '', q[2] === 'GK')).join('') + C(200, 127, 36, '#ffffff22', 'stroke="#e8eef5" stroke-width="7"') + L('M226 153L258 186', '#e8eef5', 11) + (X.themId != null && DB.clubs[X.themId] && DB.clubs[X.themId].crest ? '<image href="' + esc(DB.clubs[X.themId].crest) + '" x="176" y="103" width="48" height="48" onerror="this.remove()"/>' : token(0, 31, X.them, best(X.themIds)[0]));
-    else if (k === 'training' || k === 'camp') { const cone = (x, y) => P_('M' + x + ' ' + y + 'l13 32h-26z', '#ff8a1f', 'stroke="#7a3606" stroke-width="1.500"') + P_('M' + (x - 5) + ' ' + (y + 13) + 'h10l3 7h-16z', '#fff') + R_(x - 17, y + 31, 34, 5, '#d96c0a', 2); body = R_(0,0,400,200,'#2f8a46') + [0,2,4,6].map(i => R_(i * 57, 0, 57, 200, '#2b7f41')).join('') + L('M0 172H400', '#ffffffb0', 3) + '<path d="M104 150Q132 100 160 150T216 150T272 150" fill="none" stroke="#ffe14d" stroke-width="4" stroke-dasharray="9 7"/>' + cone(132, 112) + cone(188, 112) + cone(244, 112) + ball(290, 150, 15) + bust(200, 74, .5, 'us', best(X.usIds)[0], {nm:0}); }
+    else if (k === 'teamtalk') { const l = best(X.usIds).slice(0, 3), z = [l[1], l[2], l[0]], xs = [104, 296, 200]; body = lockers() + z.map((id, i) => id == null ? '' : bust(xs[i], i < 2 ? 118 : 124, i < 2 ? .8 : .92, 'us', id)).join(''); }
+    else if (k === 'scout') { const l = best(X.themIds).slice(0, 3), z = [l[1], l[2], l[0]], xs = [104, 296, 200]; body = panel('#94a3b8', 1, 1) + (X.themId != null && DB.clubs[X.themId] && DB.clubs[X.themId].crest ? '<image href="' + esc(DB.clubs[X.themId].crest) + '" x="120" y="4" width="160" height="160" opacity=".28" onerror="this.remove()"/>' : '') + z.map((id, i) => id == null ? '' : bust(xs[i], i < 2 ? 118 : 124, i < 2 ? .8 : .92, 'them', id)).join(''); }
+    else if (k === 'training' || k === 'camp') body = grounds() + bust(214, 124, .92, 'us', best(X.usIds)[0]) + '<ellipse cx="318" cy="186" rx="22" ry="5" fill="#000" opacity=".22"/>' + ball(318, 168, 17);
     else if (k === 'breath') { const l = (window.midList ? midList() : []).slice().sort((a, b) => a.st - b.st); body = panel('#ef4444') + (l.length ? shirtsPic(l, 1) : battery(200, 92, midPct(), 1.300)); }
-    else if (k === 'tired') { const t = window.TIRED || {}; if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(158, 122, .86, 'us', pid) + battery(268, 90, t.id === pid && t.st != null ? t.st : 35, 1.100); }
-    else if (k === 'captain') { const c = typeof MTS !== 'undefined' && MTS && MTS.capIds && MTS.capIds[1 - liveMine()], id = c != null && P(c) ? c : best(X.themIds)[0]; body = panel('#ef4444') + bust(200, 122, .86, 'them', id, {band:1}) + L('M112 62q-10 -10 0 -20t0 -20M96 74q-10 -10 0 -20t0 -20M288 62q10 -10 0 -20t0 -20M304 74q10 -10 0 -20t0 -20', '#ff5468', 4.500); }
-    else if (k === 'redc') { if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(162, 122, .86, 'us', pid) + R_(252, 50, 44, 64, '#e5173f', 6, 'stroke="#fff" stroke-width="4" transform="rotate(12 274 82)"'); }
+    else if (k === 'tired') { const t = window.TIRED || {}; if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 124, .92, 'us', pid, {m:'sad'}) + strap(140, pid) + battery(290, 88, t.id === pid && t.st != null ? t.st : 35, 1.100); }
+    else if (k === 'captain') { const c = typeof MTS !== 'undefined' && MTS && MTS.capIds && MTS.capIds[1 - liveMine()], id = c != null && P(c) ? c : best(X.themIds)[0]; body = panel('#ef4444', 1) + bust(150, 124, .92, 'them', id, {band:1, m:'angry'}) + strap(150, id) + sign('chat', '#ef4444', 300, 96, 32); }
+    else if (k === 'redc') { if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 124, .92, 'us', pid, {m:'sad'}) + strap(140, pid) + R_(268, 46, 58, 84, '#000', 7, 'opacity=".3" transform="rotate(10 297 90) translate(4 5)"') + R_(268, 46, 58, 84, '#e5173f', 7, 'transform="rotate(10 297 90)"') + P_('M268 46H297V130H268Z', '#fff', 'opacity=".1" transform="rotate(10 297 90)"'); }
     else if (k === 'var') body = panel('#94a3b8') + R_(110,30,180,116,'#0b1220',10,'stroke="#e8eef5" stroke-width="5"') + R_(120,40,160,96,'#2f8a46',4) + L('M222 40L202 136', '#ff2d48', 4) + L('M196 40L176 136', '#3aa0ff', 4) + C(202, 92, 10, X.us.c1, 'stroke="#fff" stroke-width="2.500"') + C(176, 104, 10, X.them.c1, 'stroke="#fff" stroke-width="2.500"') + R_(126,46,46,20,'#0b1220',4) + T(149,61,'VAR',14,'#fff') + R_(188,146,24,18,'#9aa7b8') + R_(150,164,100,9,'#9aa7b8',4);
     else body = boardPic(k);
     if (!body) { /* a story: the player's shirt (or the club) and a sign that says what it is about */
-      if (pid == null && ['talk','cap','swap','bonus','salary'].includes(k)) pid = best(X.usIds)[0]; const p = pid != null && P(pid) && (ABOUT.has(k) || k === 'cap' || k === 'bonus'); body = panel(sg[1]) + (p ? bust(158, 122, .86, 'us', pid) : badge(160, 100, 104)) + sign(sg[0], sg[1], 264, 100, 34);
+      if (pid == null && ['talk','cap','swap','bonus','salary'].includes(k)) pid = best(X.usIds)[0]; const p = pid != null && P(pid) && (ABOUT.has(k) || k === 'cap' || k === 'bonus'); body = panel(sg[1]) + (p ? bust(140, 124, .92, 'us', pid, {m:FEEL(k)}) + strap(140, pid) : badge(140, 100, 128)) + sign(sg[0], sg[1], 300, 100, 36);
     }
     return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + (HEAD[k] ? HEAD[k][0] : k) + '">' + ('<defs>' + kitDef('sg_ku', X.us) + kitDef('sg_kt', X.them) + '</defs>' + body).replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg>'; }
   /* extra details for some coaches, drawn over the common cartoon head */
@@ -10825,7 +10849,7 @@ const SIT = (function(){
   window.coachHeadExtra = coachExtra;
   function coach(cid){ const n = coachOf(cid); if (!n) return ''; const id = 'coach ' + n, l = lookOf(id), k = kitOf(cid);
     const glasses = l.glasses ? '<g fill="none" stroke="#1b1b1b" stroke-width=".9"><rect x="24.6" y="14.8" width="6.2" height="4.6" rx="1.4"/><rect x="33.2" y="14.8" width="6.2" height="4.6" rx="1.4"/><path d="M30.8 16.4h2.4"/></g>' : '';
-    return '<span class="av coach" title="' + esc(n) + '"><svg viewBox="8 2 48 48" aria-hidden="true"><path d="M26.6 28 L37.4 28 L38.2 41 C36 45 28 45 25.8 41Z" fill="' + shade(l.sk, 0.1) + '"/><path d="M9 60 C10 45 17 41 26 39.5 L32 48 L38 39.5 C47 41 54 45 55 60Z" fill="#1c2430"/><path d="M26 39.5 L32 50 L38 39.5 C35 43 29 43 26 39.5Z" fill="#fff"/><path d="M30.8 42.4h2.4l1 7l-2.2 2.4l-2.2 -2.4z" fill="' + k.c1 + '"/><g transform="translate(0 3)">' + headPart(id) + coachExtra(n, id, l) + glasses + '</g></svg></span>'; }
+    return '<span class="av coach" title="' + esc(n) + '"><svg viewBox="8 2 48 48" aria-hidden="true"><path d="M26.6 28 L37.4 28 L38.2 41 C36 45 28 45 25.8 41Z" fill="' + shade(l.sk, 0.1) + '"/><path d="M9 60 C10 45 17 41 26 39.5 L32 48 L38 39.5 C47 41 54 45 55 60Z" fill="#1c2430"/><path d="M26 39.5 L32 50 L38 39.5 C35 43 29 43 26 39.5Z" fill="#fff"/><path d="M30.8 42.4h2.4l1 7l-2.2 2.4l-2.2 -2.4z" fill="' + k.c1 + '"/><g transform="translate(0 3)"><g transform="translate(32 0) scale(.885 1.02) translate(-32 -.4)">' + headPart(id) + coachExtra(n, id, l) + glasses + (window._moodFace && window._coachMood ? window._moodFace(l, window._coachMood(cid)) : '') + '</g></g></svg></span>'; }
   SCENE.sick = () => room(0) + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(320,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'give',m:'sad'}) + bubble(200,30,'Achoo!',82);
   HEAD.sick = ["Болезнь", "Нужен покой"]; OPT.sick = ["🛌", "⚽"];
   SCENE.dad = () => BG.office() + man(120,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'up',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + bubble(200,30,'I\'m a dad!',91);
@@ -10877,7 +10901,7 @@ const SIT = (function(){
   function duel(a, b){
     const tag = (id, x) => R_(x-80,6,160,24,'#fff',12) + T(x,23,esc(pShort(id)),14,'#1c2433');
     TAKEN = new Set(); WHO = null; const n = ++uid.n; X = context();
-    const pic = '<defs>' + kitDef('sg_ku', X.us) + '</defs>' + panel('#ffd34d') + shirt(136, 101, .78, 'us', a) + shirt(264, 101, .78, 'us', b) + G(200, 98, 1, P_('M-21 -15H21V15H-21Z', '#ffd400', 'stroke="#111722" stroke-width="3" stroke-linejoin="round"') + T(0, 9, 'C', 25, '#111'));
+    const pic = '<defs>' + kitDef('sg_ku', X.us) + '</defs>' + panel('#ffd34d', 0, 1) + bust(104, 126, 1, 'us', a) + bust(296, 126, 1, 'us', b) + strap(104, a) + strap(296, b) + G(200, 108, 1, P_('M-21 -15H21V15H-21Z', '#ffd400', 'stroke="#111722" stroke-width="3" stroke-linejoin="round"') + T(0, 9, 'C', 25, '#111'));
     return '<figure class="sit-pic"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Captaincy">' + pic.replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg></figure>';
   }
   function banner(k, pid){ const h = HEAD[k] || ['', ''];
@@ -15312,8 +15336,21 @@ window._wideFix=fix;
 /* heads were as wide as they were tall: slimmer face, slimmer neck */
 (function(){
 const h=headPart;
-headPart=function(id){const o=h.apply(this,arguments);return /^\s*</.test(o)?'<g transform="translate(32 0) scale(.885 1.02) translate(-32 -.4)">'+o+'</g>':o;};
+headPart=function(id){const o=h.apply(this,arguments);if(typeof id==='string'&&id.indexOf('coach ')===0)return o;return /^\s*</.test(o)?'<g transform="translate(32 0) scale(.885 1.02) translate(-32 -.4)">'+o+'</g>':o;};
 })();
+</script>
+<script id="coach-mood">
+/* how a coach looks: from the score while a match is on, from his club's last result otherwise */
+window._coachMood=function(cid){try{
+  const say=(a,b)=>a>b?'happy':a===b?'calm':b-a>=3?'angry':'sad';
+  if(typeof LIVE!=='undefined'&&LIVE){const r=LIVE.items[LIVE.i].res,done=document.querySelector('#lvBtns .btn'),sc=done?r.sc:LIVE.score||[0,0];
+    if(r.H.key===cid||r.A.key===cid){const h=r.H.key===cid;if(done&&r.pens)return say(r.pens[h?0:1],r.pens[h?1:0]);return say(sc[h?0:1],sc[h?1:0]);}}
+  if(!S||!S.md)return 'calm';
+  let last=null;const see=(md,h,a,x,y)=>{if(x!=null&&x>=0&&md<=S.md&&(h===cid||a===cid)&&(!last||md>last[0]))last=[md,h===cid?x:y,h===cid?y:x];};
+  (S.fx||[]).forEach(f=>see(f[0],f[1],f[2],f[3],f[4]));
+  [S.euro,S.uel,S.uecl].forEach(C=>{if(C&&C.lpfx&&C.lpSched)C.lpfx.forEach(f=>see(C.lpSched[f[0]-1],f[1],f[2],f[3],f[4]));});
+  return last?say(last[1],last[2]):'calm';
+}catch(e){return 'calm';}};
 </script>
 <style id="cups-look">
 .cx{display:grid;grid-template-columns:248px minmax(0,1fr);gap:14px;align-items:start}
@@ -15671,6 +15708,7 @@ html body #live.rsx .mt-t .crest{order:-1;width:52px!important;height:52px!impor
 html body #live.rsx .mtn{min-width:0;width:100%;text-align:center!important}
 html body #live.rsx .mtn b{display:block;font:700 15px/1.2 var(--body)!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere}
 html body #live.rsx .mtn small{display:none!important}
+html body #live.rsx .rs-co{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}html body #live.rsx .rs-co em{font:500 13px/1.2 var(--body);color:var(--muted);font-style:normal}html body #live.rsx .rs-co .av{width:38px!important;height:38px!important;flex:none}html body #live.rsx .rs-co .av svg{width:100%!important;height:100%!important}
 html body #live.rsx .mt-score{font:400 50px/1 'T-Bebas','T-Oswald',var(--display)!important;letter-spacing:.03em;white-space:nowrap}
 html body #live.rsx .mt-clock{margin-top:4px!important;font:600 12px/1.3 var(--body)!important;text-align:center}
 html body #live.rsx #lvMvp{padding:0!important;margin:0!important;border:1px solid var(--stroke);border-top:0;border-radius:0 0 12px 12px;background:var(--surface-2)}
@@ -15712,7 +15750,8 @@ html body #live.rsx #lvBtns .btn{width:100%!important;max-width:380px;height:48p
 const fin=liveFinish;
 liveFinish=function(){const r=fin.apply(this,arguments);try{const l=document.getElementById('live');if(l&&document.querySelector('#lvBtns .btn')){l.classList.add('rsx');l.scrollTop=0;
   /* shots, corners and fouls were never simulated: only what really happened stays */
-  l.querySelectorAll('.mstats').forEach(e=>e.remove());}}catch(e){console.warn(e);}return r;};
+  l.querySelectorAll('.mstats').forEach(e=>e.remove());
+  const it=LIVE.items[LIVE.i].res;[it.H.key,it.A.key].forEach((k,i)=>{const b=l.querySelectorAll('.mt-top .mtn')[i],f=coachFace(k);if(b&&f&&!b.querySelector('.rs-co'))b.insertAdjacentHTML('beforeend','<span class="rs-co">'+f+'<em>'+esc(coachOf(k))+'</em></span>');});}}catch(e){console.warn(e);}return r;};
 const st=liveStart;liveStart=function(){document.getElementById('live')?.classList.remove('rsx');return st.apply(this,arguments);};
 })();
 </script>
