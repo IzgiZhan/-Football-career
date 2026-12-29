@@ -3339,7 +3339,7 @@ function userXI(){
     xi = xi.map((id, si) => {
       if (id != null) return id;
       let best = null, bv = -999;
-      roster.forEach(c => { if (used.has(c) || isOut(c)) return; const e = pOvr(c) - tire(c) - 2 * posCost(c, formPos(S.form)[si]); if (e > bv) { bv = e; best = c; } });
+      roster.forEach(c => { if (used.has(c) || isOut(c)) return; const e = pOvr(c) - tire(c) - 2 * posCost(c, formPos(S.form)[si]) - window._offLine(c, formPos(S.form)[si]); if (e > bv) { bv = e; best = c; } });
       if (best != null) used.add(best);
       return best;
     });
@@ -12248,24 +12248,31 @@ html body .mgc .sit-side>.mgrow.evrow{grid-template-columns:1fr!important;grid-a
 <script id="best-auto-pick">
 (function(){
 /* автоподбор: из всех вариантов берём 11 с самым большим суммарным рейтингом с учётом позиции */
-function strongest(){
-  const groups=formGroups(S.form),dps=formPos(S.form),FULL=(1<<11)-1;
-  const ids=(ROSTER[S.club]||[]).filter(id=>P(id)&&!isOut(id));
-  let best=new Array(FULL+1).fill(null);best[0]={v:0,xi:[]};
-  ids.forEach(id=>{
-    /* свежесть важнее: усталость считается в полтора раза (в effOvr она уже вычтена один раз) */
-    /* чужая позиция: обычный штраф из effOvr и ещё половина сверху */
-    const score=groups.map((g,si)=>{const e=effOvr(id,g,dps[si]),off=Math.max(0,pOvr(id)-tire(id)-e);return 1000+e-tire(id)*0.5-off*0.5+(P(id).pos===dps[si]?4:0)-((P(id).pos==='GK')!==(dps[si]==='GK')?100:0);});
-    const next=best.slice();
-    for(let m=0;m<=FULL;m++){const b=best[m];if(!b)continue;
-      for(let si=0;si<11;si++){if(m&(1<<si))continue;const n=m|(1<<si),v=b.v+score[si];
-        if(!next[n]||v>next[n].v){const xi=b.xi.slice();xi[si]=id;next[n]={v:v,xi:xi};}}}
-    best=next;
-  });
-  let top=null,cnt=-1;
-  best.forEach((b,m)=>{if(!b)return;const c=b.xi.filter(x=>x!=null).length;if(c>cnt||c===cnt&&b.v>top.v){top=b;cnt=c;}});
-  return Array.from({length:11},(_,i)=>top.xi[i]!=null?top.xi[i]:null);
+
+/* a man from another line who never plays there: a real defender (midfielder, forward) always goes first */
+window._offLine=(id,slot)=>{const p=P(id);if(p.pos===slot||canPlay(id,slot)||slot==='GK'||p.pos==='GK')return 0;
+  return 10*Math.abs(GORD[grp(id)]-GORD[POS[slot]||'MID']);};
+/* the best eleven for a formation: every man against every place (assignment, exact) */
+function eleven(form){
+  const groups=formGroups(form),dps=formPos(form),ids=(ROSTER[S.club]||[]).filter(id=>P(id)&&!isOut(id)),n=11,m=Math.max(ids.length,11)+0,INF=1e9;
+  const sc=(si,id)=>{const e=effOvr(id,groups[si],dps[si]),off=Math.max(0,pOvr(id)-tire(id)-e);
+    return e-tire(id)*.5-off*.5+(P(id).pos===dps[si]?4:/^(LM\|LW|LW\|LM|RM\|RW|RW\|RM)$/.test(P(id).pos+'|'+dps[si])?4:0)-((P(id).pos==='GK')!==(dps[si]==='GK')?100:0)-window._offLine(id,dps[si]);};
+  const cost=(i,j)=>j<=ids.length?-C[i-1][j-1]:5000,C=groups.map((g,si)=>ids.map(id=>sc(si,id)));
+  const u=Array(n+1).fill(0),v=Array(m+1).fill(0),q=Array(m+1).fill(0),way=Array(m+1).fill(0);
+  for(let i=1;i<=n;i++){q[0]=i;let j0=0;const mv=Array(m+1).fill(INF),us=Array(m+1).fill(false);
+    do{us[j0]=true;const i0=q[j0];let d=INF,j1=0;
+      for(let j=1;j<=m;j++)if(!us[j]){const c=cost(i0,j)-u[i0]-v[j];if(c<mv[j]){mv[j]=c;way[j]=j0;}if(mv[j]<d){d=mv[j];j1=j;}}
+      for(let j=0;j<=m;j++)if(us[j]){u[q[j]]+=d;v[j]-=d;}else mv[j]-=d;
+      j0=j1;}while(q[j0]!==0);
+    do{const j1=way[j0];q[j0]=q[j1];j0=j1;}while(j0);}
+  const xi=Array(n).fill(null);let val=0;
+  for(let j=1;j<=m;j++)if(q[j]){if(j<=ids.length){xi[q[j]-1]=ids[j-1];val+=C[q[j]-1][j-1];}else val-=200;}
+  return {xi,val};
 }
+const strongest=()=>eleven(S.form).xi;
+/* the button: the formation that suits these men best, then the best eleven in it */
+window._bestForm=()=>{let f=S.form,b=eleven(f).val+1;FORMS.forEach(x=>{const w=eleven(x).val-(x[0]==='5'?9:0);if(w>b){b=w;f=x;}});return f;};
+ACT.autoXI=()=>{S.form=window._bestForm();S.lineup=null;UI.selSlot=null;UI.selPid=null;render();};
 const prev=userXI;
 userXI=function(){return S.lineup?prev.apply(this,arguments):strongest();};
 })();
@@ -13835,7 +13842,7 @@ html body .lgh:not(.eu){width:30px;height:30px;object-fit:contain;vertical-align
 <script id="pos-and-penalties">
 (function(){
 /* основная позиция первой, дальше запасные (на экране не показываются) */
-const LIST='virgil van dijk:CB|william saliba:CB|gabriel magalhaes:CB|antonio rudiger:CB|dayot upamecano:CB|jonathan tah:CB|kim min-jae:CB|ronald araujo:CB,RB|pau cubarsi:CB|ruben dias:CB|marquinhos:CB,CDM|willian pacho:CB|dean huijsen:CB|eder militao:CB,RB|andrew robertson:LB|theo hernandez:LB,LM|milos kerkez:LB,LM|alejandro grimaldo:LB,LM,CM|federico dimarco:LM,LB|jeremie frimpong:RB,RM,RW|denzel dumfries:RM,RB|daniel carvajal:RB|dani carvajal:RB|benjamin white:RB,CB|ben white:RB,CB|jurrien timber:RB,CB,LB|riccardo calafiori:LB,CB|josip stanisic:RB,CB|konrad laimer:RB,CDM,CM|serge gnabry:CAM,RW,LW|gabriel martinelli:LW,RW|leandro trossard:LW,ST,CAM|noni madueke:RW,LW|franco mastantuono:RW,CAM|endrick:ST,RW|aleksandar pavlovic:CDM,CM|leon goretzka:CM,CDM|mikel merino:CM,ST|ryan gravenberch:CDM,CM|adam wharton:CM,CDM|tijjani reijnders:CM,CAM'
+const LIST='gerard martin:CB,LB|johan mojica:LB|virgil van dijk:CB|william saliba:CB|gabriel magalhaes:CB|antonio rudiger:CB|dayot upamecano:CB|jonathan tah:CB|kim min-jae:CB|ronald araujo:CB,RB|pau cubarsi:CB|ruben dias:CB|marquinhos:CB,CDM|willian pacho:CB|dean huijsen:CB|eder militao:CB,RB|andrew robertson:LB|theo hernandez:LB,LM|milos kerkez:LB,LM|alejandro grimaldo:LB,LM,CM|federico dimarco:LM,LB|jeremie frimpong:RB,RM,RW|denzel dumfries:RM,RB|daniel carvajal:RB|dani carvajal:RB|benjamin white:RB,CB|ben white:RB,CB|jurrien timber:RB,CB,LB|riccardo calafiori:LB,CB|josip stanisic:RB,CB|konrad laimer:RB,CDM,CM|serge gnabry:CAM,RW,LW|gabriel martinelli:LW,RW|leandro trossard:LW,ST,CAM|noni madueke:RW,LW|franco mastantuono:RW,CAM|endrick:ST,RW|aleksandar pavlovic:CDM,CM|leon goretzka:CM,CDM|mikel merino:CM,ST|ryan gravenberch:CDM,CM|adam wharton:CM,CDM|tijjani reijnders:CM,CAM'
   .split('|').map(x=>{const a=x.split(':');return [a[0],a[1].split(',')];});
 function apply(){
   Object.values(DB.players||{}).forEach(p=>{if(p.pos==='GK')return;
@@ -14488,11 +14495,16 @@ function track(md){
   const m=monthOf(md),key=S.year+'|'+m;
   if(!S.pm||S.pm.y!==S.year)S.pm={y:S.year,k:key,m,base:{},prev:snap(),last:null};
   else if(S.pm.k!==key){
-    const w=nominees(S.pm.base,S.pm.prev)[0];
+    const w=S.pm.done===S.pm.k?null:nominees(S.pm.base,S.pm.prev)[0];
     if(w){S.pm.last={id:w.id,m:S.pm.m};addNews('Player of the Month ('+MONTHS_EN[S.pm.m]+'): '+P(w.id).name+' - '+w.g+' goals, '+w.a+' assists.');}
-    S.pm.base=S.pm.prev;S.pm.k=key;S.pm.m=m;
+    if(S.pm.done!==S.pm.k)S.pm.base=S.pm.prev;S.pm.k=key;S.pm.m=m;
   }
   S.pm.prev=snap();
+  if((md>=S.total||monthOf(md+1)!==m)&&S.pm.done!==key){
+    const w=(md>1&&monthOf(md-1)===m)?nominees(S.pm.base,S.pm.prev)[0]:null;S.pm.done=key;
+    if(w){S.pm.last={id:w.id,m};addNews('Player of the Month ('+MONTHS_EN[m]+'): '+P(w.id).name+' - '+w.g+' goals, '+w.a+' assists.');}
+    S.pm.base=S.pm.prev;
+  }
 }
 const after=afterMatchday;
 afterMatchday=function(md){
@@ -16626,7 +16638,7 @@ const clubBy=n=>Object.values(DB.clubs).find(c=>cname(c.id)===n);
 function said(md){
   const out=[],seen={};
   (S.news||[]).forEach(n=>{if(n.y!==S.year||n.md!==md)return;const t=String(n.text||'');let m,p,c;
-    if((m=t.match(/^Player of the Month \((.+?)\): (.+) - (\d+) goals?, (\d+) assists?/))&&(p=byName(m[2]))&&!seen.pom){seen.pom=1;out.push([70,face('#a16207','Player of the month',m[1]+', '+lname(),p.id,[[m[3],'goal'],[m[4],'assist']].filter(q=>+q[0]).map(q=>q[0]+' '+q[1]+(+q[0]===1?'':'s')).join(', '),'',md)]);}
+    if((m=t.match(/^Player of the Month \((.+?)\): (.+) - (\d+) goals?, (\d+) assists?/))&&(p=byName(m[2]))&&!seen.pom){seen.pom=1;out.push([70,face('#a16207','Player of the month',m[1]+', '+lname(),p.id,m[3]+(+m[3]===1?' goal + ':' goals + ')+m[4]+(+m[4]===1?' assist':' assists'),'',md)]);}
     else if((m=t.match(/^(.+): (.+) win the trophy!/))&&(c=clubBy(m[2])))out.push([100,head('#a16207','Champions',m[1],md)+'<div class="wnx-l">'+clubCrest(c.id,'lg')+'<div><b class="t">'+esc(m[2])+'</b><p>'+esc(m[1])+' winners</p></div></div>'+end]);
     else if((m=t.match(/^(.+) have a new coach: (.+)\.$/))&&(c=clubBy(m[1]))&&pw(c.id)>=80)out.push([55,clubCard('#0f766e','New coach',DB.L[c.league]?DB.L[c.league].name:'',c.id,m[2],'<p>'+esc(m[1])+'</p>',md)]);
     else if((m=t.match(/^(New rich owner|Money crisis) at (.+?)\. (.+)$/))&&(c=clubBy(m[2])))out.push([60,clubCard('#0f766e',m[1]==='Money crisis'?'Money crisis':'New owner',DB.L[c.league]?DB.L[c.league].name:'',c.id,m[2],'<p>'+esc(m[3])+'</p>',md)]);
