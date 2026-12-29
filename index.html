@@ -4170,12 +4170,12 @@ function endSeason(){
   if (champ === S.club) S.trophies.push({y:S.year, name:lname()});
   const cupWon = S.cup && S.cup.winner === S.club, euroWon = [S.euro, S.uel, S.uecl].some(C => C && C.winner === S.club);
   const base = startBudget(S.club) * 0.35;
-  const prize = Math.round((base * (0.6 + 0.8 * (n - pos) / (n - 1)) + (champ === S.club ? base * 0.5 : 0) + (cupWon ? 5 : 0) + (euroWon ? 30 : 0)) * 10) / 10;
+  const prize = Math.round((base * (0.6 + 0.8 * (n - pos) / (n - 1)) + (champ === S.club ? base * 0.5 : 0)) * 10) / 10;
   S.budget = Math.round((S.budget + prize) * 10) / 10;
   const met = pos <= S.objective.target;
   S.fired = !met && pos > S.objective.target + 4 && !cupWon && !euroWon;
   S.lastW = {champ, cup:S.cup ? S.cup.winner : null};
-  S.season = {y:S.year, pos, n, champ, cup:S.cup ? S.cup.winner : null, euro:S.euro ? S.euro.winner : null, uel:S.uel ? S.uel.winner : null, uecl:S.uecl ? S.uecl.winner : null, met, prize, objective:S.objective.text, awards:seasonAwards()};
+  S.season = {y:S.year, pos, n, champ, cup:S.cup ? S.cup.winner : null, euro:S.euro ? S.euro.winner : null, uel:S.uel ? S.uel.winner : null, uecl:S.uecl ? S.uecl.winner : null, met, prize:Math.round((prize + (trophyCash(), Object.keys(S.prz || {}).filter(k => k.indexOf(S.year + '|') === 0).reduce((a, k) => a + S.prz[k], 0))) * 10) / 10, objective:S.objective.text, awards:seasonAwards()};
   S.history.push({y:S.year, club:S.club, league:S.league, pos, n, met});
   seasonExtras(tbl); runSummerTournaments();
   S.euroNext = euroQualifiers(tbl);
@@ -7739,9 +7739,16 @@ function mxRight(it){
   return '<div class="mq-r">' + (d ? '<b>' + (q ? '<u>' + q[1] + '</u> ' + esc(q[2]) : esc(d)) + '</b>' : '') + (v ? '<em>' + esc(v) + '</em>' : '') + '</div>';
 }
 /* the winner and the trophy */
+function trophyCash(C){
+  if (!S) return 0; if (!S.prz) S.prz = {}; const top = ['PL', 'PD', 'SA', 'BL1', 'FL1'].includes(S.league) ? 1 : .35; let own = 0;
+  [['euro', 30], ['uel', 15], ['uecl', 8], ['cup', 8 * top], ['lcup', 3 * top], ['scup', 4 * top]].forEach(q => { const c = S[q[0]]; if (!c) return; const k = S.year + '|' + q[0], due = c.winner === S.club ? Math.round(q[1] * 10) / 10 : 0, was = S.prz[k] || 0;
+    if (due !== was) { S.budget = Math.round((S.budget + due - was) * 10) / 10; S.prz[k] = due; if (S.phase === 'end' && S.season && S.season.y === S.year) S.season.prize = Math.round((S.season.prize + due - was) * 10) / 10; }
+    if (c === C) own = due; });
+  return own;
+}
 function cupWon(C){
   const kind = C === S.euro ? 'ucl' : C === S.uel ? 'uel' : C === S.uecl ? 'uecl' : C === S.scup ? 'scup' : C === S.lcup ? 'lcup' : 'cup';
-  return '<div class="cupwon">' + (window._trDraw || trophySvg)(({scup:'cup', lcup:'cup'})[kind] || kind, 40) + clubCrest(C.winner, 'lg') + '<div><small>Winner</small><b>' + esc(cname(C.winner)) + '</b></div></div>';
+  return '<div class="cupwon">' + trophySvg(kind, 50) + clubCrest(C.winner, 'lg') + '<div><small>Winner</small><b>' + esc(cname(C.winner)) + '</b></div>' + (trophyCash(C) ? '<div class="cwp"><small>Prize money</small><b>' + money(trophyCash(C)) + '</b></div>' : '') + '</div>';
 }
 function liveStart(){
   mtStop();
@@ -10548,7 +10555,7 @@ function recalc(it){
       if(now===S.club)S.trophies.push({y:S.year,name});
       (S.eurHist||[]).forEach(h=>{if(h.y===S.year&&h.key===key)h.winner=now;});
       if(S.phase==='end'&&S.season){
-        const d=((now===S.club?1:0)-(old===S.club?1:0))*(key==='cup'?8:55);
+        const d=((now===S.club?1:0)-(old===S.club?1:0))*0;
         S.season[key]=now;S.season.prize=Math.round((S.season.prize+d)*10)/10;S.budget=Math.round((S.budget+d)*10)/10;
         if(now===S.club)S.fired=false;
       }
@@ -14581,6 +14588,13 @@ html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl :is(t
 .neg .neg-flow{align-items:start!important}.neg .neg-flow .neg-mid{align-self:center!important}.neg .neg-p{gap:8px!important}.neg .neg-p .av{width:84px!important;height:84px!important}
 html body .filters .fq{display:flex;gap:10px;align-items:stretch}html body .filters .fq input{flex:1 1 auto;min-width:0}html body .filters .fq .fqr{flex:none;height:46px!important;margin:0!important;padding:0 18px!important;border-radius:12px!important;font:700 15px/1 var(--body)!important}
 .offcalc .row{flex-wrap:wrap}.offcalc #offerAmt{flex:1 1 110px!important;min-width:110px!important;width:110px!important;font:700 18px/1 var(--body)!important}.offless{margin-left:8px;color:#fb7185}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .evc{display:grid!important;grid-template-columns:20px minmax(0,max-content) max-content!important;column-gap:10px!important;justify-content:start!important}
+html body #live#live.rsx .in .scorers .evcols .evside.r.r .evc{justify-content:end!important}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1{display:grid!important;grid-column:1/-1!important;grid-template-columns:subgrid!important;column-gap:10px!important;width:auto!important}
+html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .en.en{grid-column:2!important}html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .emn.emn{grid-column:3!important;padding-left:8px!important;text-align:right!important;white-space:nowrap}
+@media(max-width:640px){html body #live#live.rsx .in .scorers .evcols .evside.evside .evc{grid-template-columns:16px minmax(0,max-content) max-content!important;column-gap:5px!important}html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1{column-gap:5px!important}html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .emn.emn{padding-left:0!important}}
+.cupwon .trlogo{width:60px!important;height:60px!important;padding:0!important;background:none!important;border-radius:0!important;flex:none;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 5px rgba(255,255,255,.55))}
+.cwp{margin-left:14px;padding-left:28px;border-left:1px solid var(--stroke)}.cupwon .cwp b{color:#ffd34d}
 /* the flag beside the best man never covers his number */
 html body #live#live.rsx .mvprow .av{overflow:visible!important;margin-right:12px!important;width:40px!important;height:40px!important}
 html body #live#live.rsx .mvprow .av .b{width:17px!important;height:12px!important;min-width:0!important;left:auto!important;right:-11px!important;top:auto!important;bottom:-1px!important;border-width:1px!important;transform:none!important;box-sizing:border-box!important}
@@ -14695,8 +14709,8 @@ function auto(){
   const k=[S.slot,S.club,S.year,S.md,l.length,l.reduce((a,b)=>a+b,0),Object.keys(S.out||{}).filter(i=>pClub(+i)===S.club).length].join('|');if(k===last)return;last=k;
   try{S.form=window._bestForm(3);}catch(e){console.warn('auto form',e);}
 }
-const r0=render;render=function(){auto();return r0.apply(this,arguments);};
-const p0=playMatchday;playMatchday=function(){auto();return p0.apply(this,arguments);};
+const r0=render;render=function(){auto();try{trophyCash();}catch(e){}return r0.apply(this,arguments);};
+const p0=playMatchday;playMatchday=function(){auto();const r=p0.apply(this,arguments);try{trophyCash();}catch(e){}return r;};
 try{BTN_IC.mktReset='x';}catch(e){}
 ACT.mktReset=()=>{Object.assign(UI.mkt,{q:'',g:'',sp:'',lg:'',age:'',min:'',max:'',sort:'pot'});render();};
 })();
@@ -16500,7 +16514,7 @@ Object.assign(FIX,{'j.felix':['#5a3f28',165,0,'#e0b084'],'s.mctominay':['#33241a
  'f.dimarco':['#efe6cc',171,2],'n.barella':['#8a6238',160,0],'m.akanji':['#15110e',152,1,'#b57c4e'],'c.augusto':['#6b4a2f',164,1,'#f0cdb0'],'p.sucic':['#4a3222',164,2],'a.bonny':['#120d0a',23,4],'h.calhanoglu':['#17110d',9,1],'p.zielinski':['#6b4a2f',164,1],'j.stones':['#5a3c22',160,1],'h.mkhitaryan':['#241811',164,2],'b.pavard':['#3a2718',155,1],'c.jones':['#15110e',23,1,'#b57c4e'],'y.aurel bisseck':['#120d0a',23,1],'l.henrique':['#15110e',1,1],'j.martinez|Spain':['#241811',164,1],'f.pio esposito':['#2c1d13',160,0]});
 
 /* December 2026: some have let their hair grow, some have cut it */
-Object.assign(FIX,{'d.malen':['#120d0b',3,4,'#9a6a45'],'cucurella':['#1f1510',14,1],'b.silva|Portugal':['#1d1410',9,1,'#e3b48c'],'t.alexander-arnold':['#120d0b',1,4,'#a9714a'],'e.militao':['#120d0b',23,4,'#9a6238'],'e.camavinga':['#120d0b',150,0,'#5f3c2a'],'j.bellingham':['#120d0b',23,1,'#b07a52'],'rodrygo':['#120d0b',23,0,'#8a5a3c'],'a.carreras':['#1d1410',24,0,'#e8bd96'],'b.diaz':['#17110d',167,1,'#d2a077'],'c.jones|England':['#17110d',23,1,'#dfae87'],'m.thuram':['#0f0b09',23,4],'e.haaland':['#cd9a5e',167,0],'c.palmer':['#95693a',166,0],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',141,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
+Object.assign(FIX,{'d.malen':['#120d0b',3,4,'#9a6a45'],'cucurella':['#1f1510',14,1],'b.silva|Portugal':['#1d1410',9,1,'#e3b48c'],'t.alexander-arnold':['#120d0b',1,4,'#a9714a'],'e.militao':['#120d0b',23,4,'#9a6238'],'e.camavinga':['#120d0b',150,0,'#5f3c2a'],'j.bellingham':['#120d0b',23,1,'#b07a52'],'rodrygo':['#120d0b',23,0,'#8a5a3c'],'a.carreras':['#1d1410',24,0,'#e8bd96'],'b.diaz':['#17110d',167,1,'#d2a077'],'l.karl':['#5b3c25',18,0],'c.jones|England':['#17110d',23,1,'#dfae87'],'m.thuram':['#0f0b09',23,4],'e.haaland':['#cd9a5e',167,0],'c.palmer':['#95693a',166,0],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',141,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
 /* from these countries brown or fair hair is rare: without a photo it stays dark */
 const DARKN=/^(Spain|Italy|Portugal|Argentina|Brazil|Uruguay|Paraguay|Chile|Peru|Bolivia|Ecuador|Colombia|Venezuela|Mexico|Morocco|Algeria|Tunisia|Egypt|Libya|Saudi Arabia|Qatar|Iraq|Iran|Jordan|Syria|United Arab Emirates|Turkey|Türkiye|Greece|Cyprus|Albania|Kosovo|Armenia|Georgia|Azerbaijan|Japan|South Korea|Korea Republic|China|Indonesia|Guinea|Guinea-Bissau|Guinea Bissau|Angola|Nigeria|Ghana|Senegal|Mali|Cameroon|Ivory Coast|Cape Verde|Congo|DR Congo|Gabon|Gambia)$/;
 const lm=h=>/^#[0-9a-f]{6}$/i.test(h||'')?parseInt(h.substr(1,2),16)*.3+parseInt(h.substr(3,2),16)*.59+parseInt(h.substr(5,2),16)*.11:0;
