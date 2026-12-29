@@ -16702,6 +16702,14 @@ FACEFIX.unshift(['federico dimarco',{shp:0,big:1}],['nicolo barella',{shp:0,big:
   if(/de bruyne/.test(n))return Object.assign({},L,{skI:0,sk:'#f3c6a6',hc:'#b47a45',st:9,beard:1,brow:'#94582c',flip:false,known:true});
   return L;};})();
 </script>
+<script id="rrahmani-lobotka">
+/* Rrahmani and Lobotka: clearly different faces */
+FACEFIX.unshift(['amir rrahmani',{shp:2,big:1}],['stanislav lobotka',{shp:0,big:1}]);
+(function(){const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id),n=p?String(p.full||p.name||'').toLowerCase():'';
+  if(/rrahmani/.test(n))return Object.assign({},L,{skI:1,sk:'#dfae88',hc:'#17110e',st:28,beard:1,brow:'#17110e',flip:false,known:true});
+  if(/lobotka/.test(n))return Object.assign({},L,{skI:0,sk:'#f2c7a7',hc:'#80593a',st:1,beard:1,brow:'#66452c',flip:false,known:true});
+  return L;};})();
+</script>
 <script id="alvarez-moustache">
 /* Julian Alvarez: thin moustache over light stubble */
 (function(){const prev=headPart;headPart=function(id){const o=prev.apply(this,arguments),p=typeof id==='number'&&P(id);
