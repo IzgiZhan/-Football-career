@@ -5009,7 +5009,7 @@ function headPart(id){
     CAP('.92') + '<path d="M24.4 4.6 C23.4 7 22.8 10 22.6 13 M28.4 3 L27.6 10 M32 2.6 L32 9.6 M35.6 3 L36.4 10 M39.6 4.6 C40.6 7 41.2 10 41.4 13" stroke="' + hl + '" stroke-width=".7" fill="none" opacity=".8"/>',
     '<path d="M21.6 16.5 C21 9 23.6 6 26 5.8 L26 14 Z M42.4 16.5 C43 9 40.4 6 38 5.8 L38 14Z" fill="' + hc + '" opacity=".55"/><path d="M28.6 1.4 C31 .2 33 .2 35.4 1.4 L36 11.6 L28 11.6Z" fill="' + hc + '"/>'
   ][L.st] || (L.st === 99 ? CAP() + curls([[21.6,14,3.2],[20.6,10,4],[22,6,4.4],[25.6,3.4,4.6],[30,2.2,4.6],[35,2.4,4.6],[39.4,4,4.6],[42.4,7,4.2],[43.4,11,3.8],[42.4,14.6,3.2],[27,7,4],[32.5,6.2,4.2],[38,7.4,3.8]]) : L.st === 14 ? CAP() + curls([[23.4,9,3.6],[25.6,4.6,4],[30,2.4,4.2],[35,2.6,4.2],[39.4,5,4],[41,9.4,3.4]]) : CAP());
-  const beard = L.beard === 2 ? '<path d="M21.8 19.5 C22 28 26 33.5 32 33.5 C38 33.5 42 28 42.2 19.5 C41 23.5 38 25 32 25 C26 25 23 23.5 21.8 19.5Z" fill="' + (L.brow || hc) + '" opacity=".92"/><path d="M27.8 25.6 C29 23.6 31 23.4 32 24.2 C33 23.4 35 23.6 36.2 25.6 C34.6 25.1 29.4 25.1 27.8 25.6Z" fill="' + shade(hc, 0.25) + '"/><ellipse cx="32" cy="27" rx="3.6" ry="1.5" fill="' + sk + '"/>'
+  const beard = L.beard === 2 ? '<path d="M21.8 19.5 C22 28 26 33.5 32 33.5 C38 33.5 42 28 42.2 19.5 C41 23.5 38 25 32 25 C26 25 23 23.5 21.8 19.5Z" fill="' + (L.brow || hc) + '" opacity=".92"/><path d="M27.8 25.6 C29 23.6 31 23.4 32 24.2 C33 23.4 35 23.6 36.2 25.6 C34.6 25.1 29.4 25.1 27.8 25.6Z" fill="' + shade(L.brow || hc, 0.1) + '"/><ellipse cx="32" cy="27" rx="3.6" ry="1.5" fill="' + sk + '"/>'
     : L.beard === 1 ? '<path d="M21.8 19.5 C22 28 26 33.5 32 33.5 C38 33.5 42 28 42.2 19.5 C41 23.5 38 25.5 32 25.5 C26 25.5 23 23.5 21.8 19.5Z" fill="' + (L.brow || hc) + '" opacity=".2"/>'
     : L.beard === 4 ? '<path d="M28.6 28 C29.6 33 34.4 33 35.4 28 C34.4 29.6 29.6 29.6 28.6 28Z" fill="' + (L.brow || hc) + '"/>' : '';
   const tilt = (hv >>> 19) % 3 === 0 ? 0.5 : 0;
@@ -16681,17 +16681,30 @@ new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)if(n.nodeT
   return L;};})();
 </script>
 <script id="oblak-alvarez">
-/* Jan Oblak and Julian Alvarez: faces redrawn */
+/* Jan Oblak and Julian Alvarez: matched to the reference photos */
 (function(){const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id),n=p?String(p.full||p.name||'').toLowerCase():'';
-  if(/jan oblak|^j\.? ?oblak$/.test(n))return Object.assign({},L,{skI:1,sk:'#ebc09c',hc:'#35251a',st:0,beard:1,brow:'#2a1c12',flip:false,known:true});
-  if(/juli.n (.* )?[aá]lvarez|^j\.? ?[aá]lvarez$/.test(n))return Object.assign({},L,{skI:1,sk:'#eabb95',hc:'#3f2a1a',st:18,beard:0,brow:'#2e1f14',flip:false,known:true});
+  if(/jan oblak|^j\.? ?oblak$/.test(n))return Object.assign({},L,{skI:1,sk:'#e8b797',hc:'#59402d',st:164,beard:2,brow:'#70442a',flip:false,known:true});
+  if(/juli.n (.* )?[aá]lvarez|^j\.? ?[aá]lvarez$/.test(n))return Object.assign({},L,{skI:1,sk:'#ecbb97',hc:'#34231a',st:18,beard:1,brow:'#3a261a',flip:false,known:true});
   return L;};})();
 </script>
 <script id="dimarco-barella">
-/* Dimarco: no grey moustache, rounder head. Barella: dark hair, short beard, tanned skin */
+/* Dimarco and Barella: matched to the reference photos */
 FACEFIX.unshift(['federico dimarco',{shp:0,big:1}],['nicolo barella',{shp:0,big:1}]);
 (function(){const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id),n=p?String(p.full||p.name||'').toLowerCase():'';
-  if(/federico dimarco|^f\.? ?dimarco$/.test(n))return Object.assign({},L,{st:1,beard:1,brow:'#3a2a1d',flip:false,known:true});
-  if(/barella/.test(n))return Object.assign({},L,{skI:1,sk:'#e6b58e',hc:'#2b1d13',st:0,beard:2,brow:'#2b1d13',flip:false,known:true});
+  if(/federico dimarco|^f\.? ?dimarco$/.test(n))return Object.assign({},L,{skI:1,sk:'#e9b794',hc:'#dcc59a',st:1,beard:2,brow:'#7a4f30',flip:false,known:true});
+  if(/barella/.test(n))return Object.assign({},L,{skI:1,sk:'#edc09c',hc:'#4d3421',st:28,beard:0,brow:'#3d291a',flip:false,known:true});
   return L;};})();
+</script>
+<script id="mctominay-debruyne">
+/* McTominay and De Bruyne: matched to the reference photos */
+(function(){const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id),n=p?String(p.full||p.name||'').toLowerCase():'';
+  if(/mctominay/.test(n))return Object.assign({},L,{skI:0,sk:'#f3c9ab',hc:'#3a281c',st:150,beard:0,brow:'#4a3122',flip:false,known:true});
+  if(/de bruyne/.test(n))return Object.assign({},L,{skI:0,sk:'#f3c6a6',hc:'#b47a45',st:9,beard:1,brow:'#94582c',flip:false,known:true});
+  return L;};})();
+</script>
+<script id="alvarez-moustache">
+/* Julian Alvarez: thin moustache over light stubble */
+(function(){const prev=headPart;headPart=function(id){const o=prev.apply(this,arguments),p=typeof id==='number'&&P(id);
+  if(!p||!/juli.n (.* )?[aá]lvarez|^j\.? ?[aá]lvarez$/.test(String(p.full||p.name||'').toLowerCase()))return o;
+  return o+'<path d="M28.6 24.6 C30 23.7 34 23.7 35.4 24.6 C34 24.7 30 24.7 28.6 24.6Z" fill="#3a261a" opacity=".75"/>';};})();
 </script>
