@@ -13039,7 +13039,7 @@ function rolePick(k){
   const list=roleSquad().filter(id=>k==='cap'||grp(id)!=='GK').sort((a,b)=>(xi.includes(b)-xi.includes(a))||roleScore(k,b)-roleScore(k,a));
   openModal('<h2 style="--rc:'+r[2]+'"><span class="rb">'+ROLE_IC[k]+'</span> '+r[1]+'</h2><div class="rlist" style="--rc:'+r[2]+'">'+
     '<button data-rset="'+k+'" data-id="" title="Auto" aria-label="Auto" class="rauto'+(cur?'':' on')+'"><span class="auto">'+ic('zap')+'</span></button>'+
-    list.map(id=>'<button data-rset="'+k+'" data-id="'+id+'" class="'+(xi.includes(id)?'rxi':'rsub')+(cur===String(id)?' on':'')+'">'+avatar(id)+'<span class="n">'+esc(P(id).name)+'<br><small>'+P(id).pos+'</small></span>'+ovrBadge(roleScore(k,id))+'</button>').join('')+'</div>');
+    list.map(id=>'<button data-rset="'+k+'" data-id="'+id+'" class="'+(xi.includes(id)?'rxi':'rsub')+(cur===String(id)?' on':'')+'">'+avatar(id)+'<span class="n">'+esc(P(id).name)+'<br><small>'+P(id).pos+'</small></span></button>').join('')+'</div>');
 }
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-rpick]');if(t){rolePick(t.dataset.rpick);return;}
@@ -13053,7 +13053,7 @@ document.addEventListener('click',ev=>{
     const tiles=Object.keys(ROLES).map(k=>{
       const r=ROLES[k],id=roleMan(k,xi),cur=String((S.mg&&S.mg[k])||''),chosen=cur&&P(+cur);
       const note=cur&&String(id)===cur?ic('check'):chosen?ic('swap')+' '+esc(pShort(+cur)):ic('zap');
-      return '<button class="rtile" style="--rc:'+r[2]+'" data-rpick="'+k+'"><span class="rl"><span class="rb">'+ROLE_IC[k]+'</span>'+r[1]+'</span>'+(id!=null?avatar(id)+'<b>'+esc(pShort(id))+'</b>':'<b>None</b>')+(id!=null?'<small>'+P(id).pos+' '+ovrBadge(roleScore(k,id))+'</small>':'')+'<small>'+note+'</small></button>';
+      return '<button class="rtile" style="--rc:'+r[2]+'" data-rpick="'+k+'"><span class="rl"><span class="rb">'+ROLE_IC[k]+'</span>'+r[1]+'</span>'+(id!=null?avatar(id)+'<b>'+esc(pShort(id))+'</b>':'<b>None</b>')+'<small class="rnote">'+(id!=null?'<em>'+P(id).pos+'</em>':'')+note+'</small></button>';
     }).join('');
     const cap=roleMan('cap',xi);
     h=h.replace(/(data-pid="(\d+)"[^>]*><span class="hd">)/g,(m,a,id)=>+id===cap?a+'<span class="armb" title="Captain">C</span>':m);
@@ -14370,6 +14370,8 @@ html body #live#live.rsx .mt-clock{margin-top:1px!important}
 }
 html body #live#live.rsx .mvpline{padding:4px 14px!important}
 html body #live#live.rsx .mvprow .av{width:36px!important;height:36px!important}html body #live#live.rsx .mvpr{padding:4px 8px!important;font-size:15px!important}
+.rtile .rnote{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;font-size:13px!important}.rtile .rnote em{font-style:normal;font-weight:700}.rtile .rnote svg{width:16px!important;height:16px!important}
+html body .sqtop{gap:16px!important}html body .sqtop>:not(.ftile){column-gap:16px}
 .sbi.sbi{width:20px!important;height:20px!important;vertical-align:-4px;flex:none;margin:0}
 .evw .pic,#subTip .pic,html body #lvSubs .sxpick .pic{position:relative}
 .evw .pic .sbi,#subTip .pic .sbi,#lvSubs .sxpick .pic .sbi{position:absolute;right:-8px;top:-4px;width:30px!important;height:30px!important;z-index:3;filter:drop-shadow(0 0 0 #000) drop-shadow(0 2px 4px rgba(0,0,0,.5))}
