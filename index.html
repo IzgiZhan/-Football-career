@@ -5417,7 +5417,7 @@ function vCareer(){
   const c = DB.clubs[S.club];
   const top = '<div class="appbar"><div class="wrap"><span class="plate md">' + crest(c.crest, c.short) + '</span><div><div class="club">' + esc(c.disp || c.name || c.short) + '</div><div class="meta">' + seasonLabel(S.year) + ' \u00B7 ' + fmtDate(nowDate()) + '</div></div>' +
     '<div class="navseg">' + seg(TABS, UI.tab === 'league' ? UI.lgView : UI.tab, 'tab') + '</div>' +
-    '<div class="right"><span class="money">' + money(S.budget) + '</span><span id="saveState" class="' + (UI.saveErr ? 'err' : '') + '">' + esc(UI.saveText || '') + '</span><button class="btn sm ghost" data-a="toMenu">Menu</button>' + adminRound() + themeRound() + '</div></div></div>';
+    '<div class="right"><span class="money">' + money(S.budget) + '</span><span id="saveState" class="' + (UI.saveErr ? 'err' : '') + '">' + esc(UI.saveText || '') + '</span><button type="button" class="friendbtn" data-a="playOnline" data-ic="1" aria-label="Play a friend online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/></svg><span>Play online</span></button><button class="btn sm ghost" data-a="toMenu">Menu</button>' + adminRound() + themeRound() + '</div></div></div>';
   const body = {home:vHome, squad:vSquad, market:vMarket, league:vLeague}[UI.tab] || vHome;
   return top + '<main class="wrap">' + body() + '</main>';
 }
@@ -10687,9 +10687,10 @@ const SIT = (function(){
   /* the face says how it went: joy, sorrow, anger, calm */
   const moodFace = (l, m) => {
     if (!m || m === 'calm') return ''; const bd = l.beard === 2, cv = '<ellipse cx="32" cy="27.200" rx="' + (bd ? 4.200 : 4.800) + '" ry="1.900" fill="' + (bd ? l.brow || l.hc : l.sk) + '"/>', br = l.brow || (lum(l.hc) > .45 ? '#6b4a2f' : l.hc), li = shade(l.sk, .45);
-    if (m === 'neutral') return cv + L('M28.700 27.300Q32 26.900 35.300 27.300', '#6b2a22', 1.200);
+    const lips = '<ellipse cx="32" cy="27.200" rx="4.200" ry="1.800" fill="' + l.sk + '"/>';
+    if (m === 'neutral') return lips + P_('M28.800 27Q30.400 25.900 32 26.500Q33.600 25.900 35.200 27Q32 27.600 28.800 27Z', '#a9594c') + P_('M29.200 27.200Q32 27.700 34.800 27.200Q33.800 28.600 32 28.600Q30.200 28.600 29.200 27.200Z', '#c4776a');
     if (m === 'happy') return cv + P_('M27 25.300Q32 27.200 37 25.300Q36 31 32 31Q28 31 27 25.300Z', '#6b1f1a') + P_('M27.700 25.800Q32 27.400 36.300 25.800L35.500 28Q32 29 28.500 28Z', '#fff') + L('M25 21.400Q23.700 22.600 24.800 24.200M39 21.400Q40.300 22.600 39.200 24.200', li, .6);
-    if (m === 'sad') return cv + L('M28 29.300Q32 25 36 29.300', '#6b2a22', 1.300) + L('M24.700 14.600L30 11.600M39.300 14.600L34 11.600', br, 1.300) + L('M29.400 10.200Q32 9.200 34.600 10.200', li, .6) + L('M26.300 21.600Q25 23 25.400 24.800M37.700 21.600Q39 23 38.600 24.800', li, .5);
+    if (m === 'sad') return lips + L('M29 28Q32 26 35 28', '#a9594c', 1.200) + L('M24.700 14.600L30 11.600M39.300 14.600L34 11.600', br, 1.300) + L('M29.400 10.200Q32 9.200 34.600 10.200', li, .6) + L('M26.300 21.600Q25 23 25.400 24.800M37.700 21.600Q39 23 38.600 24.800', li, .5);
     /* anger: red face, brows down to the nose, narrowed eyes, mouth turned down */
     return '<ellipse cx="25.600" cy="21.600" rx="3.300" ry="2.700" fill="#e02020" opacity=".2"/><ellipse cx="38.400" cy="21.600" rx="3.300" ry="2.700" fill="#e02020" opacity=".2"/><ellipse cx="32" cy="10.200" rx="7" ry="2.600" fill="#e02020" opacity=".14"/>' + cv + P_('M27.200 30Q28.300 25.400 32 25.200Q35.700 25.400 36.800 30Q34.500 28.200 32 28.200Q29.500 28.200 27.200 30Z', '#4a0f0d') + L('M27.200 30Q28.300 25.400 32 25.200Q35.700 25.400 36.800 30', shade(l.sk, .55), .6) + L('M24.400 11.600L31 15.300M39.600 11.600L33 15.300', br, 2.100) + L('M31 13V10.600M33 13V10.600', li, .7) + L('M27.200 22.300Q25.600 24 25.800 26.400M36.800 22.300Q38.400 24 38.200 26.400', li, .6);
   };
@@ -12851,17 +12852,31 @@ function screen(h){
   e.innerHTML='<div class="onbox"><div class="onhd"><b>Play a friend</b><button type="button" id="onx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+h+'</div>';
   $o('#onx').onclick=close;
 }
-function sim(a,b){
+function sim(a,b,legs){
   const avg=(t,g)=>{const l=t.xi.filter(p=>g.includes(p.g));return l.length?l.reduce((s,p)=>s+p.r,0)/l.length:60;};
   const T=[a,b].map(t=>{const miss=(11-t.xi.length)*3;return{att:avg(t,['ATT','MID'])-miss,def:avg(t,['DEF','GK','MID'])-miss};});
-  const ev=[],W={ATT:5,MID:2.5,DEF:1,GK:0};
-  for(let m=1;m<=90;m++)for(let s=0;s<2;s++){
+  const W={ATT:5,MID:2.5,DEF:1,GK:0},ev=[],len=[],sum=[0,0];
+  const run=(leg,from,to)=>{for(let m=from;m<=to;m++)for(let s=0;s<2;s++){
     if(Math.random()>Math.max(.2,Math.min(4.2,1.4*Math.exp((T[s].att-T[1-s].def)/14)))/90)continue;
     const xi=[a,b][s].xi;let r=Math.random()*xi.reduce((n,p)=>n+W[p.g],0);
     const who=xi.find(p=>(r-=W[p.g])<0);
-    if(who)ev.push({m,s,n:who.n,i:who.i});
+    if(who){sum[s]++;ev.push({leg,m,s,n:who.n,i:who.i});}
+  }};
+  for(let leg=0;leg<legs;leg++){run(leg,1,90);len.push(90);}
+  const pens=[];
+  if(sum[0]===sum[1]){run(legs-1,91,120);len[legs-1]=120;}
+  if(sum[0]===sum[1]){
+    const order=[a,b].map(t=>t.xi.slice().sort((x,y)=>W[y.g]-W[x.g]));
+    const g=[0,0],k=[0,0],first=Math.random()<.5?0:1;
+    for(let n=0;;n++){
+      const s=(first+n)%2,p=order[s][k[s]%order[s].length],ok=Math.random()<.76;
+      k[s]++;if(ok)g[s]++;pens.push({s,n:p.n,i:p.i,ok});
+      const left=x=>Math.max(0,5-k[x]);
+      if(k[0]<=5&&k[1]<=5&&(g[0]>g[1]+left(1)||g[1]>g[0]+left(0)))break;
+      if(k[0]>=5&&k[0]===k[1]&&g[0]!==g[1])break;
+    }
   }
-  return{t:[a,b],ev,k:Math.random().toString(36).slice(2)};
+  return{t:[a,b],ev,len,pens,legs,k:Math.random().toString(36).slice(2)};
 }
 const face=p=>{try{return typeof p.i==='number'&&P(p.i)&&pShort(p.i)===p.n?avatar(p.i):'';}catch(e){return '';}};
 let again=null;
@@ -12869,19 +12884,35 @@ function play(M){
   clearInterval(timer);clearInterval(clock);
   const POS={GK:'GK',DEF:'DEF',MID:'MID',ATT:'FW'};
   const col=t=>'<div class="onteam"><b>'+esc(t.team)+'</b><small>'+esc(t.coach)+'</small>'+t.xi.map(p=>'<div>'+face(p)+'<i>'+(POS[p.g]||'')+'</i><span>'+esc(p.n)+'</span><em>'+(+p.r)+'</em></div>').join('')+'</div>';
-  screen('<div class="onscore"><b>'+esc(M.t[0].team)+'</b><strong class="sc">0 : 0</strong><b>'+esc(M.t[1].team)+'</b></div><div class="mi">0\'</div><div class="onbar"><u></u></div><div class="gl"></div><div class="two">'+col(M.t[0])+col(M.t[1])+'</div>');
-  const sc=$o('.sc'),mi=$o('.mi'),bar=$o('.onbar u'),gl=$o('.gl');
-  let m=0,shown=0;const score=[0,0];
-  clock=setInterval(()=>{
-    m++;
-    while(shown<M.ev.length&&M.ev[shown].m<=m){
-      const e=M.ev[shown++],s=e.s?1:0;score[s]++;sc.textContent=score[0]+' : '+score[1];
-      const d=document.createElement('div');d.className=s?'r':'l';d.innerHTML=(+e.m)+"' "+face(e)+'<span class="onsc"></span><b>'+score[0]+':'+score[1]+'</b>';d.querySelector('.onsc').textContent=e.n;gl.prepend(d);
-    }
-    mi.textContent=m<90?m+"'":'Full time';bar.style.width=(m/90*100)+'%';
-    if(m>=90){clearInterval(clock);const w=document.createElement('div');w.className='onwin';w.textContent=score[0]===score[1]?'Draw!':(M.t[score[0]>score[1]?0:1].team+' win!');gl.before(w);if(again){const b=document.createElement('button');b.type='button';b.className='onb main';b.textContent='Play again';b.onclick=again;w.after(b);}}
-  },300);
+  screen('<div class="onscore"><b>'+esc(M.t[0].team)+'</b><strong class="sc">0 : 0</strong><b>'+esc(M.t[1].team)+'</b></div><div class="onagg"></div><div class="mi">0\'</div><div class="onbar"><u></u></div><div class="gl"></div><div class="two">'+col(M.t[0])+col(M.t[1])+'</div>');
+  const sc=$o('.sc'),agg=$o('.onagg'),mi=$o('.mi'),bar=$o('.onbar u'),gl=$o('.gl');
+  const two=M.legs===2,total=[0,0],pg=[0,0];let leg=0,m=0,score=[0,0],pi=0;
+  const line=(s,html,name,tail)=>{const d=document.createElement('div');d.className=s?'r':'l';d.innerHTML=html+'<span class="onsc"></span><b>'+tail+'</b>';d.querySelector('.onsc').textContent=name;gl.prepend(d);};
+  const label=t=>(two?(leg?'2nd leg ':'1st leg '):'')+t;
+  const showAgg=()=>{agg.textContent=two?'('+total[0]+' : '+total[1]+')':'';};
+  const finish=()=>{
+    clearInterval(clock);bar.style.width='100%';
+    const p=M.pens.length,x=p?pg:total,w=document.createElement('div');w.className='onwin';
+    mi.textContent=p?'Penalties '+pg[0]+' : '+pg[1]:'Full time';
+    w.textContent=M.t[x[0]>x[1]?0:1].team+' win'+(p?' on penalties!':'!');gl.before(w);
+    if(again){const b=document.createElement('button');b.type='button';b.className='onb main';b.textContent='Play again';b.onclick=again;w.after(b);}
+  };
+  showAgg();
+  const tick=()=>{
+    if(m<M.len[leg]){
+      m++;
+      M.ev.filter(e=>e.leg===leg&&e.m===m).forEach(e=>{const s=e.s?1:0;score[s]++;total[s]++;sc.textContent=score[0]+' : '+score[1];showAgg();line(s,(+e.m)+"' "+face(e),e.n,score[0]+':'+score[1]);});
+      mi.textContent=label(m+"'"+(m>90?' extra time':''));bar.style.width=(m/M.len[leg]*100)+'%';
+    }else if(leg<M.legs-1){
+      line(0,'','End of 1st leg',score[0]+':'+score[1]);leg++;m=0;score=[0,0];sc.textContent='0 : 0';
+    }else if(pi<M.pens.length){
+      const e=M.pens[pi++],s=e.s?1:0;if(e.ok)pg[s]++;mi.textContent='Penalties '+pg[0]+' : '+pg[1];line(s,'<i class="onpen'+(e.ok?' ok':'')+'"></i>'+face(e),e.n,pg[0]+':'+pg[1]);
+    }else finish();
+  };
+  let wait=0;
+  clock=setInterval(()=>{const pen=m>=M.len[leg]&&leg===M.legs-1&&pi<M.pens.length;if(pen&&++wait%4)return;tick();},two?200:300);
 }
+let legs=1;
 function room(code,host){
   if(!window.supabase){screen('<p>No connection to the server. Check the internet and reload.</p>');return;}
   db=db||supabase.createClient('https://vqdtomfkqubbuecsdong.supabase.co','sb_publishable_kYqrAHPObxAfoG2utbDwXw_NFHEnnSE',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'fc-room'}});
@@ -12894,7 +12925,7 @@ function room(code,host){
   ch.on('broadcast',{event:'hello'},({payload:h})=>{
     if(!host||(guest&&guest!==h.id))return;
     if(!h||!h.squad||!Array.isArray(h.squad.xi)||h.squad.xi.length<7)return;
-    if(!match){guest=h.id;foe=h.squad;match=sim(mine,foe);again=()=>{match=sim(mine,foe);send('match',{to:guest,match});play(match);};play(match);}
+    if(!match){guest=h.id;foe=h.squad;match=sim(mine,foe,legs);again=()=>{match=sim(mine,foe,legs);send('match',{to:guest,match});play(match);};play(match);}
     send('match',{to:guest,match});
   }).on('broadcast',{event:'match'},({payload:x})=>{
     if(!host&&x.to===me&&(!match||match.k!==x.match.k)){match=x.match;play(match);}
@@ -12908,7 +12939,8 @@ function room(code,host){
 }
 function menu(){
   close();
-  screen('<button type="button" class="onb main" id="onc">Create room</button><div class="onor">or join with a code</div><div class="onjoin"><input id="oni" maxlength="5" placeholder="Code" aria-label="Room code" autocomplete="off" spellcheck="false"><button type="button" class="onb" id="onj" disabled>Join</button></div>');
+  screen('<div class="onmode">'+[[1,'One match'],[2,'Two legs']].map(x=>'<button type="button" data-ic="1" data-l="'+x[0]+'" class="'+(legs===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div><button type="button" class="onb main" id="onc">Create room</button><div class="onor">or join with a code</div><div class="onjoin"><input id="oni" maxlength="5" placeholder="Code" aria-label="Room code" autocomplete="off" spellcheck="false"><button type="button" class="onb" id="onj" disabled>Join</button></div>');
+  document.querySelectorAll('#onl .onmode button').forEach(b=>b.onclick=()=>{legs=+b.dataset.l;document.querySelectorAll('#onl .onmode button').forEach(x=>x.classList.toggle('on',x===b));});
   $o('#oni').oninput=e=>{$o('#onj').disabled=e.target.value.trim().length!==5;};
   $o('#oni').onkeydown=e=>{if(e.key==='Enter')$o('#onj').click();};
   $o('#onc').onclick=()=>room(Math.random().toString(36).slice(2,7).toUpperCase().padEnd(5,'X'),true);
@@ -16781,11 +16813,7 @@ lookOf=function(id){
 })();
 </script>
 
-<script id="online-home">
-{const home=vHome;
-vHome=function(){return '<button type="button" class="btn primary onhome" data-a="playOnline" data-ic="1">'+ic('ball')+'Play a friend online</button>'+home.apply(this,arguments);};
-if(S&&UI.screen==='career')render();}
-</script>
+
 
 <script id="form-picker">
 function formTile(f, act, on){
@@ -16793,9 +16821,9 @@ function formTile(f, act, on){
   const dot = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="' + (r === 'CDM' ? '#4db5ff' : r === 'CAM' ? '#ffb020' : '#fff') + '"/>';
   let i = 1, d = dot(30, 66, 'GK');
   lines.forEach((cnt, li) => { for (let k = 0; k < cnt; k++, i++) d += dot(60 * (k + 1) / (cnt + 1), 54 - li * 44 / (n - 1) + (pos[i] === 'CDM' ? 5 : pos[i] === 'CAM' ? -5 : 0), pos[i]); });
-  return '<button type="button" class="ftile' + (on ? ' on' : '') + '" data-ic="1" data-a="' + act + '" data-f="' + f + '" aria-label="' + fLabel(f) + '"><svg viewBox="0 0 60 72" aria-hidden="true">' + d + '</svg><b>' + f.split(' ')[0] + '</b></button>';
+  return '<button type="button" class="ftile' + (on ? ' on' : '') + '" data-ic="1" data-a="' + act + '" data-f="' + f + '" aria-label="' + fLabel(f) + '"><svg viewBox="0 0 60 72" aria-hidden="true"><path d="M2 2h56v68H2zM2 36h56M17 2v11h26V2M17 70V59h26v11" fill="none" stroke="rgba(255,255,255,.28)"/><circle cx="30" cy="36" r="8" fill="none" stroke="rgba(255,255,255,.28)"/>' + d + '</svg><b>' + f.split(' ')[0] + '</b></button>';
 }
-ACT.pickForm = () => openModal('<div class="fgrid">' + FORMS.map(f => formTile(f, 'setForm', f === S.form)).join('') + '</div>');
+ACT.pickForm = () => { if (UI.selSlot != null || UI.selPid != null) { UI.selSlot = null; UI.selPid = null; render(); } openModal('<div class="fgrid">' + FORMS.map(f => formTile(f, 'setForm', f === S.form)).join('') + '</div>'); };
 ACT.setForm = d => { S.form = d.f; S.lineup = null; UI.selSlot = null; closeModal(); render(); };
 </script>
 <style id="form-picker-css">
@@ -16810,4 +16838,27 @@ html body #lvForms .ftile{width:62px;flex:none}
 html body #lvForms .ftile svg{max-width:36px}
 html body .btn.onhome{display:flex;width:max-content;min-height:0;height:34px;margin:0 0 10px auto;padding:0 12px;font-size:13px;gap:6px}
 html body .btn.onhome svg{width:16px;height:16px}
+</style>
+
+<style id="form-look">
+html body .fgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding-top:40px}
+@media(max-width:640px){html body .fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html body .fgrid .ftile{padding:8px 6px;border-radius:16px;border:2px solid var(--stroke);transition:border-color .15s}
+html body .fgrid .ftile:hover{border-color:var(--muted)}
+html body .fgrid .ftile.on{border-color:#22c55e;background:rgba(34,197,94,.16)}
+html body .fgrid .ftile svg{max-width:76px;border-radius:10px;background:linear-gradient(#25985a,#1a7442)}
+html body .fgrid .ftile b{font-size:14px}
+html body .appbar .friendbtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--red,#ff0046);color:#fff;font:700 13px var(--body);white-space:nowrap;cursor:pointer}
+.friendbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media(max-width:700px){html body .appbar .friendbtn{width:34px;padding:0;justify-content:center}.friendbtn span{display:none}}
+</style>
+
+<style id="online-mode">
+html body #onl .onmode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+html body #onl .onmode button{height:40px;border-radius:12px;border:2px solid var(--stroke);background:transparent;color:var(--text);font:700 14px var(--body);cursor:pointer}
+html body #onl .onmode button.on{border-color:#22c55e;background:rgba(34,197,94,.16)}
+html body #onl .onagg{font-weight:700;opacity:.75}
+html body #onl .onagg:empty{display:none}
+html body #onl .onpen{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444}
+html body #onl .onpen.ok{background:#22c55e}
 </style>
