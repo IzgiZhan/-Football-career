@@ -13665,6 +13665,29 @@ html body .salebox .salechip>b{margin-left:auto;flex:none}
 @media(max-width:420px){html body .salebox .salechip{flex-basis:100%}}
 html body .btn.onhome{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 14px}.btn.onhome svg{width:20px;height:20px}
 </style>
+<style id="lobby-compact">
+/* compact online room */
+html body #onl>.onbox.onbox.lobby{width:100%!important;max-width:400px!important;padding:12px!important;gap:0}
+html body #onl .lobby .onhd{margin:0 0 8px!important}
+html body #onl .lobby .lbcode{margin:0 0 8px;padding:8px 10px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+html body #onl .lobby .lbcode small{font-size:11px;letter-spacing:.04em;margin:0 0 6px}
+html body #onl .lobby .lbcode span{gap:4px}
+html body #onl .lobby .lbcode u{max-width:32px;padding:4px 0;font-size:21px;border-radius:5px}
+html body #onl .lobby .lbcode u:nth-child(5){margin-left:8px}
+html body #onl .lobby .lbvs{gap:6px;margin:0 0 8px}
+html body #onl .lobby .lbvs>em{font-size:18px}
+html body #onl .lobby .lbteam{min-height:0;gap:4px;padding:10px 6px 8px;border-bottom-width:4px}
+html body #onl .lobby .lbteam>:first-child:not(.lbwait){width:44px!important;height:44px!important;font-size:13px!important}
+html body #onl .lobby .lbteam b{font-size:14px;line-height:1.2}
+html body #onl .lobby .lbteam small{font-size:11px;line-height:1}
+html body #onl .lobby .lbteam strong{font-size:28px}
+html body #onl .lobby .lbteam i{font-size:12px}
+html body #onl .lobby .lbteam .ftile{width:auto;flex-direction:row;gap:6px;padding:4px 8px 4px 4px;border-radius:8px}
+html body #onl .lobby .lbteam .ftile svg{width:22px}
+html body #onl .lobby .lbform{font-size:12px}
+html body #onl .lobby .lbwait{width:30px;height:30px;border-width:3px}
+html body #onl .lobby #lbgo{height:46px!important;min-height:0!important;font-size:17px!important;border-radius:10px!important}
+</style>
 </body>
 </html>
 <style id="evrow-css">
@@ -13991,6 +14014,10 @@ function hairExtra(st,hc,sk,flip){
     case 119: top=cap('.55')+'<g fill="#e8d27a">'+[[25,7,3.2],[28.6,4.4,3.6],[33,3.8,3.8],[37.2,5,3.4],[40,8,2.6],[31,7.4,3],[35.6,7.6,3]].map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+q[2]+'"/>').join('')+'</g>'+L_('M27 6 q2 -2 3 0 M33 5 q2 -2 3 0','#a98f3a',.7); break;
     case 120: top=P_('M20.8 19 C18 4 28 .6 34 1.4 C45 2 45 11 43 19 C42 15 41 13 40 11 L37 14.6 L36.4 10.6 L31 15 L31.4 10.6 L24.6 15.4 L25 11.6 C23 13 21.6 16 20.8 19Z')+L_('M25 9 C28 4 34 3 39 5',hi,.8); break;
     case 121: top=cap()+[[22.6,11],[23,7],[25.6,4],[29,2.4],[33,2],[37,3],[40,5.6],[41.6,9.6],[27,8],[32,6.6],[37,8]].map(q=>L_('M'+q[0]+' '+(q[1]+2)+' l'+((q[0]-32)*.18)+' -3.6',hc,2.5)+'<circle cx="'+(q[0]+(q[0]-32)*.18)+'" cy="'+(q[1]-1.6)+'" r=".6" fill="'+lo+'"/>').join(''); break;
+    case 199: {
+      const fade=P_('M21.5 19 C20.8 12 22.4 8.6 25 7.4 L25.4 11 C24 12.8 23.3 15.4 23.2 19Z M42.5 19 C43.2 12 41.6 8.6 39 7.4 L38.6 11 C40 12.8 40.7 15.4 40.8 19Z',hc,' opacity=".5"');
+      const curls=[[24.2,8.6,2.5],[25.8,5.8,2.7],[28.8,3.8,2.9],[32.4,3.1,2.9],[36,3.8,2.8],[38.8,5.8,2.7],[40,8.6,2.3],[27,8.4,2.7],[30.4,7,3],[34,6.8,3],[37.4,8.2,2.7],[25.6,10.2,1.7],[28.8,10.2,1.8],[32,9.8,1.8],[35.2,10.2,1.8],[38.3,10.2,1.6]];
+      top=fade+C_(curls)+L_('M25 6.6 q1.6-1.8 2.8 0 M29.6 4.4 q1.8-1.8 3 .2 M34.6 4.8 q1.8-1.4 2.8 .6 M27.8 8.6 q1.6-1.8 3 0 M33.2 8 q1.8-1.6 2.8 .4 M37.4 7.6 q1.4-1 2 .6',hi,.65); break; }
   }
   const m=s=>s&&flip?'<g transform="translate(64 0) scale(-1 1)">'+s+'</g>':s;
   return {back:m(back),top:m(top)};
@@ -15432,6 +15459,7 @@ function look0(id){
   const o=Object.assign({},L);if(f[0])o.hc=f[0];if(f[1]!=null){o.st=f[1];o.flip=false;}if(f[2]!=null)o.beard=f[2];if(f[3]){o.sk=f[3];o.skI=Math.max(2,o.skI||0);o.known=true;}if(/^#(d[a-f]|e|f)/.test(f[0]||''))o.brow='#2b1c13';
   return o;
 }
+FIX['g.ramos']=['#15110e',199,0];
 FIX['c.gallagher']=['#1d140f',155,0];
 FIX['d.udogie']=['#120d0b',173,0,'#6f4732'];
 window._looks29=FIX;
