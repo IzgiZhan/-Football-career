@@ -16543,16 +16543,12 @@ html body #modalBody .phead .ovr{width:auto!important;padding:0 10px!important}
 html body .mvpline .mvplab svg{display:none!important}
 </style>
 <style id="made-by">
-/* the owner's nick: the name along the top of every page, on a phone under the page title */
-.edge{position:fixed;left:0;right:0;top:0;height:34px;box-sizing:border-box;z-index:70;pointer-events:none;user-select:none;display:flex;align-items:stretch;justify-content:center;background:#0b1620;border-bottom:1px solid rgba(255,255,255,.12)}
-.nkp{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:0;color:#fff;font:italic 800 20px/1 var(--body);letter-spacing:.03em;isolation:isolate}
-.madeby .nkp{color:var(--text)}.nk .nkp{color:inherit}
-.madeby,.nk{display:none}
-html body .split-l .wordmark{margin-bottom:0!important}
-html body .wm-by{display:block;margin:16px 0 28px 2px}.wm-by .nkp{font-size:26px}
-@media(min-width:1024px){html body{padding-top:34px}html body .appbar{top:34px}html body #themeFab{margin-top:34px}html body #live{top:34px;height:auto}html body #live.live.on .in{min-height:100%!important}html body .split{min-height:calc(100vh - 34px)}}
-@media(max-width:1023px){.edge{display:none}.madeby{display:flex;justify-content:center;margin:0;padding:8px 0 0}.madeby .nkp{height:22px;font-size:16px}
- .appbar .nk{display:block;margin:4px 0 0;line-height:0;font-size:0}.nk .nkp{height:16px;font-size:13.5px}}
+/* the owner's nick: a plain line at the very top of every page, no bar behind it */
+.edge,.madeby{display:flex;justify-content:center;margin:0;padding:6px 0 2px;line-height:1;user-select:none}
+.nkp{color:var(--text);font:italic 800 18px/1.2 var(--body);letter-spacing:.03em}
+/* log-in pages: the nick lies straight on the page, so no strip shows above it */
+body:has(.split) .edge{position:absolute;left:0;right:0;top:0;z-index:70;pointer-events:none}body:has(.split) .edge .nkp{color:#fff}
+@media(max-width:1023px){body:has(.split) .split-l{padding-top:36px!important}}
 </style>
 <script id="made-by-js">
 /* the owner's nick stands on every page */
@@ -16560,11 +16556,9 @@ html body .wm-by{display:block;margin:16px 0 28px 2px}.wm-by .nkp{font-size:26px
 const ME='Izgi_Zhan',LINE='<span class="nkp">'+ME+'</span>';
 document.title='Football Career \u00B7 '+ME;
 [['author',ME],['description','Football Career, '+ME]].forEach(([n,c])=>{let m=document.querySelector('meta[name="'+n+'"]');if(!m){m=document.createElement('meta');m.name=n;document.head.append(m);}m.content=c;});
-{const e=document.createElement('div');e.className='edge';e.innerHTML=LINE;document.body.append(e);}
+{const e=document.createElement('div');e.className='edge';e.innerHTML=LINE;document.body.prepend(e);}
 function sign(){
   const app=document.getElementById('app');if(!app)return;
-  const w=app.querySelector('.split-l .wordmark');if(w&&!w.parentNode.querySelector('.wm-by'))w.insertAdjacentHTML('afterend','<div class="wm-by">'+LINE+'</div>');
-  const cb=app.querySelector('.appbar .club');if(cb&&!cb.querySelector('.nk'))cb.insertAdjacentHTML('beforeend','<span class="nk">'+LINE+'</span>');
   const lv=document.getElementById('live'),b=lv&&lv.classList.contains('on')&&document.getElementById('liveBody');if(b&&!lv.querySelector('.madeby'))b.insertAdjacentHTML('beforebegin','<div class="madeby">'+LINE+'</div>');
 }
 const rn=render;render=function(){const r=rn.apply(this,arguments);try{sign();}catch(e){console.warn(e);}return r;};
@@ -16702,4 +16696,11 @@ vHome=function(){
 /* decision windows and the transfer window */
 new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)if(n.nodeType===1&&!n.classList.contains('dtx')){const r=n.closest('#sit,#modal');const s=r||(n.querySelector&&n.querySelector('#sit'));if(s)try{window.dressText(s);}catch(e){console.error(e);}}}).observe(document.body,{childList:true,subtree:true});
 })();
+</script>
+<script id="hall-cunha">
+/* Lewis Hall: light brown hair; Matheus Cunha: a slightly lighter skin tone */
+(function(){const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id),n=p?String(p.full||p.name||'').toLowerCase():'';
+  if(/^(lewis|l\.?) ?hall$/.test(n))return Object.assign({},L,{hc:'#96693c',brow:'#6e4a2a',known:true});
+  if(/matheus cunha|^m\.? cunha$/.test(n)&&p.pos!=='GK')return Object.assign({},L,{sk:'#b9855f',known:true});
+  return L;};})();
 </script>
