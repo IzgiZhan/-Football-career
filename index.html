@@ -1700,7 +1700,9 @@ function timeNow(){ const d = new Date(); return String(d.getHours()).padStart(2
 const POS = {GK:'GK', CB:'DEF', LB:'DEF', RB:'DEF', CDM:'MID', CM:'MID', CAM:'MID', LM:'MID', RM:'MID', LW:'ATT', RW:'ATT', ST:'ATT'};
 const GROUP_EN = {GK:'Goalkeepers', DEF:'Defenders', MID:'Midfielders', ATT:'Forwards'};
 const GORD = {GK:0, DEF:1, MID:2, ATT:3};
-const FORMS = ['4-3-3','4-2-3-1','4-4-2','4-1-4-1','3-5-2','3-4-3','5-3-2'];
+const FORMS = ['4-3-3','4-2-3-1','4-4-2','4-1-4-1','3-5-2','3-4-3','5-3-2','4-5-1','4-4-1-1','4-3-2-1','3-4-2-1','5-4-1','5-2-3','4-3-3 CAM','4-4-2 CDM','4-4-2 CDM CAM','3-5-2 CDM','5-3-2 CAM'];
+const VARMID = {'4-3-3 CAM':['CM','CAM','CM'], '4-4-2 CDM':['LM','CDM','CDM','RM'], '4-4-2 CDM CAM':['LM','CDM','CAM','RM'], '3-5-2 CDM':['LM','CM','CDM','CM','RM'], '5-3-2 CAM':['CM','CAM','CM']};
+const fLabel = f => { const pos = formPos(f), t = ['CDM','CAM'].map(r => { const n = pos.filter(x => x === r).length; return n ? (n > 1 ? n + ' ' : '') + r : ''; }).filter(Boolean).join(', '); return f.split(' ')[0] + (t ? ' (' + t + ')' : ''); }
 const CUP_NAMES = {PL:'FA Cup', PD:'Copa del Rey', BL1:'DFB-Pokal', SA:'Coppa Italia', FL1:'Coupe de France', TSL:'Turkish Cup', SPL:"King's Cup", KPL:'Kazakhstan Cup', PPL:'Taça de Portugal', DED:'KNVB Cup', BEL:'Belgian Cup', SCO:'Scottish Cup', MLS:'US Open Cup'};
 const FIRST = ['Luca','Mateo','Noah','Leo','Adam','Theo','Rafael','Diego','Hugo','Elias','Jonas','Milan','Nico','Tomas','Ilya','Arman','Daniyar','Samuel','Lucas','Gabriel','Enzo','Marco','Victor','Oscar','Kai','Ibrahim','Yusuf','Amir','Felix','Jan','Alikhan','Timur','Emil','Bruno','Xavi','Ahmed'];
 const LAST = ['Silva','Moreau','Bauer','Rossi','Novak','Jensen','Costa','Fischer','Garcia','Kovac','Dubois','Hughes','Ward','Ortega','Lindqvist','Sato','Mensah','Diallo','Ivanov','Petrov','Bekov','Santos','Ferreira','Vidal','Keller','Morgan','Bennett','Duarte','Hofmann','Zhumabayev','Seitkali','Marten','Lovren','Halilovic','Okafor','Nunez'];
@@ -3229,7 +3231,7 @@ function movePlayer(id, to){
 function cacheCheck(){ if (_cv !== CACHE.v) { _cv = CACHE.v; _str = {}; _xi = {}; } }
 
 /* ---------- Line-ups and team strength ---------- */
-const formLines = f => f.split('-').map(Number);
+const formLines = f => f.split(' ')[0].split('-').map(Number);
 function formGroups(f){
   const L = formLines(f), g = ['GK'];
   L.forEach((n, i) => { const G = i === 0 ? 'DEF' : i === L.length - 1 ? 'ATT' : 'MID'; for (let k = 0; k < n; k++) g.push(G); });
@@ -3241,7 +3243,8 @@ function formPos(f){
   L.forEach((n, i) => {
     if (i === 0) out.push(...(n === 3 ? ['CB','CB','CB'] : n === 5 ? ['LB','CB','CB','CB','RB'] : ['LB','CB','CB','RB']));
     else if (i === L.length - 1) out.push(...(n === 1 ? ['ST'] : n === 2 ? ['ST','ST'] : ['LW','ST','RW']));
-    else { const o = MIDP[n] || MIDP[3]; out.push(...(o[mids > 1 && n === 3 ? 1 : 0] || o[0])); mi++; }
+    else if (VARMID[f]) out.push(...VARMID[f]);
+    else { const o = MIDP[n] || MIDP[3]; out.push(...(mi > 0 && n < 3 ? Array(n).fill('CAM') : o[mi > 0 && n === 3 ? 1 : 0] || o[0])); mi++; }
   });
   return out;
 }
@@ -5671,7 +5674,7 @@ function vSquad(){
   const roster = (ROSTER[S.club] || []).slice(), xiIds = xi.filter(x => x != null), bench = benchFor(roster, xi), taken = new Set(xiIds.concat(bench));
   const byPos = (a, b) => GORD[grp(a)] - GORD[grp(b)] || pOvr(b) - pOvr(a);
   const res = roster.filter(id => !taken.has(id)).sort((a, b) => (isOut(a) ? 1 : 0) - (isOut(b) ? 1 : 0) || byPos(a, b));
-  const forms = FORMS.map(f => '<option ' + (f === S.form ? 'selected' : '') + '>' + f + '</option>').join('');
+  const forms = FORMS.map(f => '<option value="' + f + '" ' + (f === S.form ? 'selected' : '') + '>' + fLabel(f) + '</option>').join('');
   const selId = UI.selPid != null ? UI.selPid : (UI.selSlot != null ? xi[UI.selSlot] : null);
   const sellBtn = selId != null && P(selId) ? '<button class="btn sm primary" data-a="player" data-id="' + selId + '">Info &amp; sell</button>' : '';
   const sel = UI.selSlot != null || UI.selPid != null ? '<div class="selbar">' + ic('swap') + '<span>' + (selId != null && P(selId) ? esc(P(selId).name) : 'Spot') + '</span>' + sellBtn + '<button class="x2" data-a="clearSel" aria-label="Cancel">' + ic('x') + '</button></div>' : '';
@@ -5876,7 +5879,7 @@ function vMarket(){
   const gOpts = '<option value="">All positions</option>' + ['GK','DEF','MID','ATT'].map(g => '<option value="' + g + '" ' + (m.g === g ? 'selected' : '') + '>' + GROUP_EN[g] + '</option>').join('');
   const listed = Object.keys(S.listed).map(Number).filter(id => pClub(id) === S.club);
   return '<div class="banner ' + (windowOpen() ? 'open' : 'closed') + '"><span class="dot"></span><div class="bn"><b>' + esc(windowText()) + '</b><span class="small muted">' + esc(fmtDate(nowDate())) + '</span></div><span class="money bchip">\uD83D\uDCB0 ' + money(S.budget) + '</span></div>' +
-    (listed.length ? '<div class="salebox"><span class="slbl">\uD83C\uDFF7\uFE0F For sale</span>' + listed.map(id => '<button class="salechip" data-a="player" data-id="' + id + '">' + avatar(id) + '<span>' + esc(pShort(id)) + '</span><b>' + pOvr(id) + '</b></button>').join('') + '</div>' : '') +
+    (listed.length ? '<div class="salebox" style="--c:' + Math.ceil(listed.length / Math.ceil(listed.length / 5)) + '"><span class="slbl">\uD83C\uDFF7\uFE0F For sale</span>' + listed.map(id => '<button class="salechip" data-a="player" data-id="' + id + '">' + avatar(id) + '<span>' + esc(pShort(id)) + '</span><b>' + pOvr(id) + '</b></button>').join('') + '</div>' : '') +
     recentXfers() +
     '<div class="filters">' + '<div class="fq"><input data-f="q" type="search" placeholder="Search player by name" aria-label="Search player by name" autocomplete="off" spellcheck="false" value="' + esc(m.q) + '"></div>' +
             '<div><label class="lbl">Position</label><select data-f="g">' + gOpts + '</select></div>' +
@@ -7434,7 +7437,7 @@ function liveStart(){
     '<div class="mt-top" style="--hc:' + keyColor(r.H.key) + ';--ac:' + keyColor(r.A.key) + '">' + team(r.H.key, 0) + '<div class="mt-mid"><div class="mt-score" id="lvScore">0-0</div><div class="mt-clock" id="lvClock">0\u2032</div></div>' + team(r.A.key, 1) + '</div>' +
     '<div class="mt-prog"><i id="lvBar"></i></div><div class="mt-pk" id="lvPk"></div>' +
     '<div class="mt-stage" id="lvStage"><canvas id="lvCv"></canvas><div class="mt-ov" id="lvOv"><div class="mt-bn" id="lvBn"></div>' + intro + '</div></div>' +
-    '<div class="mt-tick" id="lvTick"></div>' + (liveMine() >= 0 ? '<div id="lvForms" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0;justify-content:safe center">' + FORMS.map(f => '<button class="btn sm' + (f === (liveMine() ? r.A.form : r.H.form) ? ' primary' : '') + '" data-a="liveForm" data-f="' + f + '">' + f + '</button>').join('') + '</div>' : '') + '<div class="mt-ctl" id="lvCtl"><button class="btn sm" data-ic="1" data-a="liveMute" id="lvMute" title="Sound">' + sqIc(MTA.muted ? 'mute' : 'sound') + '</button><button class="btn sm" data-ic="1" data-a="livePause" title="Pause / play">' + sqIc('pause') + '</button>' + (liveMine() >= 0 ? '<button class="btn sm primary" data-ic="1" data-a="liveSubs" title="Lineup and substitutions">\u21C5 Lineup</button>' : '') + '<button class="btn sm" data-ic="1" data-a="liveFast" id="lvSpd" title="Speed">\u00D7' + LIVE.speed + '</button></div>' + '<div id="lvMvp"></div></div>' +
+    '<div class="mt-tick" id="lvTick"></div>' + (liveMine() >= 0 ? '<div id="lvForms" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 0;justify-content:safe center">' + FORMS.map(f => '<button class="btn sm' + (f === (liveMine() ? r.A.form : r.H.form) ? ' primary' : '') + '" data-a="liveForm" data-f="' + f + '">' + fLabel(f) + '</button>').join('') + '</div>' : '') + '<div class="mt-ctl" id="lvCtl"><button class="btn sm" data-ic="1" data-a="liveMute" id="lvMute" title="Sound">' + sqIc(MTA.muted ? 'mute' : 'sound') + '</button><button class="btn sm" data-ic="1" data-a="livePause" title="Pause / play">' + sqIc('pause') + '</button>' + (liveMine() >= 0 ? '<button class="btn sm primary" data-ic="1" data-a="liveSubs" title="Lineup and substitutions">\u21C5 Lineup</button>' : '') + '<button class="btn sm" data-ic="1" data-a="liveFast" id="lvSpd" title="Speed">\u00D7' + LIVE.speed + '</button></div>' + '<div id="lvMvp"></div></div>' +
     '<ul class="evs" id="lvEv"></ul><div id="lvAfter"></div><div class="actions" style="justify-content:center;margin-top:18px" id="lvBtns"></div>';
   const lv = $('#live'); lv.classList.remove('ucl'); lv.removeAttribute('data-t'); lv.classList.add('on'); lv.scrollTop = 0;
   mtInit(r, it);
@@ -10801,7 +10804,7 @@ const SIT = (function(){
   }
   /* the plan before the match: our eleven in the chosen formation */
   function planPic(){
-    const f = String((S && S.form) || '4-3-3').split('-').map(Number), ids = (X.usIds || []).filter(i => P(i)), left = new Set(ids), take = g => { const id = [...left].find(i => grp(i) === g); const r = id != null ? id : [...left].find(i => grp(i) !== 'GK'); left.delete(r); return r; };
+    const f = formLines(String((S && S.form) || '4-3-3')), ids = (X.usIds || []).filter(i => P(i)), left = new Set(ids), take = g => { const id = [...left].find(i => grp(i) === g); const r = id != null ? id : [...left].find(i => grp(i) !== 'GK'); left.delete(r); return r; };
     const rows = [[1, 'GK']].concat(f.map((n, i) => [n, i === 0 ? 'DEF' : i === f.length - 1 ? 'ATT' : 'MID']));
     return turf(3.400) + rows.map((r, i) => Array.from({length:r[0]}, (_, j) => { const id = take(r[1]), y = 47 - i * (42 / (rows.length - 1)), x = r[0] === 1 ? 0 : -27 + 54 * (j + (r[0] < 4 ? .5 : 0)) / (r[0] < 4 ? r[0] : r[0] - 1); return token(x, y, X.us, id, r[1] === 'GK'); }).join('')).join('');
   }
@@ -12911,13 +12914,14 @@ function menu(){
   $o('#onc').onclick=()=>room(Math.random().toString(36).slice(2,7).toUpperCase().padEnd(5,'X'),true);
   $o('#onj').onclick=()=>{const c=$o('#oni').value.trim().toUpperCase();if(c.length===5)room(c,false);};
 }
-setInterval(()=>{
-  if(!S)return;
-  const at=document.querySelector('.card.roles')||(document.querySelector('[data-a="playFriendly"]')||{}).parentNode;
-  if(!at||document.getElementById('onopen'))return;
-  const b=document.createElement('button');b.id='onopen';b.type='button';b.className='btn primary';b.textContent='Play a friend online';b.style.margin='8px';b.onclick=menu;
-  at.parentNode.insertBefore(b,at);
-},700);
+ACT.playOnline=()=>{
+  if(S)return menu();
+  let last=(UI.saves||[])[0];
+  if(!last)try{last=JSON.parse(store.get('fc:last')||'null');}catch(e){}
+  if(!last){toast('Start a career first to get a squad');return;}
+  toast('Loading\u2026');
+  loadCareer(last.slot).then(()=>{render();menu();}).catch(e=>toast(e.message));
+};
 })();
 </script>
 <style id="calm-goal">
@@ -13699,6 +13703,16 @@ html body .h2 .h2grid>.card.h2c{align-self:start!important;height:auto!important
 html body .h2 .h2grid>.card>.tbl{height:auto!important;flex:0 0 auto!important}
 html body .wnews{position:relative;z-index:1;clear:both}
 </style>
+<style id="sale-even">
+html body .salebox{display:flex;flex-wrap:wrap;gap:10px;padding:14px}
+html body .salebox .slbl{flex:0 0 100%;margin:0}
+html body .salebox .salechip{flex:1 1 calc((100% - (var(--c) - 1) * 10px) / var(--c));min-width:0;justify-content:flex-start}
+html body .salebox .salechip>span:not(.av){flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .salebox .salechip>b{margin-left:auto;flex:none}
+@media(max-width:700px){html body .salebox .salechip{flex-basis:calc(50% - 5px)}}
+@media(max-width:420px){html body .salebox .salechip{flex-basis:100%}}
+html body .btn.onhome{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 14px}.btn.onhome svg{width:20px;height:20px}
+</style>
 </body>
 </html>
 <style id="evrow-css">
@@ -14132,7 +14146,7 @@ liveSubRender=function(){
   draw.apply(this,arguments);
   const U=LIVE&&LIVE.sub,at=document.querySelector('#lvSubs .sxclub');if(!U||!at||!MTS)return;
   const it=LIVE.items[LIVE.i],form=MTS.r[U.s?'A':'H'].form,bar=document.createElement('div');bar.className='tacbar';
-  bar.innerHTML='<label>Formation <select>'+FORMS.map(f=>'<option'+(f===form?' selected':'')+'>'+f+'</option>').join('')+'</select></label>';
+  bar.innerHTML='<label>Formation <select>'+FORMS.map(f=>'<option value="'+f+'"'+(f===form?' selected':'')+'>'+fLabel(f)+'</option>').join('')+'</select></label>';
   bar.onclick=e=>e.stopPropagation();
   bar.querySelector('select').onchange=e=>{liveFormation(e.target.value);liveSubRender();};
   at.after(bar);
@@ -16765,4 +16779,10 @@ lookOf=function(id){
   return c[id]?Object.assign({},L,c[id]):L;
 };
 })();
+</script>
+
+<script id="online-home">
+{const home=vHome;
+vHome=function(){return '<button type="button" class="btn primary onhome" data-a="playOnline" data-ic="1">'+ic('ball')+'Play a friend online</button>'+home.apply(this,arguments);};
+if(S&&UI.screen==='career')render();}
 </script>
