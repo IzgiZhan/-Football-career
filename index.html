@@ -6470,7 +6470,7 @@ function* mtGAttack(mt, s, shooter, assister, pref){
   mt.pt = 99; mtFree(mt); mt.poss = s;
   const others = mtOn(mt, s).filter(p => !p.gk && p.state === 'on' && !p.lie && p !== shooter && p !== assister);
   const mids = others.filter(p => mtBand(p.pos) >= 2 && mtBand(p.pos) <= 4);
-  const starter = mtNear(mids.length ? mids : others.length ? others : [shooter], ball)[0];
+  const fwd_ = (l, k) => l.filter(p => (p.y - ball.y) * dir > (k || -2)), own_ = ball.hold && ball.hold.s === s && !ball.hold.gk ? ball.hold : null, starter = own_ || mtNear(fwd_(mids).length ? fwd_(mids) : fwd_(others).length ? fwd_(others) : [shooter], ball)[0];
   let style = pref;
   if (!style) {
     const r = R();
@@ -6478,20 +6478,20 @@ function* mtGAttack(mt, s, shooter, assister, pref){
     else style = mtBand(shooter.pos) >= 4 ? (r < 0.6 ? 'solo' : r < 0.95 ? 'counter' : 'long') : mtBand(shooter.pos) <= 1 ? 'corner' : (r < 0.04 ? 'long' : 'solo');
   }
   // 1) the ball is won / recycled in midfield
-  if (style === 'counter') { const deep = mtNear(others.filter(p => mtBand(p.pos) <= 2), mtG(MT_W / 2, goalV - dir * 70))[0] || starter; mtBallTo(mt, deep.x, deep.y, 0.4, 0, deep); yield 0.5; }
-  else if (starter && starter !== shooter) { mtBallTo(mt, starter.x, starter.y, 0.35, 0, starter); yield 0.4; }
-  const mid = mtNear(others.filter(p => p !== starter && mtBand(p.pos) >= 2 && mtBand(p.pos) <= 4), mtG(MT_W / 2, goalV))[0] || starter;
+  if (style === 'counter') { if (starter !== own_) { mtBallTo(mt, starter.x, starter.y, 0.4, 0, starter); yield 0.5; } }
+  else if (starter && starter !== shooter && starter !== own_) { mtBallTo(mt, starter.x, starter.y, 0.35, 0, starter); yield 0.4; }
+  const near_ = Math.abs(goalV - ball.y), mid = mtNear(fwd_(others, 3).filter(p => p !== starter && mtBand(p.pos) >= 2 && mtBand(p.pos) <= 4), mtG(MT_W / 2, goalV))[0] || starter;
   if (mid && mid !== starter && style !== 'counter') { mtBallTo(mt, mid.x, mid.y, 0.45, 0.4, mid); yield 0.55; }
   const spare = others.filter(p => p !== mid && p !== starter);
   /* the credited assister has to play the last pass: he moves up and gets the ball first (crosses and corners already go through him) */
   if (assister && assister !== shooter && style !== 'cross' && style !== 'corner') {
-    assister.go = mtG(mtCX(assister.x), goalV - dir * 28); yield 0.7;
+    assister.go = mtG(mtCX(assister.x), goalV - dir * Math.max(16, Math.min(28, near_ - 5))); yield 0.7; for (let i = 0; i < 14 && Math.hypot(assister.x - assister.go.x, assister.y - assister.go.y) > 5; i++) yield 0.12;
     mtBallTo(mt, assister.go.x, assister.go.y, 0.5, 0.4, assister); yield 0.7;
   }
   // 2) the pattern
   if (style === 'cross') {
     const w = assister || mtNear(others.filter(p => Math.abs(p.x - MT_W / 2) > 14), ball)[0] || mid || shooter, sx = w.x < MT_W / 2 ? 5.5 : MT_W - 5.5;
-    mtBallTo(mt, w.x, w.y, 0.5, 0.4, w); w.go = mtG(sx, goalV - dir * 30); yield 0.6;
+    mtBallTo(mt, w.x, w.y, 0.5, 0.4, w); w.go = mtG(sx, goalV - dir * Math.max(15, Math.min(30, near_ - 3))); yield 0.6;
     w.go = mtG(sx, goalV - dir * 15); shooter.go = mtG(mtCX(MT_W / 2 + (w.x < MT_W / 2 ? 3 : -3) + (R() - 0.5) * 3), goalV - dir * 10);
     spare.slice(0, 2).forEach((p, i) => { p.go = mtG(mtCX(MT_W / 2 + (i ? 8 : -8) + (R() - 0.5) * 3), goalV - dir * (13 + i * 2)); });
     mtMark(mt, s, [shooter.go].concat(spare.slice(0, 2).map(p => p.go))); yield 1.3; for (let i = 0; i < 25 && Math.hypot(shooter.x - shooter.go.x, shooter.y - shooter.go.y) > 4; i++) yield 0.15;
@@ -10834,12 +10834,12 @@ const SIT = (function(){
     else if (k === 'training' || k === 'camp') body = grounds() + bust(214, 134, .68, 'us', best(X.usIds)[0], {f:184}) + '<ellipse cx="318" cy="186" rx="22" ry="5" fill="#000" opacity=".22"/>' + football(318, 170, 14);
     else if (k === 'breath') { const l = (window.midList ? midList() : []).slice().sort((a, b) => a.st - b.st); body = panel('#ef4444') + (l.length ? shirtsPic(l, 1) : battery(200, 92, midPct(), 1.300)); }
     else if (k === 'tired') { const t = window.TIRED || {}; if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 134, .68, 'us', pid, {m:'sad'}) + strap(140, pid) + battery(290, 88, t.id === pid && t.st != null ? t.st : 35, 1.100); }
-    else if (k === 'captain') { const c = typeof MTS !== 'undefined' && MTS && MTS.capIds && MTS.capIds[1 - liveMine()], id = c != null && P(c) ? c : best(X.themIds)[0]; body = panel('#ef4444', 1) + bust(150, 134, .68, 'them', id, {band:1, m:'angry'}) + strap(150, id) + sign('chat', '#ef4444', 284, 104, 30); }
+    else if (k === 'captain') { const c = typeof MTS !== 'undefined' && MTS && MTS.capIds && MTS.capIds[1 - liveMine()], id = c != null && P(c) ? c : best(X.themIds)[0]; body = panel('#ef4444', 1) + bust(200, 134, .68, 'them', id, {band:1, m:'angry'}) + strap(200, id); }
     else if (k === 'redc') { if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 134, .68, 'us', pid, {m:'sad'}) + strap(140, pid) + R_(268, 46, 58, 84, '#000', 7, 'opacity=".3" transform="rotate(10 297 90) translate(4 5)"') + R_(268, 46, 58, 84, '#e5173f', 7, 'transform="rotate(10 297 90)"') + P_('M268 46H297V130H268Z', '#fff', 'opacity=".1" transform="rotate(10 297 90)"'); }
     else if (k === 'var') body = panel('#94a3b8') + R_(110,30,180,116,'#0b1220',10,'stroke="#e8eef5" stroke-width="5"') + R_(120,40,160,96,'#2f8a46',4) + L('M222 40L202 136', '#ff2d48', 4) + L('M196 40L176 136', '#3aa0ff', 4) + C(202, 92, 10, X.us.c1, 'stroke="#fff" stroke-width="2.500"') + C(176, 104, 10, X.them.c1, 'stroke="#fff" stroke-width="2.500"') + R_(126,46,46,20,'#0b1220',4) + T(149,61,'VAR',14,'#fff') + R_(188,146,24,18,'#9aa7b8') + R_(150,164,100,9,'#9aa7b8',4);
     else body = boardPic(k);
     if (!body) { /* a story: the player's shirt (or the club) and a sign that says what it is about */
-      if (pid == null && ['talk','cap','swap','bonus','salary'].includes(k)) pid = best(X.usIds)[0]; const p = pid != null && P(pid) && (ABOUT.has(k) || k === 'cap' || k === 'bonus'); body = panel(sg[1]) + (p ? bust(140, 134, .68, 'us', pid, {m:FEEL(k)}) + strap(140, pid) : badge(140, 100, 104)) + sign(sg[0], sg[1], 278, 104, 30);
+      if (pid == null && ['talk','cap','swap','bonus','salary'].includes(k)) pid = best(X.usIds)[0]; const p = pid != null && P(pid) && (ABOUT.has(k) || k === 'cap' || k === 'bonus'); body = panel(sg[1], 0, !p) + (p ? bust(200, 134, .68, 'us', pid, {m:FEEL(k)}) + strap(200, pid) : badge(200, 100, 112));
     }
     return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + (HEAD[k] ? HEAD[k][0] : k) + '">' + ('<defs>' + kitDef('sg_ku', X.us) + kitDef('sg_kt', X.them) + '</defs>' + body).replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg>'; }
   /* extra details for some coaches, drawn over the common cartoon head */
@@ -14636,7 +14636,7 @@ setInterval(()=>{
 /* the database has some players under a shortened or misspelt name: [id, name on the shirt, full name] */
 const NAMES=[[265040,'I. Mbaye','ibrahim mbaye'],[246418,'Josh King','josh king'],[146352,'Savinho','savinho'],[187162,'Fatawu','abdul fatawu issahaku'],[152505,'Yeremy Pino','yeremy pino'],[260992,'Promise David','promise david'],[204421,'Y. Yarmoliuk','yehor yarmoliuk'],[138230,'Igor Thiago','igor thiago'],[176789,'Gannon Doak','ben gannon doak'],[45735,'C. Romero','cristian romero'],[171992,'Gavi','gavi'],[130324,'Raul Garcia','raul garcia'],[98032,'R. Nteka','randy nteka'],[118715,'Manu Sanchez','manu sanchez'],[99993,'Fran Garcia','fran garcia'],[177180,'Javi Guerra','javi guerra'],[137997,'Fer Nino','fer nino'],[32324,'Alfon','alfon gonzalez'],[213043,'Isaac Romero','isaac romero'],[144909,'A. Jashari','ardon jashari'],[526,'E. Ndicka','evan ndicka'],[11224,'Carlos Augusto','carlos augusto'],[215433,'Pio Esposito','francesco pio esposito'],[1299,'John Victor','john victor'],[154000,'R. Terrats','ramon terrats'],[123265,'J. Cardoso','johnny cardoso']];
 /* wrong years of birth in the database */
-const BORN={42751:'2003-02-26',188125:'2002-02-21'};
+const BORN={42751:'2003-02-26',188125:'2002-02-21',1689:'1999-07-07',100001856:'1995-02-27',100000508:'1996-06-13',100002670:'1991-05-17',100000381:'1991-09-09',100002918:'1992-06-25',100002923:'1993-09-04',100022250:'2000-05-03',100006420:'1999-04-29',100030415:'2000-01-28',100041197:'1997-10-22',100010111:'1999-06-10',100047422:'1997-06-01',100127769:'2001-06-18',100000039:'1991-01-08',100000244:'1997-10-08',100001467:'1991-05-28',100000300:'1990-11-11',82120:'2002-03-25',100003638:'2001-03-19',100021087:'2000-01-12',100024885:'1998-02-15',100030424:'1998-11-23',100002973:'1996-02-11',100000526:'1996-04-02',100024288:'1998-06-04',100025324:'1996-06-28',100072048:'2000-10-06',100138777:'2001-11-23',101111:'2002-06-10',100000549:'1997-10-17',100001987:'2001-05-21',100002274:'1999-10-04',100002614:'1995-12-28',100015812:'1994-05-28',100018786:'1996-12-16',100043565:'2000-06-07',100049942:'1995-03-23',100001479:'2000-04-09',100002814:'1995-10-31',100019657:'1996-12-13',100025349:'1994-12-05',100034710:'2001-04-12',100000019:'1995-09-08',100203468:'2002-03-27',100085205:'1997-07-20',100274355:'2001-11-15',265218:'2009-02-10',122407:'2002-05-18'},BORNN={'leon avdullahu':'2004-02-18'};
 /* real positions: the database only says "defence, midfield, offence" for these men */
 const POSN={LB:'aihen munoz,sergio gomez,juan miranda,fran garcia,junior firpo,quilindschy hartman,abel bretones,gabriel suazo,giacomo quagliata,angelino,aaron martin,alfonso pedraza,nuno tavares,luca pellegrini,mohamed salim fares,carlos augusto,alex valle,kaiki,emerson,ulisses garcia,abner,calvin verdonk,bradley locko,thibault de smet,oliver deman,olivier deman,felix agu,ryan john giles,jay dasilva,melvin bard,jaouen hadjam,el hadji malick diouf,matt targett,jake bidwell,borna sosa,lukas ullrich,jordy makengo,jordan torunarigha,ricardo rodriguez,cristiano biraghi,sead kolasinac,lorenzo bernasconi,gaya,manu sanchez,aleksa terzic,max finkgrafe,julio soler,jhoanner chavez,rahim alhassane,hennes behrens,lasse gunther,facundo garces:CB',
 RB:'alvaro odriozola,hector bellerin,angel ortiz,jon aramburu,alex freeman,juan foyth,arnau martinez,pablo maffeo,jesus areso,hugo rincon,andoni gorosabel,xavi espart,andres garcia,adria altimira,jose angel carmona,juan iglesias,sergio carreira,jonny otto,hugo novoa,alvaro mantilla,manuel lazzari,adam marusic,ivan smolcic,emil holm,nadir zortea,raoul bellanova,nathan patterson,danilo veiga,ignace van der brempt,kingsley ehizibue,cody drameh,ze pedro figueiredo,hamari traore,cj egan-riley,tiago santos,alidu seidu,bryan reynolds,darnell furlong,lewie coyle,brooke norton-cuffy,valentin gendrey,leonidas stergiou,elias baum,jan gyamerah,rafik belghali,anthony oyono,miguel loureiro,castrin:CB',
@@ -14657,6 +14657,7 @@ function fix(){
   const all=Object.values(DB.players),of={};
   NAMES.forEach(n=>{const p=DB.players[n[0]];if(p){p.name=n[1];p.full=n[2];}});
   for(const i in BORN)if(DB.players[i])DB.players[i].dob=BORN[i];
+  all.forEach(p=>{if(BORNN[p.full])p.dob=BORNN[p.full];});
   all.forEach(p=>{p.full=p.full||noAcc(p.name).toLowerCase();if(!p.dob)p.dob='2003-01-01';(of[p.club]=of[p.club]||[]).push(p);});
   const top=new Set(Object.values(DB.clubs).filter(c=>['PL','PD','SA','BL1','FL1'].includes(c.league)).map(c=>c.id));
   const mine=all.filter(p=>top.has(p.club)&&p.pos!=='GK');
@@ -15359,7 +15360,7 @@ const DARKN=/^(Spain|Italy|Portugal|Argentina|Brazil|Uruguay|Paraguay|Chile|Peru
 const lm=h=>/^#[0-9a-f]{6}$/i.test(h||'')?parseInt(h.substr(1,2),16)*.3+parseInt(h.substr(3,2),16)*.59+parseInt(h.substr(5,2),16)*.11:0;
 const dark=(p,L)=>lm(L.hc)>34&&(DARKN.test(p.nat||'')||(L.skI||0)>=2)?Object.assign({},L,{hc:['#17110e','#1d1410','#231811'][(+p.id||0)%3],brow:undefined}):L;
 /* two men with one initial and one surname */
-const FULL={'lautaro martinez':['#15110e',0,1],'lisandro martinez':['#17110d',166,0]};
+const FULL={1689:['#15110e',148,2,'#a06c48'],'lautaro martinez':['#15110e',0,1],'lisandro martinez':['#17110d',166,0]};
 /* everybody without a checked photo gets a cut of his own instead of the same three */
 const LIGHT=[0,4,7,9,17,20,21,101,102,118,120,155,160,160,164,164,165,166,167,167,168],DARK=[1,1,1,1,15,15,23,23,148,164,98,145];
 const own=(p,L)=>{let h=2166136261;const s='cut'+p.id;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h=(h^h>>>15)>>>0;
@@ -15367,7 +15368,7 @@ const own=(p,L)=>{let h=2166136261;const s='cut'+p.id;for(let i=0;i<s.length;i++
 const prev=lookOf;
 lookOf=function(id){
   const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p||customLooks()[p.full])return L;
-  const k=lookKey(p),f=FULL[p.full]||FIX[k+'|'+(p.nat||'')]||FIX[k];if(!f)return L.known?L:own(p,dark(p,L));
+  const k=lookKey(p),f=FULL[p.id]||FULL[p.full]||FIX[k+'|'+(p.nat||'')]||FIX[k];if(!f)return L.known?L:own(p,dark(p,L));
   const o=Object.assign({},L);if(f[0])o.hc=f[0];if(f[1]!=null){o.st=f[1];o.flip=false;}if(f[2]!=null)o.beard=f[2];if(f[3]){o.sk=f[3];o.skI=Math.max(2,o.skI||0);o.known=true;}if(/^#(d[a-f]|e|f)/.test(f[0]||''))o.brow='#2b1c13';
   return o;
 };
@@ -15383,13 +15384,13 @@ html body #modalBody .shirtpick>summary::after{content:""!important;display:bloc
 html body #modalBody .shirtpick[open]>summary::after{margin-top:4px;transform:rotate(225deg)}
 html body #modalBody .shirtpick>summary:hover{border-color:var(--muted)}
 html body #modalBody .shirtpick .sp-mini{width:30px;height:30px;flex:none}
-html body #modalBody .shirtpick .sp-body{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px 14px;align-items:center;max-width:520px;margin-top:8px;padding:12px;box-sizing:border-box;border:1px solid var(--stroke);border-radius:10px;background:var(--surface-2)}
+html body #modalBody .shirtpick .sp-body{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px 14px;align-items:center;max-width:none;margin-top:8px;padding:12px;box-sizing:border-box;border:1px solid var(--stroke);border-radius:10px;background:var(--surface-2)}
 html body #modalBody .shirtpick .sp-side{display:grid;justify-items:center;gap:6px;min-width:0}
 html body #modalBody .shirtpick .sp-shirt{width:92px;height:92px}
 html body #modalBody .shirtpick .sp-who{margin:0;max-width:100%;color:var(--muted);font:600 12px/1.25 var(--body);text-align:center;overflow-wrap:anywhere}
 html body #modalBody .shirtpick .sp-who[data-s=free]{color:#22b573}
 html body #modalBody .shirtpick .sp-who[data-s=busy]{color:#f0a020}
-html body #modalBody .shirtpick .sp-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;max-height:131px;overflow:auto;overscroll-behavior:contain;padding:1px 4px 1px 1px;scrollbar-width:thin}
+html body #modalBody .shirtpick .sp-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;max-height:131px;overflow:auto;overscroll-behavior:contain;padding:1px 4px 1px 1px;scrollbar-width:thin;scrollbar-color:var(--stroke) transparent}
 html body #modalBody .shirtpick button.sp-n{display:grid;place-items:center;width:auto;min-width:0;height:39px;min-height:0;margin:0;padding:0;box-sizing:border-box;border:1px solid var(--stroke);border-radius:7px;background:var(--surface);color:var(--text);box-shadow:none;font:700 14px/1 var(--body);font-variant-numeric:tabular-nums;cursor:pointer}
 html body #modalBody .shirtpick button.sp-n.busy{border-color:transparent;background:transparent;color:var(--muted);opacity:.75}
 html body #modalBody .shirtpick button.sp-n:hover{border-color:var(--muted)}
@@ -15397,6 +15398,8 @@ html body #modalBody .shirtpick button.sp-n.own:not(.on){border-color:var(--red,
 html body #modalBody .shirtpick button.sp-n.on{border-color:var(--red,#ff0046);background:var(--red,#ff0046);color:#fff;opacity:1}
 html body #modalBody .shirtpick button.sp-ok{grid-column:1/-1;display:block;width:100%;min-height:40px;margin:0;padding:0 14px;border:0;border-radius:8px;background:#16a34a;color:#fff;font:700 14px/1 var(--body)}
 html body #modalBody .shirtpick button.sp-ok:disabled{display:none!important}
+@media(min-width:641px){html body #modalBody .shirtpick .sp-body{grid-template-columns:120px minmax(0,1fr);gap:12px 18px}html body #modalBody .shirtpick .sp-shirt{width:108px;height:108px}html body #modalBody .shirtpick .sp-grid{grid-template-columns:repeat(15,minmax(0,1fr));max-height:none;overflow:visible;padding:0}html body #modalBody .shirtpick button.sp-n{height:34px}}
+@media(min-width:1000px){html body #modalBody .shirtpick .sp-grid{grid-template-columns:repeat(20,minmax(0,1fr))}html body #modalBody .shirtpick button.sp-n{height:36px}}
 @media(max-width:480px){html body #modalBody .shirtpick .sp-body{grid-template-columns:84px minmax(0,1fr)}html body #modalBody .shirtpick .sp-shirt{width:76px;height:76px}}
 </style>
 <script id="wide-men">
@@ -15687,26 +15690,26 @@ html body .wnx-c header img.wnx-i{flex:none;width:36px;height:36px;padding:4px;b
 .wnx-c header b{flex:none;font:400 17px/1.05 'T-Oswald',var(--display);letter-spacing:.02em;text-transform:uppercase}
 .wnx-c header small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12.5px/1.2 var(--body);opacity:.85}
 .wnx-c header time{flex:none;font:500 11.5px/1 var(--body);opacity:.75}
-.wnx-b{display:grid;align-content:center;gap:8px;min-width:0;min-height:128px;padding:12px;box-sizing:border-box}
+.wnx-b{display:grid;align-content:center;gap:8px;min-width:0;min-height:0;padding:10px 12px;box-sizing:border-box}
 .wnx-m{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:8px;text-align:center}
 .wnx-m div{display:grid;justify-items:center;gap:7px;min-width:0}
 .wnx-m div b{max-width:100%;font:700 14px/1.2 var(--body);overflow-wrap:anywhere}.wnx-m div.lo b{color:var(--muted);font-weight:500}
-.wnx-m strong{align-self:start;height:54px;display:grid;place-items:center;font:400 34px/1 'T-Bebas','T-Oswald',var(--display);letter-spacing:.03em;white-space:nowrap}
-html body .wnx-m .crest{width:54px!important;height:54px!important}
+.wnx-m strong{align-self:start;height:62px;display:grid;place-items:center;font:400 34px/1 'T-Bebas','T-Oswald',var(--display);letter-spacing:.03em;white-space:nowrap}
+html body .wnx-m .crest{width:62px!important;height:62px!important}
 .wnx-m strong small{display:block;margin-top:2px;color:var(--muted);font:500 12px/1 var(--body);letter-spacing:0}
 .wnx-p{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:14px;min-width:0}
 html body .wnx-p .av{width:84px!important;height:92px!important;margin:0!important}
 .wnx-p b{display:block;font:700 17px/1.2 var(--body);overflow-wrap:anywhere}.wnx-p p{margin:5px 0 0;color:var(--muted);font:500 13.5px/1.35 var(--body)}
 .wnx-w{display:flex;align-items:center;gap:8px;margin-top:9px;font:500 13px/1.2 var(--body);color:var(--muted)}
-.wnx-w strong{color:var(--text);font:700 16px/1 var(--body)}
-html body .wnx-w .crest{width:30px!important;height:30px!important;flex:none}
-.wnx-w svg.ar{width:16px;height:16px;flex:none}
-.wnx-l{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:14px}
-html body .wnx-l>.crest{width:60px!important;height:60px!important}.wnx-l b.t{display:block;margin-bottom:6px;font:700 17px/1.2 var(--body);overflow-wrap:anywhere}
+.wnx-w{gap:12px;margin-top:8px}.wnx-w strong{color:var(--text);font:400 30px/1 'T-Bebas','T-Oswald',var(--display);letter-spacing:.03em}
+html body .wnx-w .crest{width:50px!important;height:50px!important;flex:none}
+.wnx-w svg.ar{width:20px;height:20px;flex:none}
+.wnx-l{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:14px}
+html body .wnx-l>.crest{width:72px!important;height:72px!important}.wnx-l b.t{display:block;margin-bottom:6px;font:700 17px/1.2 var(--body);overflow-wrap:anywhere}
 .wnx-l p{margin:0;color:var(--muted);font:500 13.5px/1.35 var(--body)}
 .wnx-l ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;font:500 13.5px/1.2 var(--body)}
-.wnx-l li{display:grid;grid-template-columns:14px 18px minmax(0,1fr) auto;align-items:center;gap:7px}.wnx-l li>i{color:var(--muted);font-style:normal}.wnx-l li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html body .wnx-l li .crest{width:18px!important;height:18px!important}
+.wnx-l li{display:grid;grid-template-columns:14px 24px minmax(0,1fr) auto;align-items:center;gap:7px}.wnx-l li>i{color:var(--muted);font-style:normal}.wnx-l li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .wnx-l li .crest{width:24px!important;height:24px!important}
 @media(max-width:1000px){.wnx-g{grid-template-columns:repeat(2,minmax(0,1fr))}.wnx-g>:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:620px){.wnx-g{grid-template-columns:minmax(0,1fr);gap:10px}.wnx-g>:last-child:nth-child(odd){grid-column:auto}.wnx-b{min-height:0}html body section.wnx{padding:12px}}
 </style>
@@ -15930,37 +15933,43 @@ window._ballDraw=function(g,x,y,r,a){
 /* open play has a purpose: win the ball, move it forward to a free man, get into the box, finish the attack */
 (function(){
 const mid=MT_W/2;
+/* the attack ends with a shot: saved, wide, blocked or off the post; the goals come from the match plan */
+function strike(mt,h){
+  const r=mt.r,s=h.s,end=r.et?120:90,m=Math.max(1,Math.min(end,Math.floor(mt.min))),x=R(),how=x<.36?'save':x<.66?'miss':x<.94?'block':'post';
+  const e={m,t:'chance',s,pid:h.id,how,x:1};r.ev.push(e);r.ev.sort((a,b)=>a.m-b.m);mt.evs.splice(mt.evI++,0,e);
+  mt.pt=99;mt.cur=e;mt.seq=0;mt.shotM=mt.min;
+  mtRun(mt,(function*(){yield* mtGShot(mt,s,h,how);mt.pt=.5;mt.cur=null;mtTick(mt,e);})());
+}
 window._openPlay=function(mt){
   const b=mt.ball,h=b.hold;
-  if(!h||h.state!=='on'){const c=mtOn(mt,mt.poss).filter(p=>!p.gk&&p.state==='on').sort((p,q)=>mtDist(p,b)-mtDist(q,b))[0];if(c)mtHold(mt,c);mt.pt=.4;return;}
-  const s=h.s,dir=s===0?-1:1,goalV=mtGoalV(s),dist=Math.abs(goalV-h.y),foes=mtOn(mt,1-s).filter(p=>!p.gk&&p.state==='on'&&!p.lie),mates=mtOn(mt,s).filter(p=>p!==h&&p.state==='on'&&!p.lie);
-  const near=foes.slice().sort((p,q)=>mtDist(p,h)-mtDist(q,h))[0],d1=near?mtDist(near,h):99,ahead=foes.some(p=>{const y=(p.y-h.y)*dir;return y>0&&y<11&&Math.abs(p.x-h.x)<5.5;});
+  if(!h||h.state!=='on'){const c=mtOn(mt,mt.poss).filter(p=>!p.gk&&p.state==='on').sort((p,q)=>mtDist(p,b)-mtDist(q,b))[0];if(c)mtHold(mt,c);mt.pt=.3;return;}
+  const s=h.s,dir=s===0?-1:1,goalV=mtGoalV(s),far=p=>Math.abs(goalV-p.y),dist=far(h),foes=mtOn(mt,1-s).filter(p=>!p.gk&&p.state==='on'&&!p.lie),mates=mtOn(mt,s).filter(p=>p!==h&&!p.gk&&p.state==='on'&&!p.lie);
+  const near=foes.slice().sort((p,q)=>mtDist(p,h)-mtDist(q,h))[0],d1=near?mtDist(near,h):99,ahead=foes.some(p=>{const y=(p.y-h.y)*dir;return y>0&&y<9&&Math.abs(p.x-h.x)<4.5;});
   const r=mt.r,ps=r.H.p?r.H.p.att+r.H.p.def:100,qs=r.A.p?r.A.p.att+r.A.p.def:100,bias=Math.max(-.08,Math.min(.08,(ps-qs)*.004))*(s===0?-1:1);
   if(mt.runBy!==h){mt.runBy=h;mt.runN=0;}
-  const lose=t=>{if(!t)return false;mt.cutN=0;mt.seq=0;mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,t.x,t.y,.3,.2,t);mt.pt=.75;return true;};
-  /* the attack has reached the box: cut it back, or a defender or the goalkeeper ends it */
-  if(!h.gk&&dist<22){
-    const q=R(),gk=mtOn(mt,1-s).find(p=>p.gk&&p.state==='on'),back=mates.filter(p=>!p.gk&&Math.abs(goalV-p.y)>dist-2&&Math.abs(goalV-p.y)<34).sort((p,w)=>Math.abs(p.x-mid)-Math.abs(w.x-mid))[0];
-    if(q<.35&&back&&!mt.cutN){mt.cutN=1;mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,back.x,back.y,.4,.2,back);mt.pt=.8;return;}
-    mt.cutN=0;
-    if(q<.68&&gk){mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,gk.x,gk.y,Math.max(.35,dist/30),1.2,gk);mt.pt=1;return;}
-    if(lose(near))return;
+  const lose=t=>{if(!t)return false;mt.seq=0;mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,t.x,t.y,.3,.2,t);mt.pt=.7;return true;};
+  const pass=(t,k)=>{const d=mtDist(t,h);mt.seq=(mt.seq||0)+1;mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,t.x,t.y,Math.max(.25,Math.min(1,d/28)),k!=null?k:d>24?1.8:.3,t);mt.pt=(d>24?.9:.5)+R()*.15;};
+  const off=Math.abs(h.x-mid);
+  /* in front of goal: shoot. Out wide near the box: cross, the man in the middle shoots */
+  if(!h.gk&&dist<24&&off<17&&(dist<19||!ahead||R()<.5))return strike(mt,h);
+  if(!h.gk&&dist<27&&off>=13){
+    const t=mates.filter(p=>Math.abs(p.x-mid)<14&&far(p)<24&&far(p)<dist+4).sort((p,q)=>mtOpen(mt,h,q)-mtOpen(mt,h,p)-(far(q)-far(p))*.02)[0];
+    if(t){if(R()<.3+bias&&lose(foes.slice().sort((p,q)=>mtDist(p,t)-mtDist(q,t))[0]))return;return pass(t,3);}
+    if(dist<17)return strike(mt,h);
   }
-  if(!h.gk&&R()<(d1<7?.12:.03)+bias&&lose(near))return;
-  /* nobody in front: carry the ball forward for a moment */
-  if(!h.gk&&!ahead&&dist>21&&mt.runN<(dist<45?4:2)&&R()<(dist<45?.85:.45)){mt.runN++;mt.pt=.5;return;}
-  /* the ball that opens the defence: to the man furthest forward, sometimes read by his marker */
-  if(!h.gk&&dist>24&&(R()<.42||(mt.seq||0)>=2)){
-    const f=mates.filter(p=>!p.gk&&(p.y-h.y)*dir>9&&mtDist(p,h)<42).sort((p,q)=>(q.y-p.y)*dir-(mtOpen(mt,h,p)-mtOpen(mt,h,q))*4)[0];
-    if(f){mt.seq=0;const mk=foes.slice().sort((p,q)=>mtDist(p,f)-mtDist(q,f))[0],d=mtDist(f,h);
-      if(mk&&R()<.22+bias)return void lose(mk);
-      mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,f.x,f.y,Math.max(.35,Math.min(1,d/28)),d>22?2:.4,f);mt.pt=(d>24?.95:.6)+R()*.15;return;}
-  }
-  mt.seq=(mt.seq||0)+1;
-  const w=mates.map(p=>{const g=(p.y-h.y)*dir,d=mtDist(p,h);return Math.exp(-Math.max(0,d-9)/15)*mtOpen(mt,h,p)*(p.gk?(d1<6&&dist>70?.12:.01):g>1?1+Math.min(4,g/5):d1<7?.45:.16)*(d<5?.3:1);});
-  let x=R()*w.reduce((a,c)=>a+c,0),t=null;for(let i=0;i<mates.length;i++){x-=w[i];if(x<=0){t=mates[i];break;}}
-  if(!t){mt.pt=.4;return;}
-  const d=mtDist(t,h);mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,t.x,t.y,Math.max(.25,Math.min(.85,d/27)),d>24?1.6:.3,t);mt.pt=(d>24?.85:.5)+R()*.25;
+  if(!h.gk&&R()<(d1<6?.13:.03)+bias&&lose(near))return;
+  /* space in front: run at the goal */
+  if(!h.gk&&!ahead&&mt.runN<(dist<50?5:2)&&R()<(dist<50?.8:.5)){mt.runN++;mt.pt=.45;return;}
+  /* always forward: the free man ahead, now and then the long ball that opens the defence */
+  const fw=mates.map(p=>({p,g:(p.y-h.y)*dir,d:mtDist(p,h),o:mtOpen(mt,h,p)})).filter(q=>q.g>2&&q.d<46);
+  const deep=!h.gk&&(R()<.3||(mt.seq||0)>=3)?fw.filter(q=>q.g>12).sort((p,q)=>(q.g+q.o*4)-(p.g+p.o*4))[0]:null;
+  if(deep){const mk=foes.slice().sort((p,q)=>mtDist(p,deep.p)-mtDist(q,deep.p))[0];if(R()<.2+bias&&lose(mk))return;return pass(deep.p);}
+  const w=fw.map(q=>Math.exp(-Math.max(0,q.d-12)/14)*(.15+q.o)*(1+Math.min(3,q.g/7))),sum=w.reduce((a,c)=>a+c,0);
+  let x=R()*sum;for(let i=0;i<fw.length;i++){x-=w[i];if(x<=0)return pass(fw[i].p);}
+  /* nobody ahead: beat your man, or square it to a free team-mate level with you */
+  const side=mates.filter(p=>(p.y-h.y)*dir>=-2&&mtDist(p,h)<30).sort((p,q)=>mtOpen(mt,h,q)-mtOpen(mt,h,p))[0];
+  if(side&&d1<5&&!mt.sq){mt.sq=1;return pass(side);}
+  mt.sq=0;mt.pt=.45;
 };
 /* where the man with the ball runs: at the goal, round the defender in front of him */
 window._carry=function(mt,p,s,dir){
@@ -16327,11 +16336,21 @@ html body .match .coachl{flex-direction:column!important;gap:2px!important;text-
 <style id="result-wide">
 /* after the match the whole width works: events, table and best players side by side */
 html body #live.rsx .in{max-width:none!important;width:100%!important;padding:12px 28px 0!important}
+/* first the events across the whole width, then the two tables */
+html body #live.rsx .in #lvAfter .livecards.livecards{gap:10px!important}
+html body #live.rsx .in #lvAfter .livecards.livecards>.card.scorers{order:-1;grid-column:1/-1!important;grid-row:auto!important;height:auto!important;min-height:0!important;padding:10px 16px!important;box-sizing:border-box}
+html body #live.rsx .scorers .evcols{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:4px 20px!important;width:100%;max-width:1080px;margin:0 auto!important}
+html body #live.rsx .scorers .en small.cw{display:inline!important;margin-left:6px}html body #live.rsx .scorers .ev1{padding-top:2px!important;padding-bottom:2px!important;min-height:0!important}
+html body #live.rsx .scorers .muted[style*=margin-top]{margin-top:4px!important;text-align:center}
+html body #live.rsx #lvAfter :is(.card.tscroll,.card.h2pl){padding:10px 12px!important}
+html body #live.rsx .in #lvAfter .livecards.livecards .card table.tbl.tbl tr :is(td,th){padding-top:3px!important;padding-bottom:3px!important;height:38px!important;min-height:0!important;box-sizing:border-box}html body #live.rsx #lvAfter table.tbl :is(td,th):first-child{width:34px!important}html body #live.rsx #lvAfter table.tbl td .av{width:30px!important;height:30px!important;margin:0!important}html body #live.rsx #lvAfter .card.tscroll h3,html body #live.rsx #lvAfter .card.h2pl h3{margin:0 0 6px!important;padding:0!important;min-height:30px;align-items:center}
+html body #live.rsx #lvAfter table.tbl .crest{width:30px!important;height:30px!important}
+html body #live.rsx #lvAfter .card table.tbl tr{height:38px!important}
+html body #live.rsx .mt-mvp .crest,html body #live.rsx #lvMvp .crest{width:34px!important;height:34px!important}
+@media(min-width:760px){html body #live.rsx .in #lvAfter .livecards.livecards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:start!important}
+html body #live.rsx .in #lvAfter .livecards.livecards>.card:not(.scorers){grid-column:auto!important;grid-row:auto!important;height:auto!important}html body #live.rsx .in #lvAfter .livecards.livecards>.card.cupbr{grid-column:1/-1!important}}
 @media(min-width:1180px){
-html body #live.rsx .in #lvAfter .livecards.livecards{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:start!important}
-html body #live.rsx .in #lvAfter .livecards.livecards>.card.scorers{grid-column:auto!important;grid-row:auto!important;height:auto!important;box-sizing:border-box}
-html body #live.rsx .in #lvAfter .livecards.livecards>.card{grid-column:auto!important}html body #live.rsx .in #lvAfter .livecards.livecards>.card.cupbr{grid-column:1/-1!important}
-html body #live.rsx .mt-top{padding:14px 40px!important}html body #live.rsx .mt-t .crest{width:64px!important;height:64px!important}html body #live.rsx .mtn b{font-size:18px!important}html body #live.rsx .mt-score{font-size:60px!important}
+html body #live.rsx .mt-top{padding:10px 40px!important}html body #live.rsx .mt-t .crest{width:84px!important;height:84px!important}html body #live.rsx .mtn b{font-size:18px!important}html body #live.rsx .mt-score{font-size:60px!important}
 }
 @media(max-width:640px){html body #live.rsx .in{padding:10px 10px 0!important}}
 </style>
