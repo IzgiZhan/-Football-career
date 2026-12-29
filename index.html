@@ -5883,7 +5883,7 @@ function vMarket(){
       '<div><label class="lbl">Max age</label><input data-f="age" type="number" min="16" max="45" value="' + esc(m.age) + '"></div>' +
       '<div><label class="lbl">Min OVR</label><input data-f="min" type="number" min="40" max="99" value="' + esc(m.min) + '"></div>' +
       '<div><label class="lbl">Max price, €M</label><input data-f="max" type="number" min="0" step="1" value="' + esc(m.max) + '"></div>' +
-    '</div>' + (m.age === '23' && m.sort === 'pot' ? '<div class="small muted" style="margin:-4px 2px 10px">Showing young talents first (23 or younger, best potential on top). Clear <b>Max age</b> to see everyone.</div>' : '') + '<div id="mktResults">' + vMarketResults() + '</div>';
+    '</div>' + '' + '<div id="mktResults">' + vMarketResults() + '</div>';
 }
 const CYR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'sh','ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya'};
 const flatName = s => noAcc(String(s)).toLowerCase().replace(/[а-яё]/g, c => CYR[c] != null ? CYR[c] : c).replace(/ı/g, 'i').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
@@ -6514,12 +6514,7 @@ function* mtGAttack(mt, s, shooter, assister, pref){
     /* first win the corner: an attack down that side, a defender blocks it behind the goal line */
     const side = cx < MT_W / 2 ? -1 : 1;
     const wing = [mid].concat(spare).find(p => p && p !== tk && p !== shooter) || shooter;
-    wing.go = mtG(MT_W / 2 + side * 19, goalV - dir * 17); yield 0.6;
-    mtBallTo(mt, wing.go.x, wing.go.y, 0.5, 0.4, wing); yield 0.8;
-    const blk = mtNear(mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie), wing)[0];
-    const hit = mtG(MT_W / 2 + side * 15, goalV - dir * 9); if (blk) blk.go = hit;
-    yield 0.6; mtFx(mt, 'kick', wing.x, wing.y); mtBallTo(mt, hit.x, hit.y, 0.3, 0.4, null); yield 0.3;
-    mtFx(mt, 'hit', hit.x, hit.y); mtBallTo(mt, MT_W / 2 + side * 22, goalV + dir * 2.5, 0.55, 1.6, null); yield 0.7;
+    yield* mtWinCorner(mt, s, side, wing);
     mtBanner(mt, 'CORNER', 'warn');
     tk.go = mtG(cx, goalV - dir * 1.2); yield 0.8;
     mtBallTo(mt, cx, goalV - dir * 0.6, 0.6, 0.2, null);
@@ -6535,13 +6530,24 @@ function* mtGAttack(mt, s, shooter, assister, pref){
   if (shooter.go) for (let i = 0; i < 30 && shooter.go && Math.hypot(shooter.x - shooter.go.x, shooter.y - shooter.go.y) > 1.6; i++) yield 0.15;
   if (mt.ball.hold !== shooter) mtHold(mt, shooter);
 }
+/* how a corner is won: a man brings the ball near the box, shoots or crosses, a defender in the way blocks it and it flies off him over the goal line */
+function* mtWinCorner(mt, s, side, w){
+  const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, from = mtG(MT_W / 2 + side * 17.5, goalV - dir * 17.5), wall = mtG(MT_W / 2 + side * 12.5, goalV - dir * 9.5);
+  const d = mtNear(mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie), wall)[0];
+  if (mt.ball.hold !== w) { mtBallTo(mt, w.x, w.y, 0.45, 0.4, w); yield 0.5; }
+  mtHold(mt, w);
+  for (let i = 0; i < 50; i++) { w.go = from; if (d) d.go = wall; if (Math.hypot(w.x - from.x, w.y - from.y) < 1.2 && (!d || Math.hypot(d.x - wall.x, d.y - wall.y) < 1.2)) break; yield 0.15; }
+  const hx = d ? d.x : wall.x, hy = d ? d.y : wall.y;
+  yield 0.25; mtFx(mt, 'kick', w.x, w.y); mtBallTo(mt, hx - (hx - w.x) * 0.16, hy - (hy - w.y) * 0.16, 0.26, 0.3, null); yield 0.27;
+  mtFx(mt, 'hit', hx, hy); mtSfx('save'); mtBallTo(mt, hx + side * 7, goalV + dir * 3, 0.6, 1.8, null); yield 0.85;
+}
 /* a corner the manager is asked about: the ball goes out, players take their places, then the question, then the delivery */
 function* mtGAskCorner(mt, s, question){
   const goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, side = R() < 0.5 ? -1 : 1, cx = side < 0 ? 1.2 : MT_W - 1.2;
   const att = mtOn(mt, s).filter(p => !p.gk && p.state === 'on' && !p.lie), def = mtOn(mt, 1 - s).filter(p => !p.gk && p.state === 'on' && !p.lie);
   const tk = mtRole(mt, s, 'ck', att) || mtNear(att, mtG(cx, goalV))[0];
   mt.pt = 99; mtFree(mt); mt.poss = s;
-  mtBallTo(mt, MT_W / 2 + side * 22, goalV + dir * 2.5, 0.7, 1.6, null); yield 0.75;
+  yield* mtWinCorner(mt, s, side, mtNear(att.filter(p => p !== tk), mtG(MT_W / 2 + side * 18, goalV - dir * 18))[0] || tk);
   mtBanner(mt, 'CORNER', 'warn');
   const men = att.filter(p => p !== tk).slice(0, 5);
   men.forEach((p, i) => { p.go = mtG(MT_W / 2 + (i - 2) * 5, goalV - dir * (9 + (i % 2) * 4)); });
@@ -15928,6 +15934,68 @@ html body #sit .sit-pic figcaption{display:none!important}
 <script id="ref-whistle">
 /* the referee lifts the whistle only when he blows it */
 (function(){const sfx=mtSfx;mtSfx=function(n){if(/^whistle/.test(n||'')&&typeof MTS!=='undefined'&&MTS)MTS.whT=MTS.last||0;return sfx.apply(this,arguments);};})();
+</script>
+<style id="need-look">
+.filters:has(input[data-f="q"]:not(:placeholder-shown))~.ndx{display:none}
+.ndx{margin:0 0 14px;padding:14px;border:1px solid var(--stroke);border-radius:12px;background:var(--surface);box-sizing:border-box}
+.ndx>h3{margin:0 0 10px!important;font:700 18px/1.2 var(--body)!important}
+.ndx-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.ndx-c{min-width:0;border:1px solid var(--stroke);border-radius:10px;background:var(--surface-2);overflow:hidden}
+.ndx-c>header{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 12px;border-bottom:1px solid var(--stroke);font:500 13px/1.2 var(--body);color:var(--muted)}
+.ndx-c>header b{flex:none;padding:4px 8px;border-radius:6px;background:#1d63ed;color:#fff;font:700 13px/1 var(--body)}
+.ndx-c>header span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ndx-c>header em{margin-left:auto;flex:none;font:700 13px/1 var(--body);color:var(--text)}
+html body .ndx-p{display:grid!important;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%!important;min-height:58px!important;height:auto!important;margin:0!important;padding:8px 12px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--text)!important;text-align:left;font:500 13px/1.25 var(--body)!important;cursor:pointer}
+.ndx-p+.ndx-p{border-top:1px solid var(--stroke)!important}
+html body .ndx-p:hover{background:rgba(255,255,255,.05)!important}
+html body .ndx-p .av{width:40px!important;height:44px!important;margin:0!important}
+.ndx-p .nm{min-width:0}.ndx-p .nm b{display:block;font:700 15px/1.2 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ndx-p .nm small{display:flex;align-items:center;gap:5px;margin-top:3px;color:var(--muted);font:500 12.5px/1.2 var(--body);white-space:nowrap;overflow:hidden}
+html body .ndx-p .nm .crest{width:16px!important;height:16px!important;flex:none}
+.ndx-p .ov{display:grid;justify-items:center;gap:3px}.ndx-p .ov small{color:#4ade80;font:700 12px/1 var(--body)}
+.ndx-p .pr{min-width:58px;text-align:right;font:700 15px/1 var(--body)}
+</style>
+<script id="squad-needs">
+/* transfer ideas: the weakest places of our own line-up, young men who play exactly there, who are better, affordable and ready to come */
+(function(){
+  let memo={k:'',h:''};
+  function needs(){
+    const pos=formPos(S.form),ros=(ROSTER[S.club]||[]).filter(id=>P(id)),xi=bestXI(ros,S.form,false),on=xi.filter(x=>x!=null);if(on.length<8)return [];
+    const avg=on.reduce((a,b)=>a+pOvr(b),0)/on.length,by={};
+    pos.forEach((q,i)=>{const id=xi[i];if(id==null){by[q]={q,id:null,r:avg-8,s:99};return;}
+      const spare=ros.filter(x=>x!==id&&!on.includes(x)&&P(x).pos===q),b=spare.length?Math.max(...spare.map(pOvr)):0,own=P(id).pos===q;
+      const s=(avg-pOvr(id))*2+Math.max(0,pAge(id)-30)*1.6+(own?0:5)+(b<pOvr(id)-7?2.5:0);
+      if(!by[q]||s>by[q].s)by[q]={q,id,r:pOvr(id),s};});
+    return Object.values(by).sort((a,b)=>b.s-a.s);
+  }
+  function build(){
+    const real=id=>!P(id).regen&&!(id>=64e7&&id<65e7)&&!/-03-15$/.test(P(id).dob||''); /* no invented squad fillers */
+    const all=Object.keys(DB.players).map(Number).filter(id=>{const c=pClub(id);return real(id)&&c!==S.club&&c!==-1&&pAge(id)<=26;}),used=new Set(),out=[],bud=S.budget;
+    /* first better right now, then a successor who grows past him, then a young deputy */
+    const T=[(n,o,p)=>o>=n.r+1||o>=n.r-(n.old?4:2)&&p>=n.r+4,(n,o,p)=>o>=n.r-7&&p>=n.r+1,(n,o,p)=>o>=n.r-12&&p>=n.r-3];
+    for(const t of T)for(const n of needs()){
+      if(out.length>=3)break;if(out.some(x=>x[0].q===n.q))continue;
+      n.old=n.id!=null&&pAge(n.id)>=31;
+      const l=all.filter(id=>P(id).pos===n.q&&!used.has(id)&&t(n,pOvr(id),pPot(id))&&pValue(id)<=bud)
+        .map(id=>[id,pOvr(id)*2+pPot(id)*1.2-pAge(id)*.9]).sort((a,b)=>b[1]-a[1]).slice(0,60)
+        .map(x=>[x[0],x[1],askingPrice(x[0])]).filter(x=>x[2]*1.1<=bud&&!wontJoin(x[0]));
+      if(!l.length)continue;
+      const a=l[0],b=l.slice(1).find(x=>x[2]<=a[2]*.8)||l[1],two=[a,b].filter(Boolean);two.forEach(x=>used.add(x[0]));out.push([n,two]);
+    }
+    if(!out.length)return '';
+    return '<section class="ndx"><h3 data-ic="1">Your team needs</h3><div class="ndx-g">'+out.map(([n,l])=>'<div class="ndx-c"><header><b>'+n.q+'</b>'+(n.id!=null?'<span>Now: '+esc(pShort(n.id))+', '+pAge(n.id)+'</span><em>'+pOvr(n.id)+'</em>':'<span>Nobody</span>')+'</header>'+
+      l.map(x=>{const id=x[0],c=pClub(id);return '<button type="button" class="ndx-p" data-ic="1" data-a="player" data-id="'+id+'">'+avatar(id)+'<span class="nm"><b>'+esc(P(id).name)+'</b><small>'+(c>0?clubCrest(c,'sm')+esc(cname(c)):'Free agent')+', '+pAge(id)+'</small></span><span class="ov">'+ovrBadge(pOvr(id))+(pPot(id)>pOvr(id)?'<small title="Potential">\u2191 '+pPot(id)+'</small>':'')+'</span><span class="pr">'+(x[2]?money(x[2]):'free')+'</span></button>';}).join('')+'</div>').join('')+'</div></section>';
+  }
+  const mk=vMarket;
+  vMarket=function(){
+    const h=mk.apply(this,arguments);
+    try{
+      if(!S||UI.mkt.q)return h;
+      const k=[S.club,S.year,S.md,S.budget,S.form,(ROSTER[S.club]||[]).join()].join('|');if(memo.k!==k)memo={k,h:build()};
+      const i=h.indexOf('<div id="mktResults">');return i<0?h+memo.h:h.slice(0,i)+memo.h+h.slice(i);
+    }catch(e){console.warn('needs',e);return h;}
+  };
+})();
 </script>
 <style id="result-compact">
 html body #live.rsx .in{max-width:880px!important;margin:0 auto!important;padding:12px 14px 0!important;box-sizing:border-box}
