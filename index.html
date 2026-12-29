@@ -4473,6 +4473,7 @@ function wontJoin(id){
 const MAXBUY = 6;
 const buysThisSeason = () => (S.xfers || []).filter(x => x.kind === 'buy' && x.y === S.year && x.to === S.club).length;
 function sellerName(id){ const c = pClub(id); return c > 0 ? cname(c) : c === -2 ? 'Free agent' : 'Other club'; }
+function askNow(id){ const a = askingPrice(id), g = S.neg && S.neg[id] && S.neg[id].md === S.md ? S.neg[id].n : 0; return a > 0 ? nice(a * (1.1 - 0.04 * Math.min(2, g))) : 0; }
 function makeOffer(id, amount){
   const name = P(id).name;
   if (!windowOpen()) return {ok:false, msg:'The transfer window is closed.'};
@@ -4489,7 +4490,7 @@ function makeOffer(id, amount){
   if (!accept) {
     ng.n++;
     if (amount < ask * 0.6) { ng.n = Math.max(ng.n, 2); return {ok:false, msg:sellerName(id) + ' say this offer is far too low. They want about ' + money(ask) + '.', counter:ask}; }
-    const next = Math.round(Math.min(ask, Math.max(ask * 0.94, amount + (ask - amount) * 0.5, amount + 0.1)) * 10) / 10; /* never lower than what you offered */
+    const next = Math.min(ask, Math.max(askNow(id), Math.round((amount + (ask - amount) * 0.5) * 10) / 10)); /* never lower than what you offered */
     return {ok:false, msg:sellerName(id) + ' say no, but they will talk. New price: about ' + money(next) + '. Tries left: ' + (3 - ng.n) + '.', counter:next};
   }
   const from = sellerName(id);
@@ -5920,7 +5921,7 @@ function vMarket(){
   return '<div class="banner ' + (windowOpen() ? 'open' : 'closed') + '"><span class="dot"></span><div class="bn"><b>' + esc(windowText()) + '</b><span class="small muted">' + esc(fmtDate(nowDate())) + '</span></div><span class="money bchip">\uD83D\uDCB0 ' + money(S.budget) + '</span></div>' +
     (listed.length ? '<div class="salebox" style="--c:' + Math.ceil(listed.length / Math.ceil(listed.length / 5)) + '"><span class="slbl">\uD83C\uDFF7\uFE0F For sale</span>' + listed.map(id => '<button class="salechip" data-a="player" data-id="' + id + '">' + avatar(id) + '<span>' + esc(pShort(id)) + '</span><b>' + pOvr(id) + '</b></button>').join('') + '</div>' : '') +
     recentXfers() +
-    '<div class="filters">' + '<div class="fq"><input data-f="q" type="search" placeholder="Search player by name" aria-label="Search player by name" autocomplete="off" spellcheck="false" value="' + esc(m.q) + '"></div>' +
+    '<div class="filters">' + '<div class="fq"><input data-f="q" type="search" placeholder="Search player by name" aria-label="Search player by name" autocomplete="off" spellcheck="false" value="' + esc(m.q) + '"><button type="button" class="btn fqr" data-a="mktReset">Reset</button></div>' +
             '<div><label class="lbl">Position</label><select data-f="g">' + gOpts + '</select></div>' +
       (Object.keys(POS).filter(k => POS[k] === m.g).length > 1 ? '<div><label class="lbl">Exact position</label><select data-f="sp"><option value="">All</option>' + Object.keys(POS).filter(k => POS[k] === m.g).map(k => '<option value="' + k + '"' + (m.sp === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div>' : '') +
       '<div><label class="lbl">League</label><select data-f="lg">' + lgOpts + '</select></div>' +
@@ -6176,11 +6177,11 @@ function openPlayer(id){
   if (inCareer && mine) {
     actions = sellPanel(id);
   } else if (inCareer && c !== -1) {
-    const ask = askingPrice(id);
-    actions = '<div class="card flat"><div class="spread"><b>Make an offer</b><span class="small muted">They want about ' + (ask ? money(ask) : 'nothing (free)') + '</span></div>' +
+    const ask = askNow(id);
+    actions = '<div class="card flat offcalc"><div class="spread"><b>Make an offer</b><span class="small muted">They want about ' + (ask ? money(ask) : 'nothing (free)') + '</span></div>' +
       '<div class="row" style="margin-top:10px"><input id="offerAmt" class="field" type="number" min="0" max="' + maxOffer() + '" step="0.5" value="' + Math.min(ask, maxOffer()) + '" style="max-width:130px;background:var(--surface)" aria-label="Amount in million euros"><span class="muted">€M</span>' +
       '<button class="btn" type="button" data-a="offerMax">Max</button><button class="btn primary" data-a="sendOffer" data-id="' + id + '" ' + (windowOpen() ? '' : 'disabled') + '>Send offer</button></div>' +
-      '<p class="small muted" style="margin:8px 0 0">Your budget: <b>' + money(S.budget) + '</b></p>' +
+      '<p class="small muted" style="margin:8px 0 0">Your budget: <b>' + money(S.budget) + '</b>' + (ask > S.budget ? ' <b class="offless">' + money(Math.round((ask - S.budget) * 10) / 10) + ' short</b>' : '') + '</p>' +
       (windowOpen() ? '' : '<p class="small muted" style="margin:8px 0 0">' + esc(windowText()) + '</p>') + '</div>';
   }
   openModal('<div class="phead">' + avatar(id, 'xl') + '<div><h2>' + esc(p.name) + '</h2>' +
@@ -8206,7 +8207,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
-  if (f === 'form') { S.form = e.target.value; S.lineup = null; UI.selSlot = null; render(); }
+  if (f === 'form') { S.autoF = false; S.form = e.target.value; S.lineup = null; UI.selSlot = null; render(); }
   else if (f === 'fh' || f === 'fa') { UI.friendly[f === 'fh' ? 'h' : 'a'] = parseKey(e.target.value); render(); }
   else if (f === 'g') { UI.mkt.g = e.target.value; UI.mkt.sp = ''; render(); }
   else if (f in UI.mkt) { UI.mkt[f] = e.target.value; const box = $('#mktResults'); if (box) box.innerHTML = vMarketResults(); }
@@ -12381,8 +12382,8 @@ function eleven(form,cid){
 const strongest=()=>eleven(S.form).xi;
 /* the button: the formation that suits these men best, then the best eleven in it */
 window._eleven=eleven;
-window._bestForm=()=>{let f=S.form,b=eleven(f).val+1;FORMS.forEach(x=>{const w=eleven(x).val-(x[0]==='5'?9:0);if(w>b){b=w;f=x;}});return f;};
-ACT.autoXI=()=>{S.form=window._bestForm();S.lineup=null;UI.selSlot=null;UI.selPid=null;render();};
+window._bestForm=more=>{let f=S.form,b=eleven(f).val+(more||1);FORMS.forEach(x=>{const w=eleven(x).val-(x[0]==='5'?9:0);if(w>b){b=w;f=x;}});return f;};
+ACT.autoXI=()=>{S.autoF=true;S.form=window._bestForm();S.lineup=null;UI.selSlot=null;UI.selPid=null;render();};
 const prev=userXI;
 userXI=function(){return S.lineup?prev.apply(this,arguments):strongest();};
 })();
@@ -14578,6 +14579,8 @@ html body #live#live.rsx .in .scorers .evcols .evside.evside .ev1.ev1 .en :is(.c
 html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl :is(th,td):first-child{width:46px!important;min-width:46px!important;box-sizing:border-box!important;padding:0 6px 0 14px!important;text-align:left!important}
 .neg-i{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:2px;font:500 14px/1.2 var(--body);color:var(--muted)}.neg-i span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.neg-i .i,.neg-i svg{width:16px!important;height:16px!important;margin:0!important;flex:none;position:static!important}
 .neg .neg-flow{align-items:start!important}.neg .neg-flow .neg-mid{align-self:center!important}.neg .neg-p{gap:8px!important}.neg .neg-p .av{width:84px!important;height:84px!important}
+html body .filters .fq{display:flex;gap:10px;align-items:stretch}html body .filters .fq input{flex:1 1 auto;min-width:0}html body .filters .fq .fqr{flex:none;height:46px!important;margin:0!important;padding:0 18px!important;border-radius:12px!important;font:700 15px/1 var(--body)!important}
+.offcalc .row{flex-wrap:wrap}.offcalc #offerAmt{flex:1 1 110px!important;min-width:110px!important;width:110px!important;font:700 18px/1 var(--body)!important}.offless{margin-left:8px;color:#fb7185}
 /* the flag beside the best man never covers his number */
 html body #live#live.rsx .mvprow .av{overflow:visible!important;margin-right:12px!important;width:40px!important;height:40px!important}
 html body #live#live.rsx .mvprow .av .b{width:17px!important;height:12px!important;min-width:0!important;left:auto!important;right:-11px!important;top:auto!important;bottom:-1px!important;border-width:1px!important;transform:none!important;box-sizing:border-box!important}
@@ -14681,6 +14684,21 @@ refDraw=function(g,mt,at,rad){
   g.save();const wx=x+h*.05,wy=y-h*.715;g.fillStyle='#e8eef5';g.strokeStyle='#14181f';g.lineWidth=Math.max(1,h*.014);g.beginPath();g.arc(wx+h*.04,wy,h*.035,0,7);g.fill();g.stroke();
   g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,h*.022);[-.5,0,.5].forEach(a=>{g.beginPath();g.moveTo(wx+h*.12,wy+Math.sin(a)*h*.05);g.lineTo(wx+h*.2,wy+Math.sin(a)*h*.13);g.stroke();});g.restore();
 };
+})();
+</script>
+<script id="always-best">
+(function(){
+let last='';
+function auto(){
+  if(typeof S==='undefined'||!S||S.lineup||S.autoF===false||typeof MTS!=='undefined'&&MTS||!window._bestForm)return;
+  const l=ROSTER[S.club]||[];if(l.length<11)return;
+  const k=[S.slot,S.club,S.year,S.md,l.length,l.reduce((a,b)=>a+b,0),Object.keys(S.out||{}).filter(i=>pClub(+i)===S.club).length].join('|');if(k===last)return;last=k;
+  try{S.form=window._bestForm(3);}catch(e){console.warn('auto form',e);}
+}
+const r0=render;render=function(){auto();return r0.apply(this,arguments);};
+const p0=playMatchday;playMatchday=function(){auto();return p0.apply(this,arguments);};
+try{BTN_IC.mktReset='x';}catch(e){}
+ACT.mktReset=()=>{Object.assign(UI.mkt,{q:'',g:'',sp:'',lg:'',age:'',min:'',max:'',sort:'pot'});render();};
 })();
 </script>
 <script id="fresh-page">
@@ -17845,7 +17863,7 @@ function formTile(f, act, on){
   return '<button type="button" class="ftile' + (on ? ' on' : '') + '" data-ic="1" data-a="' + act + '" data-f="' + f + '" aria-label="' + fLabel(f) + '"><svg viewBox="0 0 60 72" aria-hidden="true"><path d="M2 2h56v68H2zM2 36h56M17 2v11h26V2M17 70V59h26v11" fill="none" stroke="rgba(255,255,255,.28)"/><circle cx="30" cy="36" r="8" fill="none" stroke="rgba(255,255,255,.28)"/>' + d + '</svg><b>' + f.split(' ')[0] + '</b></button>';
 }
 ACT.pickForm = () => { if (UI.selSlot != null || UI.selPid != null) { UI.selSlot = null; UI.selPid = null; render(); } openModal('<div class="fgrid">' + FORMS.map(f => formTile(f, 'setForm', f === S.form)).join('') + '</div>'); };
-ACT.setForm = d => { S.form = d.f; S.lineup = null; UI.selSlot = null; closeModal(); render(); };
+ACT.setForm = d => { S.autoF = false; S.form = d.f; S.lineup = null; UI.selSlot = null; closeModal(); render(); };
 </script>
 <style id="form-picker-css">
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
