@@ -1700,7 +1700,7 @@ function timeNow(){ const d = new Date(); return String(d.getHours()).padStart(2
 const POS = {GK:'GK', CB:'DEF', LB:'DEF', RB:'DEF', CDM:'MID', CM:'MID', CAM:'MID', LM:'MID', RM:'MID', LW:'ATT', RW:'ATT', ST:'ATT'};
 const GROUP_EN = {GK:'Goalkeepers', DEF:'Defenders', MID:'Midfielders', ATT:'Forwards'};
 const GORD = {GK:0, DEF:1, MID:2, ATT:3};
-const FORMS = ['4-3-3','4-2-3-1','4-4-2','4-1-4-1','3-5-2','3-4-3','5-3-2','4-5-1','4-4-1-1','4-3-2-1','3-4-2-1','5-4-1','5-2-3','4-3-3 CAM','4-4-2 CDM','4-4-2 CDM CAM','3-5-2 CDM','5-3-2 CAM'];
+const FORMS = ['4-3-3','4-3-3 CAM','4-2-3-1','4-3-2-1','4-4-2','4-4-2 CDM','4-4-2 CDM CAM','4-4-1-1','4-1-4-1','4-5-1','3-5-2','3-5-2 CDM','3-4-3','3-4-2-1','5-3-2','5-3-2 CAM','5-4-1','5-2-3'];
 const VARMID = {'4-3-3 CAM':['CM','CAM','CM'], '4-4-2 CDM':['LM','CDM','CDM','RM'], '4-4-2 CDM CAM':['LM','CDM','CAM','RM'], '3-5-2 CDM':['LM','CM','CDM','CM','RM'], '5-3-2 CAM':['CM','CAM','CM']};
 const fLabel = f => { const pos = formPos(f), t = ['CDM','CAM'].map(r => { const n = pos.filter(x => x === r).length; return n ? (n > 1 ? n + ' ' : '') + r : ''; }).filter(Boolean).join(', '); return f.split(' ')[0] + (t ? ' (' + t + ')' : ''); }
 const CUP_NAMES = {PL:'FA Cup', PD:'Copa del Rey', BL1:'DFB-Pokal', SA:'Coppa Italia', FL1:'Coupe de France', TSL:'Turkish Cup', SPL:"King's Cup", KPL:'Kazakhstan Cup', PPL:'Taça de Portugal', DED:'KNVB Cup', BEL:'Belgian Cup', SCO:'Scottish Cup', MLS:'US Open Cup'};
@@ -5678,7 +5678,7 @@ function vSquad(){
   const selId = UI.selPid != null ? UI.selPid : (UI.selSlot != null ? xi[UI.selSlot] : null);
   const sellBtn = selId != null && P(selId) ? '<button class="btn sm primary" data-a="player" data-id="' + selId + '">Info &amp; sell</button>' : '';
   const sel = UI.selSlot != null || UI.selPid != null ? '<div class="selbar">' + ic('swap') + '<span>' + (selId != null && P(selId) ? esc(P(selId).name) : 'Spot') + '</span>' + sellBtn + '<button class="x2" data-a="clearSel" aria-label="Cancel">' + ic('x') + '</button></div>' : '';
-  return '<div class="squad2"><div class="pitchbox"><div class="sqtop"><select class="field" data-f="form" aria-label="Formation">' + forms + '</select>' +
+  return '<div class="squad2"><div class="pitchbox"><div class="sqtop">' + formTile(S.form, 'pickForm', false) +
     '<span class="pwm"><span title="Attack">' + ic('target') + Math.round(pw.att) + '</span><span title="Team">' + ic('star') + Math.round(pw.ovr) + '</span><span title="Defence">' + ic('shield') + Math.round(pw.def) + '</span></span>' +
     '<button class="btn sm iconb" data-a="autoXI" title="Auto pick" aria-label="Auto pick">' + ic('zap') + '</button></div>' + pitch + '</div>' +
     '<div class="sidecol"><div class="card sbox"><h3 class="row">' + ic('bench') + '<span class="cnt">' + bench.length + '</span></h3>' + bench.map(subRow).join('') + '</div>' +
@@ -7437,7 +7437,7 @@ function liveStart(){
     '<div class="mt-top" style="--hc:' + keyColor(r.H.key) + ';--ac:' + keyColor(r.A.key) + '">' + team(r.H.key, 0) + '<div class="mt-mid"><div class="mt-score" id="lvScore">0-0</div><div class="mt-clock" id="lvClock">0\u2032</div></div>' + team(r.A.key, 1) + '</div>' +
     '<div class="mt-prog"><i id="lvBar"></i></div><div class="mt-pk" id="lvPk"></div>' +
     '<div class="mt-stage" id="lvStage"><canvas id="lvCv"></canvas><div class="mt-ov" id="lvOv"><div class="mt-bn" id="lvBn"></div>' + intro + '</div></div>' +
-    '<div class="mt-tick" id="lvTick"></div>' + (liveMine() >= 0 ? '<div id="lvForms" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 0;justify-content:safe center">' + FORMS.map(f => '<button class="btn sm' + (f === (liveMine() ? r.A.form : r.H.form) ? ' primary' : '') + '" data-a="liveForm" data-f="' + f + '">' + fLabel(f) + '</button>').join('') + '</div>' : '') + '<div class="mt-ctl" id="lvCtl"><button class="btn sm" data-ic="1" data-a="liveMute" id="lvMute" title="Sound">' + sqIc(MTA.muted ? 'mute' : 'sound') + '</button><button class="btn sm" data-ic="1" data-a="livePause" title="Pause / play">' + sqIc('pause') + '</button>' + (liveMine() >= 0 ? '<button class="btn sm primary" data-ic="1" data-a="liveSubs" title="Lineup and substitutions">\u21C5 Lineup</button>' : '') + '<button class="btn sm" data-ic="1" data-a="liveFast" id="lvSpd" title="Speed">\u00D7' + LIVE.speed + '</button></div>' + '<div id="lvMvp"></div></div>' +
+    '<div class="mt-tick" id="lvTick"></div>' + (liveMine() >= 0 ? '<div id="lvForms" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 0;justify-content:safe center">' + FORMS.map(f => formTile(f, 'liveForm', f === (liveMine() ? r.A.form : r.H.form))).join('') + '</div>' : '') + '<div class="mt-ctl" id="lvCtl"><button class="btn sm" data-ic="1" data-a="liveMute" id="lvMute" title="Sound">' + sqIc(MTA.muted ? 'mute' : 'sound') + '</button><button class="btn sm" data-ic="1" data-a="livePause" title="Pause / play">' + sqIc('pause') + '</button>' + (liveMine() >= 0 ? '<button class="btn sm primary" data-ic="1" data-a="liveSubs" title="Lineup and substitutions">\u21C5 Lineup</button>' : '') + '<button class="btn sm" data-ic="1" data-a="liveFast" id="lvSpd" title="Speed">\u00D7' + LIVE.speed + '</button></div>' + '<div id="lvMvp"></div></div>' +
     '<ul class="evs" id="lvEv"></ul><div id="lvAfter"></div><div class="actions" style="justify-content:center;margin-top:18px" id="lvBtns"></div>';
   const lv = $('#live'); lv.classList.remove('ucl'); lv.removeAttribute('data-t'); lv.classList.add('on'); lv.scrollTop = 0;
   mtInit(r, it);
@@ -16786,3 +16786,28 @@ lookOf=function(id){
 vHome=function(){return '<button type="button" class="btn primary onhome" data-a="playOnline" data-ic="1">'+ic('ball')+'Play a friend online</button>'+home.apply(this,arguments);};
 if(S&&UI.screen==='career')render();}
 </script>
+
+<script id="form-picker">
+function formTile(f, act, on){
+  const pos = formPos(f), lines = formLines(f), n = lines.length;
+  const dot = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="' + (r === 'CDM' ? '#4db5ff' : r === 'CAM' ? '#ffb020' : '#fff') + '"/>';
+  let i = 1, d = dot(30, 66, 'GK');
+  lines.forEach((cnt, li) => { for (let k = 0; k < cnt; k++, i++) d += dot(60 * (k + 1) / (cnt + 1), 54 - li * 44 / (n - 1) + (pos[i] === 'CDM' ? 5 : pos[i] === 'CAM' ? -5 : 0), pos[i]); });
+  return '<button type="button" class="ftile' + (on ? ' on' : '') + '" data-ic="1" data-a="' + act + '" data-f="' + f + '" aria-label="' + fLabel(f) + '"><svg viewBox="0 0 60 72" aria-hidden="true">' + d + '</svg><b>' + f.split(' ')[0] + '</b></button>';
+}
+ACT.pickForm = () => openModal('<div class="fgrid">' + FORMS.map(f => formTile(f, 'setForm', f === S.form)).join('') + '</div>');
+ACT.setForm = d => { S.form = d.f; S.lineup = null; UI.selSlot = null; closeModal(); render(); };
+</script>
+<style id="form-picker-css">
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+html body .ftile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:2px solid transparent;background:var(--surface-2);color:var(--text);cursor:pointer}
+html body .ftile svg{width:100%;max-width:60px;height:auto;background:#1f8a4c;border-radius:6px}
+html body .ftile b{font-size:12px;white-space:nowrap}
+html body .ftile.on{border-color:var(--red,#ff0046)}
+html body .sqtop>.ftile{flex-direction:row;gap:8px;padding:4px 10px 4px 4px;flex:none}
+html body .sqtop>.ftile svg{width:30px}
+html body #lvForms .ftile{width:62px;flex:none}
+html body #lvForms .ftile svg{max-width:36px}
+html body .btn.onhome{display:flex;width:max-content;min-height:0;height:34px;margin:0 0 10px auto;padding:0 12px;font-size:13px;gap:6px}
+html body .btn.onhome svg{width:16px;height:16px}
+</style>
