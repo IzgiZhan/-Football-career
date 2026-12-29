@@ -14474,11 +14474,13 @@ lookOf=function(id){
 const snap=()=>JSON.parse(JSON.stringify((S.st&&S.st.L)||{}));
 const monthOf=md=>mdDate(md).getUTCMonth();
 function nominees(base,now){
+  const tb={},mm=S.pm?S.pm.m:-1;(S.fx||[]).forEach(f=>{if(f[3]==null||monthOf(f[0])!==mm)return;[[f[1],f[3]-f[4]],[f[2],f[4]-f[3]]].forEach(q=>{const t=tb[q[0]]||(tb[q[0]]=[0,0]);t[0]++;t[1]+=q[1]>0?3:q[1]?0:1;});});
+  const ppg=c=>tb[c]?tb[c][1]/tb[c][0]:1;
   return Object.keys(now).map(k=>{
     const id=+k,a=now[k],b=base[k]||[0,0,0,0],m=a[0]-b[0];
     if(m<1||!P(id))return null;
     const g=a[1]-b[1],as=a[2]-b[2],r=(a[3]-b[3])/m/10;
-    return {id,g,a:as,r,m,v:g*3+as*2+(r-6.5)*4};
+    return {id,g,a:as,r,m,v:g*3+as*2+(r-6.5)*4+(ppg(pClub(id))-1.4)*2.2+(pOvr(id)-80)*.5};
   }).filter(Boolean).sort((x,y)=>y.v-x.v).slice(0,4);
 }
 function track(md){
@@ -16624,7 +16626,7 @@ const clubBy=n=>Object.values(DB.clubs).find(c=>cname(c.id)===n);
 function said(md){
   const out=[],seen={};
   (S.news||[]).forEach(n=>{if(n.y!==S.year||n.md!==md)return;const t=String(n.text||'');let m,p,c;
-    if((m=t.match(/^Player of the Month \((.+?)\): (.+) - (\d+) goals?, (\d+) assists?/))&&(p=byName(m[2]))&&!seen.pom){seen.pom=1;out.push([70,face('#a16207','Player of the month',m[1]+', '+lname(),p.id,m[3]+' goals, '+m[4]+' assists','',md)]);}
+    if((m=t.match(/^Player of the Month \((.+?)\): (.+) - (\d+) goals?, (\d+) assists?/))&&(p=byName(m[2]))&&!seen.pom){seen.pom=1;out.push([70,face('#a16207','Player of the month',m[1]+', '+lname(),p.id,[[m[3],'goal'],[m[4],'assist']].filter(q=>+q[0]).map(q=>q[0]+' '+q[1]+(+q[0]===1?'':'s')).join(', '),'',md)]);}
     else if((m=t.match(/^(.+): (.+) win the trophy!/))&&(c=clubBy(m[2])))out.push([100,head('#a16207','Champions',m[1],md)+'<div class="wnx-l">'+clubCrest(c.id,'lg')+'<div><b class="t">'+esc(m[2])+'</b><p>'+esc(m[1])+' winners</p></div></div>'+end]);
     else if((m=t.match(/^(.+) have a new coach: (.+)\.$/))&&(c=clubBy(m[1]))&&pw(c.id)>=80)out.push([55,clubCard('#0f766e','New coach',DB.L[c.league]?DB.L[c.league].name:'',c.id,m[2],'<p>'+esc(m[1])+'</p>',md)]);
     else if((m=t.match(/^(New rich owner|Money crisis) at (.+?)\. (.+)$/))&&(c=clubBy(m[2])))out.push([60,clubCard('#0f766e',m[1]==='Money crisis'?'Money crisis':'New owner',DB.L[c.league]?DB.L[c.league].name:'',c.id,m[2],'<p>'+esc(m[3])+'</p>',md)]);
