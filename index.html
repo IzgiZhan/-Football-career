@@ -3934,7 +3934,7 @@ function setupSeasonBase(){
   S.md = 0; S.phase = 'pre'; S.st = {}; S.season = null;
   S.cup = koInit(CUP_NAMES[S.league] || 'National Cup', S.teams, clubStr);
   /* cups and European games get their own matchdays (own Play match), league games fill the rest */
-  const EN = S.league === 'MLS' ? 0 : 17, TT = LN + S.cup.total + EN;
+  const NOEU = S.league === 'MLS' || S.league === 'BSA', EN = NOEU ? 0 : 17, TT = LN + S.cup.total + EN;
   const euroSl = uniqueMds(spreadMds(EN, TT, 1), TT), taken = new Set(euroSl);
   const freeSlot = x => { x = clamp(x, 1, TT); for (let d = 0; d < TT; d++) { if (x + d <= TT && !taken.has(x + d)) return x + d; if (x - d >= 1 && !taken.has(x - d)) return x - d; } return x; };
   const cupSl = spreadMds(S.cup.total, TT, 0).map(x => { const y = freeSlot(x); taken.add(y); return y; }).sort((a, b) => a - b);
@@ -3945,12 +3945,12 @@ function setupSeasonBase(){
   S.cup.sched = cupSl;
   const et = pickEuroTeams();
   S.euro = null;
-  if (S.league !== 'MLS' && S.tier === 1 && et.length >= 36 && LN >= 20) { S.euro = uclInit(et.slice(0, 36)); if (S.euro) { const sp = euroSl; euroApply(S.euro); } }
-  if (S.league !== 'MLS' && !S.euro && S.tier === 1 && et.length >= 8) { S.euro = koInit('Champions League', et, clubStr); S.euro.sched = euroSl.slice(0, S.euro.total); }
+  if (!NOEU && S.tier === 1 && et.length >= 36 && LN >= 20) { S.euro = uclInit(et.slice(0, 36)); if (S.euro) { const sp = euroSl; euroApply(S.euro); } }
+  if (!NOEU && !S.euro && S.tier === 1 && et.length >= 8) { S.euro = koInit('Champions League', et, clubStr); S.euro.sched = euroSl.slice(0, S.euro.total); }
   S.uel = null; S.uecl = null;
-  if (S.league !== 'MLS' && S.tier === 1 && LN >= 20) {
+  if (!NOEU && S.tier === 1 && LN >= 20) {
     const used = new Set(S.euro ? S.euro.teams || S.euro.next || [] : []);
-    const pool = Object.values(DB.clubs).filter(c => !c.synth && DB.L[c.league] && !used.has(c.id)).map(c => c.id);
+    const pool = Object.values(DB.clubs).filter(c => !c.synth && DB.L[c.league] && c.league !== 'BSA' && !used.has(c.id)).map(c => c.id);
     const take = (pref, from) => { let t = (pref || []).filter(id => DB.clubs[id] && !used.has(id)); if (t.length < 36) { const have = new Set(t); t = t.concat(from.filter(id => !have.has(id)).slice(0, 36 - t.length)); } t = t.slice(0, 36); t.forEach(id => used.add(id)); return t; };
     const byStr = pool.slice().sort((a, b) => clubStr(b) - clubStr(a));
     const mk = (name, ids) => { if (ids.length < 36) return null; const C = uclInit(ids); if (!C) return null; C.name = name; euroApply(C); return C; };
@@ -4362,7 +4362,7 @@ function euroQualifiers(tbl){
     const ids = L.code === S.league ? (S.tier === 1 ? tbl.map(r => r.id) : pseudoOrder(S.top)) : pseudoOrder(leagueClubs(L.code));
     ids.slice(0, spots).forEach(id => out.push(id));
   });
-  const rest = Object.values(DB.clubs).filter(c => !c.synth && out.indexOf(c.id) < 0 && (c.league === 'CL' || (c.cl && !EURO_SPOTS[c.league])) && !/SPL|MLS/.test(c.league)).sort((a, b) => clubStr(b.id) - clubStr(a.id));
+  const rest = Object.values(DB.clubs).filter(c => !c.synth && out.indexOf(c.id) < 0 && (c.league === 'CL' || (c.cl && !EURO_SPOTS[c.league])) && !/SPL|MLS|BSA/.test(c.league)).sort((a, b) => clubStr(b.id) - clubStr(a.id));
   rest.slice(0, Math.max(0, 36 - out.length)).forEach(c => out.push(c.id));
   if (out.length < 36) Object.values(DB.clubs).filter(c => !c.synth && DB.L[c.league] && out.indexOf(c.id) < 0).sort((a, b) => clubStr(b.id) - clubStr(a.id)).slice(0, 36 - out.length).forEach(c => out.push(c.id));
   return out.slice(0, 36);
@@ -5691,6 +5691,8 @@ function rngSeed(seed){ let a = hash(seed) >>> 0; return () => { a = (a + 0x6D2B
 function poisR(l, r){ const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return k - 1; }
 const wStr = id => { const c = DB.clubs[id]; return ((c && c.str) || 60) + (c ? (clubStarVal(id) - 3) * 2.5 : 0); }; /* rating + club prestige: big clubs stand out in the background leagues and cups too */
 const _world = {};
+function wSeason(){ if (!S) return null; if (!S.wst || S.wst.y !== S.year) { const m = {}; Object.keys(DB.clubs).forEach(id => { const c = DB.clubs[id]; if (c && !c.synth && (ROSTER[id] || []).length >= 11) m[id] = Math.round(clubStr(+id) * 10) / 10; }); S.wst = {y:S.year, m, f:S.phase === 'end' ? 1 : S.md > 0 ? S.md / Math.max(1, S.total) : 0}; } return S.wst; }
+const wGoals = (h, a, r, old) => { const q = old ? null : wSeason(), x = q && q.m[h], y = q && q.m[a]; if (x == null || y == null) { const d = (wStr(h) - wStr(a)) / 10; return [poisR(clamp(1.4 * Math.exp(0.48 * d + 0.05), 0.2, 3.4), r), poisR(clamp(1.1 * Math.exp(-0.48 * d), 0.15, 3), r)]; } const d = 0.066 * (x - y); return [poisR(clamp(1.45 * Math.exp(d), 0.2, 3.5), r), poisR(clamp(1.15 * Math.exp(-d), 0.16, 3.1), r)]; };
 function worldKey(code){ return code + '|' + (S ? S.year : 0) + '|' + (S ? S.slot : ''); }
 function worldLeague(code){
   const key = worldKey(code); if (_world[key]) return _world[key];
@@ -5699,7 +5701,7 @@ function worldLeague(code){
   const n = t.length, rounds = [];
   for (let k = 0; k < n - 1; k++) { const pr = []; for (let i = 0; i < n / 2; i++) { const a = t[i], b = t[n - 1 - i]; if (a != null && b != null) pr.push(k % 2 ? [b, a] : [a, b]); } rounds.push(pr); t.splice(1, 0, t.pop()); }
   const fx = []; const all = rounds.concat(rounds.map(rd => rd.map(p => [p[1], p[0]])));
-  all.forEach((rd, i) => rd.forEach(p => { const d = (wStr(p[0]) - wStr(p[1])) / 10; fx.push([i + 1, p[0], p[1], poisR(clamp(1.4 * Math.exp(0.48 * d + 0.05), 0.2, 3.4), r), poisR(clamp(1.1 * Math.exp(-0.48 * d), 0.15, 3), r)]); }));
+  const was = S ? Math.round(wSeason().f * all.length) : 0; all.forEach((rd, i) => rd.forEach(p => { const g = wGoals(p[0], p[1], r, i < was); fx.push([i + 1, p[0], p[1], g[0], g[1]]); }));
   return (_world[key] = {code, teams, fx, total:all.length});
 }
 function worldMd(W){ if (!S) return 0; return S.phase === 'end' ? W.total : clamp(Math.round(S.md / Math.max(1, S.total) * W.total), 0, W.total); }
@@ -5714,7 +5716,7 @@ function worldCup(code){
   const r = rngSeed(key), teams = leagueClubs(code).filter(id => DB.clubs[id] && !DB.clubs[id].synth).sort((a, b) => a - b);
   let cur = teams.slice(); for (let i = cur.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cur[i], cur[j]] = [cur[j], cur[i]]; }
   const rounds = [], nm = c => c === 2 ? 'Final' : c === 4 ? 'Semi-finals' : c === 8 ? 'Quarter-finals' : c === 16 ? 'Round of 16' : c === 32 ? 'Round of 32' : 'Preliminary round';
-  const tie = (h, a) => { const d = (wStr(h) - wStr(a)) / 10; let hg = poisR(clamp(1.4 * Math.exp(0.48 * d), 0.2, 3.3), r), ag = poisR(clamp(1.1 * Math.exp(-0.48 * d), 0.15, 3), r), pn = '', w;
+  const tie = (h, a) => { const d = (wStr(h) - wStr(a)) / 10; let [hg, ag] = wGoals(h, a, r, !!(S && wSeason().f > .3)), pn = '', w;
     if (hg === ag) { const lo = 2 + Math.floor(r() * 3); w = r() < clamp(0.5 + d * 0.3, 0.15, 0.85) ? h : a; pn = w === h ? (lo + 1) + '-' + lo : lo + '-' + (lo + 1); } else w = hg > ag ? h : a; return [h, a, hg, ag, pn, w]; };
   let p = 1; while (p * 2 <= cur.length) p *= 2;
   if (cur.length > p) { const extra = cur.length - p, ranked = cur.slice().sort((a, b) => wStr(b) - wStr(a)), byes = ranked.slice(0, cur.length - 2 * extra), pl = ranked.slice(cur.length - 2 * extra); const ties = []; for (let i = 0; i + 1 < pl.length; i += 2) ties.push(tie(pl[i], pl[i + 1])); rounds.push({name:'Preliminary round', ties}); cur = byes.concat(ties.map(t => t[5])); }
@@ -5856,7 +5858,7 @@ function vMatches(){
   const rows = list.map(m => {
     const home = m.h === S.club, gf = home ? m.hg : m.ag, ga = home ? m.ag : m.hg;
     const cmp = m.comp === 'League' ? 'lg' : /champions/i.test(m.comp) ? 'ucl' : /europa/i.test(m.comp) ? 'uel' : /conference/i.test(m.comp) ? 'uecl' : 'cup';
-    return '<div class="mblk cmp-' + cmp + (m.md === S.md + 1 && m.hg < 0 ? ' me' : '') + '"><div class="mtop"><span>' + esc(m.comp === 'League' ? lname() : m.comp.replace(', league phase', '')) + '</span><span>' + (m.cn ? esc(m.cn) + ' \u00B7 ' : '') + esc(mdDateText(m.md)) + '</span>' + (m.hg >= 0 ? resBadge(gf, ga, m.w) : '') + '</div><div class="mrow"><span class="mt">' + clubCrest(m.h, 'md') + '<b>' + esc(cname(m.h)) + '</b></span><span class="msc">' + scoreCell(m.hg, m.ag, m.pens) + '</span><span class="mt">' + (m.a == null ? '<span class="crest md noimg"><i>?</i></span><b>Opponent after the draw</b>' : clubCrest(m.a, 'md') + '<b>' + esc(cname(m.a)) + '</b>') + '</span></div></div>';
+    return '<div class="mblk cmp-' + cmp + (m.md === S.md + 1 && m.hg < 0 ? ' me' : '') + '"><div class="mtop"><span>' + esc(m.comp === 'League' ? lname() : m.comp.replace(', league phase', '')) + '</span><span>' + (m.cn ? esc(m.cn) + ' \u00B7 ' : '') + esc(mdDateText(m.md)) + '</span>' + (m.hg >= 0 ? resBadge(gf, ga, m.w) : '') + '</div><div class="mrow"><span class="mt">' + clubCrest(m.h, 'md') + '<b>' + esc(cname(m.h)) + '</b></span><span class="msc">' + scoreCell(m.hg, m.ag, m.pens) + '</span><span class="mt">' + (m.a == null ? '<span class="crest md noimg"><i>?</i></span><b>Opponent after the draw</b>' : clubCrest(m.a, 'md') + '<b>' + esc(cname(m.a)) + '</b>') + '</span></div>' + window._bestLine(m.h, m.a, m.md, m.hg, m.ag) + '</div>';
   }).join('');
   return sw + '<div class="mgrid">' + rows + '</div>';
 }
@@ -7546,7 +7548,7 @@ function liveFinish(){
     if (mid != null && P(mid)) {
       const mc = r.H.xi.concat(r.H.bench || []).indexOf(mid) >= 0 || (r.played && r.played[0].indexOf(mid) >= 0) ? r.H.key : r.A.key;
       const box = $('#lvMvp');
-      if (box) box.innerHTML = '<div class="mvpline"><div class="mvplab">' + ic('star') + 'MVP</div><div class="mvprow">' + avatar(mid) + '<b>' + nm(mid) + '</b>' + clubCrest(mc, 'sm') + '<span class="mvpr">' + (r.ratings[mid] != null ? r.ratings[mid].toFixed(1) : '') + '</span></div></div>';
+      if (box) box.innerHTML = '<div class="mvpline"><div class="mvprow">' + avatar(mid) + '<b>' + nm(mid) + '</b>' + clubCrest(mc, 'sm') + '<span class="mvpr">' + (r.ratings[mid] != null ? r.ratings[mid].toFixed(1) : '') + '</span></div></div>';
     } }
   const isCup = !!(it.ck && it.ck !== 'league' && S && S[it.ck]);
   if (!isCup && S && S.st && S.teams && !/champions|europa|conference|cup|friendly/i.test(it.comp)) {
@@ -11476,7 +11478,7 @@ function mvpRow(n,lab){
   const x=S.mev&&S.mev.md===n.y+'|'+n.md&&S.mev.m[lab],v=x&&x.mvp;if(!v||!P(v.id))return '';
   const team=(k,side)=>'<div class="mt-t '+side+'">'+clubCrest(k,'md')+'<div class="mtn"><b>'+esc(cname(k))+'</b><small>'+(coachOf(k)?esc(coachOf(k)):'&nbsp;')+'</small></div></div>';
   const top=v.sc?'<div class="mt-top" style="--hc:'+keyColor(v.h)+';--ac:'+keyColor(v.a)+'">'+team(v.h,'h')+'<div class="mt-mid"><div class="mt-score">'+v.sc[0]+'-'+v.sc[1]+'</div><div class="mt-clock">'+v.cl+'</div></div>'+team(v.a,'a')+'</div>':'';
-  return '<div class="nlive">'+top+'<div class="mvpline"><div class="mvplab">'+ic('star')+'MVP</div><div class="mvprow">'+avatar(v.id)+'<b>'+esc(P(v.id).name)+'</b>'+clubCrest(v.club,'sm')+'<span class="mvpr">'+(v.rt!=null?v.rt.toFixed(1):'')+'</span></div></div></div>';
+  return '<div class="nlive">'+top+'<div class="mvpline"><div class="mvprow">'+avatar(v.id)+'<b>'+esc(P(v.id).name)+'</b>'+clubCrest(v.club,'sm')+'<span class="mvpr">'+(v.rt!=null?v.rt.toFixed(1):'')+'</span></div></div></div>';
 }
 function evList(n,lab){
   const x=S.mev&&S.mev.md===n.y+'|'+n.md&&S.mev.m[lab];if(!x)return '';
@@ -14658,6 +14660,7 @@ function fix(){
   NAMES.forEach(n=>{const p=DB.players[n[0]];if(p){p.name=n[1];p.full=n[2];}});
   for(const i in BORN)if(DB.players[i])DB.players[i].dob=BORN[i];
   all.forEach(p=>{if(BORNN[p.full])p.dob=BORNN[p.full];});
+  if(DB.players[250304])DB.players[250304].shirt=30;
   all.forEach(p=>{p.full=p.full||noAcc(p.name).toLowerCase();if(!p.dob)p.dob='2003-01-01';(of[p.club]=of[p.club]||[]).push(p);});
   const top=new Set(Object.values(DB.clubs).filter(c=>['PL','PD','SA','BL1','FL1'].includes(c.league)).map(c=>c.id));
   const mine=all.filter(p=>top.has(p.club)&&p.pos!=='GK');
@@ -14847,6 +14850,61 @@ seasonAwards=function(){
   }catch(e){console.error('awards',e);}
   return out;
 };
+})();
+</script>
+<style id="lg-bsa">html[data-lg=BSA]{--navy:#0a3d2a;--red:#009c3b;--red-h:#007f30;--lga:#ffdf00;--onacc:#0a3d2a}html[data-theme=light][data-lg=BSA]{--lga:#009c3b;--onacc:#fff}</style>
+<script id="brazil-28">
+/* Brasileirao Serie A: the 20 clubs of 2026 with their squads and coaches as of 29 December 2026 (Wikipedia squad lists).
+   number, name, position, year of birth, rating, [country], [potential] */
+(function(){
+const PID=655000000,CID=803000;
+const N={A:'Argentina',U:'Uruguay',C:'Colombia',H:'Chile',E:'Ecuador',P:'Paraguay',V:'Venezuela',R:'Peru',B:'Bolivia',S:'Spain',I:'Italy',T:'Portugal',M:'Morocco',D:'Netherlands',G:'England',K:'Denmark',W:'Sweden',Z:'Croatia',Y:'Cape Verde Islands',O:'Angola',Q:'Guinea',F:'Panama'};
+/* name, short, football-data number of the crest, or the file on football-logos.cc, level, coach, ground, shirt, second colour, pattern, squad */
+const CLUBS=[
+['CR Flamengo','Flamengo',1783,80,'Joaquín Papa','Maracanã','#c3281e','#111111','z','1,Agustín Rossi,GK,95,81,A;42,Andrew Ventura,GK,01,72;49,Dyogo Alves,GK,04,66;2,Guillermo Varela,RB,93,77,U;22,Emerson Royal,RB,99,77;3,Léo Ortiz,CB,96,82;4,Léo Pereira,CB,96,82;44,Vitão,CB,00,79;13,Danilo,CB,91,78;61,João Victor,CB,07,66,,78;6,Ayrton Lucas,LB,97,79;26,Alex Sandro,LB,91,79;5,Erick Pulgar,CDM,94,79,H;21,Jorginho,CDM,91,81,I;52,Evertton Araújo,CDM,03,74,,80;8,Saúl Ñíguez,CM,94,78,S;11,Lucas Paquetá,CM,97,82;18,Nicolás de la Cruz,CM,97,79,U;10,Giorgian de Arrascaeta,CAM,94,84,U;15,Jorge Carrascal,CAM,98,79,C;7,Luiz Araújo,RW,96,79;19,Gonzalo Plata,RW,00,79,E;14,Anthony Valencia,RW,03,72,E,79;16,Samuel Lino,LW,99,81;27,Bruno Henrique,LW,90,78;9,Pedro,ST,97,82;30,Joaquín Freitas,ST,06,72,A,82'],
+['SE Palmeiras','Palmeiras',1769,80,'Abel Ferreira','Allianz Parque','#006437','#ffffff','','1,Carlos Miguel,GK,98,79;14,Marcelo Lomba,GK,86,70;21,Bruno Bertinato,GK,98,67;4,Agustín Giay,RB,04,76,A,82;12,Khellven,RB,01,75;15,Gustavo Gómez,CB,93,82,P;26,Murilo Cerqueira,CB,97,79;2,Alexander Barboza,CB,95,79,A;3,Bruno Fuchs,CB,99,76;43,Luiz Benedetti,CB,06,70,,81;22,Joaquín Piquerez,LB,98,80,U;6,Jefté,LB,03,73,,79;56,Arthur Gabriel,LB,05,68,,77;17,Marlon Freitas,CDM,95,79;32,Emiliano Martínez,CDM,99,76,U;8,Andreas Pereira,CM,96,79;30,Lucas Evangelista,CM,95,76;48,Larson,CM,05,66,,76;18,Maurício,CAM,01,79,,82;11,Jhon Arias,RW,97,82,C;7,Felipe Anderson,LW,93,76;10,Paulinho,LW,00,79;19,Ramón Sosa,LW,99,77,P;9,Vitor Roque,ST,05,81,,86;42,José López,ST,00,81,A'],
+['Cruzeiro EC','Cruzeiro',1771,79,'Artur Jorge','Mineirão','#165a9e','#ffffff','','1,Cássio,GK,87,77;81,Otávio,GK,05,70,,79;41,Léo Aragão,GK,02,68;12,William,RB,95,78;2,Kauã Moraes,RB,06,71,,80;15,Fabrício Bruno,CB,96,81;25,Lucas Villalba,CB,94,76,A;34,Jonathan Jesus,CB,04,73,,80;43,João Marcelo,CB,00,73;6,Matías Viña,LB,97,76,U;27,Gabriel Rojas,LB,97,76,A;29,Lucas Romero,CDM,94,78,A;16,Lucas Silva,CDM,93,77;5,Zé Lucas,CDM,08,71,,84;8,Gerson,CM,97,81;7,Matheus Henrique,CM,97,77;10,Matheus Pereira,CAM,96,82;77,Gabriel Pec,RW,01,79,,81;11,Marquinhos,RW,03,74,,78;99,Keny Arroyo,RW,06,73,E,82;70,Kaique Kenji,RW,06,69,,79;17,Luis Sinisterra,LW,99,77,C;94,Wanderson,LW,94,75;19,Kaio Jorge,ST,02,82,,85;97,Luciano Rodríguez,ST,03,77,U,82;22,Néiser Villarreal,ST,05,72,C,81'],
+['Fluminense FC','Fluminense',1765,78,'Marcão','Maracanã','#880324','#006139','s','1,Fábio,GK,80,77;27,Marcelo Pitaluga,GK,02,67;98,Vitor Eudes,GK,98,66;2,Samuel Xavier,RB,90,76;23,Guga,RB,98,73;3,Thiago Silva,CB,84,79;22,Juan Pablo Freytes,CB,00,76,A;4,Ignácio,CB,96,74;29,Julián Millán,CB,98,75,C;44,Jemmes,CB,00,75;13,Guilherme Arana,LB,97,78;6,Renê,LB,92,74;8,Matheus Martinelli,CDM,01,79,,82;94,Otávio,CDM,94,74;35,Hércules,CM,00,77;16,Nonato,CM,98,75;25,Alisson,CM,93,74;32,Luciano Acosta,CAM,94,79,A;10,Paulo Henrique Ganso,CAM,89,75;17,Agustín Canobbio,RW,98,78,U;90,Kevin Serna,RW,97,78,C;11,Jefferson Savarino,LW,96,79,V;30,Yeferson Soteldo,LW,97,76,V;28,Riquelme Felipe,LW,07,69,,81;7,Hulk,ST,86,79;9,John Kennedy,ST,02,77,,81;14,Germán Cano,ST,88,77,A;19,Rodrigo Castillo,ST,99,76,A'],
+['Botafogo FR','Botafogo','botafogo.c4e2a3c5',77,'Tite','Estádio Nilton Santos','#111111','#ffffff','s','17,Warleson,GK,96,74;12,Gabriel Batista,GK,98,69;2,Vitinho,RB,99,78;4,Mateo Ponte,RB,03,74,U,79;5,Nahuel Ferraresi,CB,98,75,V;3,Arthur Chaves,CB,01,75;31,Kaio Pantaleão,CB,95,74;33,Lucas Monzón,CB,01,71,U;34,Gabriel Justino,CB,06,67,,77;13,Alex Telles,LB,92,78;21,Fernando Marçal,LB,89,70;25,Allan,CDM,91,76;88,Edenilson,CM,89,73;8,Danilo Santos,CM,01,82,,84;6,Cristian Medina,CM,02,77,A,82;75,Huguinho,CM,07,68,,80;91,Domingos Andrade,CM,03,68,O;10,Álvaro Montoro,CAM,07,77,A,87;14,Jordan Barrera,CAM,06,72,C,81;7,Júnior Santos,RW,94,76;22,Hakim Ziyech,RW,93,77,M;11,Matheus Martins,LW,03,76,,81;77,Lucas Villalba,LW,01,75,U;19,Arthur Cabral,ST,98,78;9,Tiquinho Soares,ST,91,75;90,Danilo Pereira,ST,99,76;37,Kadir Barría,ST,07,69,F,81'],
+['Esporte Clube Bahia','Bahia','bahia.e1395749',78,'Rogério Ceni','Arena Fonte Nova','#ffffff','#003e8e','','1,Ronaldo,GK,96,75;17,Guido Herrera,GK,92,77,A;22,Léo Vieira,GK,90,73;31,Román Gómez,RB,04,74,A,80;4,Kanu,CB,97,75;33,David Duarte,CB,95,75;0,Wagner Leonardo,CB,99,75;3,Marco Moreno,CB,01,73,S;44,Marcos Victor,CB,01,71;43,Luiz Gustavo,CB,06,66,,77;46,Luciano Juba,LB,99,80;66,Zé Guilherme,LB,06,68,,78;8,Caio Alexandre,CDM,99,78;5,Nicolás Acevedo,CDM,99,75,U;6,Jean Lucas,CM,98,79;11,Rodrigo Nestor,CM,00,76;14,Erick,CM,97,75;15,Michel Araújo,CM,96,75,U;18,Lautaro López,CM,04,71,A,78;63,David Martins,CM,03,68;7,Ademir,RW,95,76;57,Kauê Furquim,RW,09,66,,86;16,Erick Pulga,LW,00,79,,81;23,Mateo Sanabria,LW,04,74,A,80;12,Willian José,ST,91,77;9,Alejo Véliz,ST,03,76,A,81;27,Everaldo,ST,91,72;77,Ruan Pablo,ST,08,66,,82'],
+['São Paulo FC','São Paulo','sao-paulo.87943454',76,'Rafael Guanaes','Morumbis','#ffffff','#e30613','d','23,Rafael,GK,89,78;31,Carlos Coronel,GK,96,73,P;21,Cédric Soares,RB,91,73,T;19,Lucas Ramon,RB,94,74;32,Pedro Lima,RB,06,71,,81;20,Aurélio Buta,RB,97,73,T;5,Robert Arboleda,CB,91,76,E;22,Domingos Duarte,CB,95,76,T;35,Sabino,CB,96,74;54,Luis Osorio,CB,06,66,,76;13,Enzo Díaz,LB,95,76,A;18,Wendell,LB,93,75;12,Iago,LB,97,73;29,Pablo Maia,CDM,02,76,,80;16,Damián Bobadilla,CDM,01,76,P;28,Newton,CDM,00,74;48,Djhordney,CDM,07,67,,78;8,Marcos Antônio,CM,00,78;94,Danielzinho,CM,94,75;10,Luciano,CAM,93,78;7,Lucas Moura,RW,92,78;37,Artur,RW,98,76;11,Ferreira,LW,97,75;27,Victor Sá,LW,94,74;45,Lucca,LW,07,68,,81;9,Jonathan Calleri,ST,93,79,A;17,André Silva,ST,97,74;49,Ryan Francisco,ST,06,69,,82;34,Tetê Ferreira,ST,07,65,,77'],
+['Grêmio FBPA','Grêmio','gremio.615cef98',76,'Renato Portaluppi','Arena do Grêmio','#0d80bf','#111111','s','1,Weverton,GK,87,77;12,Gabriel Grando,GK,00,72;18,João Pedro,RB,96,74;27,Diego Caito,RB,03,71;4,Walter Kannemann,CB,91,75,A;2,Fabián Balbuena,CB,91,74,P;6,Gustavo Martins,CB,02,75,,79;43,Luis Eduardo,CB,05,69,,79;82,Wallace,CB,04,67;23,Marlon,LB,97,76;54,Pedro Gabriel,LB,06,68,,78;5,Juan Nardoni,CDM,02,77,A,81;8,Erick Noriega,CDM,01,75,R;15,Danilo Barbosa,CDM,96,74;20,Mathías Villasanti,CM,97,78,P;0,Luis Mandaca,CM,01,74;39,Tiaguinho,CM,08,66,,82;10,Filip Krovinović,CAM,95,75,Z;47,Roger,CAM,08,67,,82;11,Tetê,RW,00,77;99,José Enamorado,RW,99,75,C;0,Melk,RW,04,68;77,Jovane Cabral,LW,98,73,Y;0,Bruno Rodrigues,LW,97,73;65,Riquelme,LW,06,69,,79;22,Martin Braithwaite,ST,91,78,K;0,João Klauss,ST,97,76;30,Matheus Nascimento,ST,04,72,,79'],
+['Mirassol FC','Mirassol','mirassol.792d6ea6',75,'Mozart','Estádio José Maria de Campos Maia','#ffe000','#00843d','','22,Walter,GK,87,76;23,Alex Muralha,GK,89,72;90,Thomazella,GK,90,69;20,Daniel Borges,RB,93,73;32,Igor Formiga,RB,99,73;2,Lucas Oliveira,CB,96,74;34,João Victor,CB,97,75;3,Willian Machado,CB,96,73;44,Gabriel,CB,03,68;6,Reinaldo,LB,89,77;12,Victor Luis,LB,93,72;25,Neto Moura,CDM,96,75;8,Denilson,CDM,01,75;5,Japa,CDM,04,72,,77;55,Gustavo Cazonatti,CDM,96,70;21,José Aldo,CM,98,74;80,Wallisson,CM,97,72;7,Shaylon,CAM,97,74;10,Chico Kim,CAM,93,73;33,Carlos Eduardo,CAM,89,71;95,Edson Carioca,RW,97,72;17,Fernandinho,RW,97,71;11,Negueba,LW,99,75;77,Alesson,LW,99,75;9,Zé Roberto,ST,93,72;99,André Luis,ST,94,72;16,Gustavo Silva,ST,97,71;30,Bruno Santos,ST,96,70'],
+['Red Bull Bragantino','Bragantino','rb-bragantino.f30e620c',75,'Vagner Mancini','Estádio Nabi Abi Chedid','#ffffff','#cb0014','','1,Cleiton,GK,97,77;18,Tiago Volpi,GK,90,75;37,Fabrício,GK,00,67;34,José Hurtado,RB,01,74,E;23,Agustín Santanna,RB,97,73,U;2,Guzmán Rodríguez,CB,00,73,U;16,Gustavo Marques,CB,01,73;3,Eduardo Santos,CB,97,72;4,Alix Vinicius,CB,99,72;29,Juninho Capixaba,LB,97,77;12,Vanderlan,LB,02,74;6,Gabriel Girotto,CDM,92,74;5,Fabinho,CDM,02,72,,77;15,Ignacio Sosa,CDM,03,72,U,77;7,Eric Ramires,CM,00,74;35,Matheus Fernandes,CM,98,73;28,Patrick,CM,04,67;20,Rodriguinho,CAM,04,74,,80;21,Lucas Barbosa,RW,01,76,,79;32,José María Herrera,RW,03,72,A,78;17,Vinicinho,LW,01,72;11,Fernando,LW,99,74;30,Henry Mosquera,LW,01,73,C;9,Isidro Pitta,ST,99,77,P;8,Eduardo Sasha,ST,92,75;47,Wallace Yan,ST,05,72,,81'],
+['Clube Atlético Mineiro','Atlético Mineiro',1766,77,'Eduardo Domínguez','Arena MRV','#111111','#ffffff','s','22,Everson,GK,90,78;1,Gabriel Delfim,GK,02,68;2,Natanael,RB,02,74;23,Ángelo Preciado,RB,98,76,E;13,Lyanco,CB,97,77;4,Ruan Tressoldi,CB,99,76;3,Léo Duarte,CB,96,74;14,Vitor Hugo,CB,91,74;6,Renan Lodi,LB,98,78;36,Kauã Pascini,LB,07,66,,77;21,Alan Franco,CDM,98,77,E;15,Kevin Castaño,CDM,00,77,C;5,Alexsander,CDM,03,76,,81;17,Igor Gomes,CDM,99,74;25,Tomás Pérez,CDM,05,73,A,81;7,Fred,CM,93,78;8,Maycon,CM,97,75;30,Victor Hugo,CM,04,74,,79;39,Mamady Cissé,CM,07,69,Q,81;10,Gustavo Scarpa,CAM,94,78;11,Bernard,CAM,92,75;19,Reinier Jesus,CAM,02,74;27,Alan Minda,RW,03,74,E,79;28,Tomás Cuello,LW,00,77,A;92,Dudu,LW,92,75;9,Mateo Cassierra,ST,97,78,C;18,Thiago Borbas,ST,02,73,U;29,Cauã Soares,ST,07,66,,78'],
+['Santos FC','Santos','santos.68fbee41',77,'Cuca','Vila Belmiro','#ffffff','#111111','','77,Gabriel Brazão,GK,00,78,,82;1,Diógenes,GK,01,69;34,João Paulo,GK,95,72;18,Igor Vinícius,RB,97,74;23,Rodinei,RB,92,75;4,Lucas Veríssimo,CB,95,76;14,Luan Peres,CB,94,74;26,João Ananias,CB,07,69,,80;31,Gonzalo Escobar,LB,97,74,A;3,Vinicius Lira,LB,07,71,,81;28,Christian Oliva,CDM,96,76,U;5,João Schmidt,CDM,93,75;15,Willian Arão,CDM,92,74;6,Arthur Melo,CM,96,78;8,Gabriel Bontempo,CM,05,78,,85;25,Gabriel Menino,CM,00,75;20,Pepê Fermino,CM,98,74;45,Lima,CM,96,74;11,Philippe Coutinho,CAM,92,79;32,Benjamín Rollheiser,CAM,00,77,A;16,Thaciano,CAM,95,75;30,Miguel Terceros,CAM,04,74,B,79;22,Álvaro Barreal,RW,00,78,A;10,Neymar,LW,92,84;7,Everton Soares,LW,96,77;21,Moisés,LW,96,75;17,Gustavo Caballero,LW,01,73,P;9,Gabriel Barbosa,ST,96,79;33,Rony,ST,95,77;47,Mateus Xavier,ST,07,67,,79'],
+['SC Corinthians Paulista','Corinthians',1779,78,'Clarence Seedorf','Neo Química Arena','#ffffff','#111111','','1,Hugo Souza,GK,99,81,,83;40,Felipe Longo,GK,05,66,,77;2,Matheuzinho,RB,00,77;20,Pedro Milans,RB,02,72,U;5,André Ramalho,CB,92,77;13,Gustavo Henrique,CB,93,77;3,Gabriel Paulista,CB,90,77;4,João Pedro,CB,03,73,,78;21,Matheus Bidu,LB,99,77;26,Fabrizio Angileri,LB,94,74,A;46,Hugo,LB,97,72;14,Raniele,CDM,96,77;35,Charles,CDM,96,74;7,Breno Bidon,CM,05,79,,86;19,André Carrillo,CM,91,77,R;49,André Luiz,CM,06,75,,85;80,Alex Santana,CM,95,73;8,Rodrigo Garro,CAM,98,81,A;77,Jesse Lingard,CAM,92,76,G;52,Zakaria Labyad,CAM,93,73,M;61,Dieguinho,CAM,07,71,,82;37,Kaio César,RW,04,74,,79;11,Vitinho,LW,93,74;31,Kayke Ferrari,LW,04,71;9,Yuri Alberto,ST,01,82,,84;10,Memphis Depay,ST,94,82,D;56,Gui Negão,ST,07,73,,83;18,Pedro Raul,ST,96,74'],
+['CR Vasco da Gama','Vasco','vasco-da-gama.78b15337',76,'Pedro Emanuel','São Januário','#111111','#ffffff','','1,Léo Jardim,GK,95,79;13,Daniel Fuzato,GK,97,71;37,Pablo Cardoso,GK,03,65;96,Paulo Henrique,RB,96,77;2,José Luis Rodríguez,RB,97,74,U;46,Carlos Cuesta,CB,99,77,C;55,Gabriel Pereira,CB,00,77;30,Robert Renan,CB,03,76,,81;4,Alan Saldivia,CB,02,75,U;43,Lucas Freitas,CB,01,73;6,Lucas Piton,LB,00,77;66,Cuiabano,LB,03,77,,81;5,Santiago Sosa,CDM,99,76,A;88,Cauan Barros,CDM,04,75,,80;8,Jair,CDM,94,73;23,Thiago Mendes,CM,92,75;3,Tchê Tchê,CM,92,74;85,Mateus Carvalho,CM,02,73;10,Johan Rojas,CAM,02,75,C;11,Andrés Gómez,RW,02,77,C,81;18,Marino Hinestroza,RW,02,76,C;28,Adson,RW,00,74;17,Nuno Moreira,LW,99,77,T;7,David,LW,95,73;9,Facundo Colidio,ST,00,77,A;20,Brenner,ST,00,76;77,Claudio Spinelli,ST,97,75,A;19,Bruno Duarte,ST,96,75'],
+['Esporte Clube Vitória','EC Vitória','vitoria.dbda8a4f',74,'Rafael Lacerda','Barradão','#d50000','#111111','z','1,Lucas Arcanjo,GK,98,75;71,Yuri Sena,GK,01,65;45,Nathan Mendes,RB,02,73;98,Mateusinho,RB,98,72;25,Cacá,CB,99,74;4,Camutanga,CB,93,73;2,Emanuel Brítez,CB,92,72,A;43,Edu,CB,00,72;88,Zé Vitor,CB,00,72;13,Ramon,LB,01,73;36,Luan Cândido,LB,01,74;83,Jamerson Bahia,LB,98,73;44,Gabriel Baralhas,CDM,98,75;15,Walace,CDM,95,74;95,Caíque,CDM,95,72;6,Emmanuel Martínez,CM,94,73,A;21,Dudu,CM,99,71;10,Matheuzinho,CAM,97,75;8,Tomás Pochettino,CAM,96,75,A;7,Marinho,RW,90,73;33,Erick,RW,97,74;77,Ignacio Laquintana,RW,99,73,U;23,Fabrício Fabri,RW,00,73;12,Diego Tarzia,LW,03,73,A,78;20,Lucas Rodrigues,LW,99,71;11,Osvaldo,LW,87,69;79,Renato Kayzer,ST,96,76;91,Renê,ST,03,72;9,Alex Bruno,ST,99,71'],
+['SC Internacional','Internacional','internacional.3585d508',76,'Jair Ventura','Beira-Rio','#e00000','#ffffff','','12,Anthoni,GK,02,74;23,Matheus Cunha,GK,01,71;22,Kauan Jesus,GK,03,65;35,Braian Aguirre,RB,00,75,A;3,Guillermo Maripán,CB,94,76,H;41,Victor Gabriel,CB,04,75,,81;18,Juninho,CB,95,73;25,Gabriel Mercado,CB,87,73,A;26,Alexandro Bernabei,LB,00,78,A;6,Matheus Bahia,LB,99,74;5,Rodrigo Villagra,CDM,01,76,A;27,Paulinho,CDM,97,74;30,Calebe,CM,00,73;10,Alan Patrick,CAM,91,80;17,Niclas Eliasson,RW,95,74,W;28,Vitinho,LW,99,76;7,Johan Carbonero,LW,99,78,C;19,Antonio Sanabria,ST,96,77,P'],
+['Coritiba FBC','Coritiba','coritiba.c4a44bb1',73,'Guila Bossle','Couto Pereira','#ffffff','#014f41','','1,Pedro Morisco,GK,04,73,,79;13,Keiller,GK,96,71;22,Pedro Rangel,GK,00,67;14,Fabricio Bustos,RB,96,75,A;2,Tinga,RB,93,71;44,JP Chermont,RB,05,72,,80;55,Jacy,CB,97,73;3,Maicon,CB,88,71;23,Tiago Cóser,CB,03,72;21,Thiago Santos,CB,89,70;4,Rodrigo Moledo,CB,87,69;6,Felipe Jonatan,LB,98,73;26,Bruno Melo,LB,92,71;19,Sebastián Gómez,CDM,96,74,C;5,Nicolás Fonseca,CDM,98,72,U;25,Richard,CDM,94,72;10,Josué Pesqueira,CAM,90,74,T;11,Lucas Ronier,RW,05,74,,82;17,Brian Ocampo,RW,99,74,U;28,Fabinho,RW,99,70;7,Joaquín Lavega,LW,05,73,U,80;77,Breno Lopes,LW,96,74;20,Keno,LW,89,71;36,Vini Paulista,LW,02,70;32,Pedro Rocha,ST,94,73;99,Rodrigo Rodrigues,ST,96,71;78,Renato Marques,ST,03,69'],
+['Club Athletico Paranaense','Athletico-PR','athletico-paranaense.3c940eca',75,'Odair Hellmann','Arena da Baixada','#c8102e','#111111','s','23,Santos,GK,90,75;1,Mycael,GK,04,72,,79;42,Matheus Soares,GK,04,64;29,Gastón Benavídez,RB,95,74,A;12,Gilberto Moraes,RB,93,73;22,Carlos Terán,CB,00,75,C;3,Léo Pelé,CB,96,74;33,Juan Felipe Aguirre,CB,96,73,C;4,Arthur Dias,CB,07,71,,82;25,Dantas,CB,04,69;37,Lucas Esquivel,LB,01,76,A;6,Léo Derik,LB,05,71,,78;27,Juan Portilla,CDM,98,76,C;14,Luiz Gustavo,CDM,87,73;16,Jadson,CDM,93,72;47,Felipe Chiqueti,CDM,06,68,,78;8,João Cruz,CM,06,73,,82;17,Alejandro García,CM,01,72,C;53,Dudu,CM,06,70,,79;10,Bruno Zapelli,CAM,02,76,A;21,Leozinho,RW,98,72;7,Stiven Mendoza,LW,92,75,C;18,Kerwin Vargas,LW,02,73,C;9,Kevin Viveros,ST,00,78,C;70,Renan Peixoto,ST,00,72'],
+['Chapecoense AF','Chapecoense','chapecoense.f3a627ab',71,'Vinícius Bergantin','Arena Condá','#00843d','#ffffff','','98,Anderson,GK,98,71;30,Matheus Aurélio,GK,99,70;14,Gabriel Werner,GK,04,63;5,Heitor,RB,00,70;12,Fernando,RB,99,70;15,Rafael Thyere,CB,93,71;3,Eduardo Doma,CB,99,71;4,João Paulo,CB,97,70;25,Victor Caetano,CB,04,68;91,Bruno Pacheco,LB,91,72;6,Mancha,LB,00,69;17,Vinicius Balieiro,CDM,99,71;16,Bruno Matias,CDM,99,70;27,Camilo,CDM,99,70;88,Yago Felipe,CM,95,71;8,Robert Santos,CM,03,68;99,Rafael Carvalheira,CM,99,70;55,Rosivan,CM,04,66;10,Giovanni Augusto,CAM,89,71;22,Max Alves,CAM,01,70;20,Bruno Tubarão,RW,95,70;77,Dylan Borrero,RW,02,73,C;94,Kevin Ramírez,RW,94,72,U;31,Maurício Garcez,LW,97,70;7,Marcinho,LW,95,71;70,Rubens Ricoldi,ST,98,69;9,Túlio Eduardo,ST,98,69;29,Franco Rossi,ST,03,68,U'],
+['Clube do Remo','Remo',4287,71,'Eduardo Baptista','Mangueirão','#0b1f4b','#ffffff','','88,Marcelo Rangel,GK,88,72;94,Ygor Vinhas,GK,94,69;79,Marcelinho,RB,98,71;22,Yago Pikachu,RB,92,74;33,Alan Empereur,CB,94,72;4,Matheus Felipe,CB,98,71;77,Mayk,LB,99,71;12,Patrick Brey,LB,97,70;28,Zé Welison,CDM,95,73;14,Leonel Picco,CDM,98,72,A;26,David Braga,CM,00,70;7,Jajá Silva,LW,01,74;61,Tico,LW,06,67,,76;21,Antonio Galeano,RW,00,73,P;19,Gabriel Taliari,ST,97,72;9,Ítalo Carvalho,ST,96,72']];
+const SECOND='Ceará,Fortaleza,Sport Recife,Juventude,Goiás,Novorizontino,Criciúma,Cuiabá,Avaí,CRB,América Mineiro,Atlético Goianiense,Operário,Vila Nova,Náutico,Ponte Preta,Londrina,Botafogo-SP,Athletic Club MG,São Bernardo';
+CUP_NAMES.BSA='Copa do Brasil';SCUP_NAMES.BSA='Supercopa do Brasil';LEAGUE_CAP.BSA=3.5;
+function add(){
+  if(DB.demo||!DB.L.PL||DB.L.BSA)return;
+  const l={code:'BSA',name:'Brasileirão',country:'Brazil',emblem:'https://assets.football-logos.cc/logos/brazil/700x700/brazilian-serie-a.7d78c4af.png',base:73};DB.leagues.push(l);DB.L.BSA=l;
+  const free={};Object.values(DB.players).forEach(p=>{if(!p.club)(free[p.full]=free[p.full]||[]).push(p);});
+  CLUBS.forEach((c,i)=>{
+    const id=CID+i;
+    DB.clubs[id]={id,disp:c[1],name:c[0],short:c[1],tla:noAcc(c[1]).replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(),crest:typeof c[2]==='string'?'https://assets.football-logos.cc/logos/brazil/700x700/'+c[2]+'.png':'https://crests.football-data.org/'+c[2]+'.png',league:'BSA',cl:false,rank:i+1,str:c[3],colors:'',venue:c[5],coach:c[4],nat:'Brazil'};
+    KITS.unshift([new RegExp('^'+noAcc(c[0]).toLowerCase().replace(/[^a-z0-9 ]/g,'.')+' '),c[6],c[7],c[8]]);
+    c[9].split(';').forEach((row,j)=>{
+      const [no,name,pos,yy,ovr,nat,pot]=row.split(','),full=noAcc(name).toLowerCase(),y=(+yy>25?1900:2000)+ +yy,o=+ovr;
+      const old=(free[full]||[]).find(p=>Math.abs(+String(p.dob).slice(0,4)-y)<=1);
+      const p=old||(DB.players[PID+i*100+j]={id:PID+i*100+j,dob:y+'-0'+(1+hash(full)%6)+'-1'+hash(full)%9,shirt:0});
+      Object.assign(p,{name:shortPlayer(name),full,pos,nat:nat?N[nat]:'Brazil',club:id,ovr:o,pot:Math.max(o,+pot||0),shirt:+no,posFix:1,o27:1});if(!old||p.capped)delete p.capped;
+      if(old)free[full].splice(free[full].indexOf(old),1);
+    });
+  });
+  try{Object.keys(_kit).forEach(k=>delete _kit[k]);}catch(e){}
+  CACHE.v++;rebuildRosters();
+}
+const prev=ingest;ingest=function(d){prev.apply(this,arguments);try{add();}catch(e){console.error('brazil28',e);}};
+const rs=realSecond;
+realSecond=function(code){const l=rs.apply(this,arguments)||[];return code!=='BSA'||l.length>=8?l:l.concat(SECOND.split(',').map(n=>({name:n,crest:'',t:ctok(n)})));};
 })();
 </script>
 <script id="one-man-once">
@@ -15335,7 +15393,7 @@ const FIX={
  'y.bounou':[K,4,2],'d.neres':[K],'k.lee|South Korea':[K],'k.lee|Korea Republic':[K],'s.amrabat':[K,1,2],'c.henrique':[K],'d.vasquez':[K],'b.yilmaz':[K],'o.alderete':[K],'i.maza':[K],'c.hernandez|Colombia':[K],
  'm.retegui':[D],'g.lo celso':[D,4,1],'m.di gregorio':[D],'d.vlahovic':[D],'g.mancini':[D],'u.simon':[D],'m.oyarzabal':[D],'g.gaetano':[D],'c.mandas':[D],'s.castro':[D],'r.riquelme':[D,4],'k.barja':[D],'s.herrera':[D],'j.areso':[D],'s.cardona':[D],'a.valle':[D],
  'koke':[N],'i.aspas':[N],'a.moleiro':[N],'r.zalazar':[N],'d.vivian':[N],'d.soria':[N],'h.wilson':[N],'j.maddison':[N],'m.skriniar':[N],'d.livakovic':[N],'c.baumgartner':[N],'m.hermoso':[N],'e.dzeko':[N],'m.pasalic':[N],'v.grifo':[N],'e.comert':[N],'f.kadıoglu':[N],'j.panichelli':[N],'b.pavard':[N],'t.courtois':[N],'g.scalvini':[N],'e.caprile':[N],'gila':[N],'d.petrovic':[N],'j.stanisic':[N],'m.perrone':[N],
- 'd.rice':[B],'j.oblak':[B],'r.lewandowski':[B],'l.digne':[B],'l.shaw':[B],'p.foden':[B],'f.thauvin':[B],'j.stones':[B],'l.hall':[B],'b.white':[B],'n.vlasic':[B],'m.sels':[B],'l.vuskovic':[B],
+ 'd.rice':[B],'j.oblak':[B],'r.lewandowski':[B],'l.digne':[B],'l.shaw':[B],'p.foden':[B],'f.thauvin':[B],'j.stones':[B],'l.hall':[B],'b.white':[B],'n.vlasic':[B],'m.sels':[B],'l.vuskovic':['#a2683a'],
  'c.palmer':[M],'w.anton':[M],'t.muller|Germany':[M],'d.kulusevski':[M],'a.stiller':[M],'p.gulacsi':[M]};
 /* checked against photos from 2025-2026 */
 Object.assign(FIX,{
@@ -15346,7 +15404,7 @@ Object.assign(FIX,{
  'j.kounde':['#1c130e',141,4,'#a9744c'],
  'b.fernandes|Portugal':['#17110e',160,2],'m.odegaard':['#9a7446',160,0],'f.ruiz|Spain':['#2e2018',167,0],'d.raya':['#17110e',161,1],'m.llorente':['#a8824f',162,0],'rodri':['#241812',160,1],'d.rice':['#2e1f16',160,1],'s.tonali':['#17110d',166,1],
  'b.guimaraes':['#17110d',164,4],'vitinha':['#1d1410',163,4],'n.mendes|Portugal':['#120d0b',1,0,'#5f3c2a'],'e.fernandez|Argentina':['#1d140f',167,0],'a.grimaldo':['#17110d',1,4],'j.cancelo':['#120e0c',155,0],'m.oyarzabal':['#33231a',168,0],'c.pulisic':['#3a281b',155,1],
- 'a.mac allister':['#b08d5e',1,1,'#f0c8a8'],'f.torres|Spain':['#2e1f16',165,1],'r.james|England':['#120d0b',148,2,'#b98055'],'d.undav':['#120d0b',164,2],'d.costa|Portugal':['#120e0c',167,1],'cucurella':['#1f1510',14,1],'a.laporte':['#2a1c13',164,1],'b.silva|Portugal':['#1d1410',168,2],
+ 'a.mac allister':['#b08d5e',1,1,'#f0c8a8'],'f.torres|Spain':['#2e1f16',165,1],'r.james|England':['#120d0b',148,2,'#b98055'],'d.undav':['#120d0b',164,2],'d.costa|Portugal':['#120e0c',167,1],'cucurella':['#1f1510',153,1],'a.laporte':['#2a1c13',164,1],'b.silva|Portugal':['#1d1410',168,2],
  'u.simon':['#3a281b',164,2],'e.garcia|Spain':['#1d1410',167,1],'m.rogers':['#120d0b',23,0,'#b98055'],'e.konsa':['#120d0b',1,4],'m.gibbs-white':['#17110d',148,4,'#b98055'],'i.konate':['#120d0b',1,4,'#6f4732'],'m.guehi':['#120d0b',15,0,'#5f3c2a'],'p.hincapie':['#1d1410',120,4],
  'e.anderson':['#5f4228',160,0],'m.merino':['#120e0c',9,1],'a.sorloth':['#a07c4c',167,0],'m.kovacic':['#3a281b',160,2],'j.stones':['#3a2a1d',155,1],'l.trossard':['#6f6a64',164,0],'j.felix':['#6b4c30',165,0],'d.raum':['#4a3220',168,1],'c.romero|Argentina':['#120e0c',164,1],'p.porro':['#17110d',164,0],
  'a.gordon':['#9a7044',165,0],'a.diallo|Ivory Coast':['#8a6a3c',148,4,'#6f4732'],"a.diallo|Cote d'Ivoire":['#8a6a3c',148,4,'#6f4732'],'a.baena':['#1d1410',167,2],'r.calafiori':['#2e2018',161,0],'s.lammens':['#241a14',155,0],'g.simeone':['#3a2a1d',165,0],
@@ -15354,7 +15412,11 @@ Object.assign(FIX,{
  'r.neves':['#1d1410',167,2],'g.donnarumma':['#15100d',164,2],'r.dias':['#15110e',160,2],'k.mbappe':['#2a1c13',1,0],'g.magalhaes':['#15100d',1,1,'#b07a52'],'s.mctominay':['#2e1f16',166,0],'d.szoboszlai':['#1d1512',116,1],'v.gyokeres':['#8a6238',160,0],'c.ronaldo|Portugal':['#15110e',167,0],
  'k.de bruyne':['#b07a45',167,1],'h.son':['#15110e',170,0],'j.tah':['#120d0b',25,2],
  'l.messi':['#2a1c13',160,2],'f.lopez|Spain':['#523620',148,0],'f.wirtz':['#4a3323',155,0,'#e9bb98'],'k.havertz':['#4a3120',155,1],'d.huijsen':['#7d5a34',120,0],'a.wharton':['#5f4228',164,1],'c.de ketelaere':['#5f4228',160,0],'a.scott|England':['#3a281b',167,0],'n.woltemade':['#b8915a',155,4],
- 'g.xhaka':['#1d1410',167,1],'f.valverde|Uruguay':['#2a1c13'],'d.nunez|Uruguay':['#1a120e'],'d.ceballos':['#1f1510'],'a.varela':['#1f1510'],'r.araujo|Uruguay':['#120d0b',23,1,'#9a6238'],'j.chabot':['#1a120e',164,1],'l.torreira':['#1a120e'],'s.botman':['#2c1d13'],'j.palhinha':['#1f1510'],'r.lewandowski':['#2c1d13'],'c.matsima':['#120d0b',1,1,'#6f4732'],'g.kobel':['#4a3322']});
+ 'g.xhaka':['#1d1410',167,1],'f.valverde|Uruguay':['#2a1c13'],'d.nunez|Uruguay':['#1a120e'],'d.ceballos':['#1f1510'],'a.varela':['#1f1510'],'r.araujo|Uruguay':['#120d0b',23,1,'#9a6238'],'j.chabot':['#1a120e',164,1],'l.torreira':['#1a120e'],'s.botman':['#2c1d13'],'j.palhinha':['#1f1510'],'r.lewandowski':['#2c1d13'],'c.matsima':['#120d0b',1,1,'#6f4732'],'g.kobel':['#4a3322'],
+ /* new looks reported in the press, summer to December 2026 */
+ 'f.mastantuono':['#b08a4e',165,0],'e.haaland':['#d3b070',1,0],
+ 'neymar':['#8a5c34',148,2,'#c48a5e'],'v.roque':['#120d0b',23,0,'#a9744c'],'m.depay':['#120d0b',25,2,'#8a5533'],'j.lingard':['#17110d',23,1,'#b07a52'],'l.paqueta':['#1d1410',167,1,'#d2a077'],'p.coutinho':['#17110d',160,1,'#d9a982'],'g.barbosa':['#17110d',148,2,'#c48a5e'],'g.de arrascaeta':['#1d1410',167,1],'hulk':['#120d0b',1,2,'#a9744c'],
+ 't.silva|Brazil':['#120d0b',1,1,'#a9744c'],'h.souza':['#120d0b',1,1,'#6f4732'],'j.arias|Colombia':['#120d0b',1,1,'#5f3c2a'],'gerson|Brazil':['#120d0b',1,2,'#6f4732'],'s.lino':['#120d0b',23,0,'#8a5533'],'y.alberto':['#120d0b',1,1,'#a9744c'],'r.garro':['#8a6238',160,1],'k.jorge':['#120d0b',1,0,'#a9744c'],'b.henrique':['#120d0b',1,1,'#5f3c2a'],'g.bontempo':['#120d0b',148,0,'#6f4732'],'h.ziyech':['#1d1410',160,1,'#d2a077']});
 /* from these countries brown or fair hair is rare: without a photo it stays dark */
 const DARKN=/^(Spain|Italy|Portugal|Argentina|Brazil|Uruguay|Paraguay|Chile|Peru|Bolivia|Ecuador|Colombia|Venezuela|Mexico|Morocco|Algeria|Tunisia|Egypt|Libya|Saudi Arabia|Qatar|Iraq|Iran|Jordan|Syria|United Arab Emirates|Turkey|Türkiye|Greece|Cyprus|Albania|Kosovo|Armenia|Georgia|Azerbaijan|Japan|South Korea|Korea Republic|China|Indonesia|Guinea|Guinea-Bissau|Guinea Bissau|Angola|Nigeria|Ghana|Senegal|Mali|Cameroon|Ivory Coast|Cape Verde|Congo|DR Congo|Gabon|Gambia)$/;
 const lm=h=>/^#[0-9a-f]{6}$/i.test(h||'')?parseInt(h.substr(1,2),16)*.3+parseInt(h.substr(3,2),16)*.59+parseInt(h.substr(5,2),16)*.11:0;
@@ -15717,7 +15779,7 @@ html body .wnx-l li .crest{width:24px!important;height:24px!important}
 (function(){
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const day=md=>{if(!(md>0))return '';const d=mdDateRaw(S.year,md,S.total);return d.getUTCDate()+' '+M[d.getUTCMonth()];};
-const TOP={PL:4,PD:3.5,SA:3,BL1:3,FL1:2,PPL:1,DED:1};
+const TOP={PL:4,PD:3.5,SA:3,BL1:3,FL1:2,PPL:1,DED:1,BSA:1.2};
 const pw=id=>DB.clubs[id]?clubStr(id):0; /* the strength of the squad, one scale for every league */
 const mdOf=(W,md)=>clamp(Math.round(md/Math.max(1,S.total)*W.total),0,W.total);
 /* the emblem of the tournament stands in the header */
@@ -15726,7 +15788,7 @@ const logo=s=>{s=String(s||'');const src=window._compLogo(s)||(DB.leagues.filter
 const head=(c,t,s,md)=>'<article class="wnx-c" style="--c:'+c+'"><header>'+logo(s)+'<span><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</span><time>'+day(md)+'</time></header><div class="wnx-b">';
 const end='</div></article>';
 const match=(c,t,f,md)=>{const w=f.pn?0:Math.sign(f.gh-f.ga),side=(id,lo)=>'<div'+(lo?' class="lo"':'')+'>'+clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b></div>';
-  return head(c,t,f.lab,md)+'<div class="wnx-m">'+side(f.h,w<0)+'<strong>'+f.gh+':'+f.ga+'</strong>'+side(f.a,w>0)+'</div>'+(f.mvp&&P(f.mvp.id)?'<div class="wnx-v"><i>MVP</i>'+avatar(f.mvp.id)+'<span>'+esc(P(f.mvp.id).name)+'</span>'+(f.mvp.rt!=null?'<em class="rt" title="Match rating">'+f.mvp.rt.toFixed(1)+'</em>':'')+'</div>':'')+end;};
+  return head(c,t,f.lab,md)+'<div class="wnx-m">'+side(f.h,w<0)+'<strong>'+f.gh+':'+f.ga+'</strong>'+side(f.a,w>0)+'</div>'+(f.mvp&&P(f.mvp.id)?'<div class="wnx-v">'+avatar(f.mvp.id)+'<span>'+esc(P(f.mvp.id).name)+'</span>'+(f.mvp.rt!=null?'<em class="rt" title="Match rating">'+f.mvp.rt.toFixed(1)+'</em>':'')+'</div>':'')+end;};
 const team=(id,lo)=>'<div'+(lo?' class="lo"':'')+'>'+clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b></div>';
 /* a man and two clubs: the clubs across the whole card, the man below, like a match card */
 const pair=(c,t,s,id,h,mid,a,badge,md,lo)=>head(c,t,s,md)+'<div class="wnx-m">'+team(h,lo<0)+'<strong>'+mid+'</strong>'+team(a,lo>0)+'</div><div class="wnx-v wnx-big">'+avatar(id)+'<span>'+esc(P(id).name)+'</span>'+(badge?(typeof badge==='number'?'<em class="ov" title="Player rating">':'<em class="rt" title="Match rating">')+badge+'</em>':'')+'</div>'+end;
@@ -15741,11 +15803,21 @@ function best(f,md){
   let x=r()*ws.reduce((a,b)=>a+b,0),id=l[0];for(let i=0;i<l.length;i++){x-=ws[i];if(x<=0){id=l[i];break;}}
   return {id,rt:Math.min(9.8,Math.round((7.5+Math.min(4,Math.max(0,own-opp))*.3+r()*.7)*10)/10)};
 }
+/* the best man of every match with players is kept for the whole season: the Matches page shows him */
+function keep(md,v){if(!v||v.rt==null||v.h==null||v.a==null)return;if(!S.mvl||S.mvl.y!==S.year)S.mvl={y:S.year,m:{}};S.mvl.m[md+'|'+v.h+'|'+v.a]=[v.id,Math.round(v.rt*10)];}
+const sync=()=>{try{if(S&&S.mev&&S.mev.m&&String(S.mev.md).split('|')[0]===String(S.year)){const md=+String(S.mev.md).split('|')[1];Object.values(S.mev.m).forEach(x=>x&&keep(md,x.mvp));}}catch(e){}};
+/* code: the league of a foreign match (n is its round), nothing for a match with stored ratings (n is the matchday of the season) */
+window._bestLine=function(h,a,n,gh,ga,code){try{
+  if(!(gh>=0)||h==null||a==null)return '';let q=null;
+  if(code){const W=worldLeague(code);let md=1;while(md<S.total&&mdOf(W,md)<n)md++;q=best({h,a,gh,ga},md);}
+  else{sync();const k=S.mvl&&S.mvl.y===S.year&&S.mvl.m[n+'|'+h+'|'+a];if(k&&P(k[0]))q={id:k[0],rt:k[1]/10};else if(h!==S.club&&a!==S.club)q=best({h,a,gh,ga},n);}
+  return q&&P(q.id)?'<div class="wnx-v mm">'+avatar(q.id)+'<span>'+esc(P(q.id).name)+'</span><em class="rt" title="Match rating">'+q.rt.toFixed(1)+'</em></div>':'';
+}catch(e){console.warn('best man',e);return '';}};
 /* matches with players (our league, the European cups): the MVP is kept from the match itself */
 const ap=applyStats;
 applyStats=function(res,comp,md){
   const out=ap.apply(this,arguments);
-  try{const v=window.mvpOf&&window.mvpOf(res),k=S.year+'|'+md;if(v&&typeof res.H.key==='number'){if(!S.wmv||S.wmv.k!==k)S.wmv={k,m:{}};S.wmv.m[res.H.key+'-'+res.A.key]=[v.id,v.rt];}}catch(e){console.warn(e);}
+  try{const v=window.mvpOf&&window.mvpOf(res),k=S.year+'|'+md;if(v&&typeof res.H.key==='number'){if(!S.wmv||S.wmv.k!==k)S.wmv={k,m:{}};S.wmv.m[res.H.key+'-'+res.A.key]=[v.id,v.rt];}if(v)keep(md,v);}catch(e){console.warn(e);}
   return out;
 };
 /* all matches of this matchday */
@@ -15874,6 +15946,7 @@ html body .mx-day button{display:grid!important;place-items:center;flex:none;wid
 .mx-top{flex-wrap:wrap}html body .mx-top .mx-seg{flex:1 1 100%}html body .mx-top .mx-seg button{flex:1!important;padding:0 8px!important}}
 html body .mx-side button :is(svg,i){display:none!important}
 /* one matchday fills the page: the leagues across the whole width, big emblems, cards down to the bottom */
+html body .mblk .mm{margin-top:10px;padding-top:8px;border-top-color:color-mix(in srgb,var(--text) 14%,transparent)}html body .mblk .mm .av{width:32px!important;height:35px!important}
 html body .mgrid.mx-full{margin-top:12px!important;grid-auto-rows:1fr}
 html body .mx-full .mblk{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;padding:12px!important}
 html body .mx-full .mrow{width:100%}
@@ -15909,7 +15982,7 @@ function all(){
   if(own){const sl=lgSlots();let md=UI.mdView;if(!sl.includes(md))md=sl.filter(m=>m<=S.md).pop()||sl[0];n=sl.indexOf(md)+1;total=sl.length;fx=S.fx.filter(f=>f[0]===md);when=mdDateText(md);act='mdStep';}
   else{const W=worldLeague(code),cur=worldMd(W);n=UI.wmd||Math.max(1,cur);total=W.total;fx=W.fx.filter(f=>f[0]===n).map(f=>n<=cur?f:[f[0],f[1],f[2],-1,-1]);when=mdDateText(Math.max(1,Math.round(n/W.total*S.total)));act='wmdStep';}
   const team=(id,c)=>'<span class="mt '+c+'">'+clubCrest(id,'md')+'<b>'+esc(cname(id))+'</b></span>';
-  const rows=fx.slice().sort((a,b)=>(b[1]===S.club||b[2]===S.club)-(a[1]===S.club||a[2]===S.club)).map(f=>{const d=f[3]>=0?Math.sign(f[3]-f[4]):0,c=s=>!d?'':d===s?'w':'l';return '<div class="mblk'+(f[1]===S.club||f[2]===S.club?' me':'')+'"><div class="mrow">'+team(f[1],c(1))+'<span class="msc">'+(f[3]>=0?f[3]+'-'+f[4]:'vs')+'</span>'+team(f[2],c(-1))+'</div></div>';}).join('');
+  const rows=fx.slice().sort((a,b)=>(b[1]===S.club||b[2]===S.club)-(a[1]===S.club||a[2]===S.club)).map(f=>{const d=f[3]>=0?Math.sign(f[3]-f[4]):0,c=s=>!d?'':d===s?'w':'l';return '<div class="mblk'+(f[1]===S.club||f[2]===S.club?' me':'')+'"><div class="mrow">'+team(f[1],c(1))+'<span class="msc">'+(f[3]>=0?f[3]+'-'+f[4]:'vs')+'</span>'+team(f[2],c(-1))+'</div>'+window._bestLine(f[1],f[2],f[0],f[3],f[4],own?'':code)+'</div>';}).join('');
   const b=(d,off)=>'<button type="button" data-ic="1" data-a="'+act+'" data-d="'+d+'" aria-label="'+(d<0?'Previous':'Next')+' matchday"'+(off?' disabled':'')+'>'+AR(d)+'</button>';
   return lgPick()+'<section class="mx-c"><div class="mx-day">'+b(-1,n<=1)+'<div><b>Matchday '+n+' of '+total+'</b><small>'+esc(when)+'</small></div>'+b(1,n>=total)+'</div></div></section><div class="mgrid mx-full" style="--n:'+(fx.length%5===0?5:fx.length%4===0?4:fx.length%3===0?3:4)+'">'+rows+'</div>';
 }
@@ -16402,6 +16475,33 @@ html body .wnx-v em.ov{background:#17734a}
 html body #modalBody .phead .ovr{width:auto!important;padding:0 10px!important}
 html body .mvpline .mvplab svg{display:none!important}
 </style>
+<style id="made-by">
+/* only the owner's nick: a thin line along the bottom of every page */
+.edge{position:fixed;left:0;right:0;bottom:0;height:26px;z-index:2147483000;pointer-events:none;user-select:none;display:flex;align-items:center;justify-content:center;background:var(--bg);border-top:1px solid var(--stroke);color:var(--text);font:700 14px/1 var(--body)}
+@media(min-width:1024px){html body{padding-bottom:26px}html body #live{bottom:26px;height:auto}html body .split{min-height:calc(100vh - 26px)}}
+.madeby{display:none}
+html body .split-l .wordmark{margin-bottom:0!important}
+html body .wm-by{display:block;margin:12px 0 26px;color:#fff;font:700 20px/1.2 var(--body);letter-spacing:0;text-transform:none}
+@media(max-width:1023px){.edge{display:none}.madeby{display:flex;justify-content:center;margin:16px 0 0;padding:4px 2px 14px;color:var(--text);opacity:.65;font:700 14px/1.2 var(--body)}}
+</style>
+<script id="made-by-js">
+/* the owner's nick stands on every page */
+(function(){
+const ME='Izgi_Zhan',LINE='<span>'+ME+'</span>';
+document.title='Football Career \u00B7 '+ME;
+[['author',ME],['description','Football Career, '+ME]].forEach(([n,c])=>{let m=document.querySelector('meta[name="'+n+'"]');if(!m){m=document.createElement('meta');m.name=n;document.head.append(m);}m.content=c;});
+{const e=document.createElement('div');e.className='edge';e.textContent=ME;document.body.append(e);}
+function sign(){
+  const app=document.getElementById('app');if(!app)return;
+  const w=app.querySelector('.split-l .wordmark');if(w&&!w.parentNode.querySelector('.wm-by'))w.insertAdjacentHTML('afterend','<div class="wm-by">'+ME+'</div>');
+  const host=app.querySelector('main');if(host&&!app.querySelector('.madeby')&&!app.querySelector('.split'))host.insertAdjacentHTML('beforeend','<footer class="madeby">'+LINE+'</footer>');
+  const lv=document.getElementById('live'),b=lv&&lv.classList.contains('on')&&document.getElementById('liveBody');if(b&&!lv.querySelector('.madeby'))b.insertAdjacentHTML('afterend','<footer class="madeby">'+LINE+'</footer>');
+}
+const rn=render;render=function(){const r=rn.apply(this,arguments);try{sign();}catch(e){console.warn(e);}return r;};
+let t=0;new MutationObserver(()=>{if(!t)t=requestAnimationFrame(()=>{t=0;try{sign();}catch(e){}});}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+sign();
+})();
+</script>
 <style id="brand-type">
 /* brand names: official spelling, each with its own lettering; money: small sign and unit, big number */
 .brd{font-style:normal;white-space:nowrap;line-height:1}
