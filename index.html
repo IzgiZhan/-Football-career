@@ -16706,7 +16706,7 @@ FACEFIX.unshift(['federico dimarco',{shp:0,big:1}],['nicolo barella',{shp:0,big:
 /* Rrahmani and Lobotka: clearly different faces */
 FACEFIX.unshift(['amir rrahmani',{shp:2,big:1}],['stanislav lobotka',{shp:0,big:1}]);
 (function(){const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id),n=p?String(p.full||p.name||'').toLowerCase():'';
-  if(/rrahmani/.test(n))return Object.assign({},L,{skI:1,sk:'#dfae88',hc:'#17110e',st:28,beard:1,brow:'#17110e',flip:false,known:true});
+  if(/amir rrahmani|^a\.? rrahmani$/.test(n)&&p.pos==='CB')return Object.assign({},L,{skI:1,sk:'#dfae88',hc:'#17110e',st:28,beard:1,brow:'#17110e',flip:false,known:true});
   if(/lobotka/.test(n))return Object.assign({},L,{skI:0,sk:'#f2c7a7',hc:'#80593a',st:1,beard:1,brow:'#66452c',flip:false,known:true});
   return L;};})();
 </script>
@@ -16715,4 +16715,37 @@ FACEFIX.unshift(['amir rrahmani',{shp:2,big:1}],['stanislav lobotka',{shp:0,big:
 (function(){const prev=headPart;headPart=function(id){const o=prev.apply(this,arguments),p=typeof id==='number'&&P(id);
   if(!p||!/juli.n (.* )?[aá]lvarez|^j\.? ?[aá]lvarez$/.test(String(p.full||p.name||'').toLowerCase()))return o;
   return o+'<path d="M28.6 24.6 C30 23.7 34 23.7 35.4 24.6 C34 24.7 30 24.7 28.6 24.6Z" fill="#3a261a" opacity=".75"/>';};})();
+</script>
+<script id="no-twins">
+/* no near-identical faces inside one club: the better player keeps his look, the other gets a different beard or cut */
+(function(){
+const prev=lookOf,FIXED=/oblak|[aá]lvarez|dimarco|barella|mctominay|de bruyne|amir rrahmani|lobotka|lewis hall|matheus cunha/;
+let db=null,clubs={};
+const rgb=h=>{const n=parseInt(String(h).slice(1),16)||0;return [n>>16&255,n>>8&255,n&255];};
+const near=(a,b)=>rgb(a).reduce((s,v,i)=>s+Math.abs(v-rgb(b)[i]),0)<90;
+const twin=(a,b)=>a.st===b.st&&a.beard===b.beard&&near(a.sk,b.sk)&&near(a.hc,b.hc);
+function build(club){
+  const out={},taken=[];
+  const list=Object.values(DB.players).filter(p=>p.club===club).sort((a,b)=>(FIXED.test(b.full)-FIXED.test(a.full))||(b.ovr-a.ovr)||(a.id-b.id));
+  for(const p of list){
+    let L=prev(p.id);
+    if(!FIXED.test(p.full)&&!customLooks()[p.full]&&taken.some(t=>twin(t,L))){
+      const beards=[L.beard,L.beard===2?1:2,L.beard===0?1:0],cuts=[L.st,0,1,4,9,28,18];
+      search:for(const st of (L.st<30?cuts:[L.st,0,1,4,9,28]))for(const beard of beards){
+        const c=Object.assign({},L,{st,beard});
+        if(!taken.some(t=>twin(t,c))){L=c;out[p.id]={st,beard};break search;}
+      }
+    }
+    taken.push(L);
+  }
+  return out;
+}
+lookOf=function(id){
+  const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id);
+  if(!p||!p.club||customLooks()[p.full])return L;
+  if(db!==DB.players){db=DB.players;clubs={};}
+  const c=clubs[p.club]||(clubs[p.club]=build(p.club));
+  return c[id]?Object.assign({},L,c[id]):L;
+};
+})();
 </script>
