@@ -6812,7 +6812,7 @@ function* mtGHome(mt){
     p.go = mtG(p.gk ? MT_W / 2 : p.hx, s === 0 ? MT_L - d : d); men.push(p); }));
   mt.ball.hold = null; mt.ball.tw = null; mt.ball.x = MT_W / 2; mt.ball.y = mid; mt.pt = 99;
   for (let i = 0; i < 35 && men.some(p => Math.hypot(p.x - p.go.x, p.y - p.go.y) > 1.5); i++) yield 0.2;
-  men.forEach(p => { p.x = p.go.x; p.y = p.go.y; p.vx = p.vy = 0; });
+  men.forEach(p => { if (Math.hypot(p.x - p.go.x, p.y - p.go.y) < 1) p.vx = p.vy = 0; });
   yield 0.4;
 }
 function* mtGCel(mt, e, sc){
@@ -7053,7 +7053,7 @@ function mtUpdate(mt, dg){
     else if (mt.evI < mt.evs.length && mt.evs[mt.evI].m <= mt.min) mtStartEvent(mt, mt.evs[mt.evI++]);
     else if (mt.min >= mt.end && mt.evI >= mt.evs.length) mtRun(mt, mtGEnd(mt));
     const ck = $('#lvClock'); if (ck && ck.dataset.m !== String(Math.min(m, mt.end))) { ck.dataset.m = String(Math.min(m, mt.end)); ck.textContent = Math.min(m, mt.end) + '\u2032'; }
-    const bar = $('#lvBar'); if (bar) bar.style.width = Math.min(100, mt.min / mt.end * 100) + '%';
+    const bar = $('#lvBar'); const bw = Math.round(Math.min(100, mt.min / mt.end * 100) * 2) / 2; if (bar && mt.barW !== bw) { mt.barW = bw; bar.style.width = bw + '%'; }
   }
   // passing in open play
   if (mt.koff > 0) { mt.koff -= dg; if (mt.koff <= 0 && !mt.pkMode) mtKickPass(mt); }
@@ -7216,13 +7216,12 @@ function mtResize(){
 const mtLand = () => window.innerWidth >= 1100;
 function mtDraw(mt){
   const cv = mt.cv, g = cv && cv.getContext('2d'); if (!g) return;
-  if (!mt.pitch) mtPitchLayer(mt);
+  if (!mt.pitch) { mtPitchLayer(mt); if (mt.snow) mtSnowGround(mt.pitch.getContext('2d'), mt.pitch); }
   const sc = mt.sc, X = x => (x + MT_PAD) * sc, Y = v => (v + MT_PAD) * sc, rad = MT_RAD * sc;
   const flip = !!mt.swap, FX = x => X(flip ? MT_W - x : x), FY = v => Y(flip ? MT_L - v : v);
   /* V turns an upright canvas point for the horizontal pitch, box does the same for a rectangle */
   const V = (x, y) => mt.land ? [cv.width - y, x] : [x, y], box = (f, x, y, w, h) => mt.land ? g[f](cv.width - y - h, x, h, w) : g[f](x, y, w, h);
   g.clearRect(0, 0, cv.width, cv.height); g.drawImage(mt.pitch, 0, 0);
-  if (mt.snow) mtSnowGround(g, cv);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
   // goal flashes
   mt.fx.forEach(f => {
@@ -7312,7 +7311,7 @@ function mtDraw(mt){
   const nameFs = Math.max(12, Math.round(sc * 2)), numFs = Math.round(sc * 1.95);
   all.forEach(p => {
     const k = mt.kits[p.s], col = p.gk ? k.gk : k.c1, ring = p.gk ? '#10161f' : k.c2;
-    let hop = 0; if (p.hop && mt.cel) hop = Math.abs(Math.sin(mt.t * 9 + p.ph)) * 1.6 * sc; let [px, gy] = V(FX(p.x), FY(p.y)), py = gy - hop;
+    let hop = 0; if (p.hop && mt.cel) hop = Math.abs(Math.sin((mt.last || 0) * 7 + p.ph)) * 1.3 * sc; let [px, gy] = V(FX(p.x), FY(p.y)), py = gy - hop;
     if (p.slide) { g.strokeStyle = 'rgba(220,255,220,.55)'; g.lineWidth = rad * .7; g.beginPath(); g.moveTo(px - (p.vx || 0) * sc * .35, gy + rad * .8 - (p.vy || 0) * sc * .35); g.lineTo(px, gy + rad * .8); g.stroke(); }
     if (p.fig || (p.pose && !p.lie)) { g.globalAlpha = 1; mtPlayerFig(g, mt, p, px, gy, rad); return; }
     if (p.dive) px += (p.go ? Math.sign(p.go.x - p.x) : 0) * 0;
@@ -10683,7 +10682,7 @@ const SIT = (function(){
   function speaker(m){
     if (!X.coachName) return '';
     const l = lookOf('coach ' + X.coachName), sk = l.sk, sd = shade(sk, .18);
-    return G(200, 122, .9, P_('M-13 -76H13V-54Q0 -40 -13 -54Z', sd) + P_('M-12 -58C-24 -54 -44 -53 -54 -44C-62 -36 -65 -10 -68 40L-70 120H70L68 40C65 -10 62 -36 54 -44C44 -53 24 -54 12 -58L0 -40Z', '#1d2736') + P_('M-12 -58L0 -38L12 -58L17 -52L2 12H-2L-17 -52Z', '#fff') + P_('M-4.500 -38H4.500L3 -31L6.500 0L0 9L-6.500 0L-3 -31Z', X.us.c1) + P_('M-12 -58L-24 -52L-30 -30L-20 -26L-3 14L-1 14Q-14 -20 -17 -52ZM12 -58L24 -52L30 -30L20 -26L3 14L1 14Q14 -20 17 -52Z', '#2a374b') + L('M-46 -20Q-50 20 -50 80M46 -20Q50 20 50 80', '#0f1622', 2) +
+    return G(200, 134, .72, P_('M-13 -76H13V-54Q0 -40 -13 -54Z', sd) + P_('M-12 -58C-24 -54 -44 -53 -54 -44C-62 -36 -65 -10 -68 40L-70 120H70L68 40C65 -10 62 -36 54 -44C44 -53 24 -54 12 -58L0 -40Z', '#1d2736') + P_('M-12 -58L0 -38L12 -58L17 -52L2 12H-2L-17 -52Z', '#fff') + P_('M-4.500 -38H4.500L3 -31L6.500 0L0 9L-6.500 0L-3 -31Z', X.us.c1) + P_('M-12 -58L-24 -52L-30 -30L-20 -26L-3 14L-1 14Q-14 -20 -17 -52ZM12 -58L24 -52L30 -30L20 -26L3 14L1 14Q14 -20 17 -52Z', '#2a374b') + L('M-46 -20Q-50 20 -50 80M46 -20Q50 20 50 80', '#0f1622', 2) +
       G(-32 * 2.200, -(57 + 32 * 2.200), 2.200, coachHead(X.coachName) + '<g transform="' + SLIM + '">' + moodFace(l, m) + '</g>'));
   }
   /* line icons, 24 x 24: they are drawn, so nothing can cut them out of the picture the way emoji were */
@@ -10798,8 +10797,8 @@ const SIT = (function(){
     return h + R_(0, 178, 400, 22, '#0a1019') + R_(0, 178, 400, 3, c1) + badge(200, 160, 62);
   }
   function shirtsPic(list, bars){
-    const l = list.slice(0, 3), n = l.length, w = 118, xs = i => 200 + (i - (n - 1) / 2) * w;
-    return l.map((q, i) => bust(xs(i), 112, .84, 'us', q.id)).join('') + (bars ? l.map((q, i) => { const x = xs(i); return R_(x - 46, 166, 92, 26, '#0a1019', 6, 'opacity=".9"') + R_(x - 38, 175, 44, 8, '#ffffff33', 4) + R_(x - 38, 175, Math.max(4, 44 * q.st / 100), 8, q.st < 40 ? '#ef4444' : q.st < 70 ? '#f59e0b' : '#22c55e', 4) + T(x + 26, 185, Math.round(q.st) + '%', 14, '#fff'); }).join('') : '');
+    const l = list.slice(0, 3), n = l.length, w = 108, xs = i => 200 + (i - (n - 1) / 2) * w;
+    return l.map((q, i) => bust(xs(i), 122, .62, 'us', q.id)).join('') + (bars ? l.map((q, i) => { const x = xs(i); return R_(x - 46, 166, 92, 26, '#0a1019', 6, 'opacity=".9"') + R_(x - 38, 175, 44, 8, '#ffffff33', 4) + R_(x - 38, 175, Math.max(4, 44 * q.st / 100), 8, q.st < 40 ? '#ef4444' : q.st < 70 ? '#f59e0b' : '#22c55e', 4) + T(x + 26, 185, Math.round(q.st) + '%', 14, '#fff'); }).join('') : '');
   }
   const isMatch = k => MATCHKEYS.has(k) || !!(typeof MTS !== 'undefined' && MTS && typeof LIVE !== 'undefined' && LIVE && liveMine() >= 0);
   window._art = k => art(k);
@@ -10811,17 +10810,17 @@ const SIT = (function(){
     } else if (k === 'rain' || k === 'snow') body = weatherPic(k === 'snow');
     else if (k === 'crowd' || k === 'crowdsad' || k === 'gfans' || k === 'fans') body = standsPic(k === 'crowdsad' || k === 'fans');
     else if (k === 'tactic' || k === 'teamtalk' && !(X.usIds || []).length) body = planPic();
-    else if (k === 'teamtalk') { const l = best(X.usIds).slice(0, 3), z = [l[1], l[2], l[0]], xs = [104, 296, 200]; body = lockers() + z.map((id, i) => id == null ? '' : bust(xs[i], i < 2 ? 118 : 124, i < 2 ? .8 : .92, 'us', id)).join(''); }
-    else if (k === 'scout') { const l = best(X.themIds).slice(0, 3), z = [l[1], l[2], l[0]], xs = [104, 296, 200]; body = panel('#94a3b8', 1, 1) + (X.themId != null && DB.clubs[X.themId] && DB.clubs[X.themId].crest ? '<image href="' + esc(DB.clubs[X.themId].crest) + '" x="120" y="4" width="160" height="160" opacity=".28" onerror="this.remove()"/>' : '') + z.map((id, i) => id == null ? '' : bust(xs[i], i < 2 ? 118 : 124, i < 2 ? .8 : .92, 'them', id)).join(''); }
-    else if (k === 'training' || k === 'camp') body = grounds() + bust(214, 124, .92, 'us', best(X.usIds)[0]) + '<ellipse cx="318" cy="186" rx="22" ry="5" fill="#000" opacity=".22"/>' + ball(318, 168, 17);
+    else if (k === 'teamtalk') { const l = best(X.usIds).slice(0, 3), z = [l[1], l[2], l[0]], xs = [124, 276, 200]; body = lockers() + z.map((id, i) => id == null ? '' : bust(xs[i], i < 2 ? 134 : 138, i < 2 ? .58 : .64, 'us', id)).join(''); }
+    else if (k === 'scout') { const l = best(X.themIds).slice(0, 3), z = [l[1], l[2], l[0]], xs = [124, 276, 200]; body = panel('#94a3b8', 1, 1) + (X.themId != null && DB.clubs[X.themId] && DB.clubs[X.themId].crest ? '<image href="' + esc(DB.clubs[X.themId].crest) + '" x="120" y="4" width="160" height="160" opacity=".28" onerror="this.remove()"/>' : '') + z.map((id, i) => id == null ? '' : bust(xs[i], i < 2 ? 134 : 138, i < 2 ? .58 : .64, 'them', id)).join(''); }
+    else if (k === 'training' || k === 'camp') body = grounds() + bust(214, 134, .68, 'us', best(X.usIds)[0]) + '<ellipse cx="318" cy="186" rx="22" ry="5" fill="#000" opacity=".22"/>' + ball(318, 168, 17);
     else if (k === 'breath') { const l = (window.midList ? midList() : []).slice().sort((a, b) => a.st - b.st); body = panel('#ef4444') + (l.length ? shirtsPic(l, 1) : battery(200, 92, midPct(), 1.300)); }
-    else if (k === 'tired') { const t = window.TIRED || {}; if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 124, .92, 'us', pid, {m:'sad'}) + strap(140, pid) + battery(290, 88, t.id === pid && t.st != null ? t.st : 35, 1.100); }
-    else if (k === 'captain') { const c = typeof MTS !== 'undefined' && MTS && MTS.capIds && MTS.capIds[1 - liveMine()], id = c != null && P(c) ? c : best(X.themIds)[0]; body = panel('#ef4444', 1) + bust(150, 124, .92, 'them', id, {band:1, m:'angry'}) + strap(150, id) + sign('chat', '#ef4444', 300, 96, 32); }
-    else if (k === 'redc') { if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 124, .92, 'us', pid, {m:'sad'}) + strap(140, pid) + R_(268, 46, 58, 84, '#000', 7, 'opacity=".3" transform="rotate(10 297 90) translate(4 5)"') + R_(268, 46, 58, 84, '#e5173f', 7, 'transform="rotate(10 297 90)"') + P_('M268 46H297V130H268Z', '#fff', 'opacity=".1" transform="rotate(10 297 90)"'); }
+    else if (k === 'tired') { const t = window.TIRED || {}; if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 134, .68, 'us', pid, {m:'sad'}) + strap(140, pid) + battery(290, 88, t.id === pid && t.st != null ? t.st : 35, 1.100); }
+    else if (k === 'captain') { const c = typeof MTS !== 'undefined' && MTS && MTS.capIds && MTS.capIds[1 - liveMine()], id = c != null && P(c) ? c : best(X.themIds)[0]; body = panel('#ef4444', 1) + bust(150, 134, .68, 'them', id, {band:1, m:'angry'}) + strap(150, id) + sign('chat', '#ef4444', 284, 104, 30); }
+    else if (k === 'redc') { if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 134, .68, 'us', pid, {m:'sad'}) + strap(140, pid) + R_(268, 46, 58, 84, '#000', 7, 'opacity=".3" transform="rotate(10 297 90) translate(4 5)"') + R_(268, 46, 58, 84, '#e5173f', 7, 'transform="rotate(10 297 90)"') + P_('M268 46H297V130H268Z', '#fff', 'opacity=".1" transform="rotate(10 297 90)"'); }
     else if (k === 'var') body = panel('#94a3b8') + R_(110,30,180,116,'#0b1220',10,'stroke="#e8eef5" stroke-width="5"') + R_(120,40,160,96,'#2f8a46',4) + L('M222 40L202 136', '#ff2d48', 4) + L('M196 40L176 136', '#3aa0ff', 4) + C(202, 92, 10, X.us.c1, 'stroke="#fff" stroke-width="2.500"') + C(176, 104, 10, X.them.c1, 'stroke="#fff" stroke-width="2.500"') + R_(126,46,46,20,'#0b1220',4) + T(149,61,'VAR',14,'#fff') + R_(188,146,24,18,'#9aa7b8') + R_(150,164,100,9,'#9aa7b8',4);
     else body = boardPic(k);
     if (!body) { /* a story: the player's shirt (or the club) and a sign that says what it is about */
-      if (pid == null && ['talk','cap','swap','bonus','salary'].includes(k)) pid = best(X.usIds)[0]; const p = pid != null && P(pid) && (ABOUT.has(k) || k === 'cap' || k === 'bonus'); body = panel(sg[1]) + (p ? bust(140, 124, .92, 'us', pid, {m:FEEL(k)}) + strap(140, pid) : badge(140, 100, 128)) + sign(sg[0], sg[1], 300, 100, 36);
+      if (pid == null && ['talk','cap','swap','bonus','salary'].includes(k)) pid = best(X.usIds)[0]; const p = pid != null && P(pid) && (ABOUT.has(k) || k === 'cap' || k === 'bonus'); body = panel(sg[1]) + (p ? bust(140, 134, .68, 'us', pid, {m:FEEL(k)}) + strap(140, pid) : badge(140, 100, 104)) + sign(sg[0], sg[1], 278, 104, 30);
     }
     return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + (HEAD[k] ? HEAD[k][0] : k) + '">' + ('<defs>' + kitDef('sg_ku', X.us) + kitDef('sg_kt', X.them) + '</defs>' + body).replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg>'; }
   /* extra details for some coaches, drawn over the common cartoon head */
@@ -10901,7 +10900,7 @@ const SIT = (function(){
   function duel(a, b){
     const tag = (id, x) => R_(x-80,6,160,24,'#fff',12) + T(x,23,esc(pShort(id)),14,'#1c2433');
     TAKEN = new Set(); WHO = null; const n = ++uid.n; X = context();
-    const pic = '<defs>' + kitDef('sg_ku', X.us) + '</defs>' + panel('#ffd34d', 0, 1) + bust(104, 126, 1, 'us', a) + bust(296, 126, 1, 'us', b) + strap(104, a) + strap(296, b) + G(200, 108, 1, P_('M-21 -15H21V15H-21Z', '#ffd400', 'stroke="#111722" stroke-width="3" stroke-linejoin="round"') + T(0, 9, 'C', 25, '#111'));
+    const pic = '<defs>' + kitDef('sg_ku', X.us) + '</defs>' + panel('#ffd34d', 0, 1) + bust(124, 134, .68, 'us', a) + bust(276, 134, .68, 'us', b) + strap(124, a) + strap(276, b) + G(200, 108, .9, P_('M-21 -15H21V15H-21Z', '#ffd400', 'stroke="#111722" stroke-width="3" stroke-linejoin="round"') + T(0, 9, 'C', 25, '#111'));
     return '<figure class="sit-pic"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Captaincy">' + pic.replace(/sg_(\w\w)/g, 'sg_$1' + n) + '</svg></figure>';
   }
   function banner(k, pid){ const h = HEAD[k] || ['', ''];
@@ -13266,19 +13265,29 @@ const draw=mtDraw;
 mtDraw=function(mt){
   const men=mt.pl[0].concat(mt.pl[1]).filter(p=>p.state!=='gone'&&!p.fig&&!p.lie&&!p.exit);
   const keep=men.map(p=>[p.x,p.y]),ball=mt.ball,bx=ball.x,by=ball.y;
-  for(let n=0;n<8;n++)for(let i=0;i<men.length;i++)for(let j=i+1;j<men.length;j++){
+  const now=mt.last||0,dt=Math.max(0,Math.min(.05,now-(mt._ol||now))),spd=(typeof LIVE!=='undefined'&&LIVE&&LIVE.speed)||1;mt._ol=now;
+  const live=new Set(men),rest=[];mt.pl[0].concat(mt.pl[1]).forEach(p=>{if(live.has(p)||!(p.ox||p.oy))return;const f=Math.exp(-dt*5);p.ox*=f;p.oy*=f;rest.push([p,p.x,p.y]);p.x+=p.ox;p.y+=p.oy;});
+  men.forEach(p=>{p.x+=(p.ox||0)*.97;p.y+=(p.oy||0)*.97;});
+  for(let n=0;n<10;n++)for(let i=0;i<men.length;i++)for(let j=i+1;j<men.length;j++){
     const a=men[i],b=men[j],dx=b.x-a.x||.01,dy=b.y-a.y,q=Math.hypot(dx/8.4,dy/8);
     if(q>=1)continue;
     const k=(1/Math.max(q,.05)-1)/2,mx=Math.max(-2,Math.min(2,dx*k)),my=Math.max(-2,Math.min(2,dy*k));
     a.x=mtClamp(a.x-mx,0,MT_W);a.y=mtClamp(a.y-my,0,MT_L);b.x=mtClamp(b.x+mx,0,MT_W);b.y=mtClamp(b.y+my,0,MT_L);
   }
+  const kk=1-Math.exp(-dt*6*Math.sqrt(spd)),top=9*spd*dt;
+  men.forEach((p,i)=>{
+    let wx=p.x-keep[i][0],wy=p.y-keep[i][1];const l=Math.hypot(wx,wy);if(l>8){wx*=8/l;wy*=8/l;}
+    let sx=(wx-(p.ox||0))*kk,sy=(wy-(p.oy||0))*kk;const s=Math.hypot(sx,sy);if(s>top){sx*=top/s;sy*=top/s;}
+    p.ox=(p.ox||0)+sx;p.oy=(p.oy||0)+sy;
+    p.x=mtClamp(keep[i][0]+p.ox,0,MT_W);p.y=mtClamp(keep[i][1]+p.oy,0,MT_L);
+    if(keep[i][0]<0||keep[i][0]>MT_W)p.x=keep[i][0];if(keep[i][1]<0||keep[i][1]>MT_L)p.y=keep[i][1];
+  });
   /* the ball follows the drawn place of the man who has it (or is about to get it), without jumps */
   const tw=ball.tw,h=men.indexOf(tw?tw.to:ball.hold),f=tw?Math.min(1,tw.t/tw.d):1,sh=mt.bsh||(mt.bsh=[0,0]);
   const want=h>=0?[(men[h].x-keep[h][0])*f,(men[h].y-keep[h][1])*f]:[0,0];
   sh[0]+=(want[0]-sh[0])*.25;sh[1]+=(want[1]-sh[1])*.25;ball.x+=sh[0];ball.y+=sh[1];
   try{draw.apply(this,arguments);}
-  finally{men.forEach((p,i)=>{p.x=keep[i][0];p.y=keep[i][1];});ball.x=bx;ball.y=by;}
-  if(mt.brawl)cloud(mt);
+  finally{men.forEach((p,i)=>{p.x=keep[i][0];p.y=keep[i][1];});rest.forEach(q=>{q[0].x=q[1];q[0].y=q[2];});ball.x=bx;ball.y=by;}
 };
 function cloud(mt){
   const g=mt.cv.getContext('2d'),sc=mt.sc,flip=!!mt.swap,B=mt.brawl;
@@ -13315,11 +13324,11 @@ mtGCard=function*(mt,e){
   const x=mtCX((a.x+b.x)/2),y=mtClamp((a.y+b.y)/2,10,MT_L-10);
   const near=(s,p)=>mt.pl[s].filter(q=>q!==p&&q.state==='on'&&!q.gk&&!q.lie).sort((m,n)=>Math.hypot(m.x-x,m.y-y)-Math.hypot(n.x-x,n.y-y)).slice(0,2);
   const all=[a,b];
-  const put=(p,dx,dy,flip)=>{p.go=mtG(mtCX(x+dx),y+dy);p.fig={type:'angry',t0:mt.t,flip};};
+  const put=(p,dx,dy,flip)=>{p.go=mtG(mtCX(x+dx),y+dy);};
   put(a,0,-2.5,false);put(b,0,2.5,true);
   [[near(e.s,a),-1],[near(1-e.s,b),1]].forEach(([l,d])=>l.forEach((q,i)=>{put(q,i?6:-6,d*5,d>0);all.push(q);}));
   mtBanner(mt,'\uD83D\uDC4A FIGHT!','warn');mtSfx('whistle');yield 1.6;
-  mt.brawl={x,y};yield 3;mt.brawl=null;
+  yield 1.4;
   all.forEach(p=>{p.fig=null;p.go=null;});
   yield* card(mt,e);
 };
@@ -15282,7 +15291,8 @@ Object.assign(FIX,{
  'n.paz':['#8f673c',155,0,'#e6b48c'],'a.bouaddi':['#15100d',103,1,'#c48a5e'],'d.doue':['#1a120d',149,0,'#a9744c'],'b.barcola':['#1a120d',143,4,'#6f4732'],'w.zaire-emery':['#15100d',148,4,'#b98055'],'j.neves|Portugal':['#3a281b',18,1],
  'r.cherki':['#1c130e',148,2,'#dba67c'],'m.olise':['#17110d',141,4,'#a06c48'],'j.musiala':['#33221a',148,0,'#b8825a'],'f.wirtz':['#5d442f',155,0,'#e9bb98'],'c.palmer':['#6a4b32',21,0,'#f0c6aa'],'m.caicedo':['#ddd3b4',1,4,'#6f4732'],'k.mainoo':['#120d0b',148,0,'#5f3c2a'],
  'a.hakimi':['#15100d',148,1,'#b98357'],'w.pacho':['#120d0b',1,4,'#5f3c2a'],'o.dembele':['#120d0b',1,4,'#6f4732'],'p.cubarsi':['#33231a',18,0,'#e6b792'],'k.yıldız':['#2b1c13',4,0],'y.diomande':['#120d0b',152,0,'#4f3223'],
- 'j.doku':['#17110d',152,4,'#5f3c2a'],"n.o'reilly":['#1a120d',149,0,'#c08a60'],'o.marmoush':['#15100d',148,1,'#c99468'],'d.olmo':['#e8dfc6',101,0,'#e9bb98'],'m.cunha':['#15100d',148,2,'#9a6a48'],'i.saibari':['#15100d',21,2,'#c08a60'],'j.kounde':['#1c130e',141,4,'#a9744c']});
+ 'j.doku':['#17110d',152,4,'#5f3c2a'],"n.o'reilly":['#1a120d',149,0,'#c08a60'],'o.marmoush':['#15100d',148,1,'#c99468'],'d.olmo':['#e8dfc6',101,0,'#e9bb98'],'m.cunha':['#15100d',148,2,'#9a6a48'],'i.saibari':['#15100d',21,2,'#c08a60'],'pedri':['#1a120d',120,0,'#d9a87e'],'raphinha':['#15100d',145,4,'#b07a52'],'m.maignan':['#120d0b',1,4,'#6b4330'],'j.alvarez|Argentina':['#6b4a30',155,0,'#e6b48c'],'j.gvardiol':['#241812',148,2,'#dba982'],'k.havertz':['#5a3e29',155,1,'#dfae88'],'v.junior':['#120d0b',148,0,'#6b4330'],'a.davies':['#120d0b',148,2,'#6b4330'],'a.tchouameni':['#120d0b',148,4,'#7a4e36'],'j.bellingham':['#1a120d',148,0,'#b07a52'],
+ 'j.kounde':['#1c130e',141,4,'#a9744c']});
 const prev=lookOf;
 lookOf=function(id){
   const L=prev.apply(this,arguments),p=typeof id==='number'?P(id):null;if(!p||customLooks()[p.full])return L;
