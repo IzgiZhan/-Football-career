@@ -5812,8 +5812,8 @@ function worldScorers(code, limit){
     const ps = byClub[row.id] || []; if (!ps.length) return;
     const gw = goalW(ps.map(p => p.id));
     const aw = ps.map(p => (PF[p.pos] || 1) * Math.pow(Math.max(1, p.ovr - 45) / 40, 2));
-    const gt = gw.reduce((x, y) => x + y, 0), at = aw.reduce((x, y) => x + y, 0);
-    ps.forEach((p, i) => { const r = rngSeed('SC' + worldKey(code) + '|' + p.id), g = Math.round(row.gf * 1.15 * (gw[i] / gt) * (0.75 + 0.5 * r())), a = Math.round(row.gf * 0.75 * (aw[i] / at) * (0.7 + 0.6 * r())); if (g + a > 0) out.push({id:p.id, club:row.id, g, a}); });
+    const gt = gw.reduce((x, y) => x + y, 0), at = aw.reduce((x, y) => x + y, 0), gs = gw.slice().sort((x, y) => y - x), g1 = gs[0], g2 = gs[1];
+    ps.forEach((p, i) => { const r = rngSeed('SC' + worldKey(code) + '|' + p.id), g = Math.round(row.gf * 1.15 * (gw[i] / gt) * (gw[i] === g1 ? (POS[p.pos] === 'ATT' ? 1.6 : .9) : gw[i] === g2 ? 1.2 : .78) * (0.75 + 0.5 * r() + (p.ovr >= 80 && rngSeed('HOT' + worldKey(code) + '|' + p.id)() < .3 ? 5 / (4 + (row.p || 0)) : 0))), a = Math.round(row.gf * 0.75 * (aw[i] / at) * (0.7 + 0.6 * r())); if (g + a > 0) out.push({id:p.id, club:row.id, g, a}); });
   });
   return out.sort((x, y) => y.g - x.g || (y.g + y.a) - (x.g + x.a)).slice(0, limit || 10);
 }
@@ -11216,7 +11216,7 @@ const SIT = (function(){
   const THING = {
     buy: () => shadow(60) + paper('TRANSFER', 4, 1) + wad(64, 52, 4),
     sell: () => shadow(70) + R_(-66, -24, 132, 82, '#3b2a1c', 8, 'stroke="#1d130b" stroke-width="3"') + R_(-58, -16, 116, 42, '#1f7a43', 3) + [-38, 0, 38].map(x => wad(x, 14, 2)).join('') + P_('M-66 -24L-54 -62H54L66 -24Z', '#4d3826', 'stroke="#1d130b" stroke-width="3" stroke-linejoin="round"') + R_(-16, 36, 32, 10, '#d8b458', 3),
-    time: () => shadow(74) + R_(-74, -44, 148, 74, '#ffffff', 10, 'opacity=".16" stroke="#dfe8f2" stroke-width="3"') + [-46, 0, 46].map(x => R_(x - 19, -14, 38, 44, '#334155', 8) + R_(x - 21, 24, 42, 14, '#475569', 5)).join('') + L('M-60 38V60M60 38V60', '#94a3b8', 5) + G(50, -40, .52, clockP(60, 300, '#f59e0b')),
+    time: () => shadow(74) + R_(-74, -44, 148, 74, '#ffffff', 10, 'opacity=".16" stroke="#dfe8f2" stroke-width="3"') + [-46, 0, 46].map(x => R_(x - 19, -14, 38, 44, '#334155', 8) + R_(x - 21, 24, 42, 14, '#475569', 5)).join('') + L('M-66 41H66', '#94a3b8', 5) + L('M-58 38V60M-34 38V60M-12 38V60M12 38V60M34 38V60M58 38V60M-64 60H-52M-40 60H-28M-18 60H-6M6 60H18M28 60H40M52 60H64', '#94a3b8', 4) + G(50, -40, .52, clockP(60, 300, '#f59e0b')),
     loss: () => '',
     inj: () => shadow(66) + '<g transform="rotate(14 60 0)">' + L('M58 -58V60M50 -58H66M52 -14H66', '#94a3b8', 6) + '</g>' + R_(-62, -22, 98, 74, '#f8fafc', 12, 'stroke="#1c2738" stroke-width="3"') + P_('M-34 -22V-34Q-34 -42 -26 -42H0Q8 -42 8 -34V-22', 'none', 'stroke="#1c2738" stroke-width="5"') + R_(-22, -8, 18, 46, '#ef4444', 2) + R_(-36, 6, 46, 18, '#ef4444', 2),
     bonus: () => shadow(66) + P_('M-62 -26H40V50H-62Z', '#f3e3c3', 'stroke="#7a5a34" stroke-width="3" stroke-linejoin="round"') + G(-11, -24, 1, wad(0, 0, 3)) + P_('M-62 -26L-11 18L40 -26V50H-62Z', '#e8d2a4', 'stroke="#7a5a34" stroke-width="3" stroke-linejoin="round"') + coinsP(62, 54, 6),
@@ -12546,6 +12546,7 @@ h2Stages=function(C){
       if(t){const h=t[0]===me,won=t[5]===me;opp=h?t[1]:t[0];mid=h?t[2]+'-'+t[3]:t[3]+'-'+t[2];st=won?'<span style="color:#22d3a6">\u2713</span>':'<span style="color:#ff5c6c">\u2715</span>';}
       else skip=true;
     }else{if(now&&!byeNow)opp=koOpponent(C);if(now&&byeNow)skip=true;if(now)st='\u25B6';}
+    if(skip)continue;
     out+='<div class="cp'+(now?' now':rd?'':' later')+'"><span class="cp-r">'+short(i)+'</span><div class="cp-m">'+team(me)+'<b>'+(skip?'\u23ED':mid)+date+'</b>'+(skip?'<span class="cp-t"></span>':team(opp))+'</div><span class="cp-s">'+st+'</span></div>';
   }
   return out;
@@ -14755,7 +14756,7 @@ function nominees(base,now){
     const id=+k,a=now[k],b=base[k]||[0,0,0,0],m=a[0]-b[0];
     if(m<1||!P(id))return null;
     const g=a[1]-b[1],as=a[2]-b[2],r=(a[3]-b[3])/m/10;
-    return {id,g,a:as,r,m,v:g*3+as*2+(r-6.5)*4+(ppg(pClub(id))-1.4)*2.2+(pOvr(id)-80)*.5};
+    return {id,g,a:as,r,m,v:g*3+as*2+(r-6.5)*4+(ppg(pClub(id))-1.4)*3+(pOvr(id)-80)*.95};
   }).filter(Boolean).sort((x,y)=>y.v-x.v).slice(0,4);
 }
 function track(md){
@@ -16447,7 +16448,7 @@ Object.assign(FIX,{'j.felix':['#5a3f28',165,0,'#e0b084'],'s.mctominay':['#33241a
  'f.dimarco':['#efe6cc',171,2],'n.barella':['#8a6238',160,0],'m.akanji':['#15110e',152,1,'#b57c4e'],'c.augusto':['#6b4a2f',164,1,'#f0cdb0'],'p.sucic':['#4a3222',164,2],'a.bonny':['#120d0a',23,4],'h.calhanoglu':['#17110d',9,1],'p.zielinski':['#6b4a2f',164,1],'j.stones':['#5a3c22',160,1],'h.mkhitaryan':['#241811',164,2],'b.pavard':['#3a2718',155,1],'c.jones':['#15110e',23,1,'#b57c4e'],'y.aurel bisseck':['#120d0a',23,1],'l.henrique':['#15110e',1,1],'j.martinez|Spain':['#241811',164,1],'f.pio esposito':['#2c1d13',160,0]});
 
 /* December 2026: some have let their hair grow, some have cut it */
-Object.assign(FIX,{'d.malen':['#120d0b',3,4,'#9a6a45'],'cucurella':['#1f1510',14,1],'b.silva|Portugal':['#1d1410',9,1,'#e3b48c'],'t.alexander-arnold':['#120d0b',1,4,'#a9714a'],'e.militao':['#120d0b',23,4,'#9a6238'],'e.camavinga':['#120d0b',150,0,'#5f3c2a'],'j.bellingham':['#120d0b',23,1,'#b07a52'],'rodrygo':['#120d0b',23,0,'#8a5a3c'],'a.carreras':['#1d1410',24,0,'#e8bd96'],'b.diaz':['#17110d',167,1,'#d2a077'],'c.jones|England':['#17110d',23,1,'#dfae87'],'e.haaland':['#cd9a5e',167,0],'c.palmer':['#95693a',166,0],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',141,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
+Object.assign(FIX,{'d.malen':['#120d0b',3,4,'#9a6a45'],'cucurella':['#1f1510',14,1],'b.silva|Portugal':['#1d1410',9,1,'#e3b48c'],'t.alexander-arnold':['#120d0b',1,4,'#a9714a'],'e.militao':['#120d0b',23,4,'#9a6238'],'e.camavinga':['#120d0b',150,0,'#5f3c2a'],'j.bellingham':['#120d0b',23,1,'#b07a52'],'rodrygo':['#120d0b',23,0,'#8a5a3c'],'a.carreras':['#1d1410',24,0,'#e8bd96'],'b.diaz':['#17110d',167,1,'#d2a077'],'c.jones|England':['#17110d',23,1,'#dfae87'],'m.thuram':['#0f0b09',23,4],'e.haaland':['#cd9a5e',167,0],'c.palmer':['#95693a',166,0],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',141,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
 /* from these countries brown or fair hair is rare: without a photo it stays dark */
 const DARKN=/^(Spain|Italy|Portugal|Argentina|Brazil|Uruguay|Paraguay|Chile|Peru|Bolivia|Ecuador|Colombia|Venezuela|Mexico|Morocco|Algeria|Tunisia|Egypt|Libya|Saudi Arabia|Qatar|Iraq|Iran|Jordan|Syria|United Arab Emirates|Turkey|Türkiye|Greece|Cyprus|Albania|Kosovo|Armenia|Georgia|Azerbaijan|Japan|South Korea|Korea Republic|China|Indonesia|Guinea|Guinea-Bissau|Guinea Bissau|Angola|Nigeria|Ghana|Senegal|Mali|Cameroon|Ivory Coast|Cape Verde|Congo|DR Congo|Gabon|Gambia)$/;
 const lm=h=>/^#[0-9a-f]{6}$/i.test(h||'')?parseInt(h.substr(1,2),16)*.3+parseInt(h.substr(3,2),16)*.59+parseInt(h.substr(5,2),16)*.11:0;
@@ -16913,8 +16914,8 @@ function abroad(md){
     const W=worldLeague(l.code),n0=mdOf(W,a-1),n1=mdOf(W,md);if(!W||n1-n0<2)return;
     const T={};W.fx.forEach(f=>{if(f[0]<=n0||f[0]>n1)return;[[f[1],f[3],f[4]],[f[2],f[4],f[3]]].forEach(q=>{const t=T[q[0]]||(T[q[0]]=[0,0,0]);t[0]++;t[1]+=q[1];t[2]+=q[1]>q[2]?3:q[1]===q[2]?1:0;});});
     let best=null;worldScorers(l.code,60).forEach(x=>{const t=T[x.club];if(!t||!P(x.id))return;const tot=W.fx.filter(f=>f[0]<=n1).reduce((s,f)=>s+(f[1]===x.club?f[3]:f[2]===x.club?f[4]:0),0)||1,r=rngSeed('pm'+S.year+'|'+m+'|'+x.id);
-      const g=Math.min(x.g,Math.round(x.g*t[1]/tot*(.75+r()*.75))),as=Math.min(x.a,Math.round(x.a*t[1]/tot*(.6+r())));if(g+as<2)return;
-      const v=g*3+as*2+(t[2]/t[0]-1.4)*2.2+(pOvr(x.id)-80)*.5;if(!best||v>best.v)best={v,id:x.id,g,as};});
+      const g=Math.min(x.g,Math.round(x.g*t[1]/tot*(.8+r()*.5))),as=Math.min(x.a,Math.round(x.a*t[1]/tot*(.6+r())));if(g+as<2)return;
+      const v=g*3+as*2+(t[2]/t[0]-1.4)*2.5+(pOvr(x.id)-80)*.6;if(!best||v>best.v)best={v,id:x.id,g,as};});
     if(best)out.push([69-k,face('#a16207','Player of the month',MONTHS_EN[m]+', '+l.name,best.id,best.g+(best.g===1?' goal + ':' goals + ')+best.as+(best.as===1?' assist':' assists')+' in '+MONTHS_EN[m],'',md)]);
   }catch(e){console.warn('pom',e);}});
   return out;
