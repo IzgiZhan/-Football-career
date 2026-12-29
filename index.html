@@ -7142,7 +7142,7 @@ function mtShapePlay(mt, dg){
       else {
         const home = blocks[s].get(p) || {x:p.hx, y:p.hv};
         p.tx = home.x + Math.sin(mt.t * 0.7 + p.ph) * 1.2; p.ty = home.y + Math.cos(mt.t * 0.6 + p.ph * 1.7) * 1.2;
-        if (s === att && p === carrier && b.hold === p) { p.tx = p.x + Math.sin(mt.t + p.ph) * 2; p.ty = p.y + dir * 5; }
+        if (s === att && p === carrier && b.hold === p) window._carry(mt, p, s, dir);
         else if (s === def && p === press && carrier) { p.chase = true; p.tx = b.x; p.ty = b.y - dir * 3.5; }
         else if (s === def) {
           const m = mt.marks.get(p);
@@ -10297,9 +10297,8 @@ mtIdlePass=function(mt){
   if(!mt.over&&liveMine()>=0&&mtClear(mt,h)){
     if(breakaway(mt,h))return;
     /* no finish possible right now: keep running with the ball instead of giving it away */
-    mt.pt=.3;return;
   }
-  return idle(mt);
+  return window._openPlay?window._openPlay(mt):idle(mt);
 };
 /* situation: [text, options: [label, chance you score, chance they score]] */
 const MOM=[
@@ -10691,11 +10690,14 @@ const SIT = (function(){
   };
   const SLIM = 'translate(32 0) scale(.885 1.020) translate(-32 -.4)';
   window._moodFace = (l, m) => moodFace(l, m);
+  /* the same football as on the pitch */
+  const football = (x, y, r, col) => { const p = (k, q) => (x + Math.cos(k * Math.PI / 2.5 - Math.PI / 2) * r * q).toFixed(1) + ' ' + (y + Math.sin(k * Math.PI / 2.5 - Math.PI / 2) * r * q).toFixed(1), K = [0, 1, 2, 3, 4];
+    return C(x, y, r, col || '#fff') + P_('M' + K.map(k => p(k, .4)).join('L') + 'Z' + K.map(k => 'M' + p(k, .74) + 'L' + p(k + .3, .92) + 'L' + p(k + .16, .99) + 'L' + p(k - .16, .99) + 'L' + p(k - .3, .92) + 'Z').join(''), '#14181f') + L(K.map(k => 'M' + p(k, .4) + 'L' + p(k, .74)).join(''), '#14181f', r * .1) + C(x, y, r, 'none', 'stroke="#10161f" stroke-width="' + (r * .11).toFixed(1) + '"'); };
   /* the manager is drawn only where he is the one speaking: at a press conference */
   function speaker(m){
     if (!X.coachName) return '';
     const l = lookOf('coach ' + X.coachName), sk = l.sk, sd = shade(sk, .18);
-    return G(200, 134, .72, P_('M-13 -76H13V-54Q0 -40 -13 -54Z', sd) + P_('M-12 -58C-24 -54 -44 -53 -54 -44C-62 -36 -65 -10 -68 40L-70 120H70L68 40C65 -10 62 -36 54 -44C44 -53 24 -54 12 -58L0 -40Z', '#1d2736') + P_('M-12 -58L0 -38L12 -58L17 -52L2 12H-2L-17 -52Z', '#fff') + P_('M-4.500 -38H4.500L3 -31L6.500 0L0 9L-6.500 0L-3 -31Z', X.us.c1) + P_('M-12 -58L-24 -52L-30 -30L-20 -26L-3 14L-1 14Q-14 -20 -17 -52ZM12 -58L24 -52L30 -30L20 -26L3 14L1 14Q14 -20 17 -52Z', '#2a374b') + L('M-46 -20Q-50 20 -50 80M46 -20Q50 20 50 80', '#0f1622', 2) +
+    return G(200, 146, .56, P_('M-13 -76H13V-54Q0 -40 -13 -54Z', sd) + P_('M-12 -58C-24 -54 -44 -53 -54 -44C-62 -36 -65 -10 -68 40L-70 120H70L68 40C65 -10 62 -36 54 -44C44 -53 24 -54 12 -58L0 -40Z', '#1d2736') + P_('M-12 -58L0 -38L12 -58L17 -52L2 12H-2L-17 -52Z', '#fff') + P_('M-4.500 -38H4.500L3 -31L6.500 0L0 9L-6.500 0L-3 -31Z', X.us.c1) + P_('M-12 -58L-24 -52L-30 -30L-20 -26L-3 14L-1 14Q-14 -20 -17 -52ZM12 -58L24 -52L30 -30L20 -26L3 14L1 14Q14 -20 17 -52Z', '#2a374b') + L('M-46 -20Q-50 20 -50 80M46 -20Q50 20 50 80', '#0f1622', 2) +
       G(-32 * 2.200, -(57 + 32 * 2.200), 2.200, coachHead(X.coachName) + '<g transform="' + SLIM + '">' + moodFace(l, m) + '</g>'));
   }
   /* line icons, 24 x 24: they are drawn, so nothing can cut them out of the picture the way emoji were */
@@ -10743,16 +10745,17 @@ const SIT = (function(){
   function bust(x, y, s, team, pid, o){
     if (pid == null || !P(pid)) return badge(x, y - 10 * s, 100 * s);
     o = o || {}; const sk = (lookOf(pid) || {}).sk || '#e9bd95', sd = shade(sk, .18), K = team === 'them' ? X.them : X.us, gk = grp(pid) === 'GK', col = gk ? K.gk || gkColor(K.c1, K.c1) : K.c1, f = gk ? col : fill(team === 'them' ? 'sg_kt' : 'sg_ku', K), ink = inkOn(col), trim = gk ? ink : hexDist(K.c1, K.c2) < 60 ? ink : K.c2, no = shirtNo(pid), cid = team === 'them' ? X.themId : (S && S.club), cr = cid != null && DB.clubs[cid] && DB.clubs[cid].crest, u = 'sg_s' + (team === 'them' ? 't' : 'u');
-    const BODY = 'M-12 -58C-22 -54 -37 -53 -45 -46C-53 -42 -57 -34 -59 -22L-65 7Q-55 14 -42 11L-37 -14C-34 20 -35 60 -36 190H36C35 60 34 20 37 -14L42 11Q55 14 65 7L59 -22C57 -34 53 -42 45 -46C37 -53 22 -54 12 -58Q0 -47 -12 -58Z';
-    /* the arm comes out of the sleeve: narrower than the cuff, with the cuff's shadow on it; goalkeepers wear long sleeves */
-    const skin = gk ? col : sk, sh = gk ? shade(col, .22) : sd;
-    const arm = d => G(0, 0, 1, '<g transform="scale(' + d + ' 1)">' + P_('M45 6L62 3C64 24 64 44 62 64C60 88 59 120 59 190H47C46 130 47 92 46.500 64C46 42 45 24 45 6Z', skin) + P_('M45 6L51 6C52 30 52 46 52 64C52 100 52 130 52 190H47C46 130 47 92 46.500 64C46 42 45 24 45 6Z', sh, 'opacity=".5"') + (gk ? '' : P_('M45 9Q55 14 62.500 7L63 13Q55 20 45.300 16Z', '#000', 'opacity=".2"')) + '</g>');
+    const BODY = 'M-12 -58C-22 -54 -37 -53 -45 -46C-53 -42 -57 -34 -59 -22L-65 7Q-55 14 -42 11L-37 -14C-35 10 -36 48 -37 82H37C36 48 35 10 37 -14L42 11Q55 14 65 7L59 -22C57 -34 53 -42 45 -46C37 -53 22 -54 12 -58Q0 -47 -12 -58Z';
+    /* the whole man, small, standing on the ground: goalkeepers wear long sleeves */
+    const skin = gk ? col : sk, sh = gk ? shade(col, .22) : sd, S0 = .42, feet = o.f || (s >= .66 || s === .62 ? 163 : 186), pants = lum(col) > .75 ? shade(col, .08) : shade(col, .26);
+    const arm = d => '<g transform="scale(' + d + ' 1)">' + P_('M45 6L62 3C65 26 64 52 61 80H48C49 54 46 28 45 6Z', skin) + P_('M45 6L51 6C52 32 53 54 53 80H48C49 54 46 28 45 6Z', sh, 'opacity=".5"') + C(54.500, 85, 8, gk ? '#e9eef5' : sk) + (gk ? '' : P_('M45 9Q55 14 62.500 7L63 13Q55 20 45.300 16Z', '#000', 'opacity=".2"')) + '</g>';
+    const leg = d => '<g transform="scale(' + d + ' 1)">' + P_('M9 118H34L31 162H12Z', sk) + P_('M9 118H17L18 162H12Z', sd, 'opacity=".5"') + P_('M11.500 156H31.500L29.500 202H13.500Z', col) + P_('M11.500 156H31.500L31.200 163H11.800Z', trim) + P_('M12 199H30Q38 204 38 212Q38 215 34 215H12Z', '#12161d') + '</g>';
     const cuff = d => '<g transform="scale(' + d + ' 1)">' + P_('M63.900 1.500L65 7Q55 14 42 11L40.900 5.800Q53.500 8.200 63.900 1.500Z', trim) + '</g>';
-    return G(x, y, s, arm(-1) + arm(1) + P_('M-13 -76H13V-54Q0 -40 -13 -54Z', sd) + P_('M-13 -68Q0 -56 13 -68V-62Q0 -50 -13 -62Z', '#000', 'opacity=".16"') +
-      P_(BODY, f) + P_('M-37 -14C-34 20 -35 60 -36 190H-20C-24 90 -24 30 -37 -14ZM37 -14C34 20 35 60 36 190H20C24 90 24 30 37 -14Z', '#000', 'opacity=".17"') + P_('M-45 -46C-37 -53 -22 -54 -12 -58L-4 -53C-18 -48 -34 -44 -48 -34Z', '#fff', 'opacity=".12"') + L('M-37 -14Q-33 -22 -34 -32M37 -14Q33 -22 34 -32', '#000', 1.6).replace('/>', ' opacity=".25"/>') +
-      L('M-12.500 -58Q0 -45 12.500 -58', trim, 4) + (gk ? '' : cuff(-1) + cuff(1)) + (cr ? '<image href="' + esc(cr) + '" x="11" y="-36" width="17" height="17" onerror="this.remove()"/>' : '') +
+    return '<ellipse cx="' + x + '" cy="' + (feet + 1) + '" rx="25" ry="4" fill="#000" opacity=".32"/>' + G(x, feet - 215 * S0, S0, leg(-1) + leg(1) + arm(-1) + arm(1) + P_('M-37 78H37L40 126H4L0 104L-4 126H-40Z', pants) + P_('M-13 -76H13V-54Q0 -40 -13 -54Z', sd) + P_('M-13 -68Q0 -56 13 -68V-62Q0 -50 -13 -62Z', '#000', 'opacity=".16"') +
+      P_(BODY, f) + P_('M-37 -14C-35 10 -36 48 -37 82H-24C-26 40 -26 12 -37 -14ZM37 -14C35 10 36 48 37 82H24C26 40 26 12 37 -14Z', '#000', 'opacity=".17"') + P_('M-45 -46C-37 -53 -22 -54 -12 -58L-4 -53C-18 -48 -34 -44 -48 -34Z', '#fff', 'opacity=".12"') + L('M-37 -14Q-33 -22 -34 -32M37 -14Q33 -22 34 -32', '#000', 1.6).replace('/>', ' opacity=".25"/>') +
+      L('M-12.500 -58Q0 -45 12.500 -58', trim, 4) + (gk ? '' : cuff(-1) + cuff(1)) + (cr ? '<image href="' + esc(cr) + '" x="11" y="-38" width="18" height="18" onerror="this.remove()"/>' : '') +
       (o.band ? P_('M39 -28L55 -34L59 -20L42 -14Z', '#ffd400') + T(49, -20, 'C', 11, '#111') : '') +
-      T(0, 16, no, 36, ink, 'stroke="' + (lum(col) > .55 ? '#fff' : '#000') + '" stroke-opacity=".35" stroke-width="2" paint-order="stroke"') +
+      T(0, 34, no, 44, ink, 'stroke="' + (lum(col) > .55 ? '#fff' : '#000') + '" stroke-opacity=".35" stroke-width="2" paint-order="stroke"') +
       G(-32 * 2.200, -(57 + 32 * 2.200), 2.200, headPart(pid) + '<g transform="' + SLIM + '">' + moodFace(lookOf(pid), o.m) + '</g>'));
   }
   /* name strip at the foot of the picture */
@@ -10798,8 +10801,8 @@ const SIT = (function(){
   function weatherPic(snow){
     const top = snow ? ['#8ea6bd', '#dfe9f2'] : ['#33435a', '#74879c'], g = snow ? '#e6eff7' : '#2c7a45';
     let h = sky(top[0], top[1], 'sg_we') + R_(0, 128, 400, 72, g) + (snow ? '' : R_(0, 128, 400, 14, '#35874f')) + L('M0 150H400', snow ? '#8ba3b8' : '#ffffffb0', 2.500) + cloudPic(128, 44, 1.250, snow ? '#f4f8fb' : '#1f2b3c') + cloudPic(214, 34, 1.500, snow ? '#ffffff' : '#263449') + cloudPic(290, 48, 1.200, snow ? '#f4f8fb' : '#1f2b3c');
-    if (snow) h += Array.from({length:46}, (_, i) => C(8 + rn(i) * 384, 62 + rn(i + 99) * 130, 1.600 + i % 3, '#fff', 'stroke="#9db4c9" stroke-width=".5"')).join('') + '<ellipse cx="200" cy="184" rx="52" ry="8" fill="#c8d8e6"/>' + C(200, 164, 20, '#ff8a1f', 'stroke="#10161f" stroke-width="2.500"') + P_('M200 154l9.500 7l-3.600 11h-11.800l-3.600 -11z', '#10161f');
-    else h += Array.from({length:60}, (_, i) => L('M' + (8 + rn(i) * 384).toFixed(0) + ' ' + (66 + rn(i + 99) * 112).toFixed(0) + 'l-5 14', '#bfe3ff', 2.200)).join('') + [[122, 178, 46], [292, 172, 40], [204, 188, 56]].map(q => '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="' + q[2] * .17 + '" fill="#7fb4d8" stroke="#cfe8ff" stroke-width="1.500"/>').join('') + L('M172 172L160 160M178 164L172 150M228 172L240 160M222 164L228 150', '#e6f5ff', 3) + ball(200, 168, 19);
+    if (snow) h += Array.from({length:46}, (_, i) => C(8 + rn(i) * 384, 62 + rn(i + 99) * 130, 1.600 + i % 3, '#fff', 'stroke="#9db4c9" stroke-width=".5"')).join('') + '<ellipse cx="200" cy="184" rx="52" ry="8" fill="#c8d8e6"/>' + football(200, 164, 20, '#ff8a1f');
+    else h += Array.from({length:60}, (_, i) => L('M' + (8 + rn(i) * 384).toFixed(0) + ' ' + (66 + rn(i + 99) * 112).toFixed(0) + 'l-5 14', '#bfe3ff', 2.200)).join('') + [[122, 178, 46], [292, 172, 40], [204, 188, 56]].map(q => '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="' + q[2] * .17 + '" fill="#7fb4d8" stroke="#cfe8ff" stroke-width="1.500"/>').join('') + L('M172 172L160 160M178 164L172 150M228 172L240 160M222 164L228 150', '#e6f5ff', 3) + football(200, 168, 19);
     return h;
   }
   /* the stands: a full tier in the club's colours, flags, a banner with the crest */
@@ -10828,7 +10831,7 @@ const SIT = (function(){
     else if (k === 'tactic' || k === 'teamtalk' && !(X.usIds || []).length) body = planPic();
     else if (k === 'teamtalk') { const l = best(X.usIds).slice(0, 3), z = [l[1], l[2], l[0]], xs = [124, 276, 200]; body = lockers() + z.map((id, i) => id == null ? '' : bust(xs[i], i < 2 ? 134 : 138, i < 2 ? .58 : .64, 'us', id)).join(''); }
     else if (k === 'scout') { const l = best(X.themIds).slice(0, 3), z = [l[1], l[2], l[0]], xs = [124, 276, 200]; body = panel('#94a3b8', 1, 1) + (X.themId != null && DB.clubs[X.themId] && DB.clubs[X.themId].crest ? '<image href="' + esc(DB.clubs[X.themId].crest) + '" x="120" y="4" width="160" height="160" opacity=".28" onerror="this.remove()"/>' : '') + z.map((id, i) => id == null ? '' : bust(xs[i], i < 2 ? 134 : 138, i < 2 ? .58 : .64, 'them', id)).join(''); }
-    else if (k === 'training' || k === 'camp') body = grounds() + bust(214, 134, .68, 'us', best(X.usIds)[0]) + '<ellipse cx="318" cy="186" rx="22" ry="5" fill="#000" opacity=".22"/>' + ball(318, 168, 17);
+    else if (k === 'training' || k === 'camp') body = grounds() + bust(214, 134, .68, 'us', best(X.usIds)[0], {f:184}) + '<ellipse cx="318" cy="186" rx="22" ry="5" fill="#000" opacity=".22"/>' + football(318, 170, 14);
     else if (k === 'breath') { const l = (window.midList ? midList() : []).slice().sort((a, b) => a.st - b.st); body = panel('#ef4444') + (l.length ? shirtsPic(l, 1) : battery(200, 92, midPct(), 1.300)); }
     else if (k === 'tired') { const t = window.TIRED || {}; if (pid == null) pid = best(X.usIds)[0]; body = panel('#ef4444') + bust(140, 134, .68, 'us', pid, {m:'sad'}) + strap(140, pid) + battery(290, 88, t.id === pid && t.st != null ? t.st : 35, 1.100); }
     else if (k === 'captain') { const c = typeof MTS !== 'undefined' && MTS && MTS.capIds && MTS.capIds[1 - liveMine()], id = c != null && P(c) ? c : best(X.themIds)[0]; body = panel('#ef4444', 1) + bust(150, 134, .68, 'them', id, {band:1, m:'angry'}) + strap(150, id) + sign('chat', '#ef4444', 284, 104, 30); }
@@ -13922,6 +13925,7 @@ function fixturesAt(md){
   });
   return out;
 }
+window.fixturesAt=fixturesAt;
 const cardAt=nextMatchCardAt;
 nextMatchCardAt=function(md){
   let html=cardAt.apply(this,arguments);if(!html)return html;
@@ -15874,6 +15878,51 @@ window._ballDraw=function(g,x,y,r,a){
 };
 })();
 </script>
+<script id="open-play">
+/* open play has a purpose: win the ball, move it forward to a free man, get into the box, finish the attack */
+(function(){
+const mid=MT_W/2;
+window._openPlay=function(mt){
+  const b=mt.ball,h=b.hold;
+  if(!h||h.state!=='on'){const c=mtOn(mt,mt.poss).filter(p=>!p.gk&&p.state==='on').sort((p,q)=>mtDist(p,b)-mtDist(q,b))[0];if(c)mtHold(mt,c);mt.pt=.4;return;}
+  const s=h.s,dir=s===0?-1:1,goalV=mtGoalV(s),dist=Math.abs(goalV-h.y),foes=mtOn(mt,1-s).filter(p=>!p.gk&&p.state==='on'&&!p.lie),mates=mtOn(mt,s).filter(p=>p!==h&&p.state==='on'&&!p.lie);
+  const near=foes.slice().sort((p,q)=>mtDist(p,h)-mtDist(q,h))[0],d1=near?mtDist(near,h):99,ahead=foes.some(p=>{const y=(p.y-h.y)*dir;return y>0&&y<11&&Math.abs(p.x-h.x)<5.5;});
+  const r=mt.r,ps=r.H.p?r.H.p.att+r.H.p.def:100,qs=r.A.p?r.A.p.att+r.A.p.def:100,bias=Math.max(-.08,Math.min(.08,(ps-qs)*.004))*(s===0?-1:1);
+  if(mt.runBy!==h){mt.runBy=h;mt.runN=0;}
+  const lose=t=>{if(!t)return false;mt.cutN=0;mt.seq=0;mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,t.x,t.y,.3,.2,t);mt.pt=.75;return true;};
+  /* the attack has reached the box: cut it back, or a defender or the goalkeeper ends it */
+  if(!h.gk&&dist<22){
+    const q=R(),gk=mtOn(mt,1-s).find(p=>p.gk&&p.state==='on'),back=mates.filter(p=>!p.gk&&Math.abs(goalV-p.y)>dist-2&&Math.abs(goalV-p.y)<34).sort((p,w)=>Math.abs(p.x-mid)-Math.abs(w.x-mid))[0];
+    if(q<.35&&back&&!mt.cutN){mt.cutN=1;mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,back.x,back.y,.4,.2,back);mt.pt=.8;return;}
+    mt.cutN=0;
+    if(q<.68&&gk){mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,gk.x,gk.y,Math.max(.35,dist/30),1.2,gk);mt.pt=1;return;}
+    if(lose(near))return;
+  }
+  if(!h.gk&&R()<(d1<7?.12:.03)+bias&&lose(near))return;
+  /* nobody in front: carry the ball forward for a moment */
+  if(!h.gk&&!ahead&&dist>21&&mt.runN<(dist<45?4:2)&&R()<(dist<45?.85:.45)){mt.runN++;mt.pt=.5;return;}
+  /* the ball that opens the defence: to the man furthest forward, sometimes read by his marker */
+  if(!h.gk&&dist>24&&(R()<.42||(mt.seq||0)>=2)){
+    const f=mates.filter(p=>!p.gk&&(p.y-h.y)*dir>9&&mtDist(p,h)<42).sort((p,q)=>(q.y-p.y)*dir-(mtOpen(mt,h,p)-mtOpen(mt,h,q))*4)[0];
+    if(f){mt.seq=0;const mk=foes.slice().sort((p,q)=>mtDist(p,f)-mtDist(q,f))[0],d=mtDist(f,h);
+      if(mk&&R()<.22+bias)return void lose(mk);
+      mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,f.x,f.y,Math.max(.35,Math.min(1,d/28)),d>22?2:.4,f);mt.pt=(d>24?.95:.6)+R()*.15;return;}
+  }
+  mt.seq=(mt.seq||0)+1;
+  const w=mates.map(p=>{const g=(p.y-h.y)*dir,d=mtDist(p,h);return Math.exp(-Math.max(0,d-9)/15)*mtOpen(mt,h,p)*(p.gk?(d1<6&&dist>70?.12:.01):g>1?1+Math.min(4,g/5):d1<7?.45:.16)*(d<5?.3:1);});
+  let x=R()*w.reduce((a,c)=>a+c,0),t=null;for(let i=0;i<mates.length;i++){x-=w[i];if(x<=0){t=mates[i];break;}}
+  if(!t){mt.pt=.4;return;}
+  const d=mtDist(t,h);mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,t.x,t.y,Math.max(.25,Math.min(.85,d/27)),d>24?1.6:.3,t);mt.pt=(d>24?.85:.5)+R()*.25;
+};
+/* where the man with the ball runs: at the goal, round the defender in front of him */
+window._carry=function(mt,p,s,dir){
+  const goalV=mtGoalV(s),dist=Math.abs(goalV-p.y),pull=Math.max(0,1-dist/60);let x=p.x+(mid-p.x)*.55*pull,f=null,fd=9;
+  mtOn(mt,1-s).forEach(q=>{if(q.gk||q.state!=='on')return;const y=(q.y-p.y)*dir,d=Math.hypot(q.x-p.x,y);if(y>-1&&d<fd){fd=d;f=q;}});
+  if(f){const side=Math.abs(p.x-f.x)>.6?Math.sign(p.x-f.x):(p.ph%2>1?1:-1);x=p.x+side*4.5;if(x<5||x>MT_W-5)x=p.x-side*4.5;}
+  p.tx=mtClamp(x,3,MT_W-3);p.ty=dist<11?p.y+dir*.5:p.y+dir*Math.min(10,dist-10);
+};
+})();
+</script>
 <style id="var-look">
 #lvVar{width:min(320px,86vw);padding:10px 12px;white-space:normal;border:0;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
 #lvVar.low{top:auto!important;bottom:8%}
@@ -16226,6 +16275,17 @@ html body .match .coachl{flex-direction:column!important;gap:2px!important;text-
 @media(min-width:901px) and (max-width:1240px){html body .h2 .tbl.compact td .av{width:30px!important;height:33px!important}html body .h2 .tbl.compact td .av .b{display:none!important}html body .h2 .h2pl .tbl.compact th:nth-child(5),html body .h2 .h2pl .tbl.compact td:nth-child(5){display:none!important}}
 /* tables on the first screen keep every column inside the card */
 @media(max-width:1180px){html body .h2 .tbl.compact th{padding-left:4px!important;padding-right:4px!important;font-size:11px!important;letter-spacing:0!important}html body .h2 .tbl.compact td{padding-left:4px!important;padding-right:4px!important}}
+</style>
+<style id="result-wide">
+/* after the match the whole width works: events, table and best players side by side */
+html body #live.rsx .in{max-width:none!important;width:100%!important;padding:12px 28px 0!important}
+@media(min-width:1180px){
+html body #live.rsx .in #lvAfter .livecards.livecards{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:start!important}
+html body #live.rsx .in #lvAfter .livecards.livecards>.card.scorers{grid-column:auto!important;grid-row:auto!important;height:auto!important;box-sizing:border-box}
+html body #live.rsx .in #lvAfter .livecards.livecards>.card{grid-column:auto!important}html body #live.rsx .in #lvAfter .livecards.livecards>.card.cupbr{grid-column:1/-1!important}
+html body #live.rsx .mt-top{padding:14px 40px!important}html body #live.rsx .mt-t .crest{width:64px!important;height:64px!important}html body #live.rsx .mtn b{font-size:18px!important}html body #live.rsx .mt-score{font-size:60px!important}
+}
+@media(max-width:640px){html body #live.rsx .in{padding:10px 10px 0!important}}
 </style>
 <style id="brand-type">
 /* brand names: official spelling, each with its own lettering; money: small sign and unit, big number */
