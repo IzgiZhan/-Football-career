@@ -9923,7 +9923,7 @@ const EV=window._EV=[
 const SPONSORS={gspon:[['Adidas',20],['Nike',22],['Puma',16],['Emirates',25],['Qatar Airways',24],['Spotify',18],['Red Bull',15]],
   spon:[['Coca-Cola',14],['Pepsi',12],['Heineken',13],['Samsung',15],['Visit Rwanda',11],['TikTok',10]]};
 /* плитка бренда: фирменный цвет; сюда же можно вставить файл логотипа (data: или ссылка) */
-const BRAND_COLOR={'Adidas':'#000000','Nike':'#111111','Puma':'#c8102e','Emirates':'#d71921','Qatar Airways':'#5c0632','Spotify':'#1db954','Red Bull':'#001e50','Coca-Cola':'#f40009','Pepsi':'#004b93','Heineken':'#007a33','Samsung':'#1428a0','Visit Rwanda':'#00704a','TikTok':'#000000'};
+const BRAND_COLOR=window._brandC={'Adidas':'#000000','Nike':'#111111','Puma':'#c8102e','Emirates':'#d71921','Qatar Airways':'#5c0632','Spotify':'#1db954','Red Bull':'#001e50','Coca-Cola':'#f40009','Pepsi':'#004b93','Heineken':'#007a33','Samsung':'#1428a0','Visit Rwanda':'#00704a','TikTok':'#000000'};
 const BRAND_LOGO={};
 window.brandTile=n=>{const l=BRAND_LOGO[n];return l?'<i class="spn"><img src="'+l+'" alt="'+n+'" style="max-width:82%;max-height:82%;object-fit:contain"></i>':'<i class="spn" style="background:'+(BRAND_COLOR[n]||'#fff')+'!important;color:'+(BRAND_COLOR[n]?'#fff':'#111')+'!important;text-align:center">'+n+'</i>';};
 function sponsor(ev){
@@ -11212,6 +11212,7 @@ const SIT = (function(){
   const houseP = (lit) => P_('M-62 -6L0 -58L62 -6Z', '#b5473a', 'stroke="#5f1f18" stroke-width="2.500" stroke-linejoin="round"') + R_(-48, -6, 96, 66, '#f4d9a6', 2, 'stroke="#7a5a34" stroke-width="2.500"') + R_(-12, 20, 24, 40, '#7c4f2a', 2) + [-36, 18].map(x => R_(x, 6, 18, 18, lit ? '#ffd34d' : '#8fd0ff', 2, 'stroke="#7a5a34" stroke-width="2"')).join('');
   const chartP = up => R_(-74, -56, 148, 100, '#fff', 6, 'stroke="#1c2738" stroke-width="3"') + [0, 1, 2, 3, 4].map(i => { const h = up ? 14 + i * 13 : 66 - i * 13; return R_(-60 + i * 25, 34 - h, 17, h, up ? '#86efac' : '#fca5a5', 2); }).join('') + (up ? L('M-58 14L-32 4L-8 -10L16 -26L52 -44', '#16a34a', 5) + P_('M60 -50L42 -46L54 -32Z', '#16a34a') : L('M-58 -42L-32 -30L-8 -18L16 0L50 18', '#dc2626', 5) + P_('M60 26L42 22L52 8Z', '#dc2626')) + L('M0 44V62M-26 62H26', '#1c2738', 5);
   const refHead = m => '<svg x="-46" y="-46" width="92" height="92" viewBox="10 0 44 46" preserveAspectRatio="none">' + P_('M5 48V41C9 34 18 31 26 29H38C46 31 55 34 59 41V48Z', '#ffd400') + P_('M26 28H38L32 38Z', '#111') + P_('M22 14Q22 4 32 4Q42 4 42 14V21Q42 32 32 32Q22 32 22 21Z', '#e9bd95') + P_('M21 15Q19 2 32 2Q45 2 43 15Q41 8 32 8Q23 8 21 15Z', '#2a1b12') + C(27.500, 17, 1.500, '#1b1310') + C(36.500, 17, 1.500, '#1b1310') + L('M24.500 13L30 15M39.500 13L34 15', '#2a1b12', 1.600) + L('M28.500 27Q32 24.500 35.500 27', '#6b2a22', 1.500) + '</svg>';
+  const brandP = n => { const b = window._brand || 'SPONSOR', c = window._brandC && window._brandC[b] || '#1d4ed8'; return shadow(74) + R_(-54, 0, 9, 60, '#64748b', 2) + R_(45, 0, 9, 60, '#64748b', 2) + R_(-80, -62, 160, 68, c, 8, 'stroke="#fff" stroke-width="4"') + T(0, -18, esc(b), Math.min(34, Math.round(200 / b.length)), '#fff') + wad(0, 54, n); };
   const THING = {
     buy: () => shadow(60) + paper('TRANSFER', 4, 1) + wad(64, 52, 4),
     sell: () => shadow(70) + R_(-66, -24, 132, 82, '#3b2a1c', 8, 'stroke="#1d130b" stroke-width="3"') + R_(-58, -16, 116, 42, '#1f7a43', 3) + [-38, 0, 38].map(x => wad(x, 14, 2)).join('') + P_('M-66 -24L-54 -62H54L66 -24Z', '#4d3826', 'stroke="#1d130b" stroke-width="3" stroke-linejoin="round"') + R_(-16, 36, 32, 10, '#d8b458', 3),
@@ -11220,7 +11221,7 @@ const SIT = (function(){
     inj: () => shadow(66) + '<g transform="rotate(14 60 0)">' + L('M58 -58V60M50 -58H66M52 -14H66', '#94a3b8', 6) + '</g>' + R_(-62, -22, 98, 74, '#f8fafc', 12, 'stroke="#1c2738" stroke-width="3"') + P_('M-34 -22V-34Q-34 -42 -26 -42H0Q8 -42 8 -34V-22', 'none', 'stroke="#1c2738" stroke-width="5"') + R_(-22, -8, 18, 46, '#ef4444', 2) + R_(-36, 6, 46, 18, '#ef4444', 2),
     bonus: () => shadow(66) + P_('M-62 -26H40V50H-62Z', '#f3e3c3', 'stroke="#7a5a34" stroke-width="3" stroke-linejoin="round"') + G(-11, -24, 1, wad(0, 0, 3)) + P_('M-62 -26L-11 18L40 -26V50H-62Z', '#e8d2a4', 'stroke="#7a5a34" stroke-width="3" stroke-linejoin="round"') + coinsP(62, 54, 6),
     night: () => R_(-70, -46, 140, 106, '#2a1145', 8, 'stroke="#12061f" stroke-width="3"') + R_(-58, -36, 116, 26, '#160a26', 6, 'stroke="#ff2d95" stroke-width="3"') + T(0, -17, 'CLUB', 18, '#ff7ac0') + R_(-18, 6, 36, 54, '#0c0616', 4, 'stroke="#22d3ee" stroke-width="3"') + [-46, 46].map(x => R_(x - 13, 8, 26, 26, '#ff2d95', 3, 'opacity=".75"')).join('') + G(58, -48, .5, clockP(90, 0, '#a78bfa')),
-    spon: () => shadow(60) + paper('SPONSOR', 4, 1) + wad(64, 52, 3),
+    spon: () => brandP(3),
     board: () => chartP(0), gboard: () => chartP(1),
     risk: () => shadow(56) + R_(-48, -56, 96, 116, '#8a5a32', 7, 'stroke="#4d3018" stroke-width="3"') + R_(-40, -44, 80, 98, '#fff', 3) + R_(-18, -64, 36, 16, '#94a3b8', 4) + T(0, -24, 'SCOUT REPORT', 9, '#1c2738') + [0, 1, 2, 3, 4].map(i => G(-28 + i * 14, -8, .5, P_('M0 -11L3.200 -3.500L11 -3L5 2.200L7 10L0 5.800L-7 10L-5 2.200L-11 -3L-3.200 -3.500Z', '#f59e0b'))).join('') + [12, 24, 36].map((y, i) => R_(-30, y, 60, 6, '#e2e8f0', 3) + R_(-30, y, [50, 42, 55][i], 6, '#22c55e', 3)).join(''),
     loan: () => shadow(74) + P_('M-70 -26L0 -60L70 -26Z', '#cbd5e1', 'stroke="#334155" stroke-width="3" stroke-linejoin="round"') + T(0, -32, '\u20AC', 20, '#334155') + R_(-66, -26, 132, 11, '#94a3b8') + [-52, -22, 8, 38].map(x => R_(x, -14, 14, 58, '#e8eef5', 0, 'stroke="#64748b" stroke-width="2"')).join('') + R_(-72, 44, 144, 14, '#94a3b8', 2),
@@ -11230,7 +11231,7 @@ const SIT = (function(){
     swap: () => G(0, 0, 1, '<path d="M-58 -16A58 58 0 0148 -34M58 16A58 58 0 01-48 34" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>' + P_('M62 -54V-20H28Z', '#fff') + P_('M-62 54V20H-28Z', '#fff') + G(0, 0, .5, paper('OFFER', 4, 0))),
     gform: () => R_(-78, -56, 156, 112, '#ffffff', 0, 'opacity=".08"') + Array.from({length:12}, (_, i) => L('M' + (-78 + i * 14.200) + ' -56V56M-78 ' + (-56 + i * 10.200) + 'H78', '#ffffff', .8).replace('/>', ' opacity=".55"/>')).join('') + L('M-78 60V-56H78V60', '#fff', 7) + G(16, 8, 1, P_('M-34 6Q-70 0 -84 -24Q-56 -20 -46 -12Q-60 -32 -52 -46Q-36 -26 -20 -20Z', '#ff7a18') + P_('M-28 4Q-52 0 -62 -14Q-44 -12 -34 -6Q-42 -20 -38 -28Q-26 -16 -16 -12Z', '#ffd34d') + football(0, 0, 25)),
     gback: () => shadow(72) + P_('M-70 -10Q-52 -4 -46 -28L-20 -30Q-14 0 34 12Q52 18 50 40H-70Z', X.us.c1, 'stroke="#10161f" stroke-width="3" stroke-linejoin="round"') + L('M-34 -14L-18 -20M-22 0L-8 -8M-6 10L6 2', '#fff', 4) + R_(-72, 38, 124, 8, '#f8fafc', 3, 'stroke="#10161f" stroke-width="2"') + [-60, -42, -4, 16, 36].map(x => R_(x, 46, 9, 12, '#cbd5e1', 2, 'stroke="#10161f" stroke-width="1.500"')).join('') + football(66, 40, 19),
-    gaward: () => shadow(44) + cupP, gspon: () => shadow(60) + paper('SPONSOR', 4, 1) + wad(64, 52, 5),
+    gaward: () => shadow(44) + cupP, gspon: () => brandP(5),
     gcharity: () => shadow(54) + L('M44 -30Q48 10 30 40', '#64748b', 2) + P_('M44 -28C20 -44 22 -66 36 -64Q44 -62 44 -54Q46 -64 54 -64C68 -64 68 -42 44 -28Z', '#ef4444') + C(-26, -30, 11, '#9a6a3c') + C(14, -30, 11, '#9a6a3c') + C(-6, -14, 26, '#b98046') + '<ellipse cx="-6" cy="34" rx="27" ry="26" fill="#b98046"/><ellipse cx="-6" cy="37" rx="15" ry="16" fill="#e3b985"/>' + C(-36, 26, 10, '#9a6a3c') + C(24, 26, 10, '#9a6a3c') + C(-26, 56, 11, '#9a6a3c') + C(14, 56, 11, '#9a6a3c') + '<ellipse cx="-6" cy="-6" rx="11" ry="8" fill="#e3b985"/>' + C(-14, -20, 2.600, '#1b1310') + C(2, -20, 2.600, '#1b1310') + '<ellipse cx="-6" cy="-9" rx="4" ry="3" fill="#1b1310"/>',
     sick: () => shadow(70) + bed('#5aa9ff') + '<g transform="translate(6 -30) rotate(-32)">' + R_(-46, -6, 74, 12, '#fff', 6, 'stroke="#1c2738" stroke-width="2.500"') + R_(-18, -2, 44, 4, '#ef4444', 2) + C(32, 0, 10, '#ef4444', 'stroke="#1c2738" stroke-width="2.500"') + '</g>' + T(48, -34, '39\u00B0', 24, '#ef4444', 'stroke="#fff" stroke-width="4" paint-order="stroke"'),
     dad: () => shadow(56) + P_('M-58 0A56 56 0 010 -54V0Z', '#38bdf8', 'stroke="#10161f" stroke-width="3" stroke-linejoin="round"') + P_('M-58 0H50Q46 36 6 36H-14Q-54 36 -58 0Z', '#7dd3fc', 'stroke="#10161f" stroke-width="3" stroke-linejoin="round"') + C(16, -14, 16, '#f2c9a0', 'stroke="#10161f" stroke-width="2.500"') + C(11, -15, 1.900, '#1b1310') + C(21, -15, 1.900, '#1b1310') + L('M12 -7q4 4 8 0', '#6b2a22', 2) + L('M50 0L70 -30H80', '#475569', 5) + L('M-34 36L-24 46M30 36L20 46', '#475569', 5) + [-30, 26].map(x => C(x, 50, 11, '#1f2937', 'stroke="#cbd5e1" stroke-width="3"')).join(''),
@@ -11387,7 +11388,7 @@ const stripes = (y, a, b) => Array.from({length:8}, (_, i) => R_(i * 50, y, 50, 
   function banner(k, pid, bid){ const h = HEAD[k] || ['', ''];
     if (k === 'cap' && !isMatch(k) && typeof S !== 'undefined' && S && S.mg && S.mg.ev && S.mg.ev.k === 'cap') { const [a, b] = capPair(S.mg.ev); if (a != null && b != null) return duel(a, b); } let who = ''; try { if (!isMatch(k) && pid != null && P(pid)) who = '<div class="sit-who">' + avatar(pid, 'xl') + '<span>' + esc(pShort(pid)) + '</span></div>'; } catch (e) {}
     try { WHO = pid != null && P(pid) ? Object.assign({pid}, lookOf(pid)) : null; } catch (e) { WHO = null; }
-    TAKEN = new Set(); window._buyer = bid && bid.to != null && DB.clubs[bid.to] ? bid.to : null; let pic = ''; try { pic = art(k); } finally { window._buyer = null; } WHO = null;
+    TAKEN = new Set(); window._brand = bid && bid.brand || null; window._buyer = bid && bid.to != null && DB.clubs[bid.to] ? bid.to : null; let pic = ''; try { pic = art(k); } finally { window._buyer = null; } WHO = null;
     let nat = ''; try { const q = (k === 'flood' || k === 'home') && pid != null && P(pid); if (q && q.nat) nat = '<div class="sit-nat">' + window.flag(q.nat).replace('/w40/', '/w160/') + '<span>' + esc(q.nat) + '</span></div>'; } catch (e) {}
     let off = ''; if (bid && bid.to != null && DB.clubs[bid.to]) off = '<div class="sit-offer">' + clubCrest(bid.to, 'md') + '<span>' + esc(cname(bid.to)) + '</span><b>' + money(bid.fee) + '</b></div>';
     return '<figure class="sit-pic">' + pic + nat + off + '<figcaption><b>' + h[0] + '</b><span>' + h[1] + '</span></figcaption></figure>'; }
@@ -14528,6 +14529,31 @@ html body #live#live.rsx .scorers .ev1 .ic{grid-column:1;display:grid;place-item
 html body #live#live.rsx .scorers .evside.r .ev1 .ic{grid-column:3}html body #live#live.rsx .scorers .evside.r .ev1 .emn{grid-column:2;text-align:right}html body #live#live.rsx .scorers .evside.r .ev1 .en{grid-column:1;text-align:right!important}
 @media(max-width:640px){html body #live#live.rsx .scorers .evcols{gap:0 10px!important}html body #live#live.rsx .scorers .evside .ev1{grid-template-columns:16px 38px minmax(0,1fr)!important;gap:4px!important}html body #live#live.rsx .scorers .evside.r .ev1{grid-template-columns:minmax(0,1fr) 38px 16px!important}html body #live#live.rsx .scorers .ev1 .emn{font-size:12px}}
 #sit .gopt .ochip.up,#sit .gopt .ochip.dn{color:#ffd34d}
+/* the three blocks of the home page end on one line */
+@media(min-width:901px){
+html body .h2 .h2grid.h2grid.h2grid{align-items:stretch!important}
+html body .h2 .h2grid.h2grid.h2grid>*{align-self:stretch!important}
+html body .h2 .h2grid.h2grid.h2grid>.card.h2c{display:flex!important;flex-direction:column!important;height:auto!important}
+html body .h2 .h2grid.h2grid.h2grid>.card.h2c>table.tbl{flex:1 1 auto!important;height:1px!important;min-height:0!important}
+html body .h2 .h2grid.h2grid.h2grid>:is(.h2left,.h2leftcol){display:flex!important;flex-direction:column!important}html body .h2 .h2grid.h2grid.h2grid>:is(.h2left,.h2leftcol)>.card:only-child{flex:1 1 auto!important}
+}
+/* tables use the whole width: even number columns, bigger rows, letters and emblems */
+@media(min-width:901px){
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl :is(th,td).r{width:9%!important;min-width:44px;padding:0 10px!important;text-align:center!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card.h2pl table.tbl :is(th,td).r{width:15%!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td{height:46px!important;font-size:16px!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td .crest{width:30px!important;height:30px!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td .av{width:38px!important;height:38px!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card.h2pl table.tbl :is(th,td):nth-child(2){width:50px!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td :is(b,strong,span:not(.crest):not(.crest *):not(.av):not(.av *)){font-size:inherit!important}
+}
+@media(min-width:1500px){
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td{height:54px!important;font-size:18px!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl th{font-size:14px!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td .crest{width:36px!important;height:36px!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card table.tbl td .av{width:44px!important;height:44px!important}
+html body #live#live.rsx .in #lvAfter .livecards.livecards>.card.h2pl table.tbl :is(th,td):nth-child(2){width:58px!important}
+}
 html body #live #pkv .pkk canvas,html body #live #pkv .pks canvas{display:block!important;width:100%!important;height:auto!important;aspect-ratio:33/40!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-width:0!important;min-height:0!important;max-width:none!important}
 #pkv .pkk{width:min(24%,150px);transform:translate(-50%,-50%) rotate(var(--r,0deg));transition:left .4s cubic-bezier(.2,.7,.3,1),top .4s cubic-bezier(.2,.7,.3,1),transform .4s}#pkv .pks{width:min(22%,135px);z-index:1}
 .sbi.sbi{width:20px!important;height:20px!important;vertical-align:-4px;flex:none;margin:0}
@@ -14628,6 +14654,41 @@ refDraw=function(g,mt,at,rad){
   g.save();const wx=x+h*.05,wy=y-h*.715;g.fillStyle='#e8eef5';g.strokeStyle='#14181f';g.lineWidth=Math.max(1,h*.014);g.beginPath();g.arc(wx+h*.04,wy,h*.035,0,7);g.fill();g.stroke();
   g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,h*.022);[-.5,0,.5].forEach(a=>{g.beginPath();g.moveTo(wx+h*.12,wy+Math.sin(a)*h*.05);g.lineTo(wx+h*.2,wy+Math.sin(a)*h*.13);g.stroke();});g.restore();
 };
+})();
+</script>
+<script id="top-deals">
+/* transfers between the big clubs: a club looks for its weakest place and buys a man who is better there */
+(function(){
+const RIV=[[/real madrid/i,/barcelona/i],[/real madrid/i,/tl[eé]tico/i],[/liverpool/i,/manchester united/i],[/manchester city/i,/manchester united/i],[/^arsenal/i,/tottenham/i],[/internazionale/i,/milan/i],[/^arsenal/i,/chelsea/i],[/dortmund/i,/bayern/i]];
+const rival=(a,b)=>RIV.some(q=>q[0].test(a)&&q[1].test(b)||q[1].test(a)&&q[0].test(b));
+const line=p=>({LM:'LW',RM:'RW',LWB:'LB',RWB:'RB',CF:'ST'})[p]||p;
+function deal(str){
+  str=str||{};const mine=S.club,now=(S.xfers||[]).filter(x=>x.y===S.year),st=c=>str[c]||(str[c]=clubStr(c));
+  const big=Object.values(DB.clubs).filter(c=>c.id!==mine&&['PL','PD','SA','BL1','FL1'].includes(c.league)&&st(c.id)>=79.5&&(ROSTER[c.id]||[]).length>=20&&(ROSTER[c.id]||[]).length<32&&now.filter(x=>x.to===c.id).length<3);
+  if(!big.length)return false;
+  for(let q=0;q<12;q++){
+    const w=big.map(c=>Math.pow(1.35,st(c.id)-79)),all=w.reduce((a,b)=>a+b,0);let x=R()*all,to=big[0];for(let i=0;i<big.length;i++){x-=w[i];if(x<=0){to=big[i];break;}}
+    const s=st(to.id),best={};(ROSTER[to.id]||[]).forEach(i=>{const k=line(P(i).pos);(best[k]=best[k]||[]).push(pOvr(i));});Object.values(best).forEach(l=>l.sort((a,b)=>b-a));
+    /* the place with the weakest first man, then the weakest second man */
+    const need=['GK','LB','CB','RB','CDM','CM','CAM','LW','RW','ST'].map(k=>[k,(best[k]||[0])[k==='CB'||k==='CM'?1:0]||60]).sort((a,b)=>a[1]-b[1]).slice(0,5),pos=pick(need);
+    const l=[];Object.values(DB.clubs).forEach(c=>{if(c.id===mine||c.id===to.id||(ROSTER[c.id]||[]).length<=20||rival(c.name,to.name)||now.filter(x=>x.from===c.id).length>=2)return;const cs=st(c.id);if(cs>s+1)return;
+      const top=ROSTER[c.id].slice().sort((a,b)=>pOvr(b)-pOvr(a)).slice(0,3);
+      ROSTER[c.id].forEach(i=>{const p=P(i);if(!p||line(p.pos)!==pos[0]||isOut(i)||now.some(x=>x.pid===i))return;const o=pOvr(i),pt=pPot(i),a=pAge(i);
+        if(o<76&&!(a<=21&&pt>=85&&o>=73))return;if(o<pos[1]-1&&!(a<=22&&pt>pos[1]+1))return;if(a>30||cs>=s-1.2&&top.includes(i))return;l.push([i,c.id,Math.pow(1.25,Math.min(o,s+2)-76)*(a<=25?1.6:a<=28?1.1:.5)]);});});
+    if(!l.length)continue;
+    let y=R()*l.reduce((a,b)=>a+b[2],0),t=l[0];for(const v of l){y-=v[2];if(y<=0){t=v;break;}}
+    const go=(pid,from,where,k)=>{const fee=nice(pValue(pid)*rand(.95,1.25)*k);logTransfer(pid,from,where,fee,'ai');movePlayer(pid,where);addNews('Transfer: '+P(pid).name+' moves from '+cname(from)+' to '+cname(where)+' for '+money(fee)+'.');};
+    go(t[0],t[1],to.id,1);
+    /* the man who lost his place may leave */
+    const out=(ROSTER[to.id]||[]).filter(i=>i!==t[0]&&line(P(i).pos)===pos[0]&&pOvr(i)>=74&&pOvr(i)<pOvr(t[0])&&pAge(i)>=23&&!isOut(i)&&!now.some(x=>x.pid===i)).sort((a,b)=>pOvr(a)-pOvr(b))[0];
+    if(out!=null&&(ROSTER[to.id]||[]).length>23&&R()<.6){const o=pOvr(out),b=Object.values(DB.clubs).filter(c=>c.id!==mine&&c.id!==to.id&&['PL','PD','SA','BL1','FL1'].includes(c.league)&&!rival(c.name,to.name)&&st(c.id)>=o-4&&st(c.id)<=o+2&&(ROSTER[c.id]||[]).length<31);if(b.length)go(out,to.id,pick(b).id,.85);}
+    return true;
+  }
+  return false;
+}
+const old=aiTransfers;
+aiTransfers=function(n){const r=old.apply(this,arguments);try{if(S&&S.fx){const k=n>=100?22:n===3?1+(R()<.6?1:0):0;const str={};for(let i=0;i<k;i++)deal(str);if(k)try{healRosters();}catch(e){}}}catch(e){console.warn('deals',e);}return r;};
+window._deal=deal;
 })();
 </script>
 </body>
@@ -16386,7 +16447,7 @@ Object.assign(FIX,{'j.felix':['#5a3f28',165,0,'#e0b084'],'s.mctominay':['#33241a
  'f.dimarco':['#efe6cc',171,2],'n.barella':['#8a6238',160,0],'m.akanji':['#15110e',152,1,'#b57c4e'],'c.augusto':['#6b4a2f',164,1,'#f0cdb0'],'p.sucic':['#4a3222',164,2],'a.bonny':['#120d0a',23,4],'h.calhanoglu':['#17110d',9,1],'p.zielinski':['#6b4a2f',164,1],'j.stones':['#5a3c22',160,1],'h.mkhitaryan':['#241811',164,2],'b.pavard':['#3a2718',155,1],'c.jones':['#15110e',23,1,'#b57c4e'],'y.aurel bisseck':['#120d0a',23,1],'l.henrique':['#15110e',1,1],'j.martinez|Spain':['#241811',164,1],'f.pio esposito':['#2c1d13',160,0]});
 
 /* December 2026: some have let their hair grow, some have cut it */
-Object.assign(FIX,{'d.malen':['#120d0b',3,4,'#9a6a45'],'cucurella':['#1f1510',14,1],'b.silva|Portugal':['#1d1410',9,1,'#e3b48c'],'t.alexander-arnold':['#120d0b',1,4,'#a9714a'],'e.militao':['#120d0b',23,4,'#9a6238'],'e.camavinga':['#120d0b',150,0,'#5f3c2a'],'j.bellingham':['#120d0b',23,1,'#b07a52'],'rodrygo':['#120d0b',23,0,'#8a5a3c'],'a.carreras':['#1d1410',24,0,'#e8bd96'],'b.diaz':['#17110d',167,1,'#d2a077'],'e.haaland':['#cd9a5e',167,0],'c.palmer':['#95693a',166,0],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',141,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
+Object.assign(FIX,{'d.malen':['#120d0b',3,4,'#9a6a45'],'cucurella':['#1f1510',14,1],'b.silva|Portugal':['#1d1410',9,1,'#e3b48c'],'t.alexander-arnold':['#120d0b',1,4,'#a9714a'],'e.militao':['#120d0b',23,4,'#9a6238'],'e.camavinga':['#120d0b',150,0,'#5f3c2a'],'j.bellingham':['#120d0b',23,1,'#b07a52'],'rodrygo':['#120d0b',23,0,'#8a5a3c'],'a.carreras':['#1d1410',24,0,'#e8bd96'],'b.diaz':['#17110d',167,1,'#d2a077'],'c.jones|England':['#17110d',23,1,'#dfae87'],'e.haaland':['#cd9a5e',167,0],'c.palmer':['#95693a',166,0],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',141,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
 /* from these countries brown or fair hair is rare: without a photo it stays dark */
 const DARKN=/^(Spain|Italy|Portugal|Argentina|Brazil|Uruguay|Paraguay|Chile|Peru|Bolivia|Ecuador|Colombia|Venezuela|Mexico|Morocco|Algeria|Tunisia|Egypt|Libya|Saudi Arabia|Qatar|Iraq|Iran|Jordan|Syria|United Arab Emirates|Turkey|Türkiye|Greece|Cyprus|Albania|Kosovo|Armenia|Georgia|Azerbaijan|Japan|South Korea|Korea Republic|China|Indonesia|Guinea|Guinea-Bissau|Guinea Bissau|Angola|Nigeria|Ghana|Senegal|Mali|Cameroon|Ivory Coast|Cape Verde|Congo|DR Congo|Gabon|Gambia)$/;
 const lm=h=>/^#[0-9a-f]{6}$/i.test(h||'')?parseInt(h.substr(1,2),16)*.3+parseInt(h.substr(3,2),16)*.59+parseInt(h.substr(5,2),16)*.11:0;
@@ -16809,11 +16870,12 @@ window._bestLine=function(h,a,n,gh,ga,code){try{
 const ap=applyStats;
 applyStats=function(res,comp,md){
   const out=ap.apply(this,arguments);
-  try{const v=window.mvpOf&&window.mvpOf(res),k=S.year+'|'+md;if(v&&typeof res.H.key==='number'){if(!S.wmv||S.wmv.k!==k)S.wmv={k,m:{}};S.wmv.m[res.H.key+'-'+res.A.key]=[v.id,v.rt];}if(v)keep(md,v);}catch(e){console.warn(e);}
+  try{const v=window.mvpOf&&window.mvpOf(res),k=S.year+'|'+md;if(v&&typeof res.H.key==='number'){if(!S.wmv||S.wmv.k!==k)S.wmv={k,m:{}};const G={};(res.ev||[]).forEach(e=>{if(e.t==='goal'&&!e.og&&e.pid!=null)G[e.pid]=(G[e.pid]||0)+1;});const T=Object.keys(G).filter(i=>G[i]>=3).sort((a,b)=>G[b]-G[a])[0];S.wmv.m[res.H.key+'-'+res.A.key]=T?[v.id,v.rt,+T,G[T]]:[v.id,v.rt];}if(v)keep(md,v);}catch(e){console.warn(e);}
   return out;
 };
 const FAMOUS=/real madrid|fc barcelona|^barcelona|atl[eé]tico.*madrid|^atl[eé]tico$|manchester (city|united)|^liverpool|^arsenal|^chelsea|^tottenham|bayern|borussia dortmund|leverkusen|^juventus|^inter$|internazionale|^(ac )?milan|napoli|as roma|^roma$|paris saint|^psg|olympique (de )?marseille|^marseille|benfica|fc porto|^porto$|sporting (cp|clube)|^ajax|^afc ajax|^psv|feyenoord|flamengo|palmeiras|corinthians/i;
-const famous=f=>[f.h,f.a].every(id=>DB.clubs[id]&&(FAMOUS.test(DB.clubs[id].name)||FAMOUS.test(cname(id))));
+const _six={},six=id=>{const c=DB.clubs[id];if(!c||!((TOP[c.league]||0)>=2))return false;const k=c.league+'|'+S.year+'|'+S.slot;if(!_six[k])_six[k]=Object.values(DB.clubs).filter(x=>x.league===c.league).map(x=>[x.id,pw(x.id)]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);return _six[k].includes(id);};
+const famous=f=>six(f.h)&&six(f.a)||[f.h,f.a].every(id=>DB.clubs[id]&&(FAMOUS.test(DB.clubs[id].name)||FAMOUS.test(cname(id))));
 /* all matches of this matchday */
 function games(md){
   const out=[];
@@ -16827,7 +16889,7 @@ function games(md){
   const kept=S.wmv&&S.wmv.k===S.year+'|'+md?S.wmv.m:{};
   return out.map(f=>{const w=Math.sign(f.gh-f.ga),q=kept[f.h+'-'+f.a];
     f=Object.assign(f,{ph:pw(f.h),pa:pw(f.a),mvp:mv.find(v=>v.h===f.h&&v.a===f.a)||(q&&P(q[0])?{id:q[0],rt:q[1]}:null)||best(f,md)});
-    f.gap=w?(w>0?f.pa-f.ph:f.ph-f.pa):0;f.big=w>0?f.pa:f.ph;f.shock=!!w&&(f.gap>=3.5&&f.big>=85.5||f.gap>=5.5&&f.big>=81||f.gap>=1.5&&Math.abs(f.gh-f.ga)>=4||f.gap>=2.5&&Math.abs(f.gh-f.ga)>=3);return f;});
+    if(q&&q[2]!=null&&P(q[2]))f.hat={id:q[2],n:q[3],rt:q[2]===q[0]?q[1]:null};f.gap=w?(w>0?f.pa-f.ph:f.ph-f.pa):0;f.big=w>0?f.pa:f.ph;f.shock=!!w&&(f.gap>=3.5&&f.big>=85.5||f.gap>=5.5&&f.big>=81||f.gap>=1.5&&Math.abs(f.gh-f.ga)>=4||f.gap>=2.5&&Math.abs(f.gh-f.ga)>=3);return f;});
 }
 /* first place changed hands */
 function leaders(md){
@@ -16874,7 +16936,7 @@ function build(){
   if(md>0){
     const G=games(md);
     said(md).forEach(x=>out.push(x));
-    const show=(w,c,t,f)=>{used.add(key(f));if(f.shock){take(Math.max(w,88),match('#a3123a','Sensation',f,md),f);return;}const big=t!=='Big win'&&(Math.min(f.ph,f.pa)>=81||famous(f));const wide=/^(Result|Win)$/.test(t)&&Math.abs(f.gh-f.ga)>=3;take(w,match(wide?'#c2410c':big?'#1d4ed8':c,wide?'Big win':big?'Big match':t,f,md),f);};
+    const show=(w,c,t,f)=>{used.add(key(f));if(f.shock){take(Math.max(w,88),match('#a3123a','Sensation',f,md),f);return;}if(f.hat){take(Math.max(w,78),match('#b45309',f.hat.n>3?f.hat.n+' goals':'Hat-trick',Object.assign({},f,{mvp:{id:f.hat.id,rt:f.hat.rt}}),md),f);return;}const big=t!=='Big win'&&(Math.min(f.ph,f.pa)>=81||famous(f));const wide=/^(Result|Win)$/.test(t)&&Math.abs(f.gh-f.ga)>=3;take(w,match(wide?'#c2410c':big?'#1d4ed8':c,wide?'Big win':big?'Big match':t,f,md),f);};
     G.filter(f=>f.shock).sort((a,b)=>(b.gap+b.big/4+b.k)-(a.gap+a.big/4+a.k)).slice(0,1).forEach(f=>show(94,'','',f));
     const top=G.filter(f=>!used.has(key(f))).map(f=>[f,Math.min(f.ph,f.pa)*2+Math.max(f.ph,f.pa)+f.k*4+(famous(f)?14:0)]).sort((a,b)=>b[1]-a[1]);
     if(top[0])show(93,'#334155','Result',top[0][0]);
@@ -16883,12 +16945,13 @@ function build(){
     const own=G.find(f=>(f.h===S.club||f.a===S.club)&&!used.has(key(f)));
     if(own){const won=own.h===S.club?own.gh>own.ga:own.ga>own.gh,eq=own.gh===own.ga;if(Math.min(own.ph,own.pa)>=81||famous(own)||own.shock||Math.abs(own.gh-own.ga)>=3)show(75,won?'#15803d':'#9f2d20',won?'Win':'Big defeat',own);}
     leaders(md).slice(0,1).forEach(x=>take(80,head('#6d28d9','New leaders',x.l.name,md)+'<div class="wnx-l">'+clubCrest(x.t[0].id,'lg')+'<div><ol class="ld">'+x.t.map((r,i)=>'<li><i>'+(i+1)+'</i>'+clubCrest(r.id,'sm')+'<span>'+esc(cname(r.id))+'</span><b>'+r.pts+'</b></li>').join('')+'</ol></div></div>'+end));
-    ((S.hat&&S.hat.y===S.year&&S.hat.md===md&&S.hat.l)||[]).filter(x=>P(x[0])).slice(0,1).forEach(x=>{const c=pClub(x[0]),f=G.find(f=>f.lab===lname()&&(f.h===c||f.a===c));const T=x[1]>3?x[1]+' goals':'Hat-trick';take(78,f?pair('#b45309',T,lname(),x[0],f.h,f.gh+':'+f.ga,f.a,(rt=>rt>0&&rt<=10?rt.toFixed(1):'')(f.mvp&&f.mvp.id===x[0]&&f.mvp.rt!=null?f.mvp.rt:x[2]),md,Math.sign(f.gh-f.ga)):face('#b45309',T,lname(),x[0],'','',md));});
+    G.filter(f=>f.hat&&!used.has(key(f))&&f.k>=1).sort((a,b)=>b.hat.n*3+b.k-a.hat.n*3-a.k).slice(0,2).forEach(f=>show(78,'','',f));
+    if(!G.some(f=>f.hat))((S.hat&&S.hat.y===S.year&&S.hat.md===md&&S.hat.l)||[]).filter(x=>P(x[0])).slice(0,1).forEach(x=>{const c=pClub(x[0]),f=G.find(f=>f.lab===lname()&&(f.h===c||f.a===c));const T=x[1]>3?x[1]+' goals':'Hat-trick';take(78,f?pair('#b45309',T,lname(),x[0],f.h,f.gh+':'+f.ga,f.a,(rt=>rt>0&&rt<=10?rt.toFixed(1):'')(f.mvp&&f.mvp.id===x[0]&&f.mvp.rt!=null?f.mvp.rt:x[2]),md,Math.sign(f.gh-f.ga)):face('#b45309',T,lname(),x[0],'','',md));});
     top.slice(1).filter(x=>!used.has(key(x[0]))&&x[0].k>=1).filter(x=>(clubs[x[0].lab]=(clubs[x[0].lab]||0)+1)<=1).slice(0,6).forEach((x,i)=>show(30-i,'#334155','Result',x[0]));
   }
-  if(md>0&&S.hat&&S.hat.y===S.year&&S.hat.md===md)((S.hat.l)||[]).filter(x=>P(x[0])).slice(0,1).forEach(x=>{const c=pClub(x[0]);for(let i=out.length-1;i>=0;i--)if(out[i][2]&&(out[i][2].h===c||out[i][2].a===c))out.splice(i,1);});
+  if(md>0&&!games(md).some(f=>f.hat)&&S.hat&&S.hat.y===S.year&&S.hat.md===md)((S.hat.l)||[]).filter(x=>P(x[0])).slice(0,1).forEach(x=>{const c=pClub(x[0]);for(let i=out.length-1;i>=0;i--)if(out[i][2]&&(out[i][2].h===c||out[i][2].a===c))out.splice(i,1);});
   const seen=new Set();
-  (S.xfers||[]).filter(x=>x.y===S.year&&x.md>=md-3&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to]&&(x.fee>=20||x.from===S.club||x.to===S.club)).sort((a,b)=>b.fee-a.fee).filter(x=>!seen.has(x.pid)&&seen.add(x.pid)).slice(0,md>0?2:6).forEach((x,i)=>take((x.fee>=60?90:58)-i,
+  (S.xfers||[]).filter(x=>x.y===S.year&&x.md>=md-(x.from===S.club||x.to===S.club?3:1)&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to]&&(x.fee>=20||x.from===S.club||x.to===S.club)).sort((a,b)=>b.fee-a.fee).filter(x=>!seen.has(x.pid)&&seen.add(x.pid)).slice(0,md>0?3:6).forEach((x,i)=>take((x.fee>=60?90:x.fee>=30?79:58)-i,
     pair('#17734a','Transfer',cname(x.to),x.pid,x.from,(x.fee>0?'<span class="fee">'+money(x.fee)+'</span>':'')+ARROW,x.to,pOvr(x.pid),x.md,0)));
   const l=out.sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
   const top_=md>0&&(md>=S.total||mdDate(md+1).getUTCMonth()!==mdDate(md).getUTCMonth())?9:6;
@@ -17239,6 +17302,7 @@ html body #sit .sit-pic figcaption{display:none!important}
       const ev=S&&S.mg&&S.mg.ev,E=/decision/i.test(title)&&ev&&(window._EV||[]).find(x=>x[0]===ev.k);
       box.querySelectorAll('.gopt').forEach((b,i)=>{
         const sp=b.querySelector(':scope>span');if(!sp||sp.children.length)return;
+        if(/decision/i.test(title)){const i_=b.querySelector(':scope>i'),w=sp.textContent.trim(),k=/^(Accept|Take|Sell|Sign|Pay|Agree|Yes)/.test(w)?'check':/^(Decline|Refuse|Reject|He is not|No\b|Ignore)/.test(w)?'x':null;if(i_&&k)i_.innerHTML=ic(k);}
         let t=sp.textContent.trim(),c=[];
         if(false){
           const T={att:['#ff8a94','Attack'],bal:['#ffd34d','Balanced'],def:['#7dd3fc','Defence']},HEART=I('M12 20s-7-4.500-9-9a4.800 4.800 0 019-3 4.800 4.800 0 019 3c-2 4.500-9 9-9 9z',1),sg=n=>(n>0?'+':'\u2212')+Math.abs(n);
