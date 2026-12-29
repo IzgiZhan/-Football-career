@@ -15424,16 +15424,12 @@ headPart=function(id){const o=h.apply(this,arguments);if(typeof id==='string'&&i
 })();
 </script>
 <script id="coach-mood">
-/* how a coach looks: from the score while a match is on, from his club's last result otherwise */
+/* how a coach looks: from the score while a match is on and right after it; everywhere else he is calm */
 window._coachMood=function(cid){try{
   const say=(a,b)=>a>b?'happy':a===b?'neutral':b-a>=2?'angry':'sad';
   if(typeof LIVE!=='undefined'&&LIVE){const r=LIVE.items[LIVE.i].res,done=document.querySelector('#lvBtns .btn'),sc=done?r.sc:LIVE.score||[0,0];
     if(r.H.key===cid||r.A.key===cid){const h=r.H.key===cid;if(done&&r.pens)return say(r.pens[h?0:1],r.pens[h?1:0]);return say(sc[h?0:1],sc[h?1:0]);}}
-  if(!S||!S.md)return 'neutral';
-  let last=null;const see=(md,h,a,x,y)=>{if(x!=null&&x>=0&&md<=S.md&&(h===cid||a===cid)&&(!last||md>last[0]))last=[md,h===cid?x:y,h===cid?y:x];};
-  (S.fx||[]).forEach(f=>see(f[0],f[1],f[2],f[3],f[4]));
-  [S.euro,S.uel,S.uecl].forEach(C=>{if(C&&C.lpfx&&C.lpSched)C.lpfx.forEach(f=>see(C.lpSched[f[0]-1],f[1],f[2],f[3],f[4]));});
-  return last?say(last[1],last[2]):'neutral';
+  return 'neutral';
 }catch(e){return 'neutral';}};
 </script>
 <style id="cups-look">
@@ -15730,10 +15726,10 @@ const logo=s=>{s=String(s||'');const src=window._compLogo(s)||(DB.leagues.filter
 const head=(c,t,s,md)=>'<article class="wnx-c" style="--c:'+c+'"><header>'+logo(s)+'<span><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</span><time>'+day(md)+'</time></header><div class="wnx-b">';
 const end='</div></article>';
 const match=(c,t,f,md)=>{const w=f.pn?0:Math.sign(f.gh-f.ga),side=(id,lo)=>'<div'+(lo?' class="lo"':'')+'>'+clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b></div>';
-  return head(c,t,f.lab,md)+'<div class="wnx-m">'+side(f.h,w<0)+'<strong>'+f.gh+':'+f.ga+'</strong>'+side(f.a,w>0)+'</div>'+(f.mvp&&P(f.mvp.id)?'<div class="wnx-v"><i>MVP</i>'+avatar(f.mvp.id)+'<span>'+esc(P(f.mvp.id).name)+'</span>'+(f.mvp.rt!=null?'<em>'+f.mvp.rt.toFixed(1)+'</em>':'')+'</div>':'')+end;};
+  return head(c,t,f.lab,md)+'<div class="wnx-m">'+side(f.h,w<0)+'<strong>'+f.gh+':'+f.ga+'</strong>'+side(f.a,w>0)+'</div>'+(f.mvp&&P(f.mvp.id)?'<div class="wnx-v"><i>MVP</i>'+avatar(f.mvp.id)+'<span>'+esc(P(f.mvp.id).name)+'</span>'+(f.mvp.rt!=null?'<em class="rt" title="Match rating">'+f.mvp.rt.toFixed(1)+'</em>':'')+'</div>':'')+end;};
 const team=(id,lo)=>'<div'+(lo?' class="lo"':'')+'>'+clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b></div>';
 /* a man and two clubs: the clubs across the whole card, the man below, like a match card */
-const pair=(c,t,s,id,h,mid,a,badge,md,lo)=>head(c,t,s,md)+'<div class="wnx-m">'+team(h,lo<0)+'<strong>'+mid+'</strong>'+team(a,lo>0)+'</div><div class="wnx-v wnx-big">'+avatar(id)+'<span>'+esc(P(id).name)+'</span>'+(badge?'<em>'+badge+'</em>':'')+'</div>'+end;
+const pair=(c,t,s,id,h,mid,a,badge,md,lo)=>head(c,t,s,md)+'<div class="wnx-m">'+team(h,lo<0)+'<strong>'+mid+'</strong>'+team(a,lo>0)+'</div><div class="wnx-v wnx-big">'+avatar(id)+'<span>'+esc(P(id).name)+'</span>'+(badge?(typeof badge==='number'?'<em class="ov" title="Player rating">':'<em class="rt" title="Match rating">')+badge+'</em>':'')+'</div>'+end;
 const face=(c,t,s,id,sub,row,md)=>head(c,t,s,md)+'<div class="wnx-p">'+avatar(id,'xl')+'<div><b>'+esc(P(id).name)+'</b>'+(sub?'<p>'+esc(sub)+'</p>':'')+(row||'')+'</div>'+(!row&&pClub(id)>0?clubCrest(pClub(id),'lg'):'')+'</div>'+end;
 const clubCard=(c,t,s,id,title,body,md)=>head(c,t,s,md)+'<div class="wnx-l">'+clubCrest(id,'lg')+'<div><b class="t">'+esc(title)+'</b>'+body+'</div></div>'+end;
 const ARROW='<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
@@ -15808,7 +15804,7 @@ function build(){
     const own=G.find(f=>(f.h===S.club||f.a===S.club)&&!used.has(key(f)));
     if(own){const won=own.h===S.club?own.gh>own.ga:own.ga>own.gh,eq=own.gh===own.ga;show(75,won?'#15803d':eq?'#475569':'#9f2d20',won?'Win':eq?'Draw':'Defeat',own);}
     leaders(md).slice(0,1).forEach(x=>take(80,head('#6d28d9','New leaders',x.l.name,md)+'<div class="wnx-l">'+clubCrest(x.t[0].id,'lg')+'<div><b class="t">'+esc(cname(x.t[0].id))+'</b><ol>'+x.t.map((r,i)=>'<li><i>'+(i+1)+'</i>'+clubCrest(r.id,'sm')+'<span>'+esc(cname(r.id))+'</span><b>'+r.pts+'</b></li>').join('')+'</ol></div></div>'+end));
-    ((S.hat&&S.hat.y===S.year&&S.hat.md===md&&S.hat.l)||[]).filter(x=>P(x[0])).slice(0,1).forEach(x=>{const c=pClub(x[0]),f=G.find(f=>f.lab===lname()&&(f.h===c||f.a===c));const T=x[1]>3?x[1]+' goals':'Hat-trick';take(78,f?pair('#b45309',T,lname(),x[0],f.h,f.gh+':'+f.ga,f.a,x[1]+' goals',md,Math.sign(f.gh-f.ga)):face('#b45309',T,lname(),x[0],'','',md));});
+    ((S.hat&&S.hat.y===S.year&&S.hat.md===md&&S.hat.l)||[]).filter(x=>P(x[0])).slice(0,1).forEach(x=>{const c=pClub(x[0]),f=G.find(f=>f.lab===lname()&&(f.h===c||f.a===c));const T=x[1]>3?x[1]+' goals':'Hat-trick';take(78,f?pair('#b45309',T,lname(),x[0],f.h,f.gh+':'+f.ga,f.a,(rt=>rt>0&&rt<=10?rt.toFixed(1):'')(f.mvp&&f.mvp.id===x[0]&&f.mvp.rt!=null?f.mvp.rt:x[2]),md,Math.sign(f.gh-f.ga)):face('#b45309',T,lname(),x[0],'','',md));});
     top.slice(1).filter(x=>!used.has(key(x[0]))&&x[0].k>=1).filter(x=>(clubs[x[0].lab]=(clubs[x[0].lab]||0)+1)<=1).slice(0,6).forEach((x,i)=>show(30-i,'#334155','Result',x[0]));
   }
   const seen=new Set();
@@ -15830,12 +15826,12 @@ vHome=function(){
   }catch(e){console.error('world news',e);return out;}
 };
 /* who really scored three in our league this matchday */
-const goals=()=>{const o={},L=(S.st&&S.st.L)||{};Object.keys(L).forEach(k=>o[k]=L[k][1]);return o;};
+const goals=()=>{const o={},L=(S.st&&S.st.L)||{};Object.keys(L).forEach(k=>o[k]=[L[k][1],L[k][3]||0]);return o;};
 const pm=playMatchday;
 playMatchday=function(){const y=S.year,b=goals(),r=pm.apply(this,arguments);hat(y,b);return r;};
 const af=afterMatchday;
 afterMatchday=function(md){const r=af.apply(this,arguments);try{if(S.wg&&S.wg.y===S.year&&S.wg.md<md)hat(S.year,S.wg.g,md);S.wg={y:S.year,md,g:goals()};}catch(e){console.warn(e);}return r;};
-function hat(y,b,md){if(!S||S.year!==y)return;const g=goals(),l=Object.keys(g).map(k=>[+k,g[k]-(b[k]||0)]).filter(x=>x[1]>=3).sort((x,z)=>z[1]-x[1]||pOvr(z[0])-pOvr(x[0]));if(l.length)S.hat={y,md:md||S.md,l:l.slice(0,3)};}
+function hat(y,b,md){if(!S||S.year!==y)return;const g=goals(),l=Object.keys(g).map(k=>{const w=b[k]==null?[0,0]:Array.isArray(b[k])?b[k]:[b[k],null];return [+k,g[k][0]-w[0],w[1]==null?null:(g[k][1]-w[1])/10];}).filter(x=>x[1]>=3).sort((x,z)=>z[1]-x[1]||pOvr(z[0])-pOvr(x[0]));if(l.length)S.hat={y,md:md||S.md,l:l.slice(0,3)};}
 })();
 </script>
 <style id="matches-look">
@@ -16394,6 +16390,17 @@ html body .twin b{color:var(--w);font-weight:700}
 html body .match .spread .tag.y{height:30px;padding:0 12px;display:inline-flex;align-items:center;box-sizing:border-box;border-radius:15px;font:600 13px/1 var(--body)}
 /* a double click must not paint the number on the shirt blue */
 html body svg text,html body .av,html body .crest{user-select:none;-webkit-user-select:none}
+</style>
+<style id="rating-icons">
+/* a star: the rating for one match; three bars: how good the player is */
+html body :is(.wnx-v em,.mvpline .mvpr,#modalBody .phead .ovr){display:inline-flex!important;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+html body :is(.wnx-v em,.mvpline .mvpr,#modalBody .phead .ovr)::before{content:"";flex:none;width:.95em;height:.95em;background:currentColor;-webkit-mask:var(--ri) center/contain no-repeat;mask:var(--ri) center/contain no-repeat}
+html body :is(.wnx-v em.rt,.mvpline .mvpr){--ri:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.200l3 6.300 6.900.9-5.050 4.800 1.250 6.850L12 17.700l-6.100 3.350 1.250-6.850L2.100 9.400l6.900-.9z'/%3E%3C/svg%3E")}
+html body :is(.wnx-v em.rt,.mvpline .mvpr)::before{background:#ffd34d}
+html body :is(.wnx-v em.ov,#modalBody .phead .ovr){--ri:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 13.500h4.600V21H3zM9.700 8.500h4.600V21H9.700zM16.400 3H21v18h-4.600z'/%3E%3C/svg%3E")}
+html body .wnx-v em.ov{background:#17734a}
+html body #modalBody .phead .ovr{width:auto!important;padding:0 10px!important}
+html body .mvpline .mvplab svg{display:none!important}
 </style>
 <style id="brand-type">
 /* brand names: official spelling, each with its own lettering; money: small sign and unit, big number */
