@@ -13669,11 +13669,14 @@ html body .btn.onhome{display:flex;align-items:center;justify-content:center;gap
 /* compact online room */
 html body #onl>.onbox.onbox.lobby{width:100%!important;max-width:400px!important;padding:12px!important;gap:0}
 html body #onl .lobby .onhd{margin:0 0 8px!important}
-html body #onl .lobby .lbcode{margin:0 0 8px;padding:8px 10px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
-html body #onl .lobby .lbcode small{font-size:11px;letter-spacing:.04em;margin:0 0 6px}
-html body #onl .lobby .lbcode span{gap:4px}
-html body #onl .lobby .lbcode u{max-width:32px;padding:4px 0;font-size:21px;border-radius:5px}
-html body #onl .lobby .lbcode u:nth-child(5){margin-left:8px}
+html body #onl .lobby .lbcode{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);cursor:pointer}
+html body #onl .lobby .lbcode small{display:block;text-align:center;font-size:12px;letter-spacing:.04em;margin:0 0 8px}
+html body #onl .lobby .lbcode span{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 6px repeat(4,minmax(0,1fr));gap:4px}
+html body #onl .lobby .lbcode u{display:block;max-width:none;margin:0;padding:0;height:40px;line-height:40px;text-align:center;font-size:22px;font-weight:900;font-style:normal;font-variant-numeric:tabular-nums;transform:none;border-radius:7px}
+html body #onl .lobby .lbcode u:nth-child(5){grid-column:6;margin:0}
+html body #onl .lobby .lbcopybtn{display:block;margin-top:8px;height:40px;line-height:40px;border-radius:8px;background:#2563eb;color:#fff;font:800 15px/40px var(--body,sans-serif);letter-spacing:0;text-align:center}
+html body #onl .lobby .lbcode:hover .lbcopybtn{filter:brightness(1.12)}
+html body #onl .lobby .lbcopybtn.ok{background:#16a34a}
 html body #onl .lobby .lbvs{gap:6px;margin:0 0 8px}
 html body #onl .lobby .lbvs>em{font-size:18px}
 html body #onl .lobby .lbteam{min-height:0;gap:4px;padding:10px 6px 8px;border-bottom-width:4px}
@@ -16319,7 +16322,7 @@ html body .ndx-b:hover{background:#15803d!important}html body .ndx-b.on{backgrou
 @media(max-width:1240px){.ndx-sg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.ndx-sg{grid-template-columns:minmax(0,1fr)}html body .ndx-r .ndx-p{padding-right:8px!important;gap:8px}.ndx-r .ndx-p .pr{min-width:50px}}
 </style>
 <script id="squad-needs">
-/* transfer ideas: the weakest places of our own line-up, young men who play exactly there, who are better, affordable and ready to come */
+/* transfer ideas: the weakest places of our own line-up, highly rated men who play exactly there, affordable and ready to come */
 (function(){
   let memo={k:'',h:''};
   function needs(){
@@ -16333,14 +16336,14 @@ html body .ndx-b:hover{background:#15803d!important}html body .ndx-b.on{backgrou
   }
   function build(){
     const real=id=>!P(id).regen&&!(id>=64e7&&id<65e7)&&!/-03-15$/.test(P(id).dob||''); /* no invented squad fillers */
-    const all=Object.keys(DB.players).map(Number).filter(id=>{const c=pClub(id);return real(id)&&c!==S.club&&c!==-1&&pAge(id)<=26;}),used=new Set(),out=[],bud=S.budget;
+    const all=Object.keys(DB.players).map(Number).filter(id=>{const c=pClub(id);return real(id)&&c!==S.club&&c!==-1&&pAge(id)<=27;}),used=new Set(),out=[],bud=S.budget;
     /* first better right now, then a successor who grows past him, then a young deputy */
-    const T=[(n,o,p)=>o>=n.r+1||o>=n.r-(n.old?4:2)&&p>=n.r+4,(n,o,p)=>o>=n.r-7&&p>=n.r+1,(n,o,p)=>o>=n.r-12&&p>=n.r-3];
+    const T=[(n,o,p)=>o>=n.r+2,(n,o,p)=>o>=n.r,(n,o,p)=>o>=n.r-3];
     for(const t of T)for(const n of needs()){
       if(out.length>=3)break;if(out.some(x=>x[0].q===n.q))continue;
       n.old=n.id!=null&&pAge(n.id)>=31;
       const l=all.filter(id=>P(id).pos===n.q&&!used.has(id)&&t(n,pOvr(id),pPot(id))&&pValue(id)<=bud)
-        .map(id=>[id,pOvr(id)*2+pPot(id)*1.2-pAge(id)*.9]).sort((a,b)=>b[1]-a[1]).slice(0,60)
+        .map(id=>[id,pOvr(id)*3+pPot(id)*.3-pAge(id)*.3]).sort((a,b)=>b[1]-a[1]).slice(0,60)
         .map(x=>[x[0],x[1],askingPrice(x[0])]).filter(x=>x[2]*1.1<=bud&&!wontJoin(x[0]));
       if(!l.length)continue;
       const a=l[0],b=l.slice(1).find(x=>x[2]<=a[2]*.8)||l[1],two=[a,b].filter(Boolean);two.forEach(x=>used.add(x[0]));out.push([n,two]);
@@ -17017,12 +17020,14 @@ function room(code,host){
   const draw=()=>{
     if(begun)return;
     const h=(picking?'<div class="fgrid">'+FORMS.map(f=>formTile(f,'lbForm',f===form)).join('')+'</div>':
-      '<button type="button" class="lbcode" id="lbcopy" data-ic="1"><small>Room password, tap to copy</small><span>'+[...code].map(n=>'<u>'+n+'</u>').join('')+'</span></button><div class="lbvs">'+card(mine,ready,true)+'<em>VS</em>'+card(foe&&foe.squad,foe&&foe.ready,false)+'</div>'+
+      '<button type="button" class="lbcode" id="lbcopy" data-ic="1"><small>Room password</small><span>'+[...code].map(n=>'<u>'+n+'</u>').join('')+'</span><i class="lbcopybtn">Copy</i></button><div class="lbvs">'+card(mine,ready,true)+'<em>VS</em>'+card(foe&&foe.squad,foe&&foe.ready,false)+'</div>'+
       '<button type="button" class="onb main'+(ready?' on':'')+'" id="lbgo" data-ic="1"'+(foe?'':' disabled')+'>'+(ready?'Cancel':'Ready')+'</button>');
     if(h===last&&document.querySelector('#onl .lobby'))return;
     last=h;screen(h);document.querySelector('#onl .onbox').classList.add('lobby');
     const go=$o('#lbgo');if(go)go.onclick=()=>{ready=!ready;hello();check();draw();};
-    const cp=$o('#lbcopy');if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>toast('Code copied'),()=>{});};
+    const cp=$o('#lbcopy');if(cp)cp.onclick=()=>{const b=cp.querySelector('.lbcopybtn'),done=ok=>{b.textContent=ok?'\u2713 Copied':'Copy failed';b.classList.toggle('ok',ok);clearTimeout(cp._t);cp._t=setTimeout(()=>{b.textContent='Copy';b.classList.remove('ok');},1800);};
+      const old=()=>{const t=document.createElement('textarea');t.value=code;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}t.remove();done(ok);};
+      navigator.clipboard?navigator.clipboard.writeText(code).then(()=>done(true),old):old();};
   };
   const check=()=>{
     if(!host||begun||!ready||!foe||!foe.ready)return;
@@ -17107,3 +17112,4 @@ html body #onl .lbteam.empty{border-style:dashed}
 html body #onl #lbgo.on{background:var(--surface-2)!important;color:var(--text)!important}
 html body #onl .lobby .fgrid{padding-top:0;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 </style>
+<style>html body #onl .lbcode span,html body #onl .lobby .lbcode span{max-width:260px;margin-left:auto;margin-right:auto}html body #onl .lbcode u,html body #onl .lobby .lbcode u{height:28px;line-height:28px;padding:0;font-size:16px}</style>
