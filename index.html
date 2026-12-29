@@ -15812,6 +15812,8 @@ Object.assign(FIX,{'j.felix':['#5a3f28',165,0,'#e0b084'],'s.mctominay':['#33241a
  'o.watkins':['#15110e',148,1,'#8a5a3a'],'t.hernandez':['#1d1510',161,2],'k.koulibaly':['#15110e',3,2,'#5f3c2a'],'y.bounou':['#17110e',155,0,'#dba97c'],'r.neves':['#241811',164,2],'g.martinelli':['#15110e',9,4],'s.al dawsari':['#15110e',148,2,'#a9744a'],'m.kanno':['#15110e',1,1,'#8a5533'],
  'f.dimarco':['#efe6cc',171,2],'n.barella':['#8a6238',160,0],'m.akanji':['#15110e',152,1,'#b57c4e'],'c.augusto':['#6b4a2f',164,1,'#f0cdb0'],'p.sucic':['#4a3222',164,2],'a.bonny':['#120d0a',23,4],'h.calhanoglu':['#17110d',9,1],'p.zielinski':['#6b4a2f',164,1],'j.stones':['#5a3c22',160,1],'h.mkhitaryan':['#241811',164,2],'b.pavard':['#3a2718',155,1],'c.jones':['#15110e',23,1,'#b57c4e'],'y.aurel bisseck':['#120d0a',23,1],'l.henrique':['#15110e',1,1],'j.martinez|Spain':['#241811',164,1],'f.pio esposito':['#2c1d13',160,0]});
 
+/* December 2026: some have let their hair grow, some have cut it */
+Object.assign(FIX,{'e.haaland':['#cd9a5e',167,0],'c.palmer':['#95693a',166,0],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',150,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
 /* from these countries brown or fair hair is rare: without a photo it stays dark */
 const DARKN=/^(Spain|Italy|Portugal|Argentina|Brazil|Uruguay|Paraguay|Chile|Peru|Bolivia|Ecuador|Colombia|Venezuela|Mexico|Morocco|Algeria|Tunisia|Egypt|Libya|Saudi Arabia|Qatar|Iraq|Iran|Jordan|Syria|United Arab Emirates|Turkey|Türkiye|Greece|Cyprus|Albania|Kosovo|Armenia|Georgia|Azerbaijan|Japan|South Korea|Korea Republic|China|Indonesia|Guinea|Guinea-Bissau|Guinea Bissau|Angola|Nigeria|Ghana|Senegal|Mali|Cameroon|Ivory Coast|Cape Verde|Congo|DR Congo|Gabon|Gambia)$/;
 const lm=h=>/^#[0-9a-f]{6}$/i.test(h||'')?parseInt(h.substr(1,2),16)*.3+parseInt(h.substr(3,2),16)*.59+parseInt(h.substr(5,2),16)*.11:0;
@@ -17065,7 +17067,7 @@ new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)if(n.nodeT
 /* Jan Oblak and Julian Alvarez: matched to the reference photos */
 (function(){const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id),n=p?String(p.full||p.name||'').toLowerCase():'';
   if(/jan oblak|^j\.? ?oblak$/.test(n))return Object.assign({},L,{skI:1,sk:'#e8b797',hc:'#59402d',st:164,beard:2,brow:'#70442a',flip:false,known:true});
-  if(/juli.n (.* )?[aá]lvarez|^j\.? ?[aá]lvarez$/.test(n))return Object.assign({},L,{skI:1,sk:'#ecbb97',hc:'#34231a',st:18,beard:1,brow:'#3a261a',flip:false,known:true});
+  if(/juli.n (.* )?[aá]lvarez|^j\.? ?[aá]lvarez$/.test(n))return Object.assign({},L,{skI:1,sk:'#ecbb97',hc:'#1f140e',st:18,beard:1,brow:'#3a261a',flip:false,known:true});
   return L;};})();
 </script>
 <script id="dimarco-barella">
@@ -17388,6 +17390,7 @@ function pill(t){
 }
 /* every question has a clock, so nobody waits for ever: at the end of it the choice is made at random */
 function dress(){
+  const tp=document.getElementById('subTip');if(tp){if(!tp._t)tp._t=Date.now();else if(Date.now()-tp._t>15000){const b=tp.querySelector('.ok');if(b)b.click();}}
   const d=document.getElementById('sit'),box=d&&d.querySelector('.gbox');if(!box||d.dataset.clk)return;d.dataset.clk=1;
   let left=15;const h=box.querySelector('h3'),c=document.createElement('div');c.className='netclk';c.innerHTML='<i></i>';h?h.insertAdjacentElement('afterend',c):box.prepend(c);
   const t=setInterval(()=>{if(!d.isConnected||!net)return clearInterval(t);left--;const i=c.firstChild;i.style.transform='scaleX('+Math.max(0,left/15)+')';if(left<5)i.style.background='#ef4444';
