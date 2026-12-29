@@ -9078,7 +9078,7 @@ function sqMount(){
   SQFIT = () => {
     if (!w.isConnected) return;
     mtw.style.removeProperty('--sqh');
-    if (window.innerWidth >= 1100) { const lv = document.getElementById('live'); mtw.style.setProperty('--sqh', Math.max(380, lv.clientHeight - w.getBoundingClientRect().top - lv.scrollTop - 10) + 'px'); }
+    if (window.innerWidth >= 1100) { const lv = document.getElementById('live'); mtw.style.setProperty('--sqh', Math.max(380, lv.clientHeight - (w.getBoundingClientRect().top - lv.getBoundingClientRect().top) - lv.scrollTop - 10) + 'px'); }
     mtResize();
   };
   window.addEventListener('resize', SQFIT); setTimeout(SQFIT, 0); setTimeout(SQFIT, 300);
@@ -10869,7 +10869,7 @@ const SIT = (function(){
   window.coachHeadExtra = coachExtra;
   function coach(cid){ const n = coachOf(cid); if (!n) return ''; const id = 'coach ' + n, l = lookOf(id), k = kitOf(cid);
     const glasses = l.glasses ? '<g fill="none" stroke="#1b1b1b" stroke-width=".9"><rect x="24.6" y="14.8" width="6.2" height="4.6" rx="1.4"/><rect x="33.2" y="14.8" width="6.2" height="4.6" rx="1.4"/><path d="M30.8 16.4h2.4"/></g>' : '';
-    return '<span class="av coach" title="' + esc(n) + '"><svg viewBox="8 2 48 48" aria-hidden="true"><path d="M26.6 28 L37.4 28 L38.2 41 C36 45 28 45 25.8 41Z" fill="' + shade(l.sk, 0.1) + '"/><path d="M9 60 C10 45 17 41 26 39.5 L32 48 L38 39.5 C47 41 54 45 55 60Z" fill="#1c2430"/><path d="M26 39.5 L32 50 L38 39.5 C35 43 29 43 26 39.5Z" fill="#fff"/><path d="M30.8 42.4h2.4l1 7l-2.2 2.4l-2.2 -2.4z" fill="' + k.c1 + '"/><g transform="translate(0 3)"><g transform="translate(32 0) scale(.885 1.02) translate(-32 -.4)">' + headPart(id) + coachExtra(n, id, l) + glasses + (window._moodFace && window._coachMood ? window._moodFace(l, window._coachMood(cid)) : '') + '</g></g></svg></span>'; }
+    return '<span class="av coach" title="' + esc(n) + '"><svg viewBox="8 2 48 48" aria-hidden="true"><path d="M26.6 28 L37.4 28 L38.2 41 C36 45 28 45 25.8 41Z" fill="' + shade(l.sk, 0.1) + '"/><path d="M9 60 C10 45 17 41 26 39.5 L32 48 L38 39.5 C47 41 54 45 55 60Z" fill="#1c2430"/><path d="M26 39.5 L32 50 L38 39.5 C35 43 29 43 26 39.5Z" fill="#fff"/><path d="M30.8 42.4h2.4l1 7l-2.2 2.4l-2.2 -2.4z" fill="' + k.c1 + '"/><g transform="translate(0 3)"><g transform="translate(32 0) scale(.99 1.01) translate(-32 -.2)">' + headPart(id) + coachExtra(n, id, l) + glasses + (window._moodFace && window._coachMood ? window._moodFace(l, window._coachMood(cid)) : '') + '</g></g></svg></span>'; }
   SCENE.sick = () => room(0) + R_(40,140,190,26,'#e8eef8',8)+R_(40,120,14,62,'#7c4f2a',3)+R_(58,128,44,16,'#fff',7)+R_(104,136,126,24,'#5aa9ff',8) + C(80,120,17,'#e8b58c') + man(320,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'give',m:'sad'}) + bubble(200,30,'Achoo!',82);
   HEAD.sick = ["Болезнь", "Нужен покой"]; OPT.sick = ["🛌", "⚽"];
   SCENE.dad = () => BG.office() + man(120,184,{casual:1,shirt:'#5b6b7f',num:'10',a:'up',m:'happy'}) + man(300,184,{coach:1,shirt:'#26334d',tie:'#ffd400',a:'reach',m:'happy'}) + bubble(200,30,'I\'m a dad!',91);
@@ -12145,7 +12145,7 @@ mtUpdate=function(mt,dg){
 .kitcoach .kitpair{display:contents!important}
 .kitcoach .kitpair>span{display:grid;justify-items:center;gap:4px}
 .coachtile{display:grid;justify-items:center;gap:4px;max-width:150px;text-align:center}
-.coachtile>:first-child{width:72px!important;height:80px!important}
+.coachtile>:first-child{width:84px!important;height:84px!important}
 .coachtile b{font-size:13px}
 </style>
 <script id="pick-coach-js">
@@ -15501,6 +15501,17 @@ window._coachMood=function(cid){try{
   return 'neutral';
 }catch(e){return 'neutral';}};
 </script>
+<script id="coach-looks">
+/* the men in the dugout: hair, colour, beard, skin */
+(function(){
+const G='#a9a7a5',W='#cfcdc9',S='#77716c',D='#241811',B='#4a3021',K='#14100e',Y='#b8925a',
+T={'jose mourinho':[W,164,0],'hansi flick':[G,164,0],'ruben amorim':[D,160,2],'xabi alonso':[B,164,2],'edin terzic':[D,164,1],'unai emery':[K,7,0],'emre belozoglu':[D,1,1],'francesco farioli':[D,164,2],'cesc fabregas':[D,160,2],'niko kovac':[G,164,0],'oliver glasner':[G,7,0],'ange postecoglou':[G,168,2],'keith andrews':[B,164,1],'fabian hurzeler':[D,160,1],'paulo fonseca':[K,7,1],'alvaro arbeloa':[D,1,1],'gennaro gattuso':[D,1,2],'thomas frank':[Y,160,1],'okan buruk':[S,164,1],'martin demichelis':[B,7,1],'daniel farke':[B,165,1],'artur jorge':[S,164,0],'abel ferreira':[D,164,1],'clarence seedorf':[K,1,0,'#6f4732'],'sone aluko':[K,1,1,'#6f4732'],'wilfried nancy':[K,1,2,'#6f4732'],'julian schuster':[B,164,1,'#f0cfb4'],'daniel thioune':[K,3,1,'#a06c48'],'rogerio ceni':[S,164,0],'joaquin papa':[D,9,1],'luis garcia plaza':[S,168,0],'benat san jose':[D,164,1],'jair ventura':[D,1,1],'tite':[G,168,0],'cuca':[S,164,0],'davide ancelotti':[D,9,1],'odair hellmann':[S,1,1],'franck haise':[S,3,1],'pascal jansen':[S,3,1],'filipe luis':[D,7,1],'brendan rodgers':[G,164,0],'frank lampard':[B,164,1],'sebastian hoeness':[Y,160,1],'john van den brom':[G,1,0],'michel':[S,164,0],'alexander blessin':[S,1,1],'pedro emanuel':[D,164,1],'christian ilzer':[B,164,1],'fabio pisacane':[D,1,1],'pellegrino matarazzo':[D,164,2]};
+const nn=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00df/g,'ss').replace(/\u0131/g,'i').trim(),old=lookOf;
+lookOf=function(id){const L=old.apply(this,arguments);if(typeof id!=='string'||id.slice(0,6)!=='coach ')return L;const t=T[nn(id.slice(6))];if(!t)return L;
+  const o=Object.assign({},L,{hc:t[0],st:t[1],beard:t[2],flip:false,brow:undefined});if(t[3]){o.sk=t[3];o.skI=lumi(t[3]);}return o;};
+const lumi=h=>parseInt(h.substr(1,2),16)>200?1:parseInt(h.substr(1,2),16)>150?3:4;
+})();
+</script>
 <style id="cups-look">
 .cx{display:grid;grid-template-columns:248px minmax(0,1fr);gap:14px;align-items:start}
 .cx button{box-shadow:none}
@@ -16483,16 +16494,16 @@ html body #modalBody .phead .ovr{width:auto!important;padding:0 10px!important}
 html body .mvpline .mvplab svg{display:none!important}
 </style>
 <style id="made-by">
-/* the owner's nick: a red name plate along the bottom of every page, on a phone also under the page title */
-.edge{position:fixed;left:0;right:0;bottom:0;height:36px;z-index:2147483000;pointer-events:none;user-select:none;display:flex;align-items:stretch;justify-content:center;background:linear-gradient(90deg,#0b1620 0%,#3a0a1b 32%,#3a0a1b 68%,#0b1620 100%);border-top:2px solid #ff0046}
+/* the owner's nick: a red name plate along the top of every page, on a phone under the page title */
+.edge{position:fixed;left:0;right:0;top:0;height:34px;box-sizing:border-box;z-index:70;pointer-events:none;user-select:none;display:flex;align-items:stretch;justify-content:center;background:linear-gradient(90deg,#0b1620 0%,#3a0a1b 32%,#3a0a1b 68%,#0b1620 100%);border-bottom:2px solid #ff0046}
 .nkp{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:0 34px;color:#fff;font:italic 800 19px/1 var(--body);letter-spacing:.03em;isolation:isolate}
 .nkp::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#ff1f5c,#d4003a);transform:skewX(-18deg)}
 .edge .nkp::after{content:"";position:absolute;inset:0 -22px;z-index:-2;transform:skewX(-18deg);background:linear-gradient(90deg,#ff0046 0 7px,transparent 7px calc(100% - 7px),#ff0046 calc(100% - 7px))}
 .madeby,.nk{display:none}
 html body .split-l .wordmark{margin-bottom:0!important}
 html body .wm-by{display:block;margin:16px 0 28px 5px}.wm-by .nkp{height:38px;padding:0 24px;font-size:22px}
-@media(min-width:1024px){html body{padding-bottom:36px}html body #live{bottom:36px;height:auto}html body #live.live.on .in{min-height:100%!important}html body .split{min-height:calc(100vh - 36px)}}
-@media(max-width:1023px){.edge{display:none}.madeby{display:flex;justify-content:center;margin:18px 0 0;padding:4px 0 16px}.madeby .nkp{height:36px}
+@media(min-width:1024px){html body{padding-top:34px}html body .appbar{top:34px}html body #themeFab{margin-top:34px}html body #live{top:34px;height:auto}html body #live.live.on .in{min-height:100%!important}html body .split{min-height:calc(100vh - 34px)}}
+@media(max-width:1023px){.edge{display:none}.madeby{display:flex;justify-content:center;margin:0;padding:8px 0 0}.madeby .nkp{height:22px;padding:0 14px;font-size:14px}
  .appbar .nk{display:block;margin:4px 0 0 3px;line-height:0;font-size:0}.nk .nkp{height:18px;padding:0 9px;font-size:12.5px}}
 </style>
 <script id="made-by-js">
@@ -16506,8 +16517,7 @@ function sign(){
   const app=document.getElementById('app');if(!app)return;
   const w=app.querySelector('.split-l .wordmark');if(w&&!w.parentNode.querySelector('.wm-by'))w.insertAdjacentHTML('afterend','<div class="wm-by">'+LINE+'</div>');
   const cb=app.querySelector('.appbar .club');if(cb&&!cb.querySelector('.nk'))cb.insertAdjacentHTML('beforeend','<span class="nk">'+LINE+'</span>');
-  const host=app.querySelector('main');if(host&&!app.querySelector('.madeby')&&!app.querySelector('.split'))host.insertAdjacentHTML('beforeend','<footer class="madeby">'+LINE+'</footer>');
-  const lv=document.getElementById('live'),b=lv&&lv.classList.contains('on')&&document.getElementById('liveBody');if(b&&!lv.querySelector('.madeby'))b.insertAdjacentHTML('afterend','<footer class="madeby">'+LINE+'</footer>');
+  const lv=document.getElementById('live'),b=lv&&lv.classList.contains('on')&&document.getElementById('liveBody');if(b&&!lv.querySelector('.madeby'))b.insertAdjacentHTML('beforebegin','<div class="madeby">'+LINE+'</div>');
 }
 const rn=render;render=function(){const r=rn.apply(this,arguments);try{sign();}catch(e){console.warn(e);}return r;};
 let t=0;new MutationObserver(()=>{if(!t)t=requestAnimationFrame(()=>{t=0;try{sign();}catch(e){}});}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
