@@ -16716,10 +16716,20 @@ FACEFIX.unshift(['amir rrahmani',{shp:2,big:1}],['stanislav lobotka',{shp:0,big:
   if(!p||!/juli.n (.* )?[aá]lvarez|^j\.? ?[aá]lvarez$/.test(String(p.full||p.name||'').toLowerCase()))return o;
   return o+'<path d="M28.6 24.6 C30 23.7 34 23.7 35.4 24.6 C34 24.7 30 24.7 28.6 24.6Z" fill="#3a261a" opacity=".75"/>';};})();
 </script>
+<script id="tonali-maddison">
+/* Tonali and Maddison: matched to the reference photos */
+(function(){const nm=id=>{const p=typeof id==='number'&&P(id);return p?String(p.full||p.name||'').toLowerCase():'';};
+  const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),n=nm(id);
+  if(/sandro tonali|^s\.? ?tonali$/.test(n))return Object.assign({},L,{skI:1,sk:'#e8b592',hc:'#1d1410',st:150,beard:1,brow:'#1d1410',flip:false,known:true});
+  if(/james maddison|^j\.? ?maddison$/.test(n))return Object.assign({},L,{skI:0,sk:'#f0c3a2',hc:'#60432b',st:0,beard:1,brow:'#503723',flip:false,known:true});
+  return L;};
+  const head=headPart;headPart=function(id){const o=head.apply(this,arguments);
+  return /sandro tonali|^s\.? ?tonali$/.test(nm(id))?o+'<path d="M28.4 24.7 C30 23.5 34 23.5 35.6 24.7 C34 24.9 30 24.9 28.4 24.7Z" fill="#1d1410" opacity=".8"/>':o;};})();
+</script>
 <script id="no-twins">
 /* no near-identical faces inside one club: the better player keeps his look, the other gets a different beard or cut */
 (function(){
-const prev=lookOf,FIXED=/oblak|[aá]lvarez|dimarco|barella|mctominay|de bruyne|amir rrahmani|lobotka|lewis hall|matheus cunha/;
+const prev=lookOf,FIXED=/oblak|[aá]lvarez|dimarco|barella|mctominay|de bruyne|amir rrahmani|lobotka|tonali|maddison|lewis hall|matheus cunha/;
 let db=null,clubs={};
 const rgb=h=>{const n=parseInt(String(h).slice(1),16)||0;return [n>>16&255,n>>8&255,n&255];};
 const near=(a,b)=>rgb(a).reduce((s,v,i)=>s+Math.abs(v-rgb(b)[i]),0)<90;
