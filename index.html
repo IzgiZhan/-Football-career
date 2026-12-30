@@ -1660,7 +1660,7 @@ const randi = (a, b) => Math.floor(a + R() * (b - a + 1));
 const pick = a => a[Math.floor(R() * a.length)];
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function hash(s){ let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
-const GSH = {ST:30, W:20, AM:34, M:7.5, DM:3.6, CB:7.4, FB:6.6}, GCAT = {ST:'ST', CF:'ST', LW:'W', RW:'W', CAM:'AM', CM:'M', LM:'M', RM:'M', CDM:'DM', CB:'CB', LB:'FB', RB:'FB', LWB:'FB', RWB:'FB'}, GGR = {ST:'A', W:'A', AM:'M', M:'M', DM:'M', CB:'D', FB:'D'}, GKG = .13;
+const GSH = {ST:30, W:20, AM:34, M:7.5, DM:3.6, CB:7.4, FB:6.6}, GCAT = {ST:'ST', CF:'ST', LW:'W', RW:'W', CAM:'AM', CM:'M', LM:'M', RM:'M', CDM:'DM', CB:'CB', LB:'FB', RB:'FB', LWB:'FB', RWB:'FB'}, GGR = {ST:'A', W:'A', AM:'M', M:'M', DM:'M', CB:'D', FB:'D'}, GKG = .004;
 /* the share of goals of each man: first by the place he plays, then by how good he is among the men of that place */
 function goalW(ids, mult){
   const cat = ids.map(id => GCAT[(P(id) || {}).pos] || ''), qu = ids.map(id => Math.max(2, (pOvr(id) || 60) - 50)), pw = ids.length > 14 ? 6 : 3, sum = {}, best = {}, br = {}, full = {ST:50, W:50, AM:35, M:35, DM:35, CB:14, FB:14}, grs = {};
@@ -15398,6 +15398,7 @@ window._deal=deal;
 })();
 </script>
 <style id="match-look">
+html body .sit-pic .sit-nat{top:auto;bottom:4px;left:26.5%;right:auto;transform:translateX(-50%);gap:6px;padding:0;background:none;font:600 12.5px/1 var(--body);white-space:nowrap;max-width:50%}html body .sit-pic .sit-nat img.flag{width:22px!important;height:15px!important;object-fit:cover;border-radius:2px}
 #sit .gbox.deal p,#sit .gbox.deal .sit-offer{display:none!important}
 html body #live#live .mt-intro{background:#0b2733!important}
 .mi-st{display:inline-flex;align-items:center;gap:8px;font:600 15px/1 var(--body);color:#fff}.mi-st svg{width:22px!important;height:22px!important;margin:0!important;fill:none;stroke:#7dd3fc;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
