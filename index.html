@@ -7463,7 +7463,7 @@ function mtUpdate(mt, dg){
     else if (!wait_ && r.et && !mt.et && mt.min >= 90) { mt.et = true; mt.reKick = 0; mt.hold = 1.6; mtSfx('whistle2'); mtBanner(mt, 'EXTRA TIME', ''); mt.tips = Math.min(mt.tips || 0, 1); mt.tipAt = 90; }
     else if (!late_ && mt.evI < mt.evs.length && mt.evs[mt.evI].m <= mt.min && !window._inBox(mt, P_, dg)) mtStartEvent(mt, mt.evs[mt.evI++]);
     else if (!wait_ && mt.min >= mt.end && mt.evI >= mt.evs.length) mtRun(mt, mtGEnd(mt));
-    const ck = $('#lvClock'), ct_ = wait_ || !on_ && mt.stpN && mt.stpP === P_ && mt.min >= P_ ? P_ + '+' + Math.max(1, Math.min(mt.stpN, Math.ceil(mt.stp))) : String(Math.min(m, mt.end)); if (ck && ck.dataset.m !== ct_) { ck.dataset.m = ct_; ck.textContent = ct_ + '\u2032'; if (/\+/.test(ct_)) { const a = document.createElement('i'); a.className = 'addm'; a.textContent = '+' + mt.stpN; ck.append(a); } }
+    const ck = $('#lvClock'), ct_ = wait_ || !on_ && mt.stpN && mt.stpP === P_ && mt.min >= P_ ? String(P_ + Math.max(1, Math.min(mt.stpN, Math.ceil(mt.stp)))) : String(Math.min(m, mt.end)), add_ = +ct_ > P_ && (wait_ || !on_ && mt.stpN && mt.stpP === P_ && mt.min >= P_); if (ck && ck.dataset.m !== ct_) { ck.dataset.m = ct_; ck.textContent = ct_ + '\u2032'; if (add_) { const a = document.createElement('i'); a.className = 'addm'; a.textContent = '+' + mt.stpN; ck.append(a); } }
     const bar = $('#lvBar'); const bw = Math.round(Math.min(100, mt.min / mt.end * 100) * 2) / 2; if (bar && mt.barW !== bw) { mt.barW = bw; bar.style.width = bw + '%'; }
   }
   // passing in open play
@@ -15905,7 +15905,7 @@ window._cholo=eyes=>{const C=[[22,8.500],[24,5.600],[27,3.800],[30.500,2.900],[3
 window._added=(mt,P)=>{const from=P===45?0:P===90||P===120&&mt.end===120?P-(P===90?45:15):P-15,l=mt.evs.slice(0,mt.evI).filter(e=>e.m>=from&&e.m<=P),n=t=>l.filter(e=>t.includes(e.t)).length;
   let v=(P===45||P===105?.6:P===120?1:2)+n(['sub'])*.25+n(['inj'])*1+n(['goal','penmiss'])*.4+n(['y','r','r2'])*.25+l.filter(e=>e.how==='offside').length*.6+Math.random()*.8;
   mt.evs.slice(mt.evI).forEach(e=>{if(e.t==='goal'&&e.x&&e.m>=P)v=Math.max(v,e.x);});return Math.max(1,Math.min(P===45||P===105?4:8,Math.round(v)));};
-window._board=()=>{const c=document.getElementById('lvClock');if(!c)return;c.classList.add('addn');clearTimeout(c._ad);c._ad=setTimeout(()=>c.classList.remove('addn'),3000);}; /* the board stands beside the clock, never on the pitch */
+window._board=()=>{const c=document.getElementById('lvClock');if(!c)return;c.classList.add('addn');clearTimeout(c._ad);c._ad=setTimeout(()=>c.classList.remove('addn'),2000);}; /* the board stands beside the clock, never on the pitch */
 /* ---- comeback: one small line, the game goes on ---- */
 mtComeback=function(mt){
   const c=mt.cb,ov=document.getElementById('lvOv');mt.cb=null;if(!c||!ov)return false;
