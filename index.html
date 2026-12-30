@@ -15398,6 +15398,20 @@ window._deal=deal;
 })();
 </script>
 <style id="match-look">
+/* the refusing button is red with white letters */
+html body .btn.b-red.b-red,html body .btn.sm.bk.b-red{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;box-shadow:none!important}html body .btn.b-red.b-red:hover{background:#b91c1c!important}html body .btn.b-red.b-red svg{color:#fff!important;stroke:#fff!important}
+#sit#sit .gopt.yes>i{background:#22c55e!important;color:#052e16!important}#sit#sit .gopt.no{background:#dc2626!important;border-color:#dc2626!important;color:#fff!important}#sit#sit .gopt.no:hover{background:#b91c1c!important}#sit#sit .gopt.no>i{background:#fff!important;color:#dc2626!important}#sit#sit .gopt.no>span{color:#fff!important}
+/* short messages: bigger, from the red line of the minutes down to the pitch */
+html body #lvStage.land .evm.evm{--h:calc(var(--strip,34px) + 13px);top:-14px;padding:0 20px 0 5px;gap:12px;border-width:2px;border-radius:14px}html body #lvStage.land .evm.evm:not(:has(.av)){padding-left:20px}html body #lvStage.land .evm.evm b{font-size:calc(var(--h)*.5)!important}html body #lvStage.land .evm.evm span.n{font-size:calc(var(--h)*.4)!important}
+/* every event window stands in the middle */
+#lvOv .evw.goal.goal{justify-content:center!important;align-items:center!important}
+/* match events: the details in the middle of the row */
+html body .sqfeed .mt-tick::before{text-align:center}
+html body .sqfeed .mt-tick .tk.club{display:grid!important;grid-template-columns:minmax(40px,1fr) 20px auto auto minmax(30px,1fr);column-gap:8px;min-height:30px;font-size:13px}
+html body .sqfeed .mt-tick .tk.club .tm{color:#fff!important;font-size:13px;min-width:0;white-space:nowrap}
+html body .sqfeed .mt-tick .tk.club .tt{flex:none;min-width:0}html body .sqfeed .mt-tick .tk.club:not(:has(>.kn)) .tt{grid-column:3/5}
+html body .sqfeed .mt-tick .tk.club .cw{font-size:11px;margin-left:2px}html body .sqfeed .mt-tick .tk.club .tc{margin:0;justify-self:end;grid-column:5}
+html body .sqfeed .mt-tick .tk.chg.club{grid-template-columns:48px minmax(0,1fr) 48px}html body .sqfeed .mt-tick .tk.chg.club .tt{grid-column:2!important}html body .sqfeed .mt-tick .tk.chg.club .tt>span{justify-content:center}html body .sqfeed .mt-tick .tk.chg.club .tc{grid-column:3}
 html body .sit-pic .sit-nat{top:auto;bottom:4px;left:26.5%;right:auto;transform:translateX(-50%);gap:6px;padding:0;background:none;font:600 12.5px/1 var(--body);white-space:nowrap;max-width:50%}html body .sit-pic .sit-nat img.flag{width:22px!important;height:15px!important;object-fit:cover;border-radius:2px}
 #sit .gbox.deal p,#sit .gbox.deal .sit-offer{display:none!important}
 html body #live#live .mt-intro{background:#0b2733!important}
@@ -18253,7 +18267,7 @@ html body #sit .sit-pic figcaption{display:none!important}
       const ev=S&&S.mg&&S.mg.ev,E=/decision/i.test(title)&&ev&&(window._EV||[]).find(x=>x[0]===ev.k);
       box.querySelectorAll('.gopt').forEach((b,i)=>{
         const sp=b.querySelector(':scope>span');if(!sp||sp.children.length)return;
-        if(/decision/i.test(title)){const i_=b.querySelector(':scope>i'),w=sp.textContent.trim(),k=/^(Accept|Take|Sell|Sign|Pay|Agree|Yes)/.test(w)?'check':/^(Decline|Refuse|Reject|He is not|No\b|Ignore)/.test(w)?'x':null;if(i_&&k)i_.innerHTML=ic(k);}
+        if(/decision/i.test(title)){const i_=b.querySelector(':scope>i'),w=sp.textContent.trim(),k=/^(Accept|Take|Sell|Sign|Pay|Agree|Yes)/.test(w)?'check':/^(Decline|Refuse|Reject|He is not|No\b|Ignore)/.test(w)?'x':null;if(i_&&k)i_.innerHTML=ic(k);if(k)b.classList.add(k==='x'?'no':'yes');}
         let t=sp.textContent.trim(),c=[];
         if(false){
           const T={att:['#ff8a94','Attack'],bal:['#ffd34d','Balanced'],def:['#7dd3fc','Defence']},HEART=I('M12 20s-7-4.500-9-9a4.800 4.800 0 019-3 4.800 4.800 0 019 3c-2 4.500-9 9-9 9z',1),sg=n=>(n>0?'+':'\u2212')+Math.abs(n);
