@@ -15398,6 +15398,7 @@ window._deal=deal;
 })();
 </script>
 <style id="match-look">
+.wnx-c>header .wnx-g2{flex:none;width:36px;height:36px;box-sizing:border-box;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--c);font-style:normal}.wnx-g2 svg{width:76%!important;height:76%!important;margin:0!important;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* the refusing button is red with white letters */
 html body .btn.b-red.b-red,html body .btn.sm.bk.b-red{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;box-shadow:none!important}html body .btn.b-red.b-red:hover{background:#b91c1c!important}html body .btn.b-red.b-red svg{color:#fff!important;stroke:#fff!important}
 #sit#sit .gopt.yes>i{background:#22c55e!important;color:#052e16!important}#sit#sit .gopt.no{background:#dc2626!important;border-color:#dc2626!important;color:#fff!important}#sit#sit .gopt.no:hover{background:#b91c1c!important}#sit#sit .gopt.no>i{background:#fff!important;color:#dc2626!important}#sit#sit .gopt.no>span{color:#fff!important}
@@ -15411,7 +15412,7 @@ html body .sqfeed .mt-tick .tk.club{display:grid!important;grid-template-columns
 html body .sqfeed .mt-tick .tk.club .tm{color:#fff!important;font-size:13px;min-width:0;white-space:nowrap}
 html body .sqfeed .mt-tick .tk.club .tt{flex:none;min-width:0}html body .sqfeed .mt-tick .tk.club:not(:has(>.kn)) .tt{grid-column:3/5}
 html body .sqfeed .mt-tick .tk.club .cw{font-size:11px;margin-left:2px}html body .sqfeed .mt-tick .tk.club .tc{margin:0;justify-self:end;grid-column:5}
-html body .sqfeed .mt-tick .tk.chg.club{grid-template-columns:48px minmax(0,1fr) 48px}html body .sqfeed .mt-tick .tk.chg.club .tt{grid-column:2!important}html body .sqfeed .mt-tick .tk.chg.club .tt>span{justify-content:center}html body .sqfeed .mt-tick .tk.chg.club .tc{grid-column:3}
+html body .sqfeed .mt-tick .tk.chg.club{grid-template-columns:48px minmax(0,1fr) 48px}html body .sqfeed .mt-tick .tk.chg.club .tt{grid-column:2!important}html body .sqfeed .mt-tick .tk.chg.club .tt>span{justify-content:safe center}html body .sqfeed .mt-tick .tk.chg.club .tt{font-size:12px}html body .sqfeed .mt-tick .tk.chg.club .tc{grid-column:3}
 html body .sit-pic .sit-nat{top:auto;bottom:4px;left:26.5%;right:auto;transform:translateX(-50%);gap:6px;padding:0;background:none;font:600 12.5px/1 var(--body);white-space:nowrap;max-width:50%}html body .sit-pic .sit-nat img.flag{width:22px!important;height:15px!important;object-fit:cover;border-radius:2px}
 #sit .gbox.deal p,#sit .gbox.deal .sit-offer{display:none!important}
 html body #live#live .mt-intro{background:#0b2733!important}
@@ -17798,7 +17799,8 @@ const mdOf=(W,md)=>worldRound(W,md);
 /* the emblem of the tournament stands in the header */
 const logo=s=>{s=String(s||'');const src=window._compLogo(s)||(DB.leagues.filter(x=>x.emblem&&s.includes(x.name)).sort((a,b)=>b.name.length-a.name.length)[0]||{}).emblem||'';
   return src?'<img class="wnx-i" src="'+src+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';};
-const head=(c,t,s,md,eu)=>'<article class="wnx-c" style="--c:'+c+'"><header>'+logo(s)+'<span><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</span><time>'+day(md)+'</time></header><div class="wnx-b">';
+const NIC={Transfer:'<path d="M4 7.500h15M15.500 4l3.500 3.500L15.500 11M20 16.500H5M8.500 13L5 16.500 8.500 20"/>','New coach':'<circle cx="12" cy="8" r="3.600"/><path d="M5 20c0-4 3-6.500 7-6.500s7 2.500 7 6.500M12 13.500l-1.200 2.500 1.200 4 1.200-4z"/>','New owner':'<path d="M4 9l4 3 4-6 4 6 4-3-1.500 9h-13z"/>','Money crisis':'<path d="M4 6l6 6 3-3 7 8M20 12v5h-5"/>',Retired:'<path d="M7 4v7l-3 5v3h16v-3l-6-3V4zM7 8h7"/>'};
+const head=(c,t,s,md,eu)=>'<article class="wnx-c" style="--c:'+c+'"><header>'+(NIC[t]?'<i class="wnx-i wnx-g2"><svg viewBox="0 0 24 24" aria-hidden="true">'+NIC[t]+'</svg></i>':logo(s))+'<span><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</span><time>'+day(md)+'</time></header><div class="wnx-b">';
 const end='</div></article>';
 const match=(c,t,f,md)=>{const w=f.pn?0:Math.sign(f.gh-f.ga),side=(id,lo)=>'<div'+(lo?' class="lo"':'')+'>'+clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b></div>';
   DAY=dayOf(f);const hd=head(c,t,f.lab,md,f.eu&&f.h!==S.club&&f.a!==S.club);DAY=0;return hd+'<div class="wnx-m">'+side(f.h,w<0)+'<strong>'+f.gh+':'+f.ga+'</strong>'+side(f.a,w>0)+'</div><div class="wnx-k">'+[f.h,f.a].map(q=>'<span>'+coachFace(q)+'<small>'+esc(coachOf(q))+'</small></span>').join('')+'</div>'+(f.mvp&&P(f.mvp.id)?'<div class="wnx-v">'+avatar(f.mvp.id)+'<span>'+esc(P(f.mvp.id).name)+'</span>'+(f.mvp.rt!=null?'<em class="rt" title="Match rating">'+f.mvp.rt.toFixed(1)+'</em>':'')+'</div>':'')+end;};
