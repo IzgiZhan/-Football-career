@@ -3232,7 +3232,27 @@ function pValue(id){
   if (a <= 22 && pt >= 84) v *= 1 + (pt - 83) * 0.006;
   return nice(Math.max(0.05, Math.min(200, v)));
 }
-const isOut = id => !!(S && S.out[id] && S.out[id].n > 0);
+let _cmp = null, _ncm = {k:''};
+/* the tournament of the next match of the club */
+function nextCmp(){
+  if (!S || !S.fx) return 'league'; const k = [S.slot, S.year, S.md, S.club].join('|'); if (_ncm.k === k) return _ncm.v; let v = 'league';
+  scan: for (let md = S.md + 1; md <= S.total; md++) {
+    if (S.fx.some(f => f[0] === md && (f[1] === S.club || f[2] === S.club))) { v = 'league'; break; }
+    for (const c of ['cup', 'lcup', 'scup', 'euro', 'uel', 'uecl']) { const C = S[c]; if (!C || C.winner != null) continue;
+      if (C.type === 'ucl' && C.stage === 'lp') { if ((C.teams || []).indexOf(S.club) >= 0 && C.lpSched.indexOf(md) >= 0) { v = c; break scan; } continue; }
+      const n = (C.rounds || []).length; if ((C.l1 && C.sched2 ? C.sched2[n] : (C.sched || [])[n]) === md && (C.next || []).indexOf(S.club) >= 0) { v = c; break scan; } }
+  }
+  _ncm = {k, v}; return v;
+}
+function setCmp(c){ if (_cmp !== c) { _cmp = c; if (S && S.ban && Object.keys(S.ban).length) CACHE.v++; } }
+const banN = (id, c) => { const b = S && S.ban && S.ban[id], q = b && b[c || _cmp || nextCmp()]; return q ? q.n : 0; };
+const cmpName = c => c === 'league' ? lname() : S && S[c] && S[c].name || '';
+const bansOf = id => { const b = S && S.ban && S.ban[id]; return b ? Object.keys(b).filter(c => b[c].n > 0).map(c => [c, b[c].n]) : []; };
+const outWhy = id => { const o = S.out[id]; return o && o.n > 0 ? o.why : 'suspended in ' + cmpName(_cmp || nextCmp()); };
+function setBan(id, c, n, md){ S.ban = S.ban || {}; const b = S.ban[id] = S.ban[id] || {}, q = b[c]; b[c] = {n:q ? Math.max(q.n, n) : n, md}; }
+/* a match of this tournament was played without him */
+function serveBan(cid, c){ if (!S.ban || typeof cid !== 'number') return; (ROSTER[cid] || []).forEach(id => { const b = S.ban[id]; if (b && b[c]) { if (--b[c].n <= 0) delete b[c]; if (!Object.keys(b).length) delete S.ban[id]; } }); }
+const isOut = id => !!(S && (S.out[id] && S.out[id].n > 0 || banN(id) > 0));
 function rebuildRosters(){
   ROSTER = {};
   for (const k in DB.players) { const id = +k; const c = pClub(id); if (c > 0 && DB.clubs[c]) (ROSTER[c] || (ROSTER[c] = [])).push(id); }
@@ -3628,6 +3648,7 @@ function applyStats(res, comp, md){
   const t = id => { const a = st[id] || (st[id] = [0, 0, 0, 0, 0, 0]); while (a.length < 6) a.push(0); return a; }; // games, goals, assists, rating*10 sum, yellow cards, red cards
   if (res.H.key === S.club || res.A.key === S.club) S.lineup = null; // after each match the best XI (fitness + rating) is picked again
   lists.forEach(l => l.forEach(id => { const a = t(id); a[0]++; a[3] += Math.round(res.ratings[id] * 10); }));
+  serveBan(res.H.key, _cmp || 'league'); serveBan(res.A.key, _cmp || 'league');
   res.ev.forEach(e => {
     if (e.t === 'goal' && !e.og) { t(e.pid)[1]++; if (e.aid) t(e.aid)[2]++; }
     if (e.t === 'y') { const a = t(e.pid); a[4]++; if (a[4] % 5 === 0) setOut(e.pid, 1, 'banned', md); }
@@ -3635,7 +3656,7 @@ function applyStats(res, comp, md){
     if (e.t === 'inj') { const n = e.n || randi(1, 3); setOut(e.pid, n, 'injured', md); if (pClub(e.pid) === S.club) addNews('Injury: ' + P(e.pid).name + ' (' + injName(e).toLowerCase() + ') will miss ' + s_(n, 'game') + '.'); }
   });
 }
-function setOut(id, n, why, md){ const cur = S.out[id]; if (cur && cur.n >= n) return; if (why === 'injured') { S.injD = S.injD || {}; S.injD[id] = (S.injD[id] || 0) + n; } S.out[id] = {n, why, since:md}; }
+function setOut(id, n, why, md){ if (why === 'banned') { setBan(id, _cmp || 'league', n, md); return; } const cur = S.out[id]; if (cur && cur.n >= n) return; if (why === 'injured') { S.injD = S.injD || {}; S.injD[id] = (S.injD[id] || 0) + n; } S.out[id] = {n, why, since:md}; }
 
 /* ---------- Competitions ---------- */
 function roundRobin(teams){
@@ -4082,7 +4103,8 @@ function playMatchday(){
   if (S.phase === 'end') return [];
   const md = S.md + 1, userRes = [];
   PLAYED = new Set();
-  CACHE.v++;
+  Object.keys(S.out).forEach(id => { const o = S.out[id]; if (o.why === 'banned') { setBan(id, 'league', o.n, o.since); delete S.out[id]; } });
+  _cmp = 'league'; CACHE.v++;
   S.fx.forEach(f => {
     if (f[0] !== md) return;
     const res = simMatch(clubSide(f[1], f[1] === S.club), clubSide(f[2], f[2] === S.club), {lvl:1});
@@ -4093,7 +4115,7 @@ function playMatchday(){
   });
   [['cup', 'C'], ['lcup', 'C'], ['scup', 'C'], ['euro', 'E'], ['uel', 'F'], ['uecl', 'G']].forEach(pair => {
     const C = S[pair[0]];
-    if (!C || C.winner != null) return;
+    if (!C || C.winner != null) return; setCmp(pair[0]);
     if (C.type === 'ucl' && C.stage === 'lp') {
       const k = C.lpSched.indexOf(md); if (k < 0) return;
       C.lpfx.filter(f => f[0] === k + 1).forEach(f => {
@@ -4118,7 +4140,7 @@ function playMatchday(){
       if (pair[1] !== 'C') { try { const aw = tourAwards(pair[1]); (S.eurHist = S.eurHist || []).push({y:S.year, key:pair[0], name:C.name, winner:C.winner, boot:aw[0] ? aw[0][1] : null, best:aw[2] ? aw[2][1] : null}); } catch (e) {} }
     }
   });
-  S.md = md; S.phase = md >= S.total ? 'end' : 'season';
+  setCmp(null); S.md = md; S.phase = md >= S.total ? 'end' : 'season';
   afterMatchday(md, userRes);
   if (S.phase === 'end') endSeason();
   return userRes;
@@ -4214,7 +4236,7 @@ function endSeason(){
 }
 function startNextSeason(){
   developAll(); S.injD = {}; retireAll();
-  S.year++; S.seasonNo++; S.out = {}; S.offers = []; S.listed = {}; S.asked = {}; S.tried = {}; S.neg = {}; S.fit = {}; S.cf = {}; S.jobOffers = null; S.fired = false;
+  S.year++; S.seasonNo++; S.out = {}; S.ban = {}; S.offers = []; S.listed = {}; S.asked = {}; S.tried = {}; S.neg = {}; S.fit = {}; S.cf = {}; S.jobOffers = null; S.fired = false;
   rebuildRosters();
   makeRegens();
   applyDivisions(); clubEvents(); applyTourFatigue(); aiTransfers(120);
@@ -5739,6 +5761,7 @@ function seasonTot(id){
 function statusOf(id){
   const o = S.out[id], tt = seasonTot(id), yc = tt[4], rc = tt[5], out = [];
   if (o && o.n > 0) out.push('<span class="stt ' + (o.why === 'injured' ? 'inj' : 'ban') + '" title="' + (o.why === 'injured' ? 'Injured' : 'Suspended') + ', ' + s_(o.n, 'game') + ' left">' + (o.why === 'injured' ? ICO.inj : ICO.ban) + o.n + '</span>');
+  bansOf(id).forEach(b => { const n = cmpName(b[0]), l = window._compLogo && window._compLogo(n); out.push('<span class="stt ban' + (b[0] === nextCmp() ? '' : ' far') + '" title="Suspended in ' + esc(n) + ', ' + s_(b[1], 'game') + '">' + ICO.cr + b[1] + (l ? '<img src="' + esc(l) + '" alt="' + esc(n) + '" referrerpolicy="no-referrer" onerror="this.replaceWith(this.alt)">' : '<small>' + esc(n) + '</small>') + '</span>'); });
   if (yc) out.push('<span class="stt yc' + (yc % 5 === 4 ? ' warn' : '') + '" title="' + s_(yc, 'yellow card') + (yc % 5 === 4 ? '. One more is a ban.' : '') + '">' + ICO.cy + yc + '</span>');
   if (rc) out.push('<span class="stt rc" title="' + s_(rc, 'red card') + '">' + ICO.cr + rc + '</span>');
   return out.length ? '<span class="stts">' + out.join('') + '</span>' : '<span class="muted">-</span>';
@@ -6241,6 +6264,7 @@ function openPlayer(id){
     '<div class="pchips"><div class="pc" title="Age">' + ic('calendar') + pAge(id) + '</div><div class="pc" title="Potential">' + ic('trend') + pPot(id) + '</div><div class="pc" title="Value">' + ic('coins') + money(pValue(id)) + '</div>' + (S ? '<div class="pc" title="Fitness">' + ic('zap') + (S.fit[id] != null ? Math.round(S.fit[id]) : 100) + '</div>' +
       '<div class="pc" title="Goals">' + ICON_BALL + (tot[0] ? tot[1] : 0) + '</div><div class="pc" title="Assists">' + ic('assist') + (tot[0] ? tot[2] : 0) + '</div><div class="pc" title="Yellow cards">' + ICO.cy + seasonTot(id)[4] + '</div><div class="pc" title="Red cards">' + ICO.cr + seasonTot(id)[5] + '</div>' +
       (st.length ? '<div class="pc" title="Games">' + ic('shirt') + tot[0] + '</div><div class="pc" title="Average rating">' + ic('star') + (tot[3] / tot[0] / 10).toFixed(1) + '</div>' : '') : '') + '</div>' + boughtLine(id) + compStatsHtml(id) +
+    (S ? bansOf(id).map(b => { const n = cmpName(b[0]), l = window._compLogo && window._compLogo(n); return '<p class="pnote ban">' + ICO.cr + (l ? '<img class="bnl" src="' + esc(l) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + esc(n) + ': suspended for ' + s_(b[1], 'game') + '</p>'; }).join('') : '') +
     (o && o.n > 0 ? '<p class="pnote ' + (o.why === 'injured' ? 'inj' : 'ban') + '">' + (o.why === 'injured' ? ICO.inj + 'Injured: ' : ICO.ban + 'Suspended: ') + s_(o.n, 'more game') + '</p>' : '') +
     actions + '<div id="pmsg"></div>' + lookEditor(id));
 }
@@ -8079,7 +8103,7 @@ const ACT = {
   slot(d){
     const si = +d.si;
     if (UI.selPid != null) {
-      const pid = UI.selPid; if (isOut(pid)) { toast(P(pid).name + ' cannot play: ' + S.out[pid].why + '.'); return; } S.lineup = userXI(); const cur = S.lineup.indexOf(pid);
+      const pid = UI.selPid; if (isOut(pid)) { toast(P(pid).name + ' cannot play: ' + outWhy(pid) + '.'); return; } S.lineup = userXI(); const cur = S.lineup.indexOf(pid);
       if (cur >= 0) S.lineup[cur] = S.lineup[si];
       S.lineup[si] = pid; UI.selPid = null; render(); return;
     }
@@ -8094,7 +8118,7 @@ const ACT = {
       /* first tap selects the player (swap mode); player info is in the bar above ("Info & sell") */
       UI.selPid = UI.selPid === id ? null : id; render(); return;
     }
-    if (isOut(id)) { toast(P(id).name + ' cannot play: ' + S.out[id].why + '.'); return; }
+    if (isOut(id)) { toast(P(id).name + ' cannot play: ' + outWhy(id) + '.'); return; }
     S.lineup = userXI(); const cur = S.lineup.indexOf(id);
     if (cur >= 0) S.lineup[cur] = S.lineup[UI.selSlot];
     S.lineup[UI.selSlot] = id; UI.selSlot = null; render();
@@ -9162,7 +9186,8 @@ function liveMoveRec(e, from, to){
   if (e.t === 'r' || e.t === 'r2') liveMoveStat(from, to, 5);
   if (e.t === 'r' || e.t === 'r2' || e.t === 'inj') {
     const why = e.t === 'inj' ? 'injured' : 'banned', o = S.out[from];
-    if (o && o.why === why && o.since === S.md) { delete S.out[from]; setOut(to, o.n, why, S.md); }
+    if (why === 'banned') { const c = (LIVE.items[LIVE.i] || {}).ck, b = S.ban && S.ban[from] && S.ban[from][c]; if (b && b.md === S.md) { const n = b.n; delete S.ban[from][c]; if (!Object.keys(S.ban[from]).length) delete S.ban[from]; setBan(to, c, n, S.md); } }
+    else if (o && o.why === why && o.since === S.md) { delete S.out[from]; setOut(to, o.n, why, S.md); }
   }
   CACHE.v++; saveCareer(false);
 }
@@ -15416,6 +15441,9 @@ window._deal=deal;
 })();
 </script>
 <style id="match-look">
+/* one window at a time: nothing dark and empty behind a question */
+body:has(>:is(#sit,.gdlg)) #modal{visibility:hidden!important}
+.stt.ban img{width:18px;height:18px;padding:2px;box-sizing:border-box;border-radius:4px;background:#fff;object-fit:contain}.stt.ban{gap:4px}.stt.ban.far{opacity:.6}.stt.ban small{font-size:10px}.pnote .bnl{width:24px;height:24px;padding:3px;box-sizing:border-box;border-radius:6px;background:#fff;object-fit:contain}
 /* an emblem of any shape stays inside its place, the name under it is free */
 .crest:has(>img){grid-template:minmax(0,1fr)/minmax(0,1fr)}.crest>img{min-width:0;min-height:0;max-width:100%;max-height:100%}
 /* full time: the meaning of the colours stands beside the name of the league, both tables are level */
@@ -17973,7 +18001,7 @@ const ARROW='<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColo
 /* leagues abroad are played as results only: the best man comes from the real squad of the better side, always the same for the same match */
 function best(f,md){
   const w=Math.sign(f.gh-f.ga),r=rngSeed('mvp'+S.year+'|'+md+'|'+f.h+'|'+f.a),c=w>0?f.h:w<0?f.a:r()<.5?f.h:f.a,own=c===f.h?f.gh:f.ga,opp=c===f.h?f.ga:f.gh;
-  const l=(ROSTER[c]||[]).filter(id=>P(id)&&!(S.out&&S.out[id])).sort((a,b)=>pOvr(b)-pOvr(a)).slice(0,14);if(!l.length)return null;
+  const l=(ROSTER[c]||[]).filter(id=>P(id)&&!isOut(id)).sort((a,b)=>pOvr(b)-pOvr(a)).slice(0,14);if(!l.length)return null;
   const k={ATT:own?3:1,MID:2,DEF:own>1?.4:opp?.5:1.2,GK:own?.05:opp?.3:2},ws=l.map(id=>Math.pow(1.13,pOvr(id)-70)*(k[grp(id)]||1));
   let x=r()*ws.reduce((a,b)=>a+b,0),id=l[0];for(let i=0;i<l.length;i++){x-=ws[i];if(x<=0){id=l[i];break;}}
   return {id,rt:Math.min(9.8,Math.round((7.5+Math.min(4,Math.max(0,own-opp))*.3+r()*.7)*10)/10)};
