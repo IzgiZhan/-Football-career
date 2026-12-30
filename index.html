@@ -1660,7 +1660,7 @@ const randi = (a, b) => Math.floor(a + R() * (b - a + 1));
 const pick = a => a[Math.floor(R() * a.length)];
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function hash(s){ let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
-const GSH = {ST:33, W:19, AM:16, M:10, DM:5, CB:7.4, FB:6.6}, GCAT = {ST:'ST', CF:'ST', LW:'W', RW:'W', CAM:'AM', CM:'M', LM:'M', RM:'M', CDM:'DM', CB:'CB', LB:'FB', RB:'FB', LWB:'FB', RWB:'FB'}, GGR = {ST:'A', W:'A', AM:'M', M:'M', DM:'M', CB:'D', FB:'D'}, GKG = .004;
+const GSH = {ST:33, W:19, AM:18, M:13, DM:5, CB:7.4, FB:6.6}, GCAT = {ST:'ST', CF:'ST', LW:'W', RW:'W', CAM:'AM', CM:'M', LM:'M', RM:'M', CDM:'DM', CB:'CB', LB:'FB', RB:'FB', LWB:'FB', RWB:'FB'}, GGR = {ST:'A', W:'A', AM:'M', M:'M', DM:'M', CB:'D', FB:'D'}, GKG = .004;
 /* the share of goals of each man: first by the place he plays, then by how good he is among the men of that place */
 function goalW(ids, mult){
   const cat = ids.map(id => GCAT[(P(id) || {}).pos] || ''), qu = ids.map(id => Math.max(2, (pOvr(id) || 60) - 50)), pw = ids.length > 14 ? 6 : 3, sum = {}, best = {}, br = {}, full = {ST:54, W:54, AM:31, M:31, DM:31, CB:14, FB:14}, grs = {};
@@ -3497,7 +3497,7 @@ function simMatch(H, A, o){
     return out.length > 1 && R() < 0.1 ? out[1] : out[0];
   }
   /* чтобы один бомбардир не улетал от всех: чем выше его темп в лиге (после 0.8 гола за матч), тем реже он забивает */
-  const scoreBrake = id => { const a = typeof S !== 'undefined' && S && S.st && S.st.L && S.st.L[id]; if (!a || a[0] < 2) return 1; const rate = a[1] / a[0]; const lim = {ST:.8, CF:.8, LW:.66, RW:.66, CAM:.42}[(P(id) || {}).pos] || .3; return rate > lim ? Math.max(0.1, 1 - (rate - lim) * 2.2) : 1; };
+  const scoreBrake = id => { const a = typeof S !== 'undefined' && S && S.st && S.st.L && S.st.L[id]; if (!a || a[0] < 2) return 1; const rate = a[1] / a[0], ps = (P(id) || {}).pos, tg = Object.values(S.st).reduce((n, c) => n + (c[id] ? c[id][1] : 0), 0), cp = {ST:[30, 40], CF:[30, 40], LW:[22, 30], RW:[22, 30], CAM:[17, 22], CM:[15, 20], LM:[15, 20], RM:[15, 20]}[ps] || [9, 14], dn = hash('cap' + S.year + '|' + id + '|' + S.slot) % (/^(ST|CF|LW|RW)$/.test(ps) ? 8 : 4); cp[0] -= dn; cp[1] -= dn; const cut = tg >= cp[1] ? .02 : tg > cp[0] ? 1 - (tg - cp[0]) / (cp[1] - cp[0]) * .9 : 1, lim = {ST:.8, CF:.8, LW:.66, RW:.66, CAM:.45}[ps] || .38; return cut * (rate > lim ? Math.max(0.1, 1 - (rate - lim) * 2.2) : 1); };
   function goalPick(s, m){
     const pen = R() < 0.08 / 1.5;
     const tk = k => { const id = roleMan(k, on[s].filter(x => x.g !== 'GK').map(x => x.id)); return on[s].find(x => x.id === id); };
