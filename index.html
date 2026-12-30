@@ -15486,8 +15486,12 @@ const sim=simMatch;simMatch=function(){const r=sim.apply(this,arguments);try{
 }catch(e){console.warn('minutes',e);}return r;};
 /* ---- who came back from behind: kept for the news of the round ---- */
 const back=r=>{const c=[0,0],t=[0,0];(r.ev||[]).filter(e=>e.t==='goal').forEach(e=>{c[e.s]++;[0,1].forEach(s=>t[s]=Math.max(t[s],c[1-s]-c[s]));});return [0,1].some(s=>t[s]>0&&(r.sc[s]>r.sc[1-s]||r.sc[s]===r.sc[1-s]&&t[s]>=2));};
-const aps=applyStats;applyStats=function(r,comp,md){const o=aps.apply(this,arguments);try{if(r&&r.H&&typeof r.H.key==='number'&&back(r)){const d=md!=null?md:S.md,k=S.year+'|'+d;if(!S.cbk||S.cbk.k!==k)S.cbk={k,l:[]};S.cbk.l.push(r.H.key+'-'+r.A.key);}}catch(e){console.warn('comeback',e);}return o;};
-window._cbk=(f,md)=>!!(S.cbk&&S.cbk.k===S.year+'|'+md&&S.cbk.l.includes(f.h+'-'+f.a));
+const aps=applyStats;applyStats=function(r,comp,md){const o=aps.apply(this,arguments);try{if(r&&r.H&&typeof r.H.key==='number'){const d=md!=null?md:S.md,k=S.year+'|'+d,q=r.H.key+'-'+r.A.key;if(!S.cbk||S.cbk.k!==k||!S.cbk.n)S.cbk={k,l:[],n:[]};S.cbk.n.push(q);if(back(r))S.cbk.l.push(q);}}catch(e){console.warn('comeback',e);}return o;};
+/* leagues abroad have results only: the order of the goals is drawn once per match, always the same for the same match */
+const order=(f,md)=>{const r=rngSeed('ord'+S.year+'|'+md+'|'+f.h+'|'+f.a),ev=[];let a=f.gh,b=f.ga;while(a+b>0){const s=r()<a/(a+b)?0:1;s?b--:a--;ev.push({t:'goal',s});}return {ev,sc:[f.gh,f.ga]};};
+window._cbk=(f,md)=>{const q=f.h+'-'+f.a,c=S.cbk&&S.cbk.k===S.year+'|'+md?S.cbk:null;if(c&&c.l.includes(q))return true;
+  if(c&&c.n&&c.n.includes(q)||f.h===S.club||f.a===S.club||f.pn||(DB.clubs[f.h]||{}).league===S.league&&(DB.clubs[f.a]||{}).league===S.league)return false;
+  return f.gh>0&&f.ga>0&&back(order(f,md));};
 /* ---- the main sponsor: one season, three seasons, or money for the title ---- */
 const mln=v=>money(v),part={one:[1,0,0],three:[.45,.45,0],win:[.3,0,1.6]},cut=(e,k)=>part[k].map(q=>q?Math.max(1,Math.round(e.sum*q)):0);
 window._spText=(k,e)=>{const p=cut(e,k);return k==='one'?'1 season ('+mln(p[0])+')':k==='three'?'3 seasons, each ('+mln(p[0])+')':mln(p[0])+', title bonus (+'+mln(p[2])+')';};
@@ -18246,8 +18250,8 @@ html body .ndx-b:hover{background:#15803d!important}html body .ndx-b.on{backgrou
     const real=id=>!P(id).regen&&!(id>=64e7&&id<65e7)&&!/-03-15$/.test(P(id).dob||''); /* no invented squad fillers */
     const all=Object.keys(DB.players).map(Number).filter(id=>{const c=pClub(id);return real(id)&&c!==S.club&&c!==-1&&pAge(id)<=27;}),used=new Set(),out=[],bud=S.budget;
     /* first better right now, then a successor who grows past him, then a young deputy */
-    const T=[(n,o,p)=>o>=n.r+2,(n,o,p)=>o>=n.r,(n,o,p)=>o>=n.r-3];
-    for(const [lo,hi] of [[20,25],[18,27]])for(const t of T)for(const n of needs()){
+    const T=[(n,o,p)=>o>=n.r+2,(n,o,p)=>o>=n.r,(n,o,p)=>o>=n.r-3,(n,o,p)=>o>=n.r-7&&p>=n.r+2];
+    for(const [lo,hi] of [[18,25]])for(const t of T)for(const n of needs()){
       if(out.length>=3)break;if(out.some(x=>x[0].q===n.q))continue;
       n.old=n.id!=null&&pAge(n.id)>=31;
       const l=all.filter(id=>P(id).pos===n.q&&!used.has(id)&&pAge(id)>=lo&&pAge(id)<=hi&&(pOvr(id)>=n.r||pPot(id)>n.r)&&t(n,pOvr(id),pPot(id))&&pValue(id)<=bud)
