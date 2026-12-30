@@ -7765,6 +7765,14 @@ function cupWon(C){
   const kind = C === S.euro ? 'ucl' : C === S.uel ? 'uel' : C === S.uecl ? 'uecl' : C === S.scup ? 'scup' : C === S.lcup ? 'lcup' : 'cup';
   return '<div class="cupwon">' + (window._realCup ? window._realCup(C.type === 'ucl' ? kind : null, C.name, 64) || trophySvg(kind, 50) : trophySvg(kind, 50)) + clubCrest(C.winner, 'lg') + '<div><small>Winner</small><b>' + esc(cname(C.winner)) + '</b></div>' + (typeof C.winner === 'number' && coachOf(C.winner) ? '<div class="cwc">' + coachFace(C.winner) + '<span><small>Coach</small><b>' + esc(coachOf(C.winner)) + '</b></span></div>' : '') + (trophyCash(C) ? '<div class="cwp"><small>Prize money</small><b>' + money(trophyCash(C)) + '</b></div>' : '') + '</div>';
 }
+/* a club before the match: emblem, name, coach and the eleven in its shape */
+function miTeam(side, key, k){
+  const pos = formPos(side.form), sh = mtShape(pos), n = pos.length, tx = lum(k.c1) > .55 ? '#10161f' : '#fff', gk = k.gk;
+  const L = sh.map((q, i) => [q.y, q.d, i]), ys = L.map(q => q[1]), lo = Math.min(...ys), hi = Math.max(...ys);
+  const g = L.map(q => { const id = side.xi[q[2]], own = pos[q[2]] === 'GK', c = own ? gk : k.c1, t = own ? (lum(gk) > .55 ? '#10161f' : '#fff') : tx, x = 10 + q[0] * 100, y = 14 + (1 - (q[1] - lo) / Math.max(.01, hi - lo)) * 102;
+    return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="9" fill="' + c + '" stroke="' + (own ? '#fff' : k.c2 === k.c1 ? '#fff' : k.c2) + '" stroke-width="1.8"/><text x="' + x.toFixed(1) + '" y="' + (y + 3.6).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Roboto,Arial,sans-serif" fill="' + t + '">' + (id != null ? shirtNo(id) || '' : '') + '</text>'; }).join('');
+  return '<div class="mi-team">' + clubCrest(key, 'lg') + '<b>' + esc(cname(key)) + '</b><span>' + esc(coachOf(key) || '') + '</span><em>' + esc(side.form) + '</em><svg class="mi-form" viewBox="0 0 120 132" aria-hidden="true"><rect x="1" y="1" width="118" height="130" rx="8" fill="#17633b" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/><path d="M1 34h118M1 66h118M1 98h118" stroke="#fff" stroke-opacity=".05" stroke-width="16"/><path d="M30 131v-20h60v20M46 131v-8h28v8M36 1a24 18 0 0 0 48 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>' + g + '</svg></div>';
+}
 function liveStart(){
   mtStop();
   const it = LIVE.items[LIVE.i], r = it.res;
@@ -7775,10 +7783,8 @@ function liveStart(){
   const team = (key, s) => '<div class="mt-t ' + (s ? 'a' : 'h') + '">' + clubCrest(key, 'md') + '<div class="mtn"><b>' + esc(cname(key)) + '</b><small>' + (coachOf(key) ? esc(coachOf(key)) : '&nbsp;') + '</small></div></div>';
   const kt = (key, aw) => { if (typeof key !== 'number') return ''; const k = kitOf(key, aw); return '<span class="kdots"><i style="background:' + k.c1 + '"></i><i style="background:' + k.c2 + '"></i></span>'; };
   const intro = '<div class="mt-intro">' + compArt(it.comp) + '<div class="mi-comp">' + esc(it.comp) + (it.md ? ' \u00B7 ' + esc(mdDateText(it.md)) : '') + '</div>' +
-    '<div class="mi-team">' + clubCrest(r.H.key, 'lg') + '<b>' + esc(cname(r.H.key)) + '</b><span>' + esc(coachOf(r.H.key) || '\u2014') + '</span><em>' + esc(r.H.form) + '</em>' + kt(r.H.key, false) + '</div>' +
-    '<div class="mi-vs">VS</div>' +
-    '<div class="mi-team">' + clubCrest(r.A.key, 'lg') + '<b>' + esc(cname(r.A.key)) + '</b><span>' + esc(coachOf(r.A.key) || '\u2014') + '</span><em>' + esc(r.A.form) + '</em>' + kt(r.A.key, awayKit && !!KITSIDE[r.A.key]) + '</div>' +
-    '<div class="mi-act"><button class="btn primary lg" data-ic="1" data-a="liveGo">Kick off</button><button class="btn ghost" data-ic="1" data-a="liveSkip">Skip match</button></div></div>';
+    '<div class="mi-two">' + miTeam(r.H, r.H.key, mtKits(r)[0]) + '<div class="mi-vs">VS</div>' + miTeam(r.A, r.A.key, mtKits(r)[1]) + '</div>' +
+    '<div class="mi-act"><button class="btn primary lg" data-ic="1" data-a="liveGo">Kick off</button><button class="btn mi-skip" data-ic="1" data-a="liveSkip">Skip match</button></div></div>';
   $('#liveBody').innerHTML = '<div class="mt">' +
     '<div class="mt-top" style="--hc:' + keyColor(r.H.key) + ';--ac:' + keyColor(r.A.key) + '">' + team(r.H.key, 0) + '<div class="mt-mid">' + mxLeft(it) + '<div class="mq-c"><div class="mt-score" id="lvScore">0-0</div><div class="mt-clock" id="lvClock">0\u2032</div></div>' + mxRight(it) + '</div>' + team(r.A.key, 1) + '</div>' +
     '<div class="mt-prog"><i id="lvBar"></i></div><div class="mt-pk" id="lvPk"></div>' +
@@ -12352,7 +12358,7 @@ setInterval(()=>{
   /* 2. матч начинается сам через 2 секунды, без кнопки Kick off */
   if(!MTS.go&&!MTS.over&&document.querySelector('.mt-intro')){
     if(intro!==MTS){intro=MTS;since=now;}
-    else if(now-since>2000){ACT.liveGo();moved=now;}
+    else if(now-since>4500){ACT.liveGo();moved=now;}
     return;
   }
   /* 3. минута стоит всё время, пока идёт гол, пенальти или травма: это не зависание.
@@ -14784,6 +14790,17 @@ html body .sx-top>.btn{align-self:center;margin:10px 14px!important;height:48px;
 .tots .pi{display:grid;gap:6px;min-width:0;justify-items:start}.tots .pi>b{max-width:100%;font:700 16px/1.15 var(--body);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tots .pc{display:flex;align-items:center;gap:8px}.tots .pc .crest{width:24px!important;height:24px!important;flex:none}.tots .pc small{font:600 13px/1 var(--body);color:#d5eadd}
 .tots .iks{gap:4px 10px;justify-content:flex-start}.tots .ik{gap:4px}.tots .ik b{font-size:15px!important;color:#fff}.tots .ik i{font-size:14px}.tots .ik svg{width:15px!important;height:15px!important}.tots .rtg{padding:3px 7px 3px 5px;font-size:13.5px}.tots .rtg svg{width:12px!important;height:12px!important}
 @media(max-width:1000px){.tots{padding:18px 8px 16px;gap:18px}.tots .pr.n2,.tots .pr.n3{padding:0}.tots .pm{grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px}.tots .pm .av{width:58px!important;height:58px!important}.tots .pi{justify-items:center;gap:4px;width:100%}.tots .pi>b{font-size:12.5px;text-align:center}.tots .pc{gap:4px}.tots .pc small{display:none}.tots .co1 .pc small{display:inline;font-size:11.5px}.tots .pc .crest{width:18px!important;height:18px!important}.tots .rtg{padding:2px 5px 2px 4px;font-size:12px}.tots .iks{justify-content:center;gap:2px 6px}.tots .ik{gap:3px}.tots .ik b{font-size:12.5px!important}.tots .ik i{font-size:11.5px}.tots .ik svg{width:12px!important;height:12px!important}}
+html body .mt-intro{justify-content:center!important;gap:clamp(8px,1.8vh,18px)!important;background:linear-gradient(180deg,rgba(5,16,13,.95),rgba(5,16,13,.98))!important;border-radius:inherit}
+.mt-intro .mi-comp{font-size:15px!important;text-transform:none!important;letter-spacing:0!important;opacity:1!important;font-weight:600!important;color:#cfe3d8}
+.mi-two{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;justify-items:center;gap:clamp(6px,3vw,48px);width:min(620px,100%)}
+.mi-two .mi-team{gap:6px!important;min-width:0;max-width:100%}.mi-two .mi-team .crest.lg{width:clamp(48px,11vh,84px)!important;height:clamp(48px,11vh,84px)!important}
+.mi-two .mi-team b{max-width:100%;font:700 21px/1.15 var(--body)!important;color:#fff}.mi-two .mi-team span:not(.crest){font:500 14.5px/1.2 var(--body)!important;color:#c3d6cc;opacity:1!important}.mi-two .mi-team em{margin-top:2px;padding:5px 13px!important;font:700 15px/1 var(--body)!important;background:#1d64f2!important;color:#fff}
+.mi-two .mi-vs{align-self:start;margin-top:clamp(12px,3.4vh,28px);font:800 26px/1 var(--display,var(--body))!important;opacity:.75}
+.mi-form{display:block;width:auto!important;height:clamp(130px,29vh,236px)!important;max-width:100%;margin:4px 0 0!important;stroke:none}
+html body .mt-intro .mi-act{display:grid!important;grid-template-columns:repeat(2,minmax(0,190px));justify-content:center;gap:12px!important;width:100%;margin:0!important}
+html body .mt-intro .mi-act .btn{width:100%!important;height:54px!important;min-height:0!important;margin:0!important;padding:0 12px!important;border-radius:12px!important;font:700 17px/1 var(--body)!important;justify-content:center}
+html body .mt-intro .mi-act .mi-skip{border:0!important;background:#fff!important;color:#10202b!important;opacity:1!important}html body .mt-intro .mi-act .mi-skip:hover{background:#dfe9ee!important}html body .mt-intro .mi-act .mi-skip svg{color:#10202b!important;stroke:currentColor;width:20px;height:20px}
+@media(max-width:700px){.mi-two .mi-team b{font-size:17px!important}.mi-two .mi-team span:not(.crest){font-size:13px!important}.mi-two .mi-vs{font-size:19px!important}.mi-form{height:clamp(120px,21vh,180px)!important}.mt-intro .mi-comp{font-size:13.5px!important}}
 .sx-x{border:1px solid var(--stroke);border-radius:14px;background:var(--surface);overflow:hidden}
 .sx-r{display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1.1fr));align-items:center;min-height:62px;border-top:1px solid var(--stroke)}
 .sx-r.hd{min-height:40px;border:0;background:var(--surface-2);font:600 13.5px/1 var(--body);color:var(--muted)}.sx-r>*{min-width:0;padding:8px 14px}
