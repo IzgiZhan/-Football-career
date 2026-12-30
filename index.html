@@ -1660,10 +1660,16 @@ const randi = (a, b) => Math.floor(a + R() * (b - a + 1));
 const pick = a => a[Math.floor(R() * a.length)];
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function hash(s){ let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+const GSH = {ST:30, W:20, AM:42, M:7.5, DM:3.6, CB:7.4, FB:6.6}, GCAT = {ST:'ST', CF:'ST', LW:'W', RW:'W', CAM:'AM', CM:'M', LM:'M', RM:'M', CDM:'DM', CB:'CB', LB:'FB', RB:'FB', LWB:'FB', RWB:'FB'}, GGR = {ST:'A', W:'A', AM:'M', M:'M', DM:'M', CB:'D', FB:'D'}, GKG = .13;
+/* the share of goals of each man: first by the place he plays, then by how good he is among the men of that place */
 function goalW(ids, mult){
-  const SH = {ATT:60, MID:30, DEF:10}, sum = {};
-  const w = ids.map(id => { const g = grp(id), ps = (P(id) || {}).pos, v = SH[g] ? (ps === 'ST' ? 1.1 : ps === 'CAM' ? 1.4 : ps === 'CDM' ? .6 : 1) * Math.pow(Math.max(2, (pOvr(id) || 60) - 50), 3) * (mult ? mult(id) : 1) : 0; sum[g] = (sum[g] || 0) + v; return v; });
-  return ids.map((id, i) => w[i] ? SH[grp(id)] * w[i] / sum[grp(id)] : 0);
+  const cat = ids.map(id => GCAT[(P(id) || {}).pos] || ''), qu = ids.map(id => Math.max(2, (pOvr(id) || 60) - 50)), pw = ids.length > 14 ? 6 : 3, sum = {}, best = {}, br = {}, full = {ST:50, W:50, AM:35, M:35, DM:35, CB:14, FB:14}, grs = {};
+  let all = 0, n = 0;
+  ids.forEach((id, i) => { const c = cat[i]; if (!c) return; const v = Math.pow(qu[i], pw); sum[c] = (sum[c] || 0) + v; best[c] = Math.max(best[c] || 0, qu[i]); br[c] = (br[c] || 0) + v * (mult ? mult(id) : 1); });
+  const top = qu.slice().sort((a, b) => b - a).slice(0, 11); all = top.reduce((a, b) => a + b, 0) / Math.max(1, top.length); void n;
+  Object.keys(sum).forEach(c => { grs[GGR[c]] = (grs[GGR[c]] || 0) + GSH[c]; });
+  const share = {}; Object.keys(sum).forEach(c => { share[c] = full[c] * GSH[c] / grs[GGR[c]] * Math.pow(best[c] / all, 1.7) * (br[c] / sum[c]); });
+  return ids.map((id, i) => cat[i] ? share[cat[i]] * Math.pow(qu[i], pw) * (mult ? mult(id) : 1) / br[cat[i]] : 0);
 }
 function goalPickId(ids){ const w = goalW(ids); let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < ids.length - 1) i++; return ids[i]; }
 function wpick(items, wfn){
@@ -3463,7 +3469,7 @@ function simMatch(H, A, o){
     if (e.pen) { Object.assign(e, penInfo()); return; }
     if (e.how) return;
     const mf = on[s].find(x => x.id === e.pid);
-    if (mf && mf.g === 'MID' && !e.og && R() < 0.65) { const f = fwdFor(s); if (f) { e.pid = f.id; e.aid = mf.id; } }
+    if (0) { const f = fwdFor(s); if (f) { e.pid = f.id; e.aid = mf.id; } }
     { const AP = {RW:5, LW:5, CAM:5, LM:4.5, RM:4.5, CM:3, LWB:2.6, RWB:2.6, LB:2.2, RB:2.2, ST:2.4, CF:2.6, CDM:1.4, CB:.4}, pool = on[s].filter(x => x.id !== e.pid && x.g !== 'GK'), a = R() < 0.74 && wpick(pool, x => q(x.id) * (AP[(P(x.id) || {}).pos] || 1)); e.aid = a ? a.id : null; }
     const scorer = on[s].find(x => x.id === e.pid), def = scorer && scorer.g === 'DEF';
     const list = e.aid != null
@@ -3479,17 +3485,18 @@ function simMatch(H, A, o){
     return out.length > 1 && R() < 0.1 ? out[1] : out[0];
   }
   /* чтобы один бомбардир не улетал от всех: чем выше его темп в лиге (после 0.8 гола за матч), тем реже он забивает */
-  const scoreBrake = id => { const a = typeof S !== 'undefined' && S && S.st && S.st.L && S.st.L[id]; if (!a || a[0] < 2) return 1; const rate = a[1] / a[0]; return rate > 0.45 ? Math.max(0.07, 1 - (rate - 0.45) * 2.3) : 1; };
+  const scoreBrake = id => { const a = typeof S !== 'undefined' && S && S.st && S.st.L && S.st.L[id]; if (!a || a[0] < 2) return 1; const rate = a[1] / a[0]; return rate > 0.62 ? Math.max(0.1, 1 - (rate - 0.62) * 2.2) : 1; };
   function goalPick(s, m){
     const pen = R() < 0.08 / 1.5;
+    const tk = k => { const id = roleMan(k, on[s].filter(x => x.g !== 'GK').map(x => x.id)); return on[s].find(x => x.id === id); };
     const gw = goalW(on[s].map(x => x.id), scoreBrake);
+    if (m >= 88 && sc[s] <= sc[1 - s] && R() < GKG) { const k = on[s].find(x => x.g === 'GK'), t = tk('ck') || tk('fk'); if (k && t && t.id !== k.id) { ev.push({m, t:'goal', s, pid:k.id, aid:t.id, how:'corner'}); return; } }
     const sc0 = wpick(on[s], x => pen ? (x.g === 'ATT' ? 6 : x.g === 'MID' ? 4 : x.g === 'DEF' ? 0.04 : 0) * Math.pow(q(x.id), 2.5) : gw[on[s].indexOf(x)]); if (!sc0) return;
     sc[s]++;
     let aid = null;
-    const tk = k => { const id = roleMan(k, on[s].map(x => x.id)); return on[s].find(x => x.id === id); };
     if (pen) { ev.push({m, t:'goal', s, pid:(penMan(s) || sc0).id, aid:null, pen:1}); return; }
     if (!pen && R() < 0.035 && tk('fk')) { ev.push({m, t:'goal', s, pid:tk('fk').id, aid:null, how:'fk'}); return; }
-    if (!pen && R() < 0.11 && tk('ck') && tk('ck').id !== sc0.id) { ev.push({m, t:'goal', s, pid:sc0.id, aid:tk('ck').id, how:'corner'}); return; }
+    if (!pen && R() < (sc0.g === 'DEF' ? ((P(sc0.id) || {}).pos === 'CB' ? .6 : .15) : .07) && tk('ck') && tk('ck').id !== sc0.id) { ev.push({m, t:'goal', s, pid:sc0.id, aid:tk('ck').id, how:'corner'}); return; }
     if (R() < 0.62) { // assists: 50% midfielders, 30% forwards, 20% defenders
       const pool = on[s].filter(x => x.id !== sc0.id), r0 = R(), gname = r0 < 0.5 ? 'MID' : r0 < 0.8 ? 'ATT' : 'DEF';
       let cand = pool.filter(x => x.g === gname); if (!cand.length) cand = pool.filter(x => x.g !== 'GK');
@@ -5827,8 +5834,8 @@ function worldScorers(code, limit){
     const ps = byClub[row.id] || []; if (!ps.length) return;
     const gw = goalW(ps.map(p => p.id));
     const aw = ps.map(p => (PF[p.pos] || 1) * Math.pow(Math.max(1, p.ovr - 45) / 40, 2));
-    const gt = gw.reduce((x, y) => x + y, 0), at = aw.reduce((x, y) => x + y, 0), gs = gw.slice().sort((x, y) => y - x), g1 = gs[0], g2 = gs[1];
-    ps.forEach((p, i) => { const r = rngSeed('SC' + worldKey(code) + '|' + p.id), g = Math.round(row.gf * 1.15 * (gw[i] / gt) * (gw[i] === g1 ? (POS[p.pos] === 'ATT' ? 1.6 : .9) : gw[i] === g2 ? 1.2 : .78) * (0.75 + 0.5 * r() + (p.ovr >= 80 && rngSeed('HOT' + worldKey(code) + '|' + p.id)() < .3 ? 5 / (4 + (row.p || 0)) : 0))), a = Math.round(row.gf * 0.75 * (aw[i] / at) * (0.7 + 0.6 * r())); if (g + a > 0) out.push({id:p.id, club:row.id, g, a}); });
+    const gt = gw.reduce((x, y) => x + y, 0), at = aw.reduce((x, y) => x + y, 0), pk1 = ps.reduce((b, p, i) => POS[p.pos] === 'ATT' && (b < 0 || p.ovr > ps[b].ovr) ? i : b, -1);
+    ps.forEach((p, i) => { const r = rngSeed('SC' + worldKey(code) + '|' + p.id), g = Math.round(row.gf * Math.min(.34, gw[i] / gt + (i === pk1 ? .035 : 0))  *  (0.75 + 0.5 * r() + (p.ovr >= 80 && rngSeed('HOT' + worldKey(code) + '|' + p.id)() < .3 ? 5 / (4 + (row.p || 0)) : 0))), a = Math.round(row.gf * 0.75 * (aw[i] / at) * (0.7 + 0.6 * r())); if (g + a > 0) out.push({id:p.id, club:row.id, g, a}); });
   });
   return out.sort((x, y) => y.g - x.g || (y.g + y.a) - (x.g + x.a)).slice(0, limit || 10);
 }
@@ -6565,6 +6572,7 @@ function* mtGAttack(mt, s, shooter, assister, pref){
     yield 0.3; for (let i = 0; i < 25 && Math.hypot(shooter.x - shooter.go.x, shooter.y - shooter.go.y) > 16; i++) yield 0.15; mtBallTo(mt, shooter.go.x, goalV - dir * 22, 1.1, 4, shooter); yield 1.5;
   } else { // corner
     const tk = [mtRole(mt, s, 'ck', mtOn(mt, s).filter(p => !p.gk && p.state === 'on' && !p.lie && p !== shooter)), assister, mid].concat(spare).find(p => p && p !== shooter) || shooter, cx = R() < 0.5 ? 1.2 : MT_W - 1.2;
+    if (shooter.gk) { shooter.go = mtG(MT_W / 2, goalV - dir * 13); mtBanner(mt, 'THE KEEPER GOES UP!', 'warn'); yield .6; }
     /* first win the corner: an attack down that side, a defender blocks it behind the goal line */
     const side = cx < MT_W / 2 ? -1 : 1;
     const wing = [mid].concat(spare).find(p => p && p !== tk && p !== shooter) || shooter;
@@ -14208,6 +14216,17 @@ html body #onl #lbcopy.ok{background:#16a34a!important}
 #sit .netclk i{position:absolute;inset:0;border-radius:3px;background:#22c55e;transform-origin:left;transition:transform 1s linear}
 </style>
 <script id="crest-fit">
+(function(){
+  var t=0,look=function(){t=0;document.querySelectorAll('.crest>img').forEach(function(m){
+    if(m.complete||m.dataset.w)return;var r=m.getBoundingClientRect();if(!r.width||r.bottom<-50||r.top>innerHeight+50)return;
+    m.dataset.w=1;var b=m.parentNode;b.classList.add('noimg');m.loading='eager';m.style.display='none';
+    m.addEventListener('load',function(){m.style.display='';if(m.parentNode)m.parentNode.classList.remove('noimg');});
+    setTimeout(function(){if(!m.complete&&m.isConnected&&!m.dataset.n)crestErr(m);},7000);});};
+  new MutationObserver(function(){if(!t)t=setTimeout(look,1200);}).observe(document.body,{childList:true,subtree:true});
+  var had=new Set(),q=[],run=0,keep=[];
+  var next=function(){while(run<3&&q.length){run++;(function(u,n){var im=new Image(),end=function(ok){run--;if(!ok&&n<3)q.push([u,n+1]);next();};im.onload=function(){end(1);};im.onerror=function(){setTimeout(function(){end(0);},1500);};im.src=u;keep.push(im);})(q[0][0],q.shift()[1]);}};
+  setInterval(function(){try{if(!S||UI.screen!=='career')return;[S.uecl,S.uel,S.euro].forEach(function(C){(C&&C.teams||[]).forEach(function(i){var c=DB.clubs[i];if(c&&c.crest&&!had.has(c.crest)){had.add(c.crest);q.push([c.crest,0]);}});});next();}catch(e){}},2500);
+})();
 /* Keeps a club emblem fully inside its card: if an edge cuts it, shift it back in. */
 (function(){
   var PAD=6, queued=false;
