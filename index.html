@@ -18251,7 +18251,7 @@ html body .ndx-b:hover{background:#15803d!important}html body .ndx-b.on{backgrou
     const all=Object.keys(DB.players).map(Number).filter(id=>{const c=pClub(id);return real(id)&&c!==S.club&&c!==-1&&pAge(id)<=27;}),used=new Set(),out=[],bud=S.budget;
     /* first better right now, then a successor who grows past him, then a young deputy */
     const T=[(n,o,p)=>o>=n.r+2,(n,o,p)=>o>=n.r,(n,o,p)=>o>=n.r-3,(n,o,p)=>o>=n.r-7&&p>=n.r+2];
-    for(const [lo,hi] of [[18,25]])for(const t of T)for(const n of needs()){
+    for(const [lo,hi] of [[18,25],[26,27]])for(const t of T)for(const n of needs()){
       if(out.length>=3)break;if(out.some(x=>x[0].q===n.q))continue;
       n.old=n.id!=null&&pAge(n.id)>=31;
       const l=all.filter(id=>P(id).pos===n.q&&!used.has(id)&&pAge(id)>=lo&&pAge(id)<=hi&&(pOvr(id)>=n.r||pPot(id)>n.r)&&t(n,pOvr(id),pPot(id))&&pValue(id)<=bud)
