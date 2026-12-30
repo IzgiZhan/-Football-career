@@ -5108,7 +5108,7 @@ function headPart(id){
     '<ellipse cx="' + (32 - ex) + '" cy="' + ey + '" rx="2" ry="1.1" fill="#fff"/><ellipse cx="' + (32 + ex) + '" cy="' + ey + '" rx="2" ry="1.1" fill="#fff"/><circle cx="' + (32 - ex) + '" cy="' + ey + '" r="1" fill="' + ic1 + '"/><circle cx="' + (32 + ex) + '" cy="' + ey + '" r="1" fill="' + ic1 + '"/>' +
     '<path d="M32 ' + (ey + 0.6) + ' L' + (31.2 - (nl - 3.6) * 0.05) + ' ' + (ey + nl) + ' Q32 ' + (ey + nl + 0.8) + ' 32.8 ' + (ey + nl) + '" fill="none" stroke="' + sd2 + '" stroke-width=".85" stroke-linejoin="round" stroke-linecap="round"/><path d="M' + (32 - mw / 2) + ' 26.4 Q32 ' + (L.beard === 2 ? 28 : 27.2) + ' ' + (32 + mw / 2) + ' 26.4" fill="none" stroke="' + (L.beard ? shade(sk, 0.55) : sd2) + '" stroke-width="1.1" stroke-linecap="round"/>';
 }
-const NUMPREF = {GK:[1,13,12,25,40], RB:[2,12,22,16,27], CB:[4,5,15,23,3,14,24,33], LB:[3,12,19,22,15,18], CDM:[6,5,14,16,18,28], CM:[8,6,10,14,16,20,26], CAM:[10,8,7,11,21,17,26], LM:[11,7,17,20], RM:[7,11,17,21], LW:[11,7,10,17,19,29], RW:[7,11,10,17,19,21,25], ST:[9,10,11,19,20,29,18]};
+const NUMPREF = {GK:[1,13,12,25,40], RB:[2,4,5,12,22,16,27], CB:[4,5,3,6,2,15,23,14,24,33], LB:[3,4,5,12,19,22,15,18], CDM:[6,5,14,16,18,28], CM:[8,6,10,14,16,20,26], CAM:[10,8,7,11,21,17,26], LM:[11,7,17,20], RM:[7,11,17,21], LW:[11,7,10,17,19,29], RW:[7,11,10,17,19,21,25], ST:[9,10,11,19,20,29,18]};
 const _nums = {};
 /* Real shirt numbers: read from each club's current squad on Wikipedia, kept in this browser for 14 days. */
 let NUMS = null; const _realBusy = {}, _realQ = []; let _realRun = 0, _realT = null;
@@ -5261,7 +5261,7 @@ function shirtNo(id){
       if (m[i]) return;
       const was = own(i) ? 0 : starNo(i) || num27(P(i).club, i) || realNo(i) || P(i).shirt;
       let n = was && was > 1 && was <= 11 && P(i).pos !== 'GK' && !used.has(was) ? was : (NUMPREF[P(i).pos] || []).find(v => !used.has(v));
-      if (n == null) { n = 2; while (used.has(n)) n++; }
+      if (n == null) { const g = grp(i); n = ({ATT:[9,7,11,10,17,19,20,21,14,18,22,16,23,24,27,29,30,28,26,77,99], MID:[8,6,10,14,16,18,20,21,22,17,23,24,25,26,27,28,30,77], DEF:[2,3,4,5,12,15,13,16,22,23,24,21,25,26,27,31,32,33,34], GK:[1,13,12,25,30,31,40,26,33]}[g] || []).find(v => !used.has(v)); if (n == null) { n = 34; while (used.has(n)) n++; } }
       give(i, n); if (m[i]) nn[i] = [c, m[i]];
     });
     _nums[key] = m;
@@ -7754,7 +7754,7 @@ function mtFrame(ts){
   mtDraw(mt);
 }
 function mtStop(){ const mt = MTS; if (!mt) return; mtAudioStop(); mt.dead = true; cancelAnimationFrame(mt.raf); MTS = null; window.removeEventListener('resize', mtResize); }
-function mtFinishNow(){ if (!LIVE) return; mtStop(); liveFinish(); }
+function mtFinishNow(){ if (!LIVE) return; LIVE.pre = -1; mtStop(); liveFinish(); }
 function mtInit(r, it){
   mtStop();
   const mt = mtSetup(r); MTS = mt; mt.cv = $('#lvCv');
@@ -7803,11 +7803,11 @@ function miTeam(side, key, k){
   const pos = formPos(side.form), sh = mtShape(pos), n = pos.length, tx = lum(k.c1) > .55 ? '#10161f' : '#fff', gk = k.gk;
   const L = sh.map((q, i) => [q.y, q.d, i]), ys = L.map(q => q[1]), lo = Math.min(...ys), hi = Math.max(...ys);
   const g = L.map(q => { const id = side.xi[q[2]], own = pos[q[2]] === 'GK', c = own ? gk : k.c1, t = own ? (lum(gk) > .55 ? '#10161f' : '#fff') : tx, x = 10 + q[0] * 100, y = 14 + (1 - (q[1] - lo) / Math.max(.01, hi - lo)) * 102;
-    return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="9" fill="' + c + '" stroke="' + (own ? '#fff' : k.c2 === k.c1 ? '#fff' : k.c2) + '" stroke-width="1.8"/><text x="' + x.toFixed(1) + '" y="' + (y + 3.6).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + t + '"></text>'; }).join('');
-  return '<div class="mi-team">' + clubCrest(key, 'lg') + '<b>' + esc(cname(key)) + '</b><div class="mi-co">' + (coachOf(key) ? coachFace(key) : '') + '<span>' + esc(coachOf(key) || '') + '</span></div><em>' + esc(side.form) + '</em><svg class="mi-form" viewBox="0 0 120 132" aria-hidden="true">' + g + '</svg></div>';
+    return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="9" fill="' + c + '" stroke="' + (own ? '#fff' : k.c2 === k.c1 ? '#fff' : k.c2) + '" stroke-width="1.8"/><text x="' + x.toFixed(1) + '" y="' + (y + 3.6).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Roboto,Arial,sans-serif" fill="' + t + '">' + (id != null ? shirtNo(id) || '' : '') + '</text>'; }).join('');
+  return '<div class="mi-team">' + clubCrest(key, 'lg') + '<b>' + esc(cname(key)) + '</b><div class="mi-co">' + (coachOf(key) ? coachFace(key) : '') + '<span>' + esc(coachOf(key) || '') + '</span></div><em>' + esc(side.form) + '</em></div>';
 }
 function liveStart(){
-  mtStop();
+  mtStop(); LIVE.pre = LIVE.i;
   const it = LIVE.items[LIVE.i], r = it.res;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!r || !r.ev || !r.H || !r.A || !r.H.xi || !r.H.form || !r.A.form) { liveStartPlain(); return; }
@@ -7895,6 +7895,7 @@ function liveCupCards(C, pl){
   return h;
 }
 function liveFinish(){
+  if (LIVE) LIVE.pre = -1;
   if (!LIVE) return; mtStop(); clearInterval(LIVE.timer); LIVE.timer = null; hideGoal();
   const it = LIVE.items[LIVE.i], r = it.res;
   { const sc0 = $('#lvScore'); if (sc0) sc0.textContent = r.sc[0] + '-' + r.sc[1]; const ct = $('#lvCtl'); if (ct) ct.style.display = 'none'; const intro = document.querySelector('.mt-intro'); if (intro) intro.remove(); document.querySelectorAll('.mt-goal,.mt-cine,.mt-cb').forEach(x => x.remove()); const bn = $('#lvBn'); if (bn) bn.style.display = 'none'; ['lvTick', 'lvBench', 'lvForms'].forEach(id => { const x = $('#' + id); if (x) x.remove(); }); const pk = $('#lvPk'); if (pk && !r.pens) pk.style.display = 'none'; const sq = document.querySelector('.sqwrap'); if (sq) sq.remove(); }
@@ -8124,7 +8125,7 @@ const ACT = {
   liveFast(){ LIVE.speed = LIVE.speed === 1 ? 2 : LIVE.speed === 2 ? 4 : 1; const b = $('#lvSpd'); if (b) b.textContent = '\u00D7' + LIVE.speed; },
   liveSkip(){ mtStop(); liveFinish(); },
   liveMute(d, el){ mtAudioMute(!MTA.muted); el.innerHTML = sqIc(MTA.muted ? 'mute' : 'sound'); },
-  liveGo(){ if (MTS && !MTS.go) { mtAudioInit(); mtSfx('whistle'); MTS.go = true; const i = document.querySelector('.mt-intro'); if (i) i.remove(); } },
+  liveGo(){ if (LIVE) LIVE.pre = -1; if (MTS && !MTS.go) { mtAudioInit(); mtSfx('whistle'); MTS.go = true; const i = document.querySelector('.mt-intro'); if (i) i.remove(); } },
   livePause(d, el){ LIVE.paused = !LIVE.paused; el.innerHTML = sqIc(LIVE.paused ? 'play' : 'pause'); try { if (MTA.ctx) LIVE.paused ? MTA.ctx.suspend() : MTA.ctx.resume(); } catch (e) {} },
   liveNext(){
     if (LIVE.i < LIVE.items.length - 1) { LIVE.i++; liveStart(); return; }
@@ -15413,7 +15414,7 @@ html body #live#live .mt-intro{background:#0b2733!important}
 html body #live#live .mt-clock#lvClock{display:flex;align-items:center;justify-content:center;gap:8px;font:800 17px/20px var(--body)!important;letter-spacing:0;font-variant-numeric:tabular-nums}#lvClock.addn .addm{animation:addp .5s linear infinite alternate}@keyframes addp{to{background:#ff6b85}}
 .sqwrap:has(.mt-intro) #lvCv{display:none!important}
 .sqwrap:has(.mt-intro){grid-template-columns:minmax(0,1fr)!important;position:relative}.sqwrap:has(.mt-intro) .sqfeed{display:none!important}
-.mi-co{display:flex;align-items:center;gap:10px;margin:2px 0 4px}.mi-co .av{width:52px!important;height:52px!important;margin:0!important;flex:none}.mi-two .mi-team .mi-co span:not(.av){font:600 16px/1.2 var(--body)!important;color:#fff}
+html body .mt-intro .mi-act{margin-top:22px!important}.mi-co{display:flex;align-items:center;gap:12px;margin:10px 0 12px}.mi-co .av{width:76px!important;height:76px!important;margin:0!important;flex:none}.mi-two .mi-team .mi-co span:not(.av){font:600 18px/1.2 var(--body)!important;color:#fff}
 #lvClock .addm{display:block;margin:0;padding:0 7px;border-radius:6px;background:#e11d48;color:#fff;font:inherit;font-style:normal}
 .pkr.lt.lt{left:1.5%;top:50%;transform:translateY(-50%)}.pkr.rt.rt{left:auto;right:1.5%;top:50%;transform:translateY(-50%)}
 .pkr{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:9;display:grid;gap:6px;width:max-content;max-width:94%;padding:10px 14px;box-sizing:border-box;border-radius:14px;background:#0b2733f2;color:#fff;box-shadow:0 8px 22px #0008;pointer-events:none}
@@ -17475,7 +17476,7 @@ headPart=function(id){const o=h.apply(this,arguments);if(typeof id==='string'&&i
 /* how a coach looks: from the score while a match is on and right after it; everywhere else he is calm */
 window._coachMood=function(cid){try{
   const say=(a,b)=>a>b?'happy':a===b?'neutral':b-a>=2?'angry':'sad';
-  if(typeof LIVE!=='undefined'&&LIVE){const r=LIVE.items[LIVE.i].res,done=document.querySelector('#lvBtns .btn')||typeof MTS==='undefined'||!MTS||MTS.over,sc=done?r.sc:LIVE.score||[0,0];
+  if(typeof LIVE!=='undefined'&&LIVE){if(LIVE.pre===LIVE.i)return 'neutral';const r=LIVE.items[LIVE.i].res,done=document.querySelector('#lvBtns .btn')||typeof MTS==='undefined'||!MTS||MTS.over,sc=done?r.sc:LIVE.score||[0,0];
     if(r.H.key===cid||r.A.key===cid){const h=r.H.key===cid;if(done&&r.pens)return say(r.pens[h?0:1],r.pens[h?1:0]);return say(sc[h?0:1],sc[h?1:0]);}}
   return 'neutral';
 }catch(e){return 'neutral';}};
