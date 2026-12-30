@@ -9951,7 +9951,7 @@ const ros=()=>(ROSTER[S.club]||[]).slice().sort((a,b)=>pOvr(b)-pOvr(a));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 /* effects: b money(M), m morale, r board, p reputation, f form, out matches, sell fee multiplier, buy price multiplier, g [chance, success, failure] */
 const EV=window._EV=[
-['buy','A club offers to sell you {T} (price about {V}).',[['Pay the full price',{buy:1.15,p:5,r:-3}],['Haggle hard',{g:[.5,{buy:.85,r:6},{m:-3,p:-3}]}],['Refuse',{r:3,m:-2}]]],
+['buy','A club offers to sell you {T} (price about {V}).',[['Pay the full price',{buy:1.15,p:5,r:-3}],['Haggle hard',{g:[.5,{buy:.75,r:6},{m:-3,p:-3}]}],['Refuse',{r:3,m:-2}]]],
 ['sell','A big bid arrives for your star {P}.',[['Sell',{sell:1.3,m:-10,p:-4,r:4}],['Demand much more',{g:[.35,{sell:1.8,r:8},{m:-6,p:-2}]}],['Reject',{m:6,r:-4}]]],
 ['time','{P} is unhappy with his playing time.',[['Promise a starting place',{m:4,g:[.6,{f:1},{m:-8}]}],['Explain he must fight for it',{g:[.5,{m:5,p:3},{m:-7}]}],['Fine him',{m:-9,r:4,fine:1}]]],
 ['row','{P} had a public quarrel with you.',[['Fine him',{m:-4,r:5,fine:2}],['Private talk',{g:[.6,{m:5},{m:-5,r:-4}]}],['Forgive him',{m:3,r:-6}]]],
@@ -10073,17 +10073,19 @@ function evTitle(e,ev){
   if(ev.k==='cap'){const [a,b]=capPair(ev);if(a!=null&&b!=null)return P(a).name+' and '+P(b).name+' are fighting over the captaincy.';}
   bid(ev); const name=P(ev.pid).name;
   if(sponsor(ev).brand)return sponText(ev);
-  if(ev.k==='buy'&&ev.tid!=null&&pClub(ev.tid)>0)return cname(pClub(ev.tid))+' are ready to sell '+P(ev.tid).name+', '+P(ev.tid).pos+', '+pAge(ev.tid)+', rating '+pOvr(ev.tid)+' (price about '+money(pValue(ev.tid))+').';
-  if(ev.to!=null&&ev.k==='late')return 'Deadline day: '+cname(ev.to)+' offer '+money(ev.fee)+' for '+name+'.';
-  if(ev.to!=null&&ev.k==='sell')return cname(ev.to)+' bid '+money(ev.fee)+' for your star '+name+'.';
+  if(ev.k==='buy'&&ev.tid!=null&&pClub(ev.tid)>0)return P(ev.tid).name+' is for sale.';
+  if(ev.to!=null&&ev.k==='late')return cname(ev.to)+' want '+name+' today.';
+  if(ev.to!=null&&ev.k==='sell')return cname(ev.to)+' want '+name+'.';
   return e[1].replace('{P}',name).replace('{T}',ev.tid!=null?P(ev.tid).name:'').replace('{V}',ev.tid!=null?money(pValue(ev.tid)):'');
 }
 /* деньги по ответу: полный контракт = вся сумма, короткий = 40% */
 function sponSum(x,ev){return x.b>0?(x.b>=12?ev.sum:Math.round(ev.sum*.4)):0;}
 /* what each answer is worth, written on the button */
 function fineSum(id,n){return Math.round(Math.max(.1,Math.min(1,pValue(id)*.005))*n*10)/10;}
+window._dealFee=(id,m)=>nice(pValue(id)*m);
 function evOpt(o,ev){
   let t=o[0].replace('{P}',P(ev.pid).name); const x=o[1];
+  if(ev.k==='buy'&&ev.tid!=null){const f=m=>window._dealFee(ev.tid,m);if(x.buy)t='Pay ('+money(f(x.buy))+')';else if(x.g)t='Haggle ('+money(f(x.g[1].buy))+')';return t;}
   if(x.fine)return t+' (+'+money(fineSum(ev.pid,x.fine))+' to budget)';
   if(x.sp)return window._spText(x.sp,sponsor(ev));
   if(sponsor(ev).brand){
@@ -11367,6 +11369,15 @@ const stripes = (y, a, b) => Array.from({length:8}, (_, i) => R_(i * 50, y, 50, 
     if (k === 'spon' || k === 'gspon' || k === 'board' || k === 'gboard' || k === 'loan') return bg + avaCoach(104, 96, 66, k === 'board' || k === 'loan' ? 'sad' : 'happy') + G(284, 100, 1.120, THING[k]());
     if (k === 'cap') { const l = pid != null && P(pid) ? [pid] : top.slice(0, 1); return bg + l.map(id => man(id, 200, 66, {band:1})).join(''); }
     if (!THING[k]) return bg + (pid != null && P(pid) ? man(pid, 200, 66, {m}) : badge(200, 100, 112));
+    const cell = (x, w, t, f, tx) => R_(x, 150, w, 28, f, 7) + T(x + w / 2, 170, t, 16, tx), who_ = () => cell(172, 64, esc(P(pid).pos || ''), '#0a1019', '#7dd3fc') + cell(242, 70, pAge(pid) + ' y.o.', '#0a1019', '#fff') + cell(318, 64, '', '#15803d', '#fff') + R_(328, 166, 4, 5, '#fff', 1) + R_(334, 162, 4, 9, '#fff', 1) + R_(340, 158, 4, 13, '#fff', 1) + T(361, 170, pOvr(pid), 16, '#fff');
+    const dv = S && S.mg && S.mg.ev && S.mg.ev.k === k && pid != null && P(pid) && (k === 'buy' || k === 'risk' ? S.mg.ev.tid === pid && pClub(pid) > 0 : (k === 'sell' || k === 'late') && S.mg.ev.to != null && S.mg.ev.pid === pid) ? S.mg.ev : null;
+    if (dv) {
+      const into = k === 'buy' || k === 'risk', from = into ? pClub(pid) : S.club, to = into ? S.club : dv.to, fee = money(k === 'buy' ? window._dealFee(pid, 1.15) : k === 'risk' ? 8 : dv.fee);
+      const club = (id, x) => { const c = DB.clubs[id] || {}, nm = cname(id), z = nm.length > 11 ? 11.5 : 14; return (c.crest ? '<image href="' + esc(c.crest) + '" x="' + (x - 29) + '" y="17" width="58" height="58" onerror="this.outerHTML=\'&lt;circle cx=&quot;' + x + '&quot; cy=&quot;46&quot; r=&quot;28&quot; fill=&quot;' + kitOf(id).c1 + '&quot;/&gt;\'"/>' : C(x, 46, 28, kitOf(id).c1)) + T(x, 92, esc(nm), z, '#fff'); };
+      return bg + ava(84, 80, 62, 'us', pid, {m}) + strap(84, pid, 151) + club(from, 208) + club(to, 346) + L('M260 46H292M282 36L293 46L282 56', '#22c55e', 5)
+        + T(277, 134, fee, 34, '#34d399') + who_();
+    }
+    if (k === 'agent' && pid != null && P(pid)) return bg + ava(84, 80, 62, 'us', pid, {m}) + strap(84, pid, 151) + G(277, 76, .92, THING[k]()) + who_();
     if (window._buyer != null && pid != null && P(pid) && coachOf(window._buyer)) { const n = String(coachOf(window._buyer)).split(' ').slice(-1)[0], w = Math.max(70, n.length * 8.8 + 24);
       return bg + man(pid, 78, 66, {m}) + G(200, 100, .82, THING[k]()) + avaCoach(322, 92, 66, 'calm', window._buyer) + R_(322 - w / 2, 149, w, 21, '#0a1019', 6, 'opacity=".92"') + R_(322 - w / 2, 153, 3, 13, kitOf(window._buyer).c1, 1.5) + T(324, 164.5, esc(n), 14, '#fff'); }
     return bg + (pid != null && P(pid) ? man(pid, 106, 66, {m}) : badge(106, 96, 120)) + G(286, 98, 1.150, THING[k]());
@@ -15377,6 +15388,7 @@ window._deal=deal;
 })();
 </script>
 <style id="match-look">
+#sit .gbox.deal p,#sit .gbox.deal .sit-offer{display:none!important}
 html body #live#live .mt-intro{background:#0b2733!important}
 .mi-st{display:inline-flex;align-items:center;gap:8px;font:600 15px/1 var(--body);color:#fff}.mi-st svg{width:22px!important;height:22px!important;margin:0!important;fill:none;stroke:#7dd3fc;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .mi-two .mi-vs{color:#8fb3c2}
@@ -15478,10 +15490,18 @@ const aps=applyStats;applyStats=function(r,comp,md){const o=aps.apply(this,argum
 window._cbk=(f,md)=>!!(S.cbk&&S.cbk.k===S.year+'|'+md&&S.cbk.l.includes(f.h+'-'+f.a));
 /* ---- the main sponsor: one season, three seasons, or money for the title ---- */
 const mln=v=>money(v),part={one:[1,0,0],three:[.45,.45,0],win:[.3,0,1.6]},cut=(e,k)=>part[k].map(q=>q?Math.max(1,Math.round(e.sum*q)):0);
-window._spText=(k,e)=>{const p=cut(e,k);return k==='one'?'1 season: '+mln(p[0]):k==='three'?'3 seasons: '+mln(p[0])+' each':'Now '+mln(p[0])+', for the title +'+mln(p[2]);};
+window._spText=(k,e)=>{const p=cut(e,k);return k==='one'?'1 season ('+mln(p[0])+')':k==='three'?'3 seasons, each ('+mln(p[0])+')':mln(p[0])+', title bonus (+'+mln(p[2])+')';};
 window._spTake=(k,e,g)=>{const p=cut(e,k);g.deal={b:e.brand,y:S.year,left:k==='three'?2:0,each:p[1],win:p[2]};return {b:p[0],r:2,sp:k};};
 const end=endSeason;endSeason=function(){const r=end.apply(this,arguments);try{const d=S.mg&&S.mg.deal;if(d&&d.win&&d.y===S.year&&S.season&&S.season.champ===S.club){S.budget=Math.round((S.budget+d.win)*10)/10;addNews('Sponsor '+d.b+' paid '+money(d.win)+' for the title.');d.win=0;}}catch(e){console.warn('deal',e);}return r;};
 const nxt=startNextSeason;startNextSeason=function(){const r=nxt.apply(this,arguments);try{const d=S.mg&&S.mg.deal;if(d&&d.left>0){d.left--;S.budget=Math.round((S.budget+d.each)*10)/10;addNews('Sponsor '+d.b+' paid '+money(d.each)+'.');}}catch(e){console.warn('deal',e);}return r;};
+/* the picture says it all: no sentence above the answers of a deal */
+const askD=window.gAsk;
+window.gAsk=function(title){
+  const r=askD.apply(this,arguments);
+  try{const ev=S&&S.mg&&S.mg.ev,T={buy:'For sale',sell:'Offer',late:'Deadline day',risk:'Wonderkid',agent:'New contract?',spon:'Sponsor',gspon:'Sponsor'};
+    if(/decision/i.test(title)&&ev&&T[ev.k]){const b=[...document.querySelectorAll('#sit .gbox')].pop();if(b){b.classList.add('deal');b.querySelector('h3').textContent=T[ev.k];}}}catch(e){}
+  return r;
+};
 /* ---- questions before a match: who the rival is, where he stands, how the last games went ---- */
 window._ment={};
 const RV=[[/real madrid/i,/barcelona|tl[eé]tico/i],[/liverpool/i,/manchester united|everton/i],[/manchester city/i,/manchester united|liverpool/i],[/^arsenal/i,/tottenham|chelsea|manchester city/i],[/chelsea/i,/tottenham/i],[/internazionale/i,/milan|juventus/i],[/^(as )?roma/i,/lazio/i],[/dortmund/i,/bayern|schalke/i],[/paris saint/i,/marseille/i],[/celtic/i,/rangers/i],[/galatasaray/i,/fenerbah|be[sş]ikta/i],[/fenerbah/i,/be[sş]ikta/i],[/benfica/i,/porto|sporting/i],[/ajax/i,/psv|feyenoord/i],[/sevilla/i,/betis/i],[/kairat/i,/astana/i],[/al hilal/i,/al nassr|al ittihad/i],[/flamengo/i,/fluminense|vasco/i],[/palmeiras/i,/corinthians/i]];
