@@ -3823,7 +3823,7 @@ function koPlay(C, playFn){
       if (gh !== ga) w = gh > ga ? h : a;
       else if (r2.pens) { w = r2.pens[0] > r2.pens[1] ? a : h; pn = r2.pens[1] + '-' + r2.pens[0]; }
       else { const ph = clamp(0.5 + (clubStr(h) - clubStr(a)) / 35, 0.15, 0.85); w = Math.random() < ph ? h : a; const lo = 2 + Math.floor(Math.random() * 3); pn = (w === h ? (lo + 1) + '-' + lo : lo + '-' + (lo + 1)); }
-      ties.push([h, a, gh, ga, pn, w, [r1.hg, r1.ag, r2.ag, r2.hg]]); winners.push(w);
+      ties.push([h, a, gh, ga, pn, w]); winners.push(w);
       if (r2.it) { r2.it.agg = [ga, gh]; r2.it.aggPen = pn ? pn.split('-').reverse().join('-') : ''; }
       if (S && (h === S.club || a === S.club)) addNews(name + ': ' + cname(h) + ' ' + gh + '-' + ga + ' ' + cname(a) + ' on aggregate' + (pn ? ' (penalties ' + pn + ')' : '') + '.');
       continue;
@@ -7930,7 +7930,7 @@ function liveCupCards(C, pl){
   const tie = (t, up) => {
     const me = t[0] === S.club || t[1] === S.club;
     if (up) return '<div class="tie' + (me ? ' me' : '') + '"><div class="h">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + (t[2] ? t[2][0] + '-' + t[2][1] : 'vs') + '</div><div class="a">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
-    return '<div class="tie' + (me ? ' me' : '') + '"><div class="h ' + (t[5] === t[0] ? 'w' : 'l') + '">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + t[2] + '-' + t[3] + (t[6] ? '<div class="small muted">' + t[6][0] + '-' + t[6][1] + ', ' + t[6][2] + '-' + t[6][3] + '</div>' : '') + (t[4] ? '<div class="small muted">(P) ' + t[4] + '</div>' : '') + '</div><div class="a ' + (t[5] === t[1] ? 'w' : 'l') + '">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
+    return '<div class="tie' + (me ? ' me' : '') + '"><div class="h ' + (t[5] === t[0] ? 'w' : 'l') + '">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + t[2] + '-' + t[3] + (t[4] ? '<div class="small muted">(P) ' + t[4] + '</div>' : '') + '</div><div class="a ' + (t[5] === t[1] ? 'w' : 'l') + '">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
   };
   let br = '';
   if (C.winner != null) br += cupWon(C);
@@ -8873,7 +8873,7 @@ function liveCupCards(C, pl){
   const tie = (t, up) => {
     const me = t[0] === S.club || t[1] === S.club;
     if (up) return '<div class="tie' + (me ? ' me' : '') + '"><div class="h">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + (t[2] ? t[2][0] + '-' + t[2][1] : 'vs') + '</div><div class="a">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
-    return '<div class="tie' + (me ? ' me' : '') + '"><div class="h ' + (t[5] === t[0] ? 'w' : 'l') + '">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + t[2] + '-' + t[3] + (t[6] ? '<div class="small muted">' + t[6][0] + '-' + t[6][1] + ', ' + t[6][2] + '-' + t[6][3] + '</div>' : '') + (t[4] ? '<div class="small muted">(P) ' + t[4] + '</div>' : '') + '</div><div class="a ' + (t[5] === t[1] ? 'w' : 'l') + '">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
+    return '<div class="tie' + (me ? ' me' : '') + '"><div class="h ' + (t[5] === t[0] ? 'w' : 'l') + '">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + t[2] + '-' + t[3] + (t[4] ? '<div class="small muted">(P) ' + t[4] + '</div>' : '') + '</div><div class="a ' + (t[5] === t[1] ? 'w' : 'l') + '">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
   };
   let br = '';
   if (C.winner != null) br += cupWon(C);
@@ -9011,7 +9011,7 @@ liveCupCards = function(C, pl){
   const tie = (t, up) => {
     const me = t[0] === S.club || t[1] === S.club;
     if (up) return '<div class="tie' + (me ? ' me' : '') + '"><div class="h">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + (t[2] ? t[2][0] + '-' + t[2][1] : 'vs') + '</div><div class="a">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
-    return '<div class="tie' + (me ? ' me' : '') + '"><div class="h ' + (t[5] === t[0] ? 'w' : 'l') + '">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + t[2] + '-' + t[3] + (t[6] ? '<div class="small muted">' + t[6][0] + '-' + t[6][1] + ', ' + t[6][2] + '-' + t[6][3] + '</div>' : '') + (t[4] ? '<div class="small muted">(P) ' + t[4] + '</div>' : '') + '</div><div class="a ' + (t[5] === t[1] ? 'w' : 'l') + '">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
+    return '<div class="tie' + (me ? ' me' : '') + '"><div class="h ' + (t[5] === t[0] ? 'w' : 'l') + '">' + esc(cname(t[0])) + clubCrest(t[0], 'sm') + '</div><div class="sc">' + t[2] + '-' + t[3] + (t[4] ? '<div class="small muted">(P) ' + t[4] + '</div>' : '') + '</div><div class="a ' + (t[5] === t[1] ? 'w' : 'l') + '">' + clubCrest(t[1], 'sm') + esc(cname(t[1])) + '</div></div>';
   };
   let br = '';
   if (C.winner != null) br += cupWon(C);
