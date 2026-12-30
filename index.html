@@ -6717,7 +6717,7 @@ function* mtHeader(mt, s, man, how, opt){
   mtFx(mt, 'hit', man.x, man.y); if (opt.card) mtEvCard(mt, opt.card);
   if (how === 'goal') {
     mtBanner(mt, 'HEADER!' + mtSN(man), 'goal'); const gx = MT_W / 2 + far * (1.8 + R() * 1.4);
-    if (gk) { gk.go = mtG(MT_W / 2 + far * 0.6, gk.y); gk.dive = 0.8; } mtIntoNet(mt, s, gx, 0.36, 0.9); yield 0.85; return;
+    if (gk) { gk.go = mtG(MT_W / 2 + (gx - MT_W / 2) * .62, goalV - dir * 1.3); gk.dive = 0.8; } mtIntoNet(mt, s, gx, 0.36, 0.9); yield 0.85; return;
   }
   if (how === 'post') { const gx = MT_W / 2 + far * 3.66; mtLine(mt, gx, goalV); if (gk) { gk.go = mtG(MT_W / 2 + far * 2, gk.y); gk.dive = 0.8; }
     mtBallTo(mt, gx, goalV, 0.45, 1.2, null, () => { mt.fx.push({k:'post', s, t:0, x:gx}); mtBallTo(mt, gx + far * 4, goalV - dir * 9, 0.4, 0.8, null); }); yield 0.5; mtBanner(mt, 'POST' + mtSN(man), 'warn'); yield 0.8;
@@ -6729,6 +6729,9 @@ function* mtHeader(mt, s, man, how, opt){
   if (gk) { gk.dive = 0; mtFree(mt); yield* mtThrowOut(mt, gk); }
 }
 /* the keeper has the ball in his hands and gives it to a free man */
+/* his place: on the line from the ball to the middle of the goal */
+function mtGuard(mt, gk, depth){ const own = gk.s === 0 ? MT_L : 0, b = mt.ball, dx = b.x - MT_W / 2, dy = Math.abs(b.y - own), l = Math.hypot(dx, dy) || 1, r = depth || (dy < 30 ? 2.2 : 1.7);
+  const x = MT_W / 2 + mtClamp(dx / l * 3.4, -2.6, 2.6), y = own + (gk.s === 0 ? -1 : 1) * mtClamp(r * dy / l, 1, r); if (depth) gk.go = mtG(x, y); return {x, y}; }
 function* mtThrowOut(mt, gk){
   mtHold(mt, gk); yield 0.45; const l = mtFree_(mt, gk.s), d = l.slice().sort((a, b) => mtOpen(mt, gk, b) - mtOpen(mt, gk, a))[0];
   if (d) { mtFx(mt, 'kick', gk.x, gk.y); mtBallTo(mt, d.x, d.y, Math.max(0.45, Math.min(1, mtDist(d, gk) / 32)), mtDist(d, gk) > 24 ? 3 : 0.8, d); yield 0.6; }
@@ -6887,7 +6890,7 @@ function* mtGShot(mt, s, shooter, how, opt){
   mtFree(mt); mtHold(mt, shooter);
   /* nobody shoots from half the pitch: first carry the ball into range */
   for (let i = 0; i < 60 && (Math.abs(shooter.y - goalV) > (opt.far ? 22 : 15.5) || Math.abs(shooter.x - MT_W / 2) > 17); i++) { shooter.go = mtG(MT_W / 2 + Math.max(-12, Math.min(12, shooter.x - MT_W / 2)), goalV - dir * (opt.far ? 20 : 13)); mtHold(mt, shooter); yield 0.15; }
-  if (gk && how !== 'goal') { const far = () => Math.abs(gk.y - goalV) > 4 || Math.abs(gk.x - MT_W / 2) > 5; for (let i = 0; i < 16 && far(); i++) { mt.fast = 24; gk.go = mtG(MT_W / 2, goalV - dir * 1.4); mtHold(mt, shooter); yield 0.1; } mt.fast = 0; }
+  if (gk) { const far = () => Math.abs(gk.y - goalV) > 3 || Math.abs(gk.x - MT_W / 2) > 3; for (let i = 0; i < 16 && far(); i++) { mt.fast = 24; gk.go = mtG(MT_W / 2, goalV - dir * 1.4); mtHold(mt, shooter); yield 0.1; } mt.fast = 0; }
   shooter.go = null; mtFx(mt, 'kick', shooter.x, shooter.y); yield 0.25;
   if (opt.card) mtEvCard(mt, opt.card);
   if (opt.rebound) {
@@ -6903,7 +6906,7 @@ function* mtGShot(mt, s, shooter, how, opt){
       const t = (q.y - shooter.y) / ((goalV - shooter.y) || 1); if (t < 0 || t > 1.05) return;
       const lane = shooter.x + (gx - shooter.x) * t; if (Math.abs(q.x - lane) < 6) q.go = mtG(mtCX(lane + (q.x < lane ? -8 : 8)), q.y); });
     yield 0.45; mtFx(mt, 'kick', shooter.x, shooter.y);
-    if (gk) { gk.go = mtG(MT_W / 2 + (gx - MT_W / 2) * 0.45, gk.y); gk.dive = 0.8; }
+    if (gk) { gk.go = mtG(MT_W / 2 + (gx - MT_W / 2) * 0.62, goalV - dir * 1.3); gk.dive = 0.8; }
     mtLine(mt, gx, goalV, 'goal');
     mtBallTo(mt, gx, goalV, opt.rebound ? 0.3 : Math.max(0.42, Math.min(0.7, Math.abs(goalV - mt.ball.y) / 30)), 0.5, null, () => { mtScore(mt, s); mt.fx.push({k:'net', s, t:0, x:gx}); mtBallTo(mt, gx + (gx - MT_W / 2) * 0.12, goalV + dir * 2, 0.15, 0, null); });
     yield 1; return;
@@ -7088,7 +7091,7 @@ function* mtGOwnGoal(mt, e, runner){
 function* mtGFinish(mt, e, sc, as){
   const s = e.s, goalV = mtGoalV(s), dir = s === 0 ? -1 : 1, gk = mtOn(mt, 1 - s).find(p => p.gk), how = e.how;
   const corner = R() < 0.5 ? -1 : 1, gx = MT_W / 2 + corner * (1.8 + R() * 1.5);
-  const beat = () => { if (gk) { gk.go = mtG(MT_W / 2 + corner * 1.4, gk.y); gk.dive = 0.8; } };
+  const beat = () => { if (gk) { gk.go = mtG(MT_W / 2 + (gx - MT_W / 2) * .62, goalV - dir * 1.3); gk.dive = 0.8; } };
   const mate = as && as !== sc ? as : null;
   if (how === 'header' || how === 'tap' || how === 'volley') {
     const cr = mate || mtOther(mt, s, sc);
@@ -7116,8 +7119,8 @@ function* mtGFinish(mt, e, sc, as){
     mtIntoNet(mt, s, gx, how === 'long' ? 0.55 : 0.75, how === 'long' ? 1.8 : 3.5); sc.go = null; yield 0.9;
   } else if (how === 'chip') {
     yield* mtGAttack(mt, s, sc, mate, 'through');
-    if (gk) gk.go = mtG(mtCX(sc.x), goalV - dir * 8); yield 0.4;
-    mtFx(mt, 'kick', sc.x, sc.y); mtBanner(mt, 'CHIP!', 'goal'); mtIntoNet(mt, s, gx, 0.9, 5); yield 1.1;
+    if (gk) { mtGuard(mt, gk, 2.6); for (let i = 0; i < 14 && mtDist(gk, gk.go) > .5; i++) yield .1; } yield 0.25;
+    mtFx(mt, 'kick', sc.x, sc.y); mtBanner(mt, 'CHIP!', 'goal'); if (gk) { gk.go = mtG(gk.x + (gx - gk.x) * .5, goalV - dir * 1.3); gk.dive = .8; } mtIntoNet(mt, s, gx, 0.9, 5); yield 1.1;
   } else {
     yield* mtGAttack(mt, s, sc, mate, how === 'corner' ? 'corner' : how === 'through' ? 'through' : how === 'solo' ? 'solo' : undefined);
     yield* mtGShot(mt, s, sc, 'goal');
@@ -7353,7 +7356,7 @@ function mtStartEvent(mt, e){
 const mtClamp = (v, a, z) => Math.max(a, Math.min(z, v));
 /* accelerate towards the target, keep apart from others, never leave the pitch */
 function mtSteer(mt, p, dg){
-  if (p.gk && !p.up && !p.exit && !mt.pkMode && p.state === 'on') { const own = p.s === 0 ? MT_L : 0, d = Math.abs(p.ty - own); if (d > 11 || p.ty < -1 || p.ty > MT_L + 1) p.ty = p.s === 0 ? own - Math.min(11, d) : Math.min(11, d); p.tx = mtClamp(p.tx, MT_W / 2 - 14, MT_W / 2 + 14); }
+  if (p.gk && !p.up && !p.exit && !mt.pkMode && p.state === 'on') { const own = p.s === 0 ? MT_L : 0, d = Math.abs(p.ty - own); if (d > 6.5 || p.ty < -1 || p.ty > MT_L + 1) p.ty = p.s === 0 ? own - Math.min(6.5, d) : Math.min(6.5, d); p.tx = mtClamp(p.tx, MT_W / 2 - 9, MT_W / 2 + 9); }
   const inside = p.x >= 1 && p.x <= MT_W - 1 && p.y >= 1 && p.y <= MT_L - 1, free = p.exit || !inside || p.out === 1; if (p.out === 2 && p.x >= 1.8 && p.x <= MT_W - 1.8 && p.y >= 1.8 && p.y <= MT_L - 1.8) p.out = 0;
   const tx = free ? p.tx : mtClamp(p.tx, 1, MT_W - 1), ty = free ? p.ty : mtClamp(p.ty, 1, MT_L - 1);
   const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = Math.min(p.gk && d > 7 ? Math.max(26, mt.fast || 0) : p.go ? p.rush || mt.fast || 16 : p.chase ? 11 : 8, d * (p.go || p.gk ? 3.2 : 2));
@@ -7424,7 +7427,7 @@ function mtApart(mt){
     const a = all[i], c = all[j]; let dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy);
     if (d >= min) continue;
     if (d < 0.01) { dx = 1; dy = 0; d = 1; }
-    const k = (min - d) / d / 2; a.x -= dx * k; a.y -= dy * k; c.x += dx * k; c.y += dy * k;
+    const k = (min - d) / d / 2, ka = a.gk && !a.up ? 0 : c.gk && !c.up ? 2 : 1, kc = 2 - ka; a.x -= dx * k * ka; a.y -= dy * k * ka; c.x += dx * k * kc; c.y += dy * k * kc;
   }
 }
 function mtUpdate(mt, dg){
@@ -7523,7 +7526,7 @@ function mtShapePlay(mt, dg){
       if (mt.pkMode) {
         if (p.gk) { const on = p === mt.pkGk; p.tx = on ? MT_W / 2 : MT_W / 2 + 22; p.ty = on ? 1.6 : 14; }
         else { const idx = mt.pl[s].indexOf(p), a = idx / 11 * Math.PI * 2; const row = mt.pl[s].filter(q => !q.gk && q.state !== 'gone'), n = Math.max(1, row.length); p.tx = MT_W / 2 + (row.indexOf(p) - (n - 1) / 2) * 6.2; p.ty = MT_L / 2 - (s ? 17 : 7); }
-      } else if (p.gk) { p.tx = MT_W / 2 + (b.x - MT_W / 2) * 0.12; p.ty = s === 0 ? MT_L - 1.6 : 1.6; }
+      } else if (p.gk) { const q = mtGuard(mt, p); p.tx = q.x; p.ty = q.y; }
       else {
         const home = blocks[s].get(p) || {x:p.hx, y:p.hv};
         p.tx = home.x + Math.sin(mt.t * 0.7 + p.ph) * 1.2; p.ty = home.y + Math.cos(mt.t * 0.6 + p.ph * 1.7) * 1.2;
@@ -11293,11 +11296,17 @@ const SIT = (function(){
   }
   const cloudPic = (x, y, s, c) => G(x, y, s, C(-18, 0, 14, c) + C(0, -8, 19, c) + C(19, 0, 15, c) + R_(-30, 0, 62, 14, c, 7));
   const rn = i => { const v = Math.sin((i + 1) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  /* two men of each side round the ball */
+  function meetPic(){
+    const top_ = ids => (ids || []).filter(i => P(i) && grp(i) !== 'GK').sort((a, b) => pOvr(b) - pOvr(a)).slice(0, 2), u = top_(X.usIds), t = top_(X.themIds);
+    const one_ = (id, x, team) => { const n = String(pShort(id) || ''), w = Math.min(86, Math.max(60, n.length * 7.6 + 16)); return ava(x, 98, 36, team, id, {team:0}) + R_(x - w / 2, 140, w, 19, '#0a1019', 5, 'opacity=".92"') + R_(x - w / 2, 143, 3, 13, (team === 'us' ? X.us : X.them).c1, 1.500) + T(x + 1.500, 154, esc(n), 12.500, '#fff', n.length > 10 ? 'textLength="' + (w - 14) + '" lengthAdjust="spacingAndGlyphs"' : ''); };
+    return u.map((id, i) => one_(id, i ? 134 : 46, 'us')).join('') + t.map((id, i) => one_(id, i ? 354 : 266, 'them')).join('');
+  }
   function weatherPic(snow){
     const top = snow ? ['#8ea6bd', '#dfe9f2'] : ['#33435a', '#74879c'], g = snow ? '#e6eff7' : '#2c7a45';
     let h = sky(top[0], top[1], 'sg_we') + R_(0, 128, 400, 72, g) + (snow ? '' : R_(0, 128, 400, 14, '#35874f')) + L('M0 150H400', snow ? '#8ba3b8' : '#ffffffb0', 2.500) + cloudPic(128, 44, 1.250, snow ? '#f4f8fb' : '#1f2b3c') + cloudPic(214, 34, 1.500, snow ? '#ffffff' : '#263449') + cloudPic(290, 48, 1.200, snow ? '#f4f8fb' : '#1f2b3c');
-    if (snow) h += Array.from({length:46}, (_, i) => C(8 + rn(i) * 384, 62 + rn(i + 99) * 130, 1.600 + i % 3, '#fff', 'stroke="#9db4c9" stroke-width=".5"')).join('') + '<ellipse cx="200" cy="184" rx="52" ry="8" fill="#c8d8e6"/>' + football(200, 164, 20, '#ff8a1f');
-    else h += Array.from({length:60}, (_, i) => L('M' + (8 + rn(i) * 384).toFixed(0) + ' ' + (66 + rn(i + 99) * 112).toFixed(0) + 'l-5 14', '#bfe3ff', 2.200)).join('') + [[122, 178, 46], [292, 172, 40], [204, 188, 56]].map(q => '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="' + q[2] * .17 + '" fill="#7fb4d8" stroke="#cfe8ff" stroke-width="1.500"/>').join('') + L('M172 172L160 160M178 164L172 150M228 172L240 160M222 164L228 150', '#e6f5ff', 3) + football(200, 168, 19);
+    if (snow) h += Array.from({length:46}, (_, i) => C(8 + rn(i) * 384, 62 + rn(i + 99) * 130, 1.600 + i % 3, '#fff', 'stroke="#9db4c9" stroke-width=".5"')).join('') + '<ellipse cx="200" cy="186" rx="44" ry="7" fill="#c8d8e6"/>' + meetPic() + football(200, 168, 18);
+    else h += Array.from({length:60}, (_, i) => L('M' + (8 + rn(i) * 384).toFixed(0) + ' ' + (66 + rn(i + 99) * 112).toFixed(0) + 'l-5 14', '#bfe3ff', 2.200)).join('') + [[122, 178, 46], [292, 172, 40], [204, 188, 56]].map(q => '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="' + q[2] * .17 + '" fill="#7fb4d8" stroke="#cfe8ff" stroke-width="1.500"/>').join('') + L('M172 172L160 160M178 164L172 150M228 172L240 160M222 164L228 150', '#e6f5ff', 3) + meetPic() + football(200, 168, 18);
     return h;
   }
   /* the stands: a full tier in the club's colours, flags, a banner with the crest */
@@ -13883,7 +13892,7 @@ html body #onl .onb>svg,html body #onl .onb>.ic{display:none!important}
 /* players are drawn a little apart, so no circle covers another man's name (the match itself is unchanged) */
 const draw=mtDraw;
 mtDraw=function(mt){
-  const cK=(mt.camK||1)*(mt.camK<1?.9:1);if(!mt.act)mt.pl.forEach(t=>t.forEach(p=>{p.fix=0;}));
+  const cK=(mt.camK||1)*(mt.camK<1?.9:1);mt.pl.forEach(t=>t.forEach(p=>{if(p.gk&&!p.up)p.fix=1;else if(!mt.act)p.fix=0;}));
   const men=mt.pl[0].concat(mt.pl[1]).filter(p=>p.state!=='gone'&&!p.fig&&!p.lie&&!p.exit);
   const keep=men.map(p=>[p.x,p.y]),ball=mt.ball,bx=ball.x,by=ball.y;
   const now=mt.last||0,dt=Math.max(0,Math.min(.05,now-(mt._ol||now))),spd=(typeof LIVE!=='undefined'&&LIVE&&LIVE.speed)||1;mt._ol=now;
@@ -19364,7 +19373,7 @@ function* scene(mt,q){
     yield* both(mt,q);
     if(k===3)yield* mtGAttack(mt,s,sh,q.out.a===1?null:ma,'counter');
     e=book(mt,q);
-    if(k===0&&q.out.a===1&&q.out.how==='goal'){if(gk)gk.go=mtG(sh.x,mtGoalV(s)-(s===0?-1:1)*7);yield .35;mtFx(mt,'kick',sh.x,sh.y);mtIntoNet(mt,s,MT_W/2+1.5,.9,5);yield 1.1;}
+    if(k===0&&q.out.a===1&&q.out.how==='goal'){if(gk)mtGuard(mt,gk,2.6);yield .45;mtFx(mt,'kick',sh.x,sh.y);mtIntoNet(mt,s,MT_W/2+1.5,.9,5);yield 1.1;}
     else yield* mtGShot(mt,s,sh,q.out.how);
   }
   const D=dOf(q),p=pill('\u2694\uFE0F '+D[1][q.out.a]+'<i>|</i>\uD83D\uDEE1\uFE0F '+D[2][q.out.b]);if(p){p.dataset.keep=1;setTimeout(()=>p.remove(),3200);}
