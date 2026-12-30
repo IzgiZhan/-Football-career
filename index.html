@@ -15069,7 +15069,7 @@ function team(all){
 function extra(out){
     const T=leagueTable(),set=(n,id,t)=>{const a=out.find(x=>x[0]===n);if(a){a[1]=id;a[2]=t;}else out.push([n,id,t]);},m={};
     T.forEach(q=>{const n=(S.bosses&&S.bosses.y===S.year&&S.bosses.m[q.id])||coachOf(q.id);if(n)m[q.id]=n;});S.bosses={y:S.year,m,v:3};
-    const lv=c=>({PL:0,PD:-.2,SA:-.5,BL1:-.5,FL1:-1,PPL:-4,DED:-4.5})[c]!=null?({PL:0,PD:-.2,SA:-.5,BL1:-.5,FL1:-1,PPL:-4,DED:-4.5})[c]:-6.5,W={},
+    const lv=c=>({PL:0,PD:-.2,SA:-.5,BL1:-.5,FL1:-1,PPL:-4,DED:-4.5})[c]!=null?({PL:0,PD:-.2,SA:-.5,BL1:-.5,FL1:-1,PPL:-4,DED:-4.5})[c]:-13,W={},
       place=c=>{const L=DB.clubs[c].league;if(!W[L]){const l=L===S.league?T:abroad(L).t;W[L]={};l.forEach((q,i)=>W[L][q.id]=i);}return W[L][c]==null?20:W[L][c];},
       cup={};cups().forEach(q=>cup[q[1].winner]=(cup[q[1].winner]||0)+({ucl:1.6,uel:.7,uecl:.4,cup:.5,lcup:.2,scup:.1}[q[0]]||0)*(q[0].length===3||q[0]==='uecl'?1:1));
     const best={},top={ATT:80,MID:79,DEF:78,GK:78},all=[];
@@ -16350,7 +16350,7 @@ seasonAwards=function(){
     const set=(name,id,txt,extra)=>{const a=out.find(x=>x[0]===name),row=[name,id,txt];if(extra)row.push(extra);if(a)out[out.indexOf(a)]=row;else out.unshift(row);};
     let best=null,bv=-1e9;
     Object.keys(DB.players).map(Number).filter(id=>pOvr(id)>=84&&DB.clubs[pClub(id)]).forEach(id=>{const t=window._fullTot(id);if(t[0]<10){const w=(pOvr(id)-80)*2.2+team(id)+(grp(id)==='ATT'?5:0)-(grp(id)==='GK'?6:grp(id)==='DEF'?3:0)+Math.random()*3;if(w>bv){bv=w;best=id;}return;}
-      const g=grp(id),v=(pOvr(id)-80)*2.2+(t[3]/t[0]/10-6.5)*7+t[1]*(g==='ATT'?.3:.45)+t[2]*.35+team(id)-(g==='GK'?6:g==='DEF'?3:0)+Math.random()*3;
+      const g=grp(id),v=(pOvr(id)-80)*1.7+(t[3]/t[0]/10-6.5)*9+t[1]*(g==='ATT'?.42:.52)+t[2]*.42+team(id)*.7-(g==='GK'?6:g==='DEF'?3:0)+Math.random()*3;
       if(v>bv){bv=v;best=id;}});
     if(best!=null){const t=window._fullTot(best);set("Ballon d'Or",best,t[0]<10?'rating '+pOvr(best):t[1]+'G + '+t[2]+'A',places[pClub(best)]||[]);}
     /* Golden Boy: the best player under 21 in the top leagues; nobody wins it twice */
