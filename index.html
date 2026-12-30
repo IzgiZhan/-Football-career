@@ -11224,25 +11224,25 @@ const SIT = (function(){
     return '<path d="' + d + '" fill="none" stroke="#0b1622" stroke-opacity=".45" stroke-width="6.500"' + dash + '/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="3.500"' + dash + '/><path d="M' + B.map(v => v.toFixed(1)).join(' ') + 'L' + h(.5) + 'L' + h(-.5) + 'Z" fill="' + col + '" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>'; }
   const YEL = '#ffe14d', RED = '#ff5468', WHT = '#ffffff';
   function boardPic(k){
-    const U = X.us, V = X.them, used = new Set();
+    const U = X.us, V = X.them, CA = window._cast, used = new Set(CA ? CA.ids().filter(i => i != null) : []), put = new Set();
     const num = (team, g) => { const l = (X[team + 'Ids'] || []).filter(i => P(i) && !used.has(i)), r = l.slice().sort((a, b) => pOvr(b) - pOvr(a)), id = r.find(i => grp(i) === g) != null ? r.find(i => grp(i) === g) : r.find(i => grp(i) !== 'GK'); if (id == null) return ''; used.add(id); return id; };
-    const D = (x, y, team, g) => { TK.push(m_(x, y)); return token(x, y, team === 'us' ? U : V, num(team, g), g === 'GK'); };
-    const box = team => [[-11, 7], [-4.500, 11], [2.500, 10], [9, 8]].map(q => D(q[0], q[1], team, 'DEF')).join(''), run = team => [[-11, 21], [-3, 23], [6, 21]].map((q, i) => move(q, [q[0], q[1] - 3], [q[0] + 1.500, q[1] - 7], WHT, 1) + D(q[0], q[1], team, i ? 'ATT' : 'MID')).join('');
+    const D = (x, y, team, g, r) => { TK.push(m_(x, y)); let id = CA ? g === 'GK' ? CA.get(team, 'gk') : r ? CA.get(team, r) : null : null; if (id == null || put.has(id)) id = num(team, g); put.add(id); used.add(id); return token(x, y, team === 'us' ? U : V, id, g === 'GK'); };
+    const box = team => [[-11, 7], [-4.500, 11], [2.500, 10], [9, 8]].map((q, i) => D(q[0], q[1], team, 'DEF', i === 1 && team === 'us' ? 'cb' : '')).join(''), run = team => [[-11, 21], [-3, 23], [6, 21]].map((q, i) => move(q, [q[0], q[1] - 3], [q[0] + 1.500, q[1] - 7], WHT, 1) + D(q[0], q[1], team, i ? 'ATT' : 'MID', i === 1 ? 'head' : '')).join('');
     const B = {
-      gkpass: () => move([0, 7], [-9, 9], [-16, 13], WHT) + D(0, 4, 'them', 'GK') + D(-19, 14, 'them', 'DEF') + D(18, 14, 'them', 'DEF') + theBall(0, 8) + move([-10, 28], [-12, 22], [-15, 18], YEL, 1) + move([1, 27], [1, 20], [0.500, 13], YEL, 1) + move([13, 28], [16, 24], [17, 19], YEL, 1) + D(-10, 29, 'us', 'ATT') + D(1, 28, 'us', 'ATT') + D(13, 29, 'us', 'ATT'),
-      freekick: () => D(-2, 2, 'them', 'GK') + [-9, -2.500, 4, 10.500].map(x => D(x, 14.500, 'them', 'MID')).join('') + theBall(6, 25) + move([6, 24], [20, 10], [3, 1], YEL) + D(9, 30, 'us', 'MID') + D(-17, 11, 'us', 'ATT'),
-      penalty: () => D(0, 2, 'them', 'GK') + move([-1, 11], [-5, 6], [-3, 1], YEL, 1) + move([1, 11], [5, 6], [3, 1], YEL, 1) + D(0, 17, 'us', 'ATT') + theBall(0, 11.500) + D(-13, 21, 'us', 'MID') + D(13, 21, 'them', 'DEF'),
-      penaltythem: () => D(0, 2, 'us', 'GK') + move([-1, 11], [-5, 6], [-3, 1], RED, 1) + move([1, 11], [5, 6], [3, 1], RED, 1) + D(0, 17, 'them', 'ATT') + theBall(0, 11.500) + D(-13, 21, 'them', 'MID') + D(13, 21, 'us', 'DEF'),
-      freekickthem: () => D(-2, 2, 'us', 'GK') + [-9, -2.500, 4, 10.500].map(x => D(x, 14.500, 'us', 'MID')).join('') + theBall(6, 25) + move([6, 24], [20, 10], [3, 1], RED) + D(9, 30, 'them', 'MID') + D(-17, 11, 'them', 'ATT'),
-      counterthem: () => D(0, 3, 'us', 'GK') + D(-6, 18, 'us', 'DEF') + D(8, 19, 'us', 'DEF') + move([0, 32], [1, 28], [1, 22], RED) + move([-19, 32], [-19, 24], [-13, 13], WHT, 1) + move([20, 32], [21, 24], [15, 13], WHT, 1) + D(0, 35, 'them', 'ATT') + D(-19, 35, 'them', 'ATT') + D(20, 35, 'them', 'ATT') + theBall(3, 32.500),
-      winger: () => D(0, 3, 'us', 'GK') + D(15, 15, 'us', 'DEF') + D(-4, 11, 'us', 'DEF') + move([24, 32], [30, 12], [17, 6], RED) + D(24, 34, 'them', 'ATT') + theBall(21, 31) + D(3, 21, 'them', 'ATT') + move([3, 21], [3, 15], [2, 11], WHT, 1),
-      counter: () => D(0, 3, 'them', 'GK') + D(-6, 18, 'them', 'DEF') + D(8, 19, 'them', 'DEF') + move([0, 32], [1, 28], [1, 22], YEL) + move([-19, 32], [-19, 24], [-13, 13], WHT, 1) + move([20, 32], [21, 24], [15, 13], WHT, 1) + D(0, 35, 'us', 'ATT') + D(-19, 35, 'us', 'ATT') + D(20, 35, 'us', 'ATT') + theBall(3, 32.500),
-      cornerus: () => D(0, 2, 'them', 'GK') + box('them') + run('us') + move([32, 1.500], [14, 0], [1, 12], YEL) + D(31.500, 4, 'us', 'MID') + theBall(33, 1),
-      cornerthem: () => D(0, 2, 'us', 'GK') + box('us') + run('them') + move([32, 1.500], [14, 0], [1, 12], RED) + D(31.500, 4, 'them', 'MID') + theBall(33, 1),
-      striker: () => D(0, 3, 'them', 'GK') + D(4, 16, 'them', 'DEF') + move([-4, 25], [-8, 16], [-3, 9], WHT, 1) + move([9, 32], [-15, 29], [-6, 17], YEL) + D(-4, 27, 'us', 'ATT') + D(13, 34, 'us', 'MID') + theBall(9.500, 32.500),
-      offside: () => { const y = m_(0, 21)[1]; return R_(0, 22, 400, y - 22, '#1d4ed8', 0, 'opacity=".18"') + '<path d="M0 ' + y + 'H400" stroke="' + RED + '" stroke-width="3" stroke-dasharray="9 6"/>' + D(0, 3, 'them', 'GK') + [-20, -7, 7, 20].map(x => D(x, 21, 'them', 'DEF')).join('') + move([1, 29], [0, 20], [0, 10], WHT, 1) + move([-11, 34], [-2, 31], [0, 19], YEL) + D(2, 31, 'us', 'ATT') + D(-14, 34, 'us', 'MID') + theBall(-10.500, 32); },
-      oneonone: () => move([-1, 17], [-5, 9], [-3, 1], YEL) + move([1, 17], [9, 10], [3, 1], YEL, 1) + D(0, 6, 'them', 'GK') + D(0, 21, 'us', 'ATT') + theBall(0, 17) + D(-12, 32, 'them', 'DEF') + D(12, 33, 'them', 'DEF'),
-      danger: () => D(0, 3, 'us', 'GK') + D(-9, 14, 'us', 'DEF') + D(9, 14, 'us', 'DEF') + move([0, 26], [0, 18], [0, 9], RED) + move([-18, 27], [-19, 18], [-13, 9], RED, 1) + move([18, 27], [19, 18], [13, 9], RED, 1) + D(0, 29, 'them', 'ATT') + D(-18, 29, 'them', 'ATT') + D(18, 29, 'them', 'ATT') + theBall(3.500, 26)
+      gkpass: () => move([0, 7], [-9, 9], [-16, 13], WHT) + D(0, 4, 'them', 'GK') + D(-19, 14, 'them', 'DEF') + D(18, 14, 'them', 'DEF') + theBall(0, 8) + move([-10, 28], [-12, 22], [-15, 18], YEL, 1) + move([1, 27], [1, 20], [0.500, 13], YEL, 1) + move([13, 28], [16, 24], [17, 19], YEL, 1) + D(-10, 29, 'us', 'ATT') + D(1, 28, 'us', 'ATT', 'st') + D(13, 29, 'us', 'ATT'),
+      freekick: () => D(-2, 2, 'them', 'GK') + [-9, -2.500, 4, 10.500].map(x => D(x, 14.500, 'them', 'MID')).join('') + theBall(6, 25) + move([6, 24], [20, 10], [3, 1], YEL) + D(9, 30, 'us', 'MID', 'tk') + D(-17, 11, 'us', 'ATT', 'head'),
+      penalty: () => D(0, 2, 'them', 'GK') + move([-1, 11], [-5, 6], [-3, 1], YEL, 1) + move([1, 11], [5, 6], [3, 1], YEL, 1) + D(0, 17, 'us', 'ATT', 'pid') + theBall(0, 11.500) + D(-13, 21, 'us', 'MID') + D(13, 21, 'them', 'DEF'),
+      penaltythem: () => D(0, 2, 'us', 'GK') + move([-1, 11], [-5, 6], [-3, 1], RED, 1) + move([1, 11], [5, 6], [3, 1], RED, 1) + D(0, 17, 'them', 'ATT', 'pid') + theBall(0, 11.500) + D(-13, 21, 'them', 'MID') + D(13, 21, 'us', 'DEF'),
+      freekickthem: () => D(-2, 2, 'us', 'GK') + [-9, -2.500, 4, 10.500].map(x => D(x, 14.500, 'us', 'MID')).join('') + theBall(6, 25) + move([6, 24], [20, 10], [3, 1], RED) + D(9, 30, 'them', 'MID', 'tk') + D(-17, 11, 'them', 'ATT'),
+      counterthem: () => D(0, 3, 'us', 'GK') + D(-9, 27, 'us', 'MID', 'mid') + D(-6, 18, 'us', 'DEF', 'cb') + D(8, 19, 'us', 'DEF', 'fb') + move([0, 32], [1, 28], [1, 22], RED) + move([-19, 32], [-19, 24], [-13, 13], WHT, 1) + move([20, 32], [21, 24], [15, 13], WHT, 1) + D(0, 35, 'them', 'ATT', 'h') + D(-19, 35, 'them', 'ATT') + D(20, 35, 'them', 'ATT') + theBall(3, 32.500),
+      winger: () => D(0, 3, 'us', 'GK') + D(15, 15, 'us', 'DEF', 'fb') + D(-4, 11, 'us', 'DEF') + move([24, 32], [30, 12], [17, 6], RED) + D(24, 34, 'them', 'ATT', 'h') + theBall(21, 31) + D(3, 21, 'them', 'ATT') + move([3, 21], [3, 15], [2, 11], WHT, 1),
+      counter: () => D(0, 3, 'them', 'GK') + D(-6, 18, 'them', 'DEF') + D(8, 19, 'them', 'DEF') + move([0, 32], [1, 28], [1, 22], YEL) + move([-19, 32], [-19, 24], [-13, 13], WHT, 1) + move([20, 32], [21, 24], [15, 13], WHT, 1) + D(0, 35, 'us', 'ATT', 'h') + D(-19, 35, 'us', 'ATT', 'st') + D(20, 35, 'us', 'ATT', 'wing') + theBall(3, 32.500),
+      cornerus: () => D(0, 2, 'them', 'GK') + box('them') + run('us') + move([32, 1.500], [14, 0], [1, 12], YEL) + D(31.500, 4, 'us', 'MID', 'tk') + theBall(33, 1),
+      cornerthem: () => D(0, 2, 'us', 'GK') + box('us') + run('them') + move([32, 1.500], [14, 0], [1, 12], RED) + D(31.500, 4, 'them', 'MID', 'tk') + theBall(33, 1),
+      striker: () => D(0, 3, 'them', 'GK') + D(4, 16, 'them', 'DEF') + move([-4, 25], [-8, 16], [-3, 9], WHT, 1) + move([9, 32], [-15, 29], [-6, 17], YEL) + D(-4, 27, 'us', 'ATT', 'st') + D(13, 34, 'us', 'MID', 'mid') + theBall(9.500, 32.500),
+      offside: () => { const y = m_(0, 21)[1]; return R_(0, 22, 400, y - 22, '#1d4ed8', 0, 'opacity=".18"') + '<path d="M0 ' + y + 'H400" stroke="' + RED + '" stroke-width="3" stroke-dasharray="9 6"/>' + D(0, 3, 'them', 'GK') + [-20, -7, 7, 20].map(x => D(x, 21, 'them', 'DEF', x === -7 ? 'cb' : '')).join('') + move([1, 29], [0, 20], [0, 10], WHT, 1) + move([-11, 34], [-2, 31], [0, 19], YEL) + D(2, 31, 'us', 'ATT', 'st') + D(-14, 34, 'us', 'MID', 'mid') + D(15, 33, 'us', 'ATT', 'wing') + theBall(-10.500, 32); },
+      oneonone: () => move([-1, 17], [-5, 9], [-3, 1], YEL) + move([1, 17], [9, 10], [3, 1], YEL, 1) + D(0, 6, 'them', 'GK') + D(0, 21, 'us', 'ATT', 'h') + theBall(0, 17) + D(-12, 32, 'them', 'DEF') + D(12, 33, 'them', 'DEF'),
+      danger: () => D(0, 3, 'us', 'GK') + D(-9, 14, 'us', 'DEF', 'cb') + D(9, 14, 'us', 'DEF') + move([0, 26], [0, 18], [0, 9], RED) + move([-18, 27], [-19, 18], [-13, 9], RED, 1) + move([18, 27], [19, 18], [13, 9], RED, 1) + D(0, 29, 'them', 'ATT', 'h') + D(-18, 29, 'them', 'ATT') + D(18, 29, 'them', 'ATT') + theBall(3.500, 26)
     };
     BR = /^corner|^freekick/.test(k) ? 13.5 : 17;
     if (!B[k]) return ''; const base = /^corner/.test(k) ? turf(5.200, 12) : turf(); MV = []; TK = []; const men = B[k](); return base + arrowsQ() + men;
@@ -14475,10 +14475,10 @@ const O={
  'Chip him':['Chip','chip','me'],'Low to the corner':['Low corner','low','me'],'Go around him':['Go round him','round','me'],'Chip the keeper':['Chip','chip','me'],
  'Tactical foul':['Foul','card','cb'],'Stay on your feet':['Stand up','shield','cb'],'Dive into the tackle':['Tackle','tackle','cb'],
  'Stay big':['Stay big','hand','gk'],'Hold your line':['Stay on the line','goal','gk'],'Dive at his feet':['Dive at his feet','tackle','gk'],
- 'Shoot left':['Left','left','pid'],'Shoot middle':['Middle','up','pid'],'Shoot right':['Right','right','pid'],'Dive left':['Dive left','left','gk'],'Stay middle':['Stay','goal','gk'],'Dive right':['Dive right','right','gk'],
+ 'Shoot left':['Left','left','me'],'Shoot middle':['Middle','up','me'],'Shoot right':['Right','right','me'],'Dive left':['Dive left','left','gk'],'Stay middle':['Stay','goal','gk'],'Dive right':['Dive right','right','gk'],
  'Over the wall':['Over the wall','chip','tk'],'Keeper\u2019s side':['Keeper\u2019s side','low','tk'],'Cross it in':['Cross','cross','head'],
  'Wall jumps':['Wall jumps','wall','cb'],'Keeper stays':['Keeper stays','hand','gk'],'Mark the box':['Mark the box','shield','cb'],
- 'Pass left':['Pass left','left','st'],'Carry it yourself':['Go alone','up','pid'],'Pass right':['Pass right','right','wing'],
+ 'Pass left':['Pass left','left','st'],'Carry it yourself':['Go alone','up','me'],'Pass right':['Pass right','right','wing'],
  'Cover left':['Cover left','left','cb'],'Tackle the carrier':['Tackle','tackle','mid'],'Cover right':['Cover right','right','fb'],
  'Near post':['Near post','post','head'],'Far post':['Far post','far','head'],'Guard near post':['Near post','post','cb'],'Guard far post':['Far post','far','cb'],'Press the taker':['Press the taker','run','wing']};
 /* situation: [words, whose man, which man]; # is his name */
@@ -14505,10 +14505,16 @@ function finder(){
     if(id==null)id=f(by(o,pOvr));if(id!=null&&fresh)used.add(id);return id;
   };
 }
+function castOf(text,opts){try{
+  const who=finder(),me=liveMine(),q=Q.find(x=>x[0].test(text)),C={us:{},them:{}};if(!q)return null;
+  const s=q[2]?1-me:me;C[q[2]?'them':'us'][q[3]]=who(s,q[3],s===me);
+  opts.forEach(t=>{const r=O[t]&&O[t][2];if(r&&r!=='me'&&!(r==='tk'&&q[3]==='tk')){const id=who(me,r,1);if(C.us[r]==null)C.us[r]=id;}});
+  return {ids:()=>Object.values(C.us).concat(Object.values(C.them)),get:(team,r)=>{const T=C[team],h=r==='h'?(T.h!=null?T.h:T.pid):T[r];return h!=null?h:T[r]=who(team==='us'?me:1-me,r,team==='us');}};
+}catch(e){console.warn('cast',e);return null;}}
 const ask=window.gAsk;
 window.gAsk=function(title,text,opts,done,rank){
-  const live=typeof LIVE!=='undefined'&&LIVE&&MTS&&/^\d+' \d/.test(title);let faces=[],mine=null;
-  ask.call(this,title,text,opts,i=>{window._pref=live?faces[i]:null;window._duelMen=null;done(i);},rank);
+  const live=typeof LIVE!=='undefined'&&LIVE&&MTS&&/^\d+' \d/.test(title);let faces=[],mine=null;window._cast=live?castOf(text,opts):null;
+  ask.call(this,title,text,opts,i=>{window._pref=live?faces[i]:null;window._duelMen=null;done(i);},rank);window._cast=null;
   if(!live)return;
   try{
     const box=[...document.querySelectorAll('#sit .gbox')].pop(),me=liveMine(),who=finder(),q=Q.find(x=>x[0].test(text)),p=box.querySelector('p');
