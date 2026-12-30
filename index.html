@@ -5569,7 +5569,9 @@ function nextMatchCard(){
   for (let m = S.md + 1; m <= S.total; m++) { const h = nextMatchCardAt(m); if (h) return h; }
   /* матчей больше нет и из всех кубков вы выбыли: вместо «Играть матч» — завершить сезон */
   const alive = [S.cup, S.lcup, S.scup, S.euro, S.uel, S.uecl].some(C => C && C.winner == null && ((C.next || []).indexOf(S.club) >= 0 || (C.byes || []).indexOf(S.club) >= 0 && !C.rounds.length));
-  if (S.phase !== 'pre' && !alive) return '<div class="match"><h2 style="margin:0 0 4px">Your season is over</h2><p class="muted" style="margin:0">You have no matches left.</p><div class="actions plays"><button class="btn primary lg" data-a="finishSeason">End season</button></div></div>';
+  if (S.phase !== 'pre' && !alive) { const t = leagueTable(), i = t.findIndex(r => r.id === S.club), r = t[i] || {}, k = (a, b, c) => '<div' + (c ? ' style="--k:' + c + '"' : '') + '><b>' + a + '</b><small>' + b + '</small></div>';
+    return '<div class="match send"><div class="spread"><h2 data-ic="1">Season ' + seasonLabel(S.year) + '</h2><span class="se-t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>Finished</span></div>' +
+      '<div class="se-c vs">' + clubCrest(S.club, 'xl') + '<div><b>' + esc(cname(S.club)) + '</b><span>' + esc(lname()) + '</span></div></div><div class="se-k">' + k(ord(i + 1), 'place', _zc(i, t.length) === 'transparent' ? '' : _zc(i, t.length)) + k(r.pts, 'points') + k(r.w + '-' + r.d + '-' + r.l, 'W-D-L') + '</div><div class="actions plays"><button class="btn primary lg" data-ic="1" data-a="finishSeason">End season<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>'; }
   return nextMatchCardAt(S.md + 1, true);
 }
 function nextMatchCardAt(md, force){
@@ -8651,7 +8653,7 @@ function lgPick(){
 
 /* 5. home: equal blocks, 4 rows in every table, no gaps */
 function h2Table(tbl, title, tabV, zone, foot){
-  const mi = tbl.findIndex(x => x.id === S.club), idx = []; for (let k = 0; k < 5; k++) idx.push(k); if (mi >= 5) idx.push(mi);
+  const mi = tbl.findIndex(x => x.id === S.club), idx = []; const top_ = window._wide ? 10 : 5; for (let k = 0; k < top_; k++) idx.push(k); if (mi >= top_) idx.push(mi);
   const row = i => { const x = tbl[i]; return x ? '<tr class="' + (x.id === S.club ? 'me' : '') + '"><td class="num" style="width:30px;box-shadow:inset 3px 0 0 ' + (tabV === 'table' ? _zc(i, tbl.length) : i < 8 ? '#3b82f6' : i < 24 ? '#f97316' : 'var(--coral)') + '">' + (i + 1) + '</td><td>' + clubCell(x.id, 'md') + '</td><td class="r num">' + x.p + '</td><td class="r num">' + (x.gf - x.ga > 0 ? '+' : '') + (x.gf - x.ga) + '</td><td class="r num"><b>' + x.pts + '</b></td></tr>' : ''; };
   return '<div class="card h2c"><div class="spread"><h3 class="row" style="margin:0">' + ic('trophy') + esc(title) + '</h3><button class="btn sm ghost" data-a="tab" data-v="' + tabV + '">Full' + ic('chev') + '</button></div>' +
     '<table class="tbl compact" style="margin-top:6px"><thead><tr><th>#</th><th>Club</th><th class="r">P</th><th class="r">GD</th><th class="r">Pts</th></tr></thead><tbody>' + idx.map(row).join('') + '</tbody></table>' + (foot ? '<div style="margin-top:6px">' + foot + '</div>' : '') + '</div>';
@@ -10488,8 +10490,8 @@ h2Players=function(key,title,n){if(n)return top.apply(this,arguments);
  have.forEach(k=>tmp[k]=st[k]);
  const C=key==='L'?null:[S.euro,S.uel,S.uecl,S.cup][['E','F','G','C'].indexOf(key)];
  const inComp=c=>key==='L'?DB.clubs[c]&&DB.clubs[c].league===S.league:((C&&C.clubs)||[S.club]).includes(c);
- Object.keys(DB.players).map(Number).filter(i=>!tmp[i]&&inComp(pClub(i))).sort((a,b)=>pOvr(b)-pOvr(a)).slice(0,Math.max(0,5-have.length)).forEach(i=>tmp[i]=[0,0.0001,0]);
- S.st[key]=tmp;let h;try{h=top.call(this,key,title,5);}finally{S.st[key]=st;}
+ Object.keys(DB.players).map(Number).filter(i=>!tmp[i]&&inComp(pClub(i))).sort((a,b)=>pOvr(b)-pOvr(a)).slice(0,Math.max(0,(window._wide?10:5)-have.length)).forEach(i=>tmp[i]=[0,0.0001,0]);
+ S.st[key]=tmp;let h;try{h=top.call(this,key,title,window._wide?10:5);}finally{S.st[key]=st;}
  return h.replace(/>0\.000(1|2)</g,'>0<');};
 })();
 </script>
@@ -15465,6 +15467,17 @@ window._deal=deal;
 })();
 </script>
 <style id="match-look">
+.onpick{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:20px}html body #onl#onl .onpick button{display:grid;justify-items:center;align-content:center;gap:9px;min-height:196px;padding:16px 10px;border:2px solid transparent;border-radius:14px;background:var(--surface-2);color:var(--text);cursor:pointer}html body #onl#onl .onpick button:is(:hover,:focus-visible){border-color:#22c55e;background:color-mix(in srgb,#22c55e 14%,var(--surface-2))}#onl#onl .onpick .crest{width:84px!important;height:84px!important;margin:0!important}.onpick .al{display:grid;place-items:center;width:84px;height:84px}#onl#onl .onpick .al svg{width:72px!important;height:72px!important;margin:0!important;fill:none;stroke:#8fd3f0;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}.onpick b{font:700 18px/1.2 var(--body)}.onpick small{color:var(--muted);font:500 14px/1.2 var(--body)}
+html body #onl#onl #onbk{display:grid;place-items:center;width:34px;height:34px;margin:0 8px 0 -8px;padding:0;border:0;border-radius:8px;background:none;color:var(--text);cursor:pointer}#onl#onl #onbk svg{width:22px!important;height:22px!important;margin:0!important}#onl#onl .onhd:has(#onbk){justify-content:flex-start}#onl .onhd:has(#onbk) #onx{margin-left:auto}
+.se-t{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 13px 0 10px;border-radius:15px;background:#15803d;color:#fff;font:700 14px/1 var(--body)}.se-t svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+html body .match.send .se-c.vs{display:flex!important;align-items:center;justify-content:center;gap:18px;padding:14px 0}.match.send .se-c .crest{width:84px!important;height:84px!important;margin:0!important}html body .match.send .se-c.vs>div{display:block!important;align-self:center!important;text-align:left!important;padding:0!important;margin:0!important}html body .match.send .spread{align-items:center!important}html body .btn.senext{border-radius:12px!important}.se-c b{display:block;font:800 24px/1.15 var(--body)}.se-c span{display:block;margin-top:5px;color:var(--muted);font:500 15px/1.2 var(--body)}
+.se-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.se-k>div{display:grid;justify-items:center;gap:5px;padding:11px 6px;border-radius:10px;background:var(--surface-2);border-bottom:3px solid var(--k,transparent)}.se-k b{font:800 21px/1 var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}.se-k small{color:var(--muted);font:500 13px/1 var(--body)}
+html body .match.send .btn.primary.lg{width:320px!important;max-width:100%!important;height:56px!important;border-radius:16px!important;font:700 18px/1 var(--body)!important;display:flex!important;align-items:center;justify-content:center;gap:12px;background:#16a34a!important;color:#fff!important}html body .match.send .btn.primary.lg svg{width:22px!important;height:22px!important;margin:0!important;fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.ct-s input::placeholder{text-transform:none!important}@media(min-width:901px){html body .h2 .h2grid.h2grid:has(tbody tr:nth-child(9))>.h2left>.match .vs .crest{width:112px!important;height:112px!important}html body .h2 .h2grid.h2grid:has(tbody tr:nth-child(9))>.h2left>.match .vs .side{gap:14px}}
+#onl#onl .menu2 .onmode svg{width:26px!important;height:24px!important;fill:none;stroke:#8fd3f0;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#onl#onl .menu2 .onmode button.on svg{stroke:#4ade80}#onl#onl .menu2 .onmode.lg svg{width:30px!important}
+html body #onl#onl .onbox.ctp{display:flex!important;flex-direction:column;gap:12px!important;width:min(560px,94vw)!important;max-width:560px!important;max-height:88vh;padding:0 0 16px!important;border-radius:18px!important;overflow:hidden!important}#onl#onl .ctp>.onhd{margin:0!important;padding:14px 20px!important;background:var(--surface-2)}#onl#onl .ctp .onhd b{font-size:19px!important}.ct-s,.ct-l,.ct-g{margin:0 18px}html body #onl#onl .ct-s input{text-transform:none!important;width:100%!important;height:44px!important;margin:0!important;padding:0 14px!important;box-sizing:border-box;border:1px solid var(--stroke)!important;border-radius:10px!important;background:#0a1c26!important;color:#fff!important;font:500 16px/1 var(--body)!important;text-align:left!important;letter-spacing:0!important;text-indent:0!important}
+.ct-l{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;flex:none}.ct-l button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:5px;border:2px solid transparent;border-radius:10px;background:#fff;cursor:pointer}.ct-l button.on{border-color:#22c55e;box-shadow:0 0 0 2px #22c55e66}#onl#onl .ct-l button :is(.crest,img){width:28px!important;height:28px!important;margin:0!important;object-fit:contain}
+.ct-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:auto;align-content:start;min-height:300px}.ct-g button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;height:54px;padding:0 9px;border:2px solid transparent;border-radius:10px;background:var(--surface-2);color:var(--text);text-align:left;cursor:pointer}.ct-g button:hover,.ct-g button.on{border-color:#22c55e}#onl#onl .ct-g .crest{width:32px!important;height:32px!important;margin:0!important}.ct-g b{font:600 14px/1.15 var(--body);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.ct-g i{padding:4px 6px;border-radius:5px;background:#16a34a;color:#fff;font:700 13px/1 var(--body);font-style:normal}.ct-g p{grid-column:1/-1;color:var(--muted)}@media(max-width:520px){.ct-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* the place in the table stands away from the coloured line */
 html body .tbl.tbl td.num[style*="inset 3px"]{padding-left:15px!important;padding-right:8px!important;width:44px!important;box-sizing:border-box}html body .tbl.tbl:has(td.num[style*="inset 3px"]) thead th:first-child{padding-left:15px!important;padding-right:8px!important}
 /* the next match is as tall as the table beside it, the button stands on the lower line */
@@ -15511,7 +15524,7 @@ html body #live#live#live .sqwrap:has(.mt-intro){margin:0!important;padding:0!im
 html body #live#live#live.rsx .in{padding:0!important}html body #live#live#live.rsx .mt-top{border-radius:0!important;border-width:0 0 1px!important}html body #live#live#live.rsx .livecards>.card{border-radius:0!important;border-left:0!important;border-right:0!important}html body #live#live#live.rsx .livecards{gap:8px!important}
 }
 html body #live#live :is(.mq-l,.mq-r){visibility:hidden!important}@media(max-width:860px){html body #live#live :is(.mq-l,.mq-r){display:none!important}}
-html body #onl#onl#onl .menu2 .onmode button>:not(span:only-of-type){display:none!important}
+html body #onl#onl#onl .menu2 .onmode button>:not(svg:first-child,span){display:none!important}
 html body #onl#onl .onbox.menu2{grid-template-columns:minmax(0,1fr)!important;gap:0!important;max-width:460px!important;padding:0 0 20px!important;border-radius:18px!important;overflow:hidden!important}
 #onl#onl .menu2>*{margin-left:20px!important;margin-right:20px!important}#onl#onl .menu2>.onhd{margin:0!important;padding:14px 20px!important;background:var(--surface-2)}
 #onl#onl .menu2 .onhd b{font-size:19px!important}
@@ -18174,8 +18187,8 @@ function said(md){
   });
   return out;
 }
-function build(){
-  const md=S.md,out=[],used=new Set(),clubs={};
+function build(m_){
+  const md=m_==null?S.md:m_,out=[],used=new Set(),clubs={};
   const take=(v,h,f)=>out.push([v,h,f]),key=f=>f.h+'-'+f.a;
   if(md>0){
     const G=games(md);
@@ -18205,9 +18218,10 @@ function build(){
   return l.slice(0,l.length>=top_?top_:l.length>=6?6:l.length>=3?3:l.length);
 }
 let nm_={};
-function news_(){const x=(S.xfers||[])[0]||{},n=(S.news||[])[0]||{},k=[S.slot,S.club,S.year,S.md,S.phase,CACHE.v,(S.news||[]).length,n.text,(S.xfers||[]).length,x.pid,x.to,S.hat&&S.hat.md,JSON.stringify(customLooks()).length].join('|');if(nm_.k!==k||Date.now()-nm_.t>12e4)nm_={k,t:Date.now(),l:build()};return nm_.l.slice();}
+function news_(){const x=(S.xfers||[])[0]||{},n=(S.news||[])[0]||{},k=[S.slot,S.club,S.year,S.md,S.phase,CACHE.v,(S.news||[]).length,n.text,(S.xfers||[]).length,x.pid,x.to,S.hat&&S.hat.md,JSON.stringify(customLooks()).length].join('|');if(nm_.k!==k||Date.now()-nm_.t>12e4){let l=build();for(let d=S.md-1;l.length<3&&d>0&&d>S.md-9;d--)l=l.concat(build(d)).slice(0,6);if(l.length>3&&l.length<6)l=l.slice(0,3);nm_={k,t:Date.now(),l};}return nm_.l.slice();}
 const home=vHome;
 vHome=function(){
+  window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length?1:0;}catch(e){}
   const out=home.apply(this,arguments);if(!S||S.phase==='end')return out;
   try{
     const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),l=news_();
@@ -19512,15 +19526,27 @@ const origFinish=liveFinish;liveFinish=function(){
 /* lobby: both clubs face each other, the match starts when both are ready */
 const pretty=c=>c.slice(0,4)+' '+c.slice(4);
 const CP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M15 9V6.500A2.500 2.500 0 0012.500 4h-6A2.500 2.500 0 004 6.500v6A2.500 2.500 0 006.500 15H9"/></svg>',CK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+let team=null,tlg=null;const tid=()=>team&&(ROSTER[team]||[]).length>=11?team:S.club;
+const IcO={own:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3L3 6l2 4.500 3-1V21h8V9.500l3 1L21 6l-5.500-3c-.4 1.700-1.900 2.700-3.500 2.700S8.900 4.700 8.500 3z"/></svg>',any:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 2.500V11c0 5-3 8.200-7.500 10-4.500-1.800-7.500-5-7.500-10V5.500z"/><path d="M8.500 11.500h7M12.500 8.500l3 3-3 3"/></svg>',
+ 1:'<svg viewBox="0 0 30 24" aria-hidden="true"><rect x="3" y="4" width="24" height="16" rx="1.500"/><path d="M15 4v16M3 9h4v6H3M27 9h-4v6h4"/><circle cx="15" cy="12" r="2.800"/></svg>',2:'<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M4 11.500V8.500a2 2 0 012-2h19M21 2.500l4 4-4 4M26 12.500v3a2 2 0 01-2 2H5M9 13.500l-4 4 4 4"/></svg>'};
+function clubs(){
+  const all=Object.values(DB.clubs).filter(c=>!c.synth&&(ROSTER[c.id]||[]).length>=14),lg=DB.leagues.filter(l=>all.some(c=>c.league===l.code));tlg=tlg||S.league;
+  const list=(q)=>all.filter(c=>q?flatName(cname(c.id)+' '+c.name).includes(q):c.league===tlg).map(c=>[c.id,Math.round(clubStr(c.id))]).sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>'<button type="button" data-ic="1" data-c="'+x[0]+'"'+(x[0]===team?' class="on"':'')+'>'+clubCrest(x[0],'md')+'<b>'+esc(cname(x[0]))+'</b><i>'+x[1]+'</i></button>').join('')||'<p>No clubs found</p>';
+  screen('<div class="ct-s"><input type="search" id="ctq" placeholder="Search club" aria-label="Search club" autocomplete="off"></div><div class="ct-l">'+lg.map(l=>'<button type="button" data-ic="1" data-l="'+l.code+'" title="'+esc(l.name)+'" aria-label="'+esc(l.name)+'"'+(l.code===tlg?' class="on"':'')+'>'+crest(l.emblem,l.name,'sm')+'</button>').join('')+'</div><div class="ct-g">'+list('')+'</div>');
+  const bx=document.querySelector('#onl .onbox');bx.classList.add('ctp');$o('#onx').onclick=()=>menu();
+  const g=bx.querySelector('.ct-g'),hit=()=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{team=+b.dataset.c;menu(2);});hit();
+  bx.querySelectorAll('.ct-l button').forEach(b=>b.onclick=()=>{tlg=b.dataset.l;$o('#ctq').value='';bx.querySelectorAll('.ct-l button').forEach(x=>x.classList.toggle('on',x===b));g.innerHTML=list('');g.scrollTop=0;hit();});
+  $o('#ctq').oninput=e=>{g.innerHTML=list(flatName(e.target.value));hit();};
+}
 function squadFor(form){
-  const ros=ROSTER[S.club]||[],xi=form===S.form?userXI():bestXI(ros,form,false),rec=id=>id==null?null:Object.assign({},P(id),{ovr:pOvr(id),num:shirtNo(id),oid:id});
-  return{key:S.club,form,coach:String(S.manager||''),xi:xi.map(rec),bench:benchFor(ros,xi.filter(x=>x!=null)).map(rec)};
+  const own=tid()===S.club,cid=tid(),ros=ROSTER[cid]||[],xi=own&&form===S.form?userXI():bestXI(ros,form,false),rec=id=>id==null?null:Object.assign({},P(id),{ovr:pOvr(id),num:shirtNo(id),oid:id});
+  return{key:cid,form,coach:own?String(S.manager||''):coachOf(cid)||'',xi:xi.map(rec),bench:benchFor(ros,xi.filter(x=>x!=null)).map(rec)};
 }
 const valid=q=>q&&Array.isArray(q.xi)&&q.xi.filter(Boolean).length>=7&&DB.clubs[q.key];
 function room(code,host){
   if(!window.supabase){screen('<p>No connection to the server. Check the internet and reload.</p>');return;}
   db=db||supabase.createClient('https://vqdtomfkqubbuecsdong.supabase.co','sb_publishable_kYqrAHPObxAfoG2utbDwXw_NFHEnnSE',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'fc-room'}});
-  const me=uid();let form=S.form,mine=squadFor(form),ready=false,foe=null,data=null,begun=false,waited=0;
+  const me=uid();let form=tid()===S.club?S.form:aiForm(tid()),mine=squadFor(form),ready=false,foe=null,data=null,begun=false,waited=0;
   if(!valid(mine)){screen('<p>Pick at least 7 players in your squad first.</p>');return;}
   const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
   const hello=()=>send('state',{id:me,host,to:foe&&foe.id,squad:mine,ready});
@@ -19585,10 +19611,16 @@ function room(code,host){
   leave=()=>{if(!begun)send('bye',{id:me});};
   screen('<p class="onwait">Connecting\u2026</p>');
 }
-function menu(){
+function menu(step){
   close();
-  screen('<div class="onvs"><div>'+clubCrest(S.club,'xl')+'<b>'+esc(cname(S.club))+'</b></div><em>VS</em><div class="q"><i>?</i><b>Friend</b></div></div><div class="onmode">'+[[1,'One match'],[2,'Two legs']].map(x=>'<button type="button" data-ic="1" data-l="'+x[0]+'" class="'+(legs===x[0]?'on':'')+'"><span>'+x[1]+'</span></button>').join('')+'</div><button type="button" class="onb main" id="onc" data-ic="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Create room</span></button><div class="onor">or</div><div class="onjoin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.500"/><path d="M11.300 11.700L20 3M16 7l3 3M13.500 9.500l2 2"/></svg><input id="oni" maxlength="9" inputmode="numeric" placeholder="Enter code" aria-label="Room code, 8 digits" autocomplete="off"><button type="button" class="onb" id="onj" data-ic="1" disabled>Join</button></div>');document.querySelector('#onl .onbox').classList.add('menu2');
-  document.querySelectorAll('#onl .onmode button').forEach(b=>b.onclick=()=>{legs=+b.dataset.l;document.querySelectorAll('#onl .onmode button').forEach(x=>x.classList.toggle('on',x===b));});
+  if(!step){ /* first the squad, then the number of matches */
+    screen('<div class="onpick"><button type="button" data-ic="1" data-t="own">'+clubCrest(S.club,'xl')+'<b>My squad</b><small>'+esc(cname(S.club))+'</small></button><button type="button" data-ic="1" data-t="any"><span class="al">'+IcO.any+'</span><b>Another club</b><small>Any league</small></button></div>');
+    document.querySelector('#onl .onbox').classList.add('menu2');
+    document.querySelectorAll('#onl .onpick button').forEach(b=>b.onclick=()=>{if(b.dataset.t==='own'){team=null;menu(2);}else clubs();});return;
+  }
+  screen('<div class="onvs"><div>'+clubCrest(tid(),'xl')+'<b>'+esc(cname(tid()))+'</b></div><em>VS</em><div class="q"><i>?</i><b>Friend</b></div></div><div class="onmode lg">'+[[1,'One match'],[2,'Two legs']].map(x=>'<button type="button" data-ic="1" data-l="'+x[0]+'" class="'+(legs===x[0]?'on':'')+'">'+IcO[x[0]]+'<span>'+x[1]+'</span></button>').join('')+'</div><button type="button" class="onb main" id="onc" data-ic="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Create room</span></button><div class="onor">or</div><div class="onjoin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.500"/><path d="M11.300 11.700L20 3M16 7l3 3M13.500 9.500l2 2"/></svg><input id="oni" maxlength="9" inputmode="numeric" placeholder="Enter code" aria-label="Room code, 8 digits" autocomplete="off"><button type="button" class="onb" id="onj" data-ic="1" disabled>Join</button></div>');document.querySelector('#onl .onbox').classList.add('menu2');
+  document.querySelectorAll('#onl .onmode.lg button').forEach(b=>b.onclick=()=>{legs=+b.dataset.l;document.querySelectorAll('#onl .onmode.lg button').forEach(x=>x.classList.toggle('on',x===b));});
+  {const h=document.querySelector('#onl .onhd'),k=document.createElement('button');k.type='button';k.id='onbk';k.dataset.ic=1;k.setAttribute('aria-label','Back');k.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';k.onclick=()=>menu();h.prepend(k);}
   const digits=()=>$o('#oni').value.replace(/\D/g,'').slice(0,8);
   $o('#oni').oninput=e=>{const d=digits();e.target.value=d.length>4?pretty(d):d;$o('#onj').disabled=d.length!==8;};
   $o('#oni').onkeydown=e=>{if(e.key==='Enter')$o('#onj').click();};
