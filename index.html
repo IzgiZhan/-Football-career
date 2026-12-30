@@ -1674,7 +1674,9 @@ function goalW(ids, mult_){ const mult = id => (mult_ ? mult_(id) : 1) * wingHot
 }
 /* who gives the pass: midfield 50 %, attack 35 %, full-backs 7 %, centre-backs 5 %, goalkeeper 3 % */
 const ASH = {GK:3, CB:5, FB:7, AM:34, M:18, DM:7, W:26, ST:9}, AGR = {GK:'G', CB:'B', FB:'F', AM:'M', M:'M', DM:'M', W:'A', ST:'A'}, AFULL = {G:3, B:4.5, F:5, M:53.5, A:36};
-function maker(id){ const p = P(id), o = p ? pOvr(id) : 0; return p && /^(CM|CAM|LM|RM)$/.test(p.pos) && o >= 85 ? Math.min(2.4, 1.25 + (o - 85) * .3) : 1; }
+function aidBrake(id){ const a = typeof S !== 'undefined' && S && S.st && S.st.L && S.st.L[id]; if (!a || a[0] < 3) return 1; const n = a[2] || 0, r = n / a[0]; return n >= 21 ? 0.15 : n >= 17 ? 0.35 : r > 0.75 ? 0.25 : r > 0.55 ? 0.5 : 1; }
+function maker(id){ return maker_(id) * aidBrake(id); }
+function maker_(id){ const p = P(id), o = p ? pOvr(id) : 0; return p && /^(CM|CAM|LM|RM)$/.test(p.pos) && o >= 85 ? Math.min(2.4, 1.25 + (o - 85) * .3) : 1; }
 function aidW(ids){
   const cat = ids.map(id => (P(id) || {}).pos === 'GK' ? 'GK' : GCAT[(P(id) || {}).pos] || 'M'), qu = ids.map(id => Math.max(2, (pOvr(id) || 60) - 50)), pw = ids.length > 14 ? 6 : 3, sum = {}, best = {}, gs = {};
   ids.forEach((id, i) => { const c = cat[i]; sum[c] = (sum[c] || 0) + Math.pow(qu[i], pw) * maker(id); best[c] = Math.max(best[c] || 0, qu[i] * Math.pow(maker(id), .5)); });
@@ -4189,6 +4191,7 @@ function afterMatchday(md, userRes){
   if (md % 10 === 0) {
     for (const k in DB.players) {
       const id = +k, a = pAge(id); if (pClub(id) < 0) continue;
+      if (pOvr(id) >= 90) continue;
       if (a <= 23 && pPot(id) > pOvr(id)) S.dev[id] = Math.round(((S.dev[id] || 0) + rand(0, 0.15)) * 10) / 10;
       else if (a >= 32) S.dev[id] = Math.round(((S.dev[id] || 0) - rand(0, 0.25)) * 10) / 10;
       else S.dev[id] = clamp(Math.round(((S.dev[id] || 0) + rand(-0.15, 0.15)) * 10) / 10, -12, 12);
@@ -4265,7 +4268,7 @@ function startNextSeason(){
 /* Yearly development like FC career mode: wonderkids jump several points, prime players barely move,
    decline starts around 30 (later for goalkeepers and centre-backs, earlier for pace positions).
    Ratings change by whole points. Playing time, injuries and the potential gap matter. */
-const DEV_MEAN = [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 4.4, 3.8, 3.1, 2.5, 1.9, 1.3, 0.8, 0.4, 0.1, -0.1, -0.3, -0.7, -1.2, -1.8, -2.3, -2.7, -3.0];
+const DEV_MEAN = [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 4.6, 4.0, 3.4, 2.8, 2.1, 1.5, 0.9, 0.5, 0.2, 0, -0.2, -0.4, -0.8, -1.4, -2.0, -2.6, -3.0];
 function devMean(age, pos){
   let e = age;
   if (age >= 27) e = pos === 'GK' ? age - 3 : (pos === 'CB' || pos === 'CDM') ? age - 1 : /^(ST|LW|RW|LM|RM|LB|RB)$/.test(pos) ? age + 1 : age;
@@ -4288,11 +4291,15 @@ function developAll(){
     const g = stL[id] ? stL[id][0] : 0, sim = S.teams && S.teams.indexOf(pClub(id)) >= 0;
     if (a <= 23) { if (g >= 20) d += 0.8; else if (g >= 12) d += 0.3; else if (sim && g < 5) d -= 0.8; }
     else if (a >= 24 && sim && g < 6) d -= 0.5;
+    /* the season he has played: all competitions together */
+    const t = seasonTot(id), rt = t[0] >= 15 ? t[3] / t[0] / 10 : 0, top = rt >= 7.45 ? 2 : rt >= 7.2 ? 1 : 0;
+    if (top) d += a <= 23 ? top * 1.1 : a <= 27 ? top * 0.8 : a <= 31 ? top * 0.6 : top * 0.5; else if (rt && rt < 6.6) d -= a <= 23 ? 0.7 : 0.5;
     const inj = (S.injD || {})[id] || 0;
     if (inj >= 6) d -= Math.min(2.5, (inj - 4) / 6);
-    d = clamp(d, -6, 8);
+    if (d > 0) { if (o >= 90) d *= a <= 22 ? 0.4 : 0.28; else if (a >= 28) d *= 0.75; }
+    d = clamp(d, -6, o >= 93 ? 0.9 : o >= 90 ? 1.4 : o >= 87 ? 3 : a >= 28 ? 2 : 8);
     let no = clamp(Math.round(o + d), 35, 97);
-    if (no > o) no = Math.min(no, Math.max(o, pot));
+    if (no > o) no = Math.min(no, Math.max(o, pot) + (top === 2 && o < 90 ? (a <= 27 ? 2 : 1) : top && o < 88 ? 1 : 0)); if (o < 90 && no >= 90) no = pot >= 91 || R() < 0.45 ? 90 : 89;
     S.lastDev[id] = no - o;
     const nv = no - p.ovr;
     if (nv) S.dev[id] = nv; else delete S.dev[id];
@@ -5925,7 +5932,7 @@ function worldScorers(code, limit){
     const gw = goalW(ps.map(p => p.id));
     const aw = aidW(ps.map(p => p.id));
     const gt = gw.reduce((x, y) => x + y, 0), at = aw.reduce((x, y) => x + y, 0), pk1 = ps.reduce((b, p, i) => POS[p.pos] === 'ATT' && (b < 0 || p.ovr > ps[b].ovr) ? i : b, -1);
-    ps.forEach((p, i) => { const r = rngSeed('SC' + worldKey(code) + '|' + p.id), g = Math.round(row.gf * Math.min(POS[p.pos] === 'ATT' ? .34 : .25, gw[i] / gt + (i === pk1 ? .035 : 0))  *  (0.75 + 0.5 * r() + (p.ovr >= 80 && rngSeed('HOT' + worldKey(code) + '|' + p.id)() < .3 ? 5 / (4 + (row.p || 0)) : 0))), a = Math.round(row.gf * 0.75 * (aw[i] / at) * (0.7 + 0.6 * r()) * (maker(p.id) >= 1.8 ? 1.6 : 1)); if (g + a > 0) out.push({id:p.id, club:row.id, g, a}); });
+    ps.forEach((p, i) => { const r = rngSeed('SC' + worldKey(code) + '|' + p.id), g = Math.round(row.gf * Math.min(POS[p.pos] === 'ATT' ? .34 : .25, gw[i] / gt + (i === pk1 ? .035 : 0))  *  (0.75 + 0.5 * r() + (p.ovr >= 80 && rngSeed('HOT' + worldKey(code) + '|' + p.id)() < .3 ? 5 / (4 + (row.p || 0)) : 0))), a = Math.round((q => { const lim = .44 * (row.p || 0); return q > lim ? lim + (q - lim) * .2 : q; })(row.gf * 0.75 * (aw[i] / at) * (0.7 + 0.6 * r()) * (maker(p.id) >= 1.8 ? 1.6 : 1))); if (g + a > 0) out.push({id:p.id, club:row.id, g, a}); });
   });
   return out.sort((x, y) => y.g - x.g || (y.g + y.a) - (x.g + x.a)).slice(0, limit || 10);
 }
@@ -6108,7 +6115,7 @@ function vBracket(C){
 }
 const STARRING = (function(){ let o = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/>'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, x = 50 + 34 * Math.cos(a), y = 50 + 34 * Math.sin(a); o += '<path d="M' + x + ' ' + (y - 8) + ' L' + (x + 2.2) + ' ' + (y - 2.2) + ' L' + (x + 8) + ' ' + y + ' L' + (x + 2.2) + ' ' + (y + 2.2) + ' L' + x + ' ' + (y + 8) + ' L' + (x - 2.2) + ' ' + (y + 2.2) + ' L' + (x - 8) + ' ' + y + ' L' + (x - 2.2) + ' ' + (y - 2.2) + ' Z" fill="currentColor"/>'; } return o + '<circle cx="50" cy="50" r="12" fill="currentColor" opacity=".9"/></svg>'; })();
 const TOUR = {
-  UCL:{name:'Champions League', short:'CL', ico:'⭐', kind:'club', k:'euro', st:'E', tag:'The biggest club night in Europe', teams:'36 top clubs', rules:['36 clubs are split into 4 pots by strength (1-9, 10-18, 19-27, 28-36). In the league phase every club plays 2 clubs from each pot, one at home and one away: 8 matches, 4 at home and 4 away.','You never play a club from your own league, and never the same club twice.','Places 1-8 go straight to the round of 16.','Places 9-24 play a two-leg play-off: 9th plays 24th, 10th plays 23rd, 11th plays 22nd and so on up to 16th against 17th. Clubs of the same league do not meet. Places 25-36 are out.','Round of 16: 1st plays the winner of 16th-17th, 2nd the winner of 15th-18th and so on, 8th the winner of 9th-24th. The better seed plays the second leg at home.','Round of 16, quarter-finals and semi-finals have two legs. The team with more goals in total goes through. If it is level, penalties decide.','The final is one match on neutral ground.','Winner gets a big prize: +35M for your club.']},
+  UCL:{name:'Champions League', short:'CL', ico:'⭐', kind:'club', k:'euro', st:'E', tag:'The biggest club night in Europe', teams:'36 top clubs', rules:['36 clubs are split into 4 pots by strength (1-9, 10-18, 19-27, 28-36). In the league phase every club plays 2 clubs from each pot, one at home and one away: 8 matches, 4 at home and 4 away.','You never play a club from your own country and never the same club twice, and at most two clubs from any other country.','Places 1-8 go straight to the round of 16.','Places 9-24 play a two-leg play-off: 9th plays 24th, 10th plays 23rd, 11th plays 22nd and so on up to 16th against 17th. Clubs of the same league do not meet. Places 25-36 are out.','Round of 16: 1st plays the winner of 16th-17th, 2nd the winner of 15th-18th and so on, 8th the winner of 9th-24th. The better seed plays the second leg at home.','Round of 16, quarter-finals and semi-finals have two legs. The team with more goals in total goes through. If it is level, penalties decide.','The final is one match on neutral ground.','Winner gets a big prize: +35M for your club.']},
   UEL:{name:'Europa League', short:'EL', ico:'\u{1F7E7}', kind:'club', k:'uel', st:'F', tag:'Second-biggest European cup', teams:'36 clubs', rules:['Same format as the Champions League: a 36-club league phase with 8 matches each.','Places 1-8 skip to the round of 16. Places 9-24 play the play-off.','Clubs that finish just below the Champions League places in their league get in.','Two legs in every knockout round except the final.','The winner of the cup gets a prize of +20M.']},
   UECL:{name:'Conference League', short:'ECL', ico:'\u{1F7E9}', kind:'club', k:'uecl', st:'G', tag:'Third European cup, a chance for new names', teams:'36 clubs', rules:['Same format again: league phase, play-off, round of 16, quarter-finals, semi-finals, final.','It is for clubs that finish next in the league behind the Europa League places.','The goals and awards count only in this competition.','The winner gets a prize of +12M.']},
   WC:{name:'World Cup', short:'WC', ico:'\u{1F30D}', kind:'nat', tag:'32 nations, every 4 years', rules:['32 national teams, one knockout bracket.','Every tie is one match. A draw after extra time goes to penalties.','Played in summer after the season, every 4 years (2030, 2034, ...).','Players from the winning team get a small boost for the next season.']},
@@ -15547,6 +15554,7 @@ html body #subTip .bx{width:min(560px,100%)}html body #subTip .rw{grid-template-
 .se-b{display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2)}.se-b .av{width:50px!important;height:50px!important;margin:0!important;flex:none;animation:none!important}.se-b>span:not(.av){display:grid;gap:5px;flex:1;min-width:0}.se-b b{font:700 17px/1.2 var(--body)}.se-b em{display:inline-flex;align-items:center;gap:6px;flex:none;height:32px;padding:0 11px;border-radius:8px;background:#1d64f2;color:#fff;font:700 16px/1 var(--body);font-style:normal}.se-b em svg{width:15px;height:15px;margin:0;fill:#fcd34d}.se-b small,.se-b small>*{justify-content:flex-start!important;margin-left:0!important;text-align:left}
 .se-us{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));margin-bottom:14px}.se-u{display:flex;align-items:center;gap:9px;min-height:50px;padding:5px 9px;box-sizing:border-box;border-radius:10px;background:var(--surface-2)}.se-u i{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:8px;background:#fff}.se-u i img{width:30px;height:30px;object-fit:contain}.se-u b{font:700 15px/1.15 var(--body)}.se-u small{margin-left:auto;color:var(--muted);font:600 13px/1 var(--body)}.se-u.win{background:linear-gradient(90deg,#6b4e00,#a97c00)}.se-u .tr{display:grid;place-items:center;height:42px;margin:auto}.se-u .tr img,.se-u .tr svg{max-height:42px!important;height:42px;width:auto}
 html body .match.send .se-c.vs{padding:8px 0 12px!important}.sx-op{display:inline-flex;align-items:center;gap:6px;margin-right:6px;font-style:normal;vertical-align:middle}html body .sx-op .crest{width:20px!important;height:20px!important}.sx-op small{font-size:.82em!important;opacity:.85}
+.wnx-l.nrt{display:block!important}.wnx-l.nrt ol.ld li,.wnx-l.nrt ol.ld li:first-child{grid-template-columns:34px minmax(0,1fr) 34px 44px;font-weight:500}html body .wnx-l.nrt li .av{width:32px!important;height:32px!important;margin:0!important}html body .wnx-l.nrt li .av .b{display:none!important}.nrt li>b.up{color:#4ade80}.nrt li>b.dn{color:#f87171}
 .xf-co{display:inline-flex;align-items:center;gap:7px;margin-left:12px;vertical-align:middle;color:var(--muted);font:500 15px/1.2 var(--body)}html body .xf-co .av{width:30px!important;height:30px!important;margin:0!important;flex:none;animation:none!important}
 @media(min-width:761px){html body .ndx-sg{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body .ndx-sg>*{grid-column:span 2}html body .ndx-sg>:first-child:last-child{grid-column:1/-1}html body .ndx-sg>:first-child:nth-last-child(2),html body .ndx-sg>:first-child:nth-last-child(2)~*,html body .ndx-sg>:first-child:nth-last-child(4),html body .ndx-sg>:first-child:nth-last-child(4)~*{grid-column:span 3}html body .ndx-sg>:nth-child(3n+1):nth-last-child(2),html body .ndx-sg>:nth-child(3n+1):nth-last-child(2)~*{grid-column:span 3}}@media(min-width:761px) and (max-width:1240px){html body .ndx-sg>*{grid-column:span 3!important}html body .ndx-sg>:last-child:nth-child(odd){grid-column:1/-1!important}}
 /* before the match: bigger buttons below, the formation is a button too */
@@ -16187,6 +16195,47 @@ const raw=mdDateRaw;mdDateRaw=function(y,md,tot){const c=S&&S.cal&&S.cal[y];if(c
 /* June has one game only, it belongs to May */
 window._mon=d=>{const m=d.getUTCMonth();return m===5?4:m;};
 window._calNew=()=>!!(S&&S.cal&&S.cal[S.year]);
+})();
+/* ---- the draw of the league phase: from every pot one opponent at home and one away, nobody from the own country, at most two clubs from another country ---- */
+(function(){
+const land=id=>{const c=DB.clubs[id]||{},l=DB.L[c.league],m=String(c.crest||'').match(/\/logos\/([a-z-]+)\//);return String(l&&l.country||c.country||(m&&m[1].replace(/-/g,' '))||'x'+id).toLowerCase();};
+window._land=land;
+const rnd=n=>Math.floor(Math.random()*n);
+const old=uclFixtures;
+uclFixtures=function(teams){
+  const n=teams.length;if(n!==36)return old.apply(this,arguments);
+  const T=teams.slice().sort((a,b)=>clubStr(b)-clubStr(a)),L=T.map(land),same=(i,j)=>L[i]===L[j];
+  for(let go=0;go<6;go++){
+    /* H[a][b]: whom the clubs of pot a receive from pot b */
+    const H=[],met=new Int8Array(n*n),cnt=Array.from({length:n},()=>({}));let cost=0;
+    const add=(i,j,d)=>{ /* the change of the cost when i and j meet (d=1) or do not meet any more (d=-1) */
+      const one=(x,y)=>{const c=cnt[x],k=L[y],v=c[k]||0;c[k]=v+d;return d>0?(v>=2?3:0):(v>2?-3:0);};
+      let q=same(i,j)?12*d:0;if(i===j)q+=30*d;const a=Math.min(i,j)*n+Math.max(i,j);if(d>0){if(met[a]++>0)q+=12;}else if(--met[a]>0)q-=12;
+      return q+one(i,j)+one(j,i);};
+    for(let a=0;a<4;a++)for(let b=0;b<4;b++){const p=[...Array(9).keys()];for(let i=8;i>0;i--){const j=rnd(i+1);[p[i],p[j]]=[p[j],p[i]];}H.push([a*9,b*9,p]);p.forEach((x,i)=>cost+=add(a*9+i,b*9+x,1));}
+    let t=6;for(let k=0;k<90000&&cost>0;k++){t=Math.max(.15,t*.9999);const [a,b,p]=H[rnd(16)],i=rnd(9),j=rnd(9);if(i===j)continue;
+      const d=add(a+i,b+p[i],-1)+add(a+j,b+p[j],-1)+add(a+i,b+p[j],1)+add(a+j,b+p[i],1);
+      if(d<=0||Math.random()<Math.exp(-d/t)){[p[i],p[j]]=[p[j],p[i]];cost+=d;}
+      else{add(a+i,b+p[j],-1);add(a+j,b+p[i],-1);add(a+i,b+p[i],1);add(a+j,b+p[j],1);}}
+    if(cost===0)return [].concat(...H.map(([a,b,p])=>p.map((x,i)=>[T[a+i],T[b+x]])));
+  }
+  return old.apply(this,arguments);
+};
+/* the order of the rounds: one home and one away game in the first two and in the last two rounds, never three alike in a row */
+const plan=uclSchedule;
+uclSchedule=function(edges,teams){
+  const R0=plan.apply(this,arguments);if(!R0||R0.length!==8)return R0;
+  try{
+    const ix={};teams.forEach((t,i)=>ix[t]=i);const n=teams.length,at=Array.from({length:n},()=>Array(8)),bad=q=>{const h=at[q].map(f=>teams[q]===f[1]?1:0);let c=(h[0]===h[1]?2:0)+(h[6]===h[7]?2:0);for(let i=0;i<6;i++)if(h[i]===h[i+1]&&h[i]===h[i+2])c+=6;return c;};
+    R0.forEach((l,r)=>l.forEach(f=>{at[ix[f[1]]][r]=f;at[ix[f[2]]][r]=f;}));
+    let t=6,cost=0;for(let i=0;i<n;i++)cost+=bad(i);
+    for(let k=0;k<30000&&cost>0;k++){t=Math.max(.4,t*.9997);const a=rnd(8),b=(a+1+rnd(7))%8,seen=new Set();let q=rnd(n);const st=[q];
+      while(st.length){q=st.pop();if(seen.has(q))continue;seen.add(q);[a,b].forEach(r=>{const f=at[q][r],o=ix[f[1]]===q?ix[f[2]]:ix[f[1]];if(!seen.has(o))st.push(o);});}
+      const l=[...seen],was=l.reduce((s,x)=>s+bad(x),0),sw=()=>l.forEach(x=>{const f=at[x][a];at[x][a]=at[x][b];at[x][b]=f;});sw();const d=l.reduce((s,x)=>s+bad(x),0)-was;
+      if(d<=0||Math.random()<Math.exp(-d/t))cost+=d;else sw();}
+    return R0.map((l,r)=>[...new Set(at.map(x=>x[r]))].map(f=>[r+1,f[1],f[2],-1,-1]));
+  }catch(e){console.warn('rounds',e);return R0;}
+};
 })();
 /* ---- the formation before the match: men go to the places that suit them, the match is counted again ---- */
 (function(){
@@ -18446,9 +18495,15 @@ const mdOf=(W,md)=>worldRound(W,md);
 /* the emblem of the tournament stands in the header */
 const logo=s=>{s=String(s||'');const src=window._compLogo(s)||(DB.leagues.filter(x=>x.emblem&&s.includes(x.name)).sort((a,b)=>b.name.length-a.name.length)[0]||{}).emblem||'';
   return src?'<img class="wnx-i" src="'+src+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';};
-const NIC={Transfer:'<path d="M4 7.500h15M15.500 4l3.500 3.500L15.500 11M20 16.500H5M8.500 13L5 16.500 8.500 20"/>','New coach':'<circle cx="12" cy="8" r="3.600"/><path d="M5 20c0-4 3-6.500 7-6.500s7 2.500 7 6.500M12 13.500l-1.200 2.500 1.200 4 1.200-4z"/>','New owner':'<path d="M4 9l4 3 4-6 4 6 4-3-1.500 9h-13z"/>','Money crisis':'<path d="M4 6l6 6 3-3 7 8M20 12v5h-5"/>',Retired:'<path d="M7 4v7l-3 5v3h16v-3l-6-3V4zM7 8h7"/>'};
+const NIC={'Boom transfer':'<path d="M12 2.500c.6 3.600 5.800 5.600 5.800 11.300a5.800 5.800 0 0 1-11.600 0c0-2.500 1.300-4 2.300-5.300.3 1.700 1 2.500 1.900 2.900C10 8.200 10.300 5 12 2.500zM12 19.500a2.400 2.400 0 0 1-2.400-2.500c0-1.500 1.600-2.200 2.400-3.700.8 1.500 2.400 2.200 2.400 3.700a2.400 2.400 0 0 1-2.400 2.500z"/>','Big transfer':'<path d="M4 7.500h15M15.500 4l3.500 3.500L15.500 11M20 16.500H5M8.500 13L5 16.500 8.500 20"/>','New signing':'<circle cx="10" cy="8" r="3.600"/><path d="M3.500 20c0-4 2.700-6.500 6.500-6.500 1.500 0 2.800.4 3.900 1.100M18 13v7M14.500 16.500h7"/>','Player sold':'<circle cx="10" cy="8" r="3.600"/><path d="M3.500 20c0-4 2.700-6.500 6.500-6.500 1.500 0 2.800.4 3.900 1.100M14 17h7.500M18.500 14l3 3-3 3"/>','Free transfer':'<path d="M14 4h5v16h-5M3.500 12H14M10.500 8.500L14 12l-3.500 3.500"/>',Bargain:'<path d="M12.500 3.500H20V11l-8.700 8.700a1.500 1.500 0 0 1-2.100 0l-5.400-5.400a1.500 1.500 0 0 1 0-2.100zM16.300 7.700h.1"/>',Transfer:'<path d="M4 7.500h15M15.500 4l3.500 3.500L15.500 11M20 16.500H5M8.500 13L5 16.500 8.500 20"/>','New coach':'<circle cx="12" cy="8" r="3.600"/><path d="M5 20c0-4 3-6.500 7-6.500s7 2.500 7 6.500M12 13.500l-1.200 2.500 1.200 4 1.200-4z"/>','New owner':'<path d="M4 9l4 3 4-6 4 6 4-3-1.500 9h-13z"/>','Money crisis':'<path d="M4 6l6 6 3-3 7 8M20 12v5h-5"/>',Retired:'<path d="M7 4v7l-3 5v3h16v-3l-6-3V4zM7 8h7"/>'};
 const eom=(s,md)=>{const q=mdDateRaw(S.year,md,S.total),k=MONTHS_EN.indexOf(String(s).split(',')[0]),m=k>=0?k:q.getUTCMonth(),y=q.getUTCFullYear()-(m>q.getUTCMonth()+6?1:0);return new Date(Date.UTC(y,m+1,0)).getUTCDate()+' '+M[m];};
-const head=(c,t,s,md,eu)=>'<article class="wnx-c" style="--c:'+c+'"><header>'+(NIC[t]?'<i class="wnx-i wnx-g2"><svg viewBox="0 0 24 24" aria-hidden="true">'+NIC[t]+'</svg></i>':logo(s)||logo(t))+'<span><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</span><time>'+(/^Player of the month/.test(t)&&md>0?eom(s,md):day(md))+'</time></header><div class="wnx-b">';
+/* a boom: a huge fee, a superstar, a good man to a direct rival or a strong one between two giants */
+const boom=x=>{const o=pOvr(x.pid);return x.fee>=90||o>=88||window._riv(x.from,x.to)&&(o>=83||x.fee>=60)||o>=85&&window._foes(x.from,x.to);};
+const deal=x=>{const o=pOvr(x.pid),a=pAge(x.pid),p=P(x.pid),v=pValue(x.pid);
+  const m=boom(x)?['Boom transfer','#be123c']:!(x.fee>0)?['Free transfer','#475569']:v>=8&&x.fee<=v*.78?['Bargain','#15803d']:x.fee>=45?['Big transfer','#0f766e']:x.to===S.club?['New signing','#17734a']:x.from===S.club?['Player sold','#17734a']:['Transfer','#17734a'];
+  const k=window._riv(x.from,x.to)?'Rival':a<=21&&pPot(x.pid)>=86?'Wonderkid':a>=33&&o>=79?'Last dance':p.club===x.to&&p.club!==x.from?'Homecoming':'';
+  return [m[0]+(k?' + '+k:''),m[1]];};
+const head=(c,t,s,md,eu)=>'<article class="wnx-c" style="--c:'+c+'"><header>'+(NIC[t.split(' + ')[0]]?'<i class="wnx-i wnx-g2"><svg viewBox="0 0 24 24" aria-hidden="true">'+NIC[t.split(' + ')[0]]+'</svg></i>':logo(s)||logo(t))+'<span><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</span><time>'+(/^Player of the month/.test(t)&&md>0?eom(s,md):day(md))+'</time></header><div class="wnx-b">';
 const end='</div></article>';
 const match=(c,t,f,md)=>{const pn_=f.pn?String(f.pn).split('-'):null,w=pn_?(+pn_[0]>+pn_[1]?1:-1):Math.sign(f.gh-f.ga),side=(id,lo)=>'<div'+(lo?' class="lo"':'')+'>'+clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b></div>';
   DAY=dayOf(f);const hd=head(c,t,f.lab,md,f.eu&&f.h!==S.club&&f.a!==S.club);DAY=0;return hd+'<div class="wnx-m">'+side(f.h,w<0)+'<strong>'+f.gh+':'+f.ga+(pn_?'<small>('+pn_.join('-')+' pens)</small>':'')+(/Comeback/.test(t)&&(cb_=>typeof cb_==='string'&&cb_?'<small class="cbk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 13.500"/></svg>'+cb_+'</small>':'')(window._cbk(f,md))||'')+'</strong>'+side(f.a,w>0)+'</div><div class="wnx-k">'+[f.h,f.a].map(q=>'<span>'+coachFace(q)+'<small>'+esc(coachOf(q))+'</small></span>').join('')+'</div>'+(f.mvp&&P(f.mvp.id)?'<div class="wnx-v">'+avatar(f.mvp.id)+'<span>'+esc(P(f.mvp.id).name)+'</span>'+(f.mvp.rt!=null?'<em class="rt" title="Match rating">'+f.mvp.rt.toFixed(1)+'</em>':'')+'</div>':'')+end;};
@@ -18575,9 +18630,11 @@ function build(m_){
   }
   if(md>0&&!games(md).some(f=>f.hat)&&S.hat&&S.hat.y===S.year&&S.hat.md===md)((S.hat.l)||[]).filter(x=>P(x[0])).slice(0,1).forEach(x=>{const c=pClub(x[0]);for(let i=out.length-1;i>=0;i--)if(out[i][2]&&(out[i][2].h===c||out[i][2].a===c))out.splice(i,1);});
   const seen=new Set();
-  const NB=S.trn&&S.trn.y===S.year?S.trn.m:(S.trn={y:S.year,m:{}}).m;(S.xfers||[]).filter(x=>x.y===S.year&&(x.md>=md-(x.from===S.club||x.to===S.club?3:1)||x.fee>=50&&x.md>=md-12&&(NB[x.pid]==null||NB[x.pid]===md))&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to]&&(x.fee>=20||x.from===S.club||x.to===S.club)).sort((a,b)=>b.fee-a.fee).filter(x=>!seen.has(x.pid)&&seen.add(x.pid))
-    .sort((a,b)=>(NB[a.pid]!=null&&NB[a.pid]!==md)-(NB[b.pid]!=null&&NB[b.pid]!==md)||b.fee-a.fee).slice(0,md>0?3:6).forEach((x,i)=>take((NB[x.pid]==null&&(NB[x.pid]=md),md===0?70:x.fee>=100?99:x.fee>=60?92:x.fee>=30?79:58)-i,
-    pair('#17734a','Transfer',cname(x.to),x.pid,x.from,(x.fee>0?'<span class="fee">'+money(x.fee)+'</span>':'')+ARROW,x.to,pOvr(x.pid),x.md,0)));
+  const NB=S.trn&&S.trn.y===S.year?S.trn.m:(S.trn={y:S.year,m:{}}).m;(S.xfers||[]).filter(x=>x.y===S.year&&(x.md>=md-(x.from===S.club||x.to===S.club?3:1)||x.fee>=50&&x.md>=md-12&&(NB[x.pid]==null||NB[x.pid]===md))&&P(x.pid)&&DB.clubs[x.from]&&DB.clubs[x.to]&&(x.fee>=20||x.from===S.club||x.to===S.club||pOvr(x.pid)>=82)).sort((a,b)=>boom(b)-boom(a)||b.fee-a.fee).filter(x=>!seen.has(x.pid)&&seen.add(x.pid))
+    .sort((a,b)=>(NB[a.pid]!=null&&NB[a.pid]!==md)-(NB[b.pid]!=null&&NB[b.pid]!==md)||boom(b)-boom(a)||b.fee-a.fee).slice(0,md>0?3:6).forEach((x,i)=>take((NB[x.pid]==null&&(NB[x.pid]=md),md===0?70:boom(x)||x.fee>=100?99:/ \+ /.test(deal(x)[0])?84:x.fee>=60?92:x.fee>=30?79:58)-i,
+    pair(deal(x)[1],deal(x)[0],cname(x.to),x.pid,x.from,(x.fee>0?'<span class="fee">'+money(x.fee)+'</span>':'')+ARROW,x.to,pOvr(x.pid),x.md,0)));
+  if(md===0&&S.lastDev){const l=(ROSTER[S.club]||[]).filter(id=>P(id)&&S.lastDev[id]).sort((a,b)=>S.lastDev[b]-S.lastDev[a]||pOvr(b)-pOvr(a)),up=l.filter(id=>S.lastDev[id]>0),dn=l.filter(id=>S.lastDev[id]<0).reverse(),k=up.slice(0,Math.max(3,5-dn.length)),q=k.concat(dn.slice(0,5-k.length).reverse());
+    if(q.length)out.push([101,head('#0f766e','New ratings',cname(S.club),md)+'<div class="wnx-l nrt"><ol class="ld">'+q.map(id=>'<li>'+avatar(id)+'<span>'+esc(P(id).name)+'</span><b class="'+(S.lastDev[id]>0?'up':'dn')+'">'+(S.lastDev[id]>0?'+':'\u2212')+Math.abs(S.lastDev[id])+'</b>'+ovrBadge(pOvr(id))+'</li>').join('')+'</ol></div>'+end]);}
   if(window._recapCards)window._recapCards(md,head,end).forEach(x=>out.push(x));
   const l=out.sort((a,b)=>b[0]-a[0]).map(x=>x[1]);if(md===0&&S.recap&&S.recap.y===S.year-1){const a=l.filter(x=>x.includes('wnx-r')),b=l.filter(x=>!x.includes('wnx-r')),n=Math.floor(a.length/3)*3;l.length=0;l.push(...a.slice(0,Math.min(n,15)),...b);}if(md===0&&S.recap&&S.recap.y===S.year-1)return l.slice(0,l.length>=18?18:l.length>=15?15:l.length>=12?12:l.length>=9?9:l.length>=6?6:l.length);
   const top_=md>0&&(md>=S.total||_mon(mdDate(md+1))!==_mon(mdDate(md)))?9:6;
