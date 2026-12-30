@@ -3491,13 +3491,13 @@ function simMatch(H, A, o){
   }
   /* penalties: the manager's chosen taker; otherwise the highest rated outfield player takes about 9 in 10 */
   function penMan(s){
-    if ((s ? A : H).user) { const id = roleMan('pk', on[s].map(x => x.id)); return on[s].find(x => x.id === id); }
-    const out = on[s].filter(x => x.g !== 'GK'), att = x => grp(x.id) === 'ATT' ? 1 : 0;
+    if ((s ? A : H).user && S.mg && S.mg.pk) { const id = roleMan('pk', on[s].map(x => x.id)); return on[s].find(x => x.id === id); }
+    const out_ = on[s].filter(x => x.g !== 'GK'), full_ = x => { const n = S && S.st ? Object.values(S.st).reduce((a, c) => a + (c[x.id] ? c[x.id][1] : 0), 0) : 0; return n >= (x.g === 'ATT' ? 33 : 20); }, out = out_.filter(x => !full_(x)).length > 3 ? out_.filter(x => !full_(x)) : out_, att = x => grp(x.id) === 'ATT' ? 1 : 0;
     out.sort((a, b) => roleScore('pk', b.id) - roleScore('pk', a.id) || att(b) - att(a));
     return out.length > 1 && R() < 0.1 ? out[1] : out[0];
   }
   /* чтобы один бомбардир не улетал от всех: чем выше его темп в лиге (после 0.8 гола за матч), тем реже он забивает */
-  const scoreBrake = id => { const a = typeof S !== 'undefined' && S && S.st && S.st.L && S.st.L[id]; if (!a || a[0] < 2) return 1; const rate = a[1] / a[0], ps = (P(id) || {}).pos, tg = Object.values(S.st).reduce((n, c) => n + (c[id] ? c[id][1] : 0), 0), cp = {ST:[30, 40], CF:[30, 40], LW:[22, 30], RW:[22, 30], CAM:[17, 22], CM:[15, 20], LM:[15, 20], RM:[15, 20]}[ps] || [9, 14], dn = hash('cap' + S.year + '|' + id + '|' + S.slot) % (/^(ST|CF|LW|RW)$/.test(ps) ? 8 : 4); cp[0] -= dn; cp[1] -= dn; const cut = tg >= cp[1] ? .02 : tg > cp[0] ? 1 - (tg - cp[0]) / (cp[1] - cp[0]) * .9 : 1, lim = {ST:.8, CF:.8, LW:.66, RW:.66, CAM:.45}[ps] || .38; return cut * (rate > lim ? Math.max(0.1, 1 - (rate - lim) * 2.2) : 1); };
+  const scoreBrake = id => { const a = typeof S !== 'undefined' && S && S.st && S.st.L && S.st.L[id]; if (!a || a[0] < 2) return 1; const rate = a[1] / a[0], ps = (P(id) || {}).pos, tg = Object.values(S.st).reduce((n, c) => n + (c[id] ? c[id][1] : 0), 0), cp = {ST:[27, 34], CF:[27, 34], LW:[22, 30], RW:[22, 30], CAM:[17, 22], CM:[15, 20], LM:[15, 20], RM:[15, 20]}[ps] || [9, 14], dn = hash('cap' + S.year + '|' + id + '|' + S.slot) % (/^(LW|RW)$/.test(ps) ? 6 : /^(ST|CF)$/.test(ps) ? 3 : 4); cp[0] -= dn; cp[1] -= dn; const cut = tg >= cp[1] ? .02 : tg > cp[0] ? 1 - (tg - cp[0]) / (cp[1] - cp[0]) * .9 : 1, lim = {ST:.8, CF:.8, LW:.66, RW:.66, CAM:.45}[ps] || .38; return cut * (rate > lim ? Math.max(0.1, 1 - (rate - lim) * 2.2) : 1); };
   function goalPick(s, m){
     const pen = R() < 0.08 / 1.5;
     const tk = k => { const id = roleMan(k, on[s].filter(x => x.g !== 'GK').map(x => x.id)); return on[s].find(x => x.id === id); };
@@ -19101,6 +19101,7 @@ function receive({i,add,del}){
 function tick(){
   if(!net||!LIVE||!LIVE.items||!LIVE.items[LIVE.i].online)return;
   LIVE.speed=1;
+  {const U=LIVE.sub;if(!U)net.subAt=0;else{if(!net.subAt)net.subAt=Date.now();const left=30-Math.floor((Date.now()-net.subAt)/1000),b=document.querySelector('.sxfoot [data-a="subOk"]');if(b&&left<=15)b.textContent='Confirm ('+Math.max(0,left)+')';if(left<=0){net.subAt=0;if(U.forced){if(U.inn==null)U.inn=U.auto;try{ACT.subOk({});}catch(e){console.warn(e);}}if(LIVE&&LIVE.sub===U)liveSubClose();}}}
   net.items.forEach((x,i)=>publish(i));
   const h=here(),p=net.peer;
   ch.send({type:'broadcast',event:'beat',payload:h});
