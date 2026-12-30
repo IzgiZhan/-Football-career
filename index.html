@@ -7404,7 +7404,7 @@ function mtUpdate(mt, dg){
     mt.min += dg / MT_SECMIN;
     { const pt = r.posT || (r.posT = [0, 0]); pt[mt.poss] += dg; }
     const on_ = !!(LIVE.items[LIVE.i] || {}).online, P_ = !mt.ht ? 45 : r.et && !mt.et ? 90 : mt.et && !mt.etHt ? 105 : mt.end; let wait_ = false;
-    if (!on_ && mt.min >= P_) { if (mt.stpP !== P_) { mt.stpP = P_; mt.stp = 0; mt.stpN = window._added(mt, P_); window._board(mt); } if (mt.stp < mt.stpN) { mt.stp += dg / MT_SECMIN; mt.min = P_; wait_ = true; } }
+    if (!on_ && mt.min >= P_) { if (mt.stpP !== P_) { mt.stpP = P_; mt.stp = 0; mt.stpN = window._added(mt, P_); window._board(mt); } if (mt.stp < mt.stpN) { mt.stp += dg / MT_SECMIN; mt.min = P_; wait_ = true; } else if (window._attack(mt, P_, dg)) { mt.min = P_; wait_ = true; } }
     mt.xm = wait_ ? Math.max(1, Math.min(mt.stpN, Math.ceil(mt.stp))) : 0; mt.xP = P_;
     const nx_ = mt.evs[mt.evI], late_ = nx_ && wait_ && nx_.t === 'goal' && nx_.x && nx_.m >= P_ && mt.stp < Math.min(nx_.x, mt.stpN) - .5;
     const m = Math.floor(mt.min);
@@ -7413,7 +7413,7 @@ function mtUpdate(mt, dg){
     else if (!wait_ && r.et && !mt.et && mt.min >= 90) { mt.et = true; mt.reKick = 0; mt.hold = 1.6; mtSfx('whistle2'); mtBanner(mt, 'EXTRA TIME', ''); mt.tips = Math.min(mt.tips || 0, 1); mt.tipAt = 90; }
     else if (!late_ && mt.evI < mt.evs.length && mt.evs[mt.evI].m <= mt.min && !window._inBox(mt, P_, dg)) mtStartEvent(mt, mt.evs[mt.evI++]);
     else if (!wait_ && mt.min >= mt.end && mt.evI >= mt.evs.length) mtRun(mt, mtGEnd(mt));
-    const ck = $('#lvClock'), ct_ = wait_ ? P_ + '+' + Math.max(1, Math.min(mt.stpN, Math.ceil(mt.stp))) : String(Math.min(m, mt.end)); if (ck && ck.dataset.m !== ct_) { ck.dataset.m = ct_; ck.textContent = ct_ + '\u2032'; if (wait_) { const a = document.createElement('i'); a.className = 'addm'; a.textContent = '+' + mt.stpN; ck.append(a); } }
+    const ck = $('#lvClock'), ct_ = wait_ || !on_ && mt.stpN && mt.stpP === P_ && mt.min >= P_ ? P_ + '+' + Math.max(1, Math.min(mt.stpN, Math.ceil(mt.stp))) : String(Math.min(m, mt.end)); if (ck && ck.dataset.m !== ct_) { ck.dataset.m = ct_; ck.textContent = ct_ + '\u2032'; if (/\+/.test(ct_)) { const a = document.createElement('i'); a.className = 'addm'; a.textContent = '+' + mt.stpN; ck.append(a); } }
     const bar = $('#lvBar'); const bw = Math.round(Math.min(100, mt.min / mt.end * 100) * 2) / 2; if (bar && mt.barW !== bw) { mt.barW = bw; bar.style.width = bw + '%'; }
   }
   // passing in open play
@@ -15586,6 +15586,10 @@ window._inBox=(mt,P_,dg)=>{
 {const st=mtStartEvent;mtStartEvent=function(mt,e){
   try{const h=mt.ball.hold,on=(LIVE.items[LIVE.i]||{}).online;if(!on&&e.t==='chance'&&/^(save|miss|post|block)$/.test(e.how||'')&&h&&h.s===e.s&&!h.gk&&h.state==='on'&&Math.abs(mtGoalV(h.s)-h.y)<34){if(e.aid===h.id)e.aid=null;e.pid=h.id;mt.direct=Math.abs(mtGoalV(h.s)-h.y)<20?e:null;}}catch(x){}
   return st.apply(this,arguments);};}
+/* ---- the referee waits until the attack is over: ball lost, saved or out ---- */
+window._attack=(mt,P,dg)=>{if(mt.atP!==P){mt.atP=P;mt.atT=0;mt.atS=null;}
+  const b=mt.ball,h=b.hold||b.tw&&b.tw.to;if(!h||h.gk||h.state!=='on'||mt.atT>9)return false;
+  if(mt.atS==null)mt.atS=h.s;if(h.s!==mt.atS||Math.abs(mtGoalV(h.s)-h.y)>42)return false;mt.atT+=dg;return true;};
 /* ---- the minute of an event inside the added time ---- */
 window._stamp=(mt,e)=>{if(!mt.xm||e.m<mt.xP)return;if(e.t==='chance'){e.xt=mt.xm;return;}
   const l=mt.xQ===mt.xP?mt.xL||0:0;e.x=Math.max(mt.xm,l+1);mt.xQ=mt.xP;mt.xL=e.x;if(e.x>mt.xm){mt.stp=Math.max(mt.stp,e.x-.5);mt.stpN=Math.max(mt.stpN,e.x);mt.xm=e.x;}};
