@@ -7919,8 +7919,8 @@ function liveFinish(){
   const cds = sd => '';
   const kicks = sd => (r.pk && r.pk[sd] ? r.pk[sd].map(g => g ? '<b class="kk">\u2713</b>' : '<b class="xmark">\u2715</b>').join(' ') : '');
   const hasEv = r.ev.some(e => e.t === 'goal' || e.t === 'penmiss' || e.t === 'y' || e.t === 'r' || e.t === 'r2' || e.t === 'inj') || r.pens || it.inc > 0;
-  const scorersCard = !hasEv ? '' : '<div class="card scorers"><h3 class="row">' + ic('whistle') + 'Match events</h3><div class="evcols"><div class="evside" style="--cc:' + evColor(mtKits(r)[0]) + '">' + col(0) + cds(0) + '</div><div class="evside r" style="--cc:' + evColor(mtKits(r)[1]) + '">' + col(1) + cds(1) + '</div></div>' +
-    (r.pens ? '<div class="pkres">' + pkRows(r, r.pk || [[], []]) + '</div>' : '') + (it.inc > 0 ? '<div class="small muted" style="margin-top:10px">Match income: <b>+' + money(it.inc) + '</b></div>' : '') + '</div>';
+  const mxd_ = window._mxd(it), scorersCard = !hasEv ? (mxd_ ? '<div class="card scorers">' + mxd_ + '</div>' : '') : '<div class="card scorers"><h3 class="row">' + ic('whistle') + 'Match events</h3><div class="evcols"><div class="evside" style="--cc:' + evColor(mtKits(r)[0]) + '">' + col(0) + cds(0) + '</div><div class="evside r" style="--cc:' + evColor(mtKits(r)[1]) + '">' + col(1) + cds(1) + '</div></div>' +
+    (r.pens ? '<div class="pkres">' + pkRows(r, r.pk || [[], []]) + '</div>' : '') + (it.inc > 0 ? '<div class="small muted" style="margin-top:10px">Match income: <b>+' + money(it.inc) + '</b></div>' : '') + mxd_ + '</div>';
   $('#lvEv').innerHTML = '';
   let h = '';
   { const yc = [0, 0], rc = [0, 0], gl = [r.sc[0], r.sc[1]]; r.ev.forEach(e => { if (e.t === 'y') yc[e.s]++; else if (e.t === 'r' || e.t === 'r2') rc[e.s]++; });
@@ -9437,7 +9437,7 @@ function sqMount(){
   c3.innerHTML = '<div class="sqcard"><div class="sqtabs"><button data-ic="1" data-tab="P" class="on" title="On the pitch">' + sqIc('pitch') + '</button><button data-ic="1" data-tab="B" title="Bench">' + sqIc('bench') + '</button></div><div id="lvSqP" class="sqpane"></div><div id="lvSqB" class="sqpane" hidden></div><div id="lvSqF"></div></div>';
   stage.parentNode.insertBefore(w, stage); w.appendChild(c2); w.appendChild(c3); c2.appendChild(stage); c3.hidden = true;
   const ctl = document.getElementById('lvCtl'), tick = document.getElementById('lvTick'); if (ctl) c2.appendChild(ctl);
-  if (ctl && liveMine() >= 0) ctl.insertAdjacentHTML('afterbegin', '<button class="btn sm primary" data-ic="1" data-squad="1" title="Squad and subs" aria-expanded="false">' + sqIc('squad') + '</button>'); const feed = document.createElement('div'); feed.className = 'sqcard sqfeed'; feed.innerHTML = '<div id="lvSqS"></div>'; if (tick) feed.appendChild(tick); w.insertBefore(feed, c3);
+  if (ctl && liveMine() >= 0) ctl.insertAdjacentHTML('afterbegin', '<button class="btn sm primary" data-ic="1" data-squad="1" title="Squad and subs" aria-expanded="false">' + sqIc('squad') + '</button>'); const feed = document.createElement('div'); feed.className = 'sqcard sqfeed'; feed.innerHTML = '<div id="lvSqS"></div>'; if (tick) { feed.appendChild(tick); tick.insertAdjacentHTML('afterend', window._mxd(LIVE.items[LIVE.i])); } w.insertBefore(feed, c3);
   const pickOne = (k, id) => {
     const had = SQ.inn != null || SQ.out != null, key = k === 'in' ? 'inn' : 'out';
     SQ[key] = SQ[key] === id ? null : id;
@@ -11209,7 +11209,7 @@ const SIT = (function(){
     return ava(x, o && o.y || 98, o && o.r || (s >= .66 ? 66 : 54), team, pid, o);
   }
   /* name strip at the foot of the picture */
-  const strap = (x, pid, y) => { y = y || 149; const n = String(pShort(pid) || ''), w = Math.max(70, n.length * 8.800 + 24); return R_(x - w / 2, y, w, 21, '#0a1019', 6, 'opacity=".92"') + R_(x - w / 2, y + 4, 3, 13, X.us.c1, 1.500) + T(x + 2, y + 15.500, esc(n), 14, '#fff'); };
+  const strap = (x, pid, y) => { y = y || 149; const n = String(pShort(pid) || ''), w = Math.max(70, n.length * 8.400 + 22); x = Math.max(w / 2 + 3, Math.min(397 - w / 2, x)); return R_(x - w / 2, y, w, 21, '#0a1019', 6, 'opacity=".92"') + R_(x - w / 2, y + 4, 3, 13, X.us.c1, 1.500) + T(x + 2, y + 15.500, esc(n), 14, '#fff'); };
   /* dressing room: lockers with a light strip */
   const lockers = () => { const a = dark(X.us.c1); return R_(0, 0, 400, 200, '#141a24') + [0, 1, 2, 3, 4, 5].map(i => { const x = i * 70 - 10; return R_(x, 12, 64, 170, '#222b39', 3) + R_(x + 4, 24, 56, 132, '#171e2a', 2) + R_(x, 12, 64, 9, a) + R_(x + 8, 27, 48, 2.500, '#ffe9b0', 1, 'opacity=".9"') + P_('M' + (x + 6) + ' 30H' + (x + 58) + 'L' + (x + 50) + ' 74H' + (x + 14) + 'Z', '#ffe9b0', 'opacity=".07"') + L('M' + (x + 14) + ' 40H' + (x + 50), '#4a566a', 2); }).join('') + R_(0, 0, 400, 12, a); };
   /* training ground: trees, fence, grass, cones far behind */
@@ -11396,13 +11396,13 @@ const stripes = (y, a, b) => Array.from({length:8}, (_, i) => R_(i * 50, y, 50, 
     if (k === 'agent' && pid != null && P(pid)) return bg + ava(84, 80, 62, 'us', pid, {m}) + strap(84, pid, 151) + G(277, 76, .92, THING[k]()) + who_();
     if (window._buyer != null && pid != null && P(pid) && coachOf(window._buyer)) { const n = String(coachOf(window._buyer)).split(' ').slice(-1)[0], w = Math.max(70, n.length * 8.8 + 24);
       return bg + man(pid, 78, 66, {m}) + G(200, 100, .82, THING[k]()) + avaCoach(322, 92, 66, 'calm', window._buyer) + R_(322 - w / 2, 149, w, 21, '#0a1019', 6, 'opacity=".92"') + R_(322 - w / 2, 153, 3, 13, kitOf(window._buyer).c1, 1.5) + T(324, 164.5, esc(n), 14, '#fff'); }
-    return bg + (pid != null && P(pid) ? man(pid, 106, 66, {m}) : badge(106, 96, 120)) + G(286, 98, 1.150, THING[k]());
+    return bg + (pid != null && P(pid) ? ava(106, 92, 66, 'us', pid, {m}) : badge(106, 96, 120)) + G(286, 98, 1.150, THING[k]()) + (pid != null && P(pid) ? strap(106, pid) : '');
   }
   /* the press room: the manager, the man they ask about, the competition with our place in it */
   function pressMen(m, best){
     const id = window._pressPid != null && P(window._pressPid) && (pClub(window._pressPid) === X.usId || pClub(window._pressPid) === X.themId) ? window._pressPid : best(X.usIds)[0], I = window._pressInfo ? window._pressInfo() : null;
     const foe_ = window._pressFoe != null && window._pressFoe === X.themId && coachOf(window._pressFoe) ? window._pressFoe : null, fn_ = foe_ != null ? String(coachOf(foe_)).split(' ').slice(-1)[0] : '', fw_ = Math.max(80, fn_.length * 8.4 + 16);
-    return avaCoach(84, 82, 60, m) + (foe_ != null ? avaCoach(214, 88, 50, 'calm', foe_) + R_(214 - fw_ / 2, 131, fw_, 18, '#0a1019', 5, 'opacity=".92"') + T(214, 144.500, esc(fn_), 13, '#fff') : id != null ? ava(214, 88, 50, pClub(id) === X.themId ? 'them' : 'us', id, {}) + R_(214 - 40, 131, 80, 18, '#0a1019', 5, 'opacity=".92"') + T(214, 144.500, esc(String(pShort(id) || '')), String(pShort(id) || '').length > 9 ? 10.500 : 13, '#fff') : '') +
+    return avaCoach(84, 82, 60, m) + (foe_ != null ? avaCoach(214, 88, 50, 'calm', foe_) + R_(214 - fw_ / 2, 131, fw_, 18, '#0a1019', 5, 'opacity=".92"') + T(214, 144.500, esc(fn_), 13, '#fff') : id != null ? ava(214, 88, 50, pClub(id) === X.themId ? 'them' : 'us', id, {}) + R_(214 - Math.max(80, String(pShort(id) || '').length * 8 + 14) / 2, 131, Math.max(80, String(pShort(id) || '').length * 8 + 14), 18, '#0a1019', 5, 'opacity=".92"') + T(214, 144.500, esc(String(pShort(id) || '')), 13, '#fff') : '') +
       (I ? R_(292, 16, 92, 140, '#0a1019', 12, 'opacity=".86"') + C(338, 56, 31, '#fff') + (I.src ? '<image href="' + esc(I.src) + '" x="315" y="33" width="46" height="46" onerror="this.remove()"/>' : '') + T(338, 117, I.top, I.top.length > 5 ? 15 : 27, '#ffd34d') + I.last.map((v, i) => C(338 + (i - (I.last.length - 1) / 2) * 18, 137, 6.500, v > 0 ? '#22c55e' : v < 0 ? '#ef4444' : '#94a3b8')).join('') : '');
   }
   const solo = (pid, team, o) => pid == null || !P(pid) ? bust(200, 134, .68, team, pid, o) : ava(200, 92, 68, team, pid, o) + strap(200, pid);
@@ -15411,6 +15411,10 @@ window._deal=deal;
 })();
 </script>
 <style id="match-look">
+@media(max-width:700px){html body #live#live#live.rsx .mvpline:has(>.rs-co){grid-template-columns:36px minmax(0,1fr) 36px!important;gap:6px!important}html body #live#live#live.rsx .mvpline .rs-co .av{width:36px!important;height:36px!important;margin:0!important}html body #live#live#live.rsx .mvpline>:not(.rs-co){min-width:0;justify-content:center;gap:7px!important;font-size:14px!important}html body #live#live#live.rsx .mvpline>:not(.rs-co) .av{width:36px!important;height:36px!important;margin:0!important}html body #live#live#live.rsx .mvpline>:not(.rs-co) .crest{width:22px!important;height:22px!important}html body #live#live#live.rsx .mvpline>:not(.rs-co) b{font-size:14px!important}}
+.mxd{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--stroke);font:500 14px/1.2 var(--body);color:var(--muted)}.mxd img{width:34px;height:34px;padding:4px;box-sizing:border-box;border-radius:8px;background:#fff;object-fit:contain}.mxd b{font:700 16px/1.2 var(--body);color:var(--text)}.mxd span{display:flex;align-items:center;gap:14px}.mxd span::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--stroke)}
+.sqfeed .mxd{flex:none;margin:6px 0 8px;padding:8px 0;border-bottom:1px solid var(--stroke);gap:4px 8px;font-size:12.5px}.sqfeed .mxd span{gap:8px}.sqfeed .mxd b{font-size:14px}.sqfeed .mxd img{width:24px;height:24px;padding:2px;border-radius:6px}
+html body #live#live :is(.mq-l,.mq-r){visibility:hidden!important}@media(max-width:860px){html body #live#live :is(.mq-l,.mq-r){display:none!important}}
 html body #onl#onl#onl .menu2 .onmode button>:not(span:only-of-type){display:none!important}
 html body #onl#onl .onbox.menu2{grid-template-columns:minmax(0,1fr)!important;gap:0!important;max-width:460px!important;padding:0 0 20px!important;border-radius:18px!important;overflow:hidden!important}
 #onl#onl .menu2>*{margin-left:20px!important;margin-right:20px!important}#onl#onl .menu2>.onhd{margin:0!important;padding:14px 20px!important;background:var(--surface-2)}
@@ -15751,6 +15755,12 @@ const vh0=vHome;vHome=function(){const h=vh0.apply(this,arguments);try{if(!S||S.
 }catch(e){console.warn('goal',e);return h;}};
 window._miTop=it=>{const c=String(it.comp||''),l=(DB.leagues||[]).filter(x=>x.emblem&&c.startsWith(x.name)).sort((a,b)=>b.name.length-a.name.length)[0],src=(window._compLogo&&window._compLogo(c))||(l&&l.emblem)||'';
   return src?'<div class="mi-lg"><img src="'+esc(src)+'" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>':compArt(it.comp);};
+window._mxd=it=>{try{const l=mxLeft(it),r=mxRight(it),t=document.createElement('template');t.innerHTML=l+r;const q=x=>t.content.querySelector(x),im=q('.mq-l img'),n=q('.mq-l b'),m=q('.mq-l i'),d=q('.mq-r b'),v=q('.mq-r em');
+  return '<div class="mxd">'+(im?im.outerHTML:'')+(n?'<b>'+esc(n.textContent)+'</b>':'')+[m,d,v].filter(Boolean).map(x=>'<span>'+esc(x.textContent.replace(/\s+/g,' ').trim())+'</span>').join('')+'</div>';}catch(e){return '';}};
+/* a name that does not fit gets smaller letters, it is never cut */
+const NM='.chip .nm,.cx-it b,#sit .chw em,#sit .tkg span.n,.sit-who>span,.sit-offer span,.evm span.n,.evm b,.sx-t b,.sx-w b,.wnx-v span,.wnx-p b,.wnx-m b,.wnx-k small,.mt-t .mtn b,.mt-t .mtn small,.pm b,.mx-r span,.sp-who,.tk .tt,.rtile b';
+let nmT=0;const fitN=()=>{nmT=0;document.querySelectorAll(NM).forEach(e=>{if(e._w===e.textContent+e.clientWidth||!e.clientWidth)return;e.style.removeProperty('font-size');if(e.scrollWidth>e.clientWidth+1){const f=parseFloat(getComputedStyle(e).fontSize);let z=Math.max(9,Math.floor(f*e.clientWidth/e.scrollWidth*2)/2);e.style.setProperty('font-size',z+'px','important');for(let i=0;i<4&&e.scrollWidth>e.clientWidth+1&&z>8;i++){z-=.5;e.style.setProperty('font-size',z+'px','important');}if(e.scrollWidth>e.clientWidth+1)e.style.setProperty('white-space','normal','important');}e._w=e.textContent+e.clientWidth;});};
+new MutationObserver(()=>{if(!nmT)nmT=setTimeout(fitN,60);}).observe(document.body,{childList:true,subtree:true});
 /* ---- added time ---- */
 window._added=(mt,P)=>{const from=P===45?0:P===90||P===120&&mt.end===120?P-(P===90?45:15):P-15,l=mt.evs.slice(0,mt.evI).filter(e=>e.m>=from&&e.m<=P),n=t=>l.filter(e=>t.includes(e.t)).length;
   let v=(P===45||P===105?.6:P===120?1:2)+n(['sub'])*.25+n(['inj'])*1+n(['goal','penmiss'])*.4+n(['y','r','r2'])*.25+l.filter(e=>e.how==='offside').length*.6+Math.random()*.8;
@@ -17525,7 +17535,7 @@ Object.assign(FIX,{'j.felix':['#5a3f28',165,0,'#e0b084'],'s.mctominay':['#33241a
  'f.dimarco':['#efe6cc',171,2],'n.barella':['#8a6238',160,0],'m.akanji':['#15110e',152,1,'#b57c4e'],'c.augusto':['#6b4a2f',164,1,'#f0cdb0'],'p.sucic':['#4a3222',164,2],'a.bonny':['#120d0a',23,4],'h.calhanoglu':['#17110d',9,1],'p.zielinski':['#6b4a2f',164,1],'j.stones':['#5a3c22',160,1],'h.mkhitaryan':['#241811',164,2],'b.pavard':['#3a2718',155,1],'c.jones':['#15110e',23,1,'#b57c4e'],'y.aurel bisseck':['#120d0a',23,1],'l.henrique':['#15110e',1,1],'j.martinez|Spain':['#241811',164,1],'f.pio esposito':['#2c1d13',160,0]});
 
 /* December 2026: some have let their hair grow, some have cut it */
-Object.assign(FIX,{'d.malen':['#120d0b',3,4,'#9a6a45'],'cucurella':['#1f1510',14,1],'b.silva|Portugal':['#1d1410',9,1,'#e3b48c'],'t.alexander-arnold':['#120d0b',1,4,'#a9714a'],'e.militao':['#120d0b',23,4,'#9a6238'],'e.camavinga':['#120d0b',150,0,'#5f3c2a'],'j.bellingham':['#120d0b',23,1,'#b07a52'],'rodrygo':['#120d0b',23,0,'#8a5a3c'],'a.carreras':['#1d1410',24,0,'#e8bd96'],'b.diaz':['#17110d',167,1,'#d2a077'],'l.karl':['#5b3c25',18,0],'c.jones|England':['#17110d',23,1,'#dfae87'],'m.thuram':['#0f0b09',23,4],'e.haaland':['#cd9a5e',167,0],'c.palmer':['#6d4a2f',21,0,'#efc2a6'],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',141,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
+Object.assign(FIX,{'d.malen':['#120d0b',3,4,'#9a6a45'],'cucurella':['#1f1510',14,1],'b.silva|Portugal':['#1d1410',9,1,'#e3b48c'],'t.alexander-arnold':['#120d0b',1,4,'#c4946c'],'e.militao':['#120d0b',23,4,'#9a6238'],'e.camavinga':['#120d0b',150,0,'#5f3c2a'],'j.bellingham':['#120d0b',23,1,'#b07a52'],'rodrygo':['#120d0b',23,0,'#8a5a3c'],'a.carreras':['#1d1410',24,0,'#e8bd96'],'b.diaz':['#17110d',167,1,'#d2a077'],'l.karl':['#5b3c25',18,0],'c.jones|England':['#17110d',23,1,'#dfae87'],'m.thuram':['#0f0b09',23,4],'e.haaland':['#cd9a5e',167,0],'c.palmer':['#6d4a2f',21,0,'#efc2a6'],'p.foden':['#1c1410',1,0],'m.olise':['#15100d',141,1],'d.szoboszlai':['#1d1512',162,2],'l.yamal':['#17110d',149,0],'j.alvarez|Argentina':['#1a120e',18,0],'j.alvarez':['#1a120e',18,0]});
 /* from these countries brown or fair hair is rare: without a photo it stays dark */
 const DARKN=/^(Spain|Italy|Portugal|Argentina|Brazil|Uruguay|Paraguay|Chile|Peru|Bolivia|Ecuador|Colombia|Venezuela|Mexico|Morocco|Algeria|Tunisia|Egypt|Libya|Saudi Arabia|Qatar|Iraq|Iran|Jordan|Syria|United Arab Emirates|Turkey|Türkiye|Greece|Cyprus|Albania|Kosovo|Armenia|Georgia|Azerbaijan|Japan|South Korea|Korea Republic|China|Indonesia|Guinea|Guinea-Bissau|Guinea Bissau|Angola|Nigeria|Ghana|Senegal|Mali|Cameroon|Ivory Coast|Cape Verde|Congo|DR Congo|Gabon|Gambia)$/;
 const lm=h=>/^#[0-9a-f]{6}$/i.test(h||'')?parseInt(h.substr(1,2),16)*.3+parseInt(h.substr(3,2),16)*.59+parseInt(h.substr(5,2),16)*.11:0;
