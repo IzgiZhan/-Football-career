@@ -4506,9 +4506,6 @@ function secondaryQualifiers(tbl, cl){
   });
   return {el, ecl};
 }
-window._tourTeams = t => { const N = buildNations().list; return (t.pool === 'UEFA' ? N.filter(n => UEFA.indexOf(n.name) >= 0) : t.pool === 'CONMEBOL' ? N.filter(n => CONMEBOL.indexOf(n.name) >= 0) : N).slice(0, t.size).map(n => n.key); };
-/* the draw of the coming summer, kept in the career so that the same pairs are played */
-window._tourDraw = (t, y) => { const D = S.tdraw && S.tdraw.y === y ? S.tdraw : (S.tdraw = {y}); let d = D[t.key]; if (d && d.next.concat(d.byes).every(k => natByKey(k))) return d; const teams = window._tourTeams(t); if (teams.length < 4) return null; const C = koInit(t.name, teams, k => natByKey(k).str); d = D[t.key] = {n:teams.length, next:C.next, byes:C.byes, prelim:C.prelim}; saveCareer(false); return d; };
 function runTournament(t){
   const N = buildNations().list;
   let pool = N;
@@ -4516,7 +4513,7 @@ function runTournament(t){
   if (t.pool === 'CONMEBOL') pool = N.filter(n => CONMEBOL.indexOf(n.name) >= 0);
   const teams = pool.slice(0, t.size).map(n => n.key);
   if (teams.length < 4) return null;
-  let best = null; const C = koInit(t.name, teams, k => natByKey(k).str), G = {}; if (t.dr) { C.next = t.dr.next.slice(); C.byes = t.dr.byes.slice(); C.prelim = t.dr.prelim; }
+  let best = null; const C = koInit(t.name, teams, k => natByKey(k).str), G = {};
   while (C.winner == null) koPlay(C, (h2, a2) => {
     const res = simMatch(sideOf(h2), sideOf(a2), {neutral:true, ko:true});
     res.ev.forEach(e => { if (e.t === 'goal' && !e.og) G[e.pid] = (G[e.pid] || 0) + 1; });
@@ -4537,7 +4534,7 @@ function runSummerTournaments(){
   const y = S.year + 1; S.tourTired = []; S.natNow = [];
   TOURNAMENTS.forEach(t => {
     if (y < t.start || (y - t.start) % t.every) return;
-    const r = runTournament(Object.assign({}, t, {dr:window._tourDraw(t, y)})); if (!r) return;
+    const r = runTournament(t); if (!r) return;
     const w = natName(r.C.winner), sc = r.top[0];
     S.tours.push({y, name:t.name, winner:w, scorer:sc ? P(sc[0]).name : '', goals:sc ? sc[1] : 0});
     S.natNow.push({key:t.key, name:t.name, y, winner:r.C.winner, scorer:sc ? P(sc[0]).name : '', goals:sc ? sc[1] : 0, sid:sc ? sc[0] : null, fm:r.best, fin:r.C.rounds[r.C.rounds.length - 1].ties[0]});
@@ -15610,6 +15607,10 @@ html body #onl#onl .sqe-f .onb.main{height:100%!important;min-height:48px!import
 html body .cx-m .crest{width:32px!important;height:32px!important;flex:none}
 .cx-m em{display:grid;place-items:center;min-height:32px;padding:3px 0;border-radius:8px;background:var(--surface);font:800 18px/1.1 var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}.cx-m em.no{color:var(--muted);font:600 14px/1 var(--body);background:none}.cx-m em small{color:var(--muted);font:600 11px/1.1 var(--body)}
 @media(max-width:1500px){.cx-ms{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.cx-ms.cx-ms{grid-template-columns:minmax(0,1fr)}.cx-m{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);padding:5px 8px;min-height:52px;gap:6px}.cx-m b{font-size:13.5px}html body .cx-m .crest{width:26px!important;height:26px!important}.cx-day div{min-width:180px!important}}
+.cx-gs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px}.cx-gs:not(:has(>:nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr))}.cx-gs:has(>:nth-child(3)):not(:has(>:nth-child(4))){grid-template-columns:repeat(3,minmax(0,1fr))}
+.cx-g{min-width:0;padding:8px 12px 6px;border:1px solid var(--stroke);border-radius:12px;background:var(--surface-2)}.cx-g h3{margin:0 0 2px;color:var(--text);font:700 14px/1.6 var(--body)}.cx-g tr:last-child td{border-bottom:0}.cx-g .cx-key{margin:0}.cx-th{margin-top:14px}
+.cx-m{position:relative}.cx-m>i{position:absolute;left:8px;top:6px;font:700 11px/1 var(--body);color:var(--muted);font-style:normal}
+@media(max-width:1300px){.cx-gs.cx-gs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:860px){.cx-gs.cx-gs{grid-template-columns:minmax(0,1fr)}}
 .xf-co{display:inline-flex;align-items:center;gap:7px;margin-left:12px;vertical-align:middle;color:var(--muted);font:500 15px/1.2 var(--body)}html body .xf-co .av{width:30px!important;height:30px!important;margin:0!important;flex:none;animation:none!important}
 @media(min-width:761px){html body .ndx-sg{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body .ndx-sg>*{grid-column:span 2}html body .ndx-sg>:first-child:last-child{grid-column:1/-1}html body .ndx-sg>:first-child:nth-last-child(2),html body .ndx-sg>:first-child:nth-last-child(2)~*,html body .ndx-sg>:first-child:nth-last-child(4),html body .ndx-sg>:first-child:nth-last-child(4)~*{grid-column:span 3}html body .ndx-sg>:nth-child(3n+1):nth-last-child(2),html body .ndx-sg>:nth-child(3n+1):nth-last-child(2)~*{grid-column:span 3}}@media(min-width:761px) and (max-width:1240px){html body .ndx-sg>*{grid-column:span 3!important}html body .ndx-sg>:last-child:nth-child(odd){grid-column:1/-1!important}}
 /* before the match: bigger buttons below, the formation is a button too */
@@ -16595,6 +16596,200 @@ const info=liveInfo;liveInfo=function(s,id){const i=info.apply(this,arguments);t
 const aps=applyStats;applyStats=function(res){const o=aps.apply(this,arguments);if(res&&res.ratings&&S.club!=null&&(res.H.key===S.club||res.A.key===S.club))res._was=Object.assign({},res.ratings);return o;};
 const fin=liveFinish;liveFinish=function(){try{const it=LIVE&&LIVE.items[LIVE.i],r=it&&it.res;if(r&&r.ratings){const st=!it.online&&it.sk&&S.st?S.st[it.sk]:null,was=r._was;all(r);
   if(st&&was){Object.keys(was).forEach(id=>{if(r.ratings[id]!=null&&st[id]&&st[id][0])st[id][3]=Math.max(0,st[id][3]+Math.round((r.ratings[id]-was[id])*10));});r._was=Object.assign({},r.ratings);}}}catch(e){console.warn('marks',e);}return fin.apply(this,arguments);};
+})();
+</script>
+<script id="nat-cups">
+(function(){
+/* ---- the four South American teams the data has too few men for: real internationals ---- */
+const SQ={Chile:'Brayan Cortes,GK,1995,72;Lawrence Vigouroux,GK,1993,71;Thomas Gillier,GK,2004,67;Paulo Diaz,CB,1994,75;Igor Lichnovsky,CB,1994,72;Benjamin Kuscevic,CB,1996,71;Ivan Roman,CB,2006,69;Fabian Hormazabal,RB,1996,69;Felipe Loyola,CM,2000,73;Vicente Pizarro,CM,2002,72;Rodrigo Echeverria,CDM,1995,71;Javier Altamirano,CAM,1999,71;Diego Valdes,CAM,1994,74;Victor Davila,LW,1997,72;Alexander Aravena,LW,2002,72;Gonzalo Tapia,ST,2002,70;Ben Brereton Diaz,ST,1999,72',
+Peru:'Pedro Gallese,GK,1990,74;Carlos Caceda,GK,1991,68;Diego Enriquez,GK,2002,66;Luis Advincula,RB,1990,72;Oliver Sonne,RB,2000,70;Marcos Lopez,LB,1999,73;Carlos Zambrano,CB,1989,70;Miguel Araujo,CB,1994,71;Luis Abram,CB,1996,71;Renzo Garces,CB,1996,69;Renato Tapia,CDM,1995,74;Wilder Cartagena,CDM,1994,69;Sergio Pena,CM,1995,72;Jesus Castillo,CM,2001,69;Piero Quispe,CAM,2001,72;Joao Grimaldo,RW,2003,70;Edison Flores,LW,1994,71;Bryan Reyna,LW,1998,70;Alex Valera,ST,1996,71;Gianluca Lapadula,ST,1990,71;Luis Ramos,ST,1999,67',
+Venezuela:'Rafael Romo,GK,1990,72;Jose Contreras,GK,1994,71;Wuilker Farinez,GK,1998,69;Alexander Gonzalez,RB,1992,69;Miguel Navarro,LB,1999,71;Wilker Angel,CB,1993,70;Christian Makoun,CB,2000,70;Tomas Rincon,CDM,1988,69;Jose Martinez,CDM,1994,73;Telasco Segovia,CM,2003,73;Daniel Pereira,CM,2000,72;Kervin Andrade,CAM,2005,69;Eduard Bello,RW,1995,71;David Martinez,RW,2006,70;Salomon Rondon,ST,1989,75;Jhonder Cadiz,ST,1995,73;Josef Martinez,ST,1993,72;Jesus Ramirez,ST,1998,71',
+Bolivia:'Carlos Lampe,GK,1987,68;Guillermo Viscarra,GK,1993,68;Luis Haquin,CB,1997,67;Efrain Morales,CB,2004,66;Jose Sagredo,LB,1994,66;Roberto Fernandez,LB,1999,68;Diego Medina,RB,2002,66;Yomar Rocha,RB,2003,64;Marcelo Suarez,CB,2001,64;Leonel Justiniano,CDM,1992,66;Hector Cuellar,CDM,2000,65;Gabriel Villamil,CM,2001,71;Ramiro Vaca,CM,1999,69;Robson Matheus,CM,2002,67;Boris Cespedes,CM,1995,68;Ervin Vaca,CM,2004,64;Moises Paniagua,RW,2007,66;Henry Vaca,LW,1998,65;Carmelo Algaranaz,ST,1996,65;Enzo Monteiro,ST,2004,66'};
+const fill=()=>{if(!DB.L||DB.demo)return;let k=0;const all=Object.values(DB.players);Object.keys(SQ).forEach(nat=>SQ[nat].split(';').forEach(r=>{const a=r.split(','),id=591000000+k++,full=a[0].toLowerCase();if(DB.players[id])return;
+  const old=all.find(p=>p.full===full&&(!p.nat||p.nat===nat));if(old){old.nat=nat;return;}
+  const o=+a[3],y=+a[2];DB.players[id]={id,name:shortPlayer(a[0]),full,pos:a[1],dob:y+'-06-15',nat,club:0,ovr:o,pot:Math.min(82,o+Math.max(0,y-1999)*1.2|0),shirt:0,posFix:1};}));};
+const ig=ingest;ingest=function(){const r=ig.apply(this,arguments);try{fill();}catch(e){console.warn('nat fill',e);}return r;};
+try{fill();}catch(e){}
+
+/* ---- confederations ---- */
+const set=s=>new Set(s.split(','));
+const CB=set('Brazil,Argentina,Uruguay,Colombia,Ecuador,Paraguay,Chile,Peru,Venezuela,Bolivia'),CC=set('United States,Mexico,Canada,Panama,Costa Rica,Jamaica,Honduras,Haiti,Curaçao,Suriname,Guatemala,Trinidad and Tobago,El Salvador'),
+ AF=set('Japan,South Korea,Saudi Arabia,Australia,Iran,Iraq,Uzbekistan,Jordan,Qatar,Indonesia,China,United Arab Emirates,Oman,Bahrain,Syria,Thailand,Vietnam,India'),
+ CA=set('Morocco,Senegal,Ivory Coast,Nigeria,Algeria,Cameroon,Congo DR,Mali,Ghana,Egypt,Tunisia,Cape Verde Islands,South Africa,Guinea-Bissau,Guinea,Burkina Faso,Gabon,Angola,Zambia,Congo,Togo,Benin,Mozambique,Equatorial Guinea,Gambia');
+const conf=k=>{const n=String(k).slice(2);return CB.has(n)?'S':CC.has(n)?'N':AF.has(n)?'A':CA.has(n)?'F':n==='New Zealand'?'O':'E';};
+const nk=n=>'N:'+n,str=k=>(natByKey(k)||{str:0}).str;
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const HOST={WC:{2030:['Morocco','Spain','Portugal','Argentina','Uruguay','Paraguay'],2034:['Saudi Arabia']},EURO:{2028:['England','Scotland','Wales','Ireland'],2032:['Italy','Turkey']},COPA:{2028:['United States']}};
+const hosts=(k,y)=>((HOST[k]||{})[y]||[]).map(nk).filter(x=>natByKey(x));
+
+/* ---- dates of every step ---- */
+const U=(y,m,d)=>new Date(Date.UTC(y,m-1,d)),plus=(d,n)=>new Date(d.getTime()+n*864e5),MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const span=(a,b)=>{const p=a.getUTCDate(),q=b.getUTCDate(),m=MON[a.getUTCMonth()],n=MON[b.getUTCMonth()];return +a===+b?p+' '+m:m===n?p+' - '+q+' '+m:p+' '+m+' - '+q+' '+n;};
+function plan(k,y){
+  const L=[],md=(n,a,b)=>L.push({md:n,a,b}),ko=(n,a,b,leg)=>L.push({ko:n,a,b,leg});
+  if(k==='UNL'){const z=y-1;[[9,24,26],[9,27,29],[10,1,3],[10,4,6],[11,12,14],[11,15,17]].forEach((q,i)=>md(i+1,U(z,q[0],q[1]),U(z,q[0],q[2])));ko('Quarter-finals',U(y,3,25),U(y,3,26),1);ko('Quarter-finals',U(y,3,28),U(y,3,30),2);
+    const s=y>=2029?U(y,7,28):U(y,6,9);ko('Semi-finals',s,plus(s,1));ko('Third place',plus(s,4),plus(s,4));ko('Final',plus(s,4),plus(s,4));return L;}
+  const s=k==='WC'?U(y,6,13):U(y,6,9),D=k==='WC'?[[0,5],[6,11],[12,16]]:k==='EURO'?[[0,4],[5,8],[9,12]]:[[0,5],[6,10],[11,15]];D.forEach((q,i)=>md(i+1,plus(s,q[0]),plus(s,q[1])));
+  (k==='WC'?[['Round of 32',17,22],['Round of 16',23,26],['Quarter-finals',28,30],['Semi-finals',33,34],['Third place',37,37],['Final',38,38]]:k==='EURO'?[['Round of 16',15,18],['Quarter-finals',21,22],['Semi-finals',25,26],['Final',30,30]]:[['Quarter-finals',19,21],['Semi-finals',25,26],['Third place',29,29],['Final',30,30]]).forEach(q=>ko(q[0],plus(s,q[1]),plus(s,q[2])));
+  return L;
+}
+const drawDay=(k,y)=>k==='UNL'?U(y-1,2,12):k==='COPA'?U(y-1,12,7):U(y-1,12,k==='WC'?5:2);
+const today=()=>S.phase==='end'?U(S.year+1,6,6):mdDate(Math.max(0,S.md||0));
+
+/* ---- who takes part ---- */
+function field(k,y){
+  const N=buildNations().list.map(n=>n.key),lv={};N.forEach(x=>lv[x]=str(x)+Math.random()*1.6);const by=c=>N.filter(x=>conf(x)===c).sort((a,b)=>lv[b]-lv[a]),H=hosts(k,y);let T=[];
+  const add=x=>{if(x&&!T.includes(x))T.push(x);};
+  if(k==='WC'){H.forEach(add);const Q={E:16,S:6,N:6,A:8,F:9,O:1};Object.keys(Q).forEach(c=>by(c).forEach(x=>{if(T.filter(z=>conf(z)===c).length<Q[c])add(x);}));
+    N.filter(x=>conf(x)!=='E').sort((a,b)=>lv[b]-lv[a]).forEach(x=>{if(T.length<48)add(x);});N.slice().sort((a,b)=>lv[b]-lv[a]).forEach(x=>{if(T.length<48)add(x);});return T.slice(0,48);}
+  if(k==='EURO'){const e=by('E');e.slice(0,24).forEach(add);H.filter(x=>!T.includes(x)).sort((a,b)=>lv[b]-lv[a]).slice(0,2).forEach((x,i)=>{for(let j=T.length-1;j>=0;j--)if(!H.includes(T[j])){T.splice(j,1);break;}add(x);});return T;}
+  if(k==='COPA'){by('S').slice(0,10).forEach(add);by('N').slice(0,6).forEach(add);N.filter(x=>conf(x)==='A').concat(N).forEach(x=>{if(T.length<16)add(x);});return T.slice(0,16);}
+  const p=(S.ntq||{}).UNL||{stay:[],down:[]},n=y>=2029?18:16;p.stay.filter(x=>natByKey(x)).forEach(add);by('E').sort((a,b)=>str(b)-str(a)).forEach(x=>{if(T.length<n&&!p.down.includes(x))add(x);});by('E').forEach(x=>{if(T.length<n)add(x);});return T.slice(0,n);
+}
+/* the real groups and fixtures of the Nations League 2026/27 */
+const C27={IT:'Italy',BE:'Belgium',TR:'Turkey',FR:'France',NE:'Netherlands',GE:'Germany',SE:'Serbia',GR:'Greece',CZ:'Czechia',CR:'Croatia',EN:'England',SP:'Spain',NO:'Norway',DE:'Denmark',PO:'Portugal',WA:'Wales'};
+const F27=['IT-BE,TR-FR|BE-FR,TR-IT|BE-TR,FR-IT|FR-BE,IT-TR|TR-BE,IT-FR|BE-IT,FR-TR','NE-GE,SE-GR|SE-NE,GE-GR|GE-SE,GR-NE|GR-GE,NE-SE|NE-GR,SE-GE|GE-NE,GR-SE','CZ-CR,EN-SP|CZ-EN,SP-CR|CR-EN,SP-CZ|CR-SP,EN-CZ|CZ-SP,EN-CR|CR-CZ,SP-EN','NO-DE,PO-WA|DE-WA,NO-PO|DE-PO,WA-NO|PO-NO,WA-DE|NO-WA,PO-DE|DE-NO,WA-PO'];
+const G4=[[[0,1],[2,3]],[[0,2],[3,1]],[[3,0],[1,2]]],G4x2=[[[0,3],[1,2]],[[2,0],[3,1]],[[0,1],[2,3]],[[3,0],[2,1]],[[0,2],[1,3]],[[1,0],[3,2]]],
+ G6=[[[0,1],[2,3],[4,5]],[[0,2],[1,4],[3,5]],[[3,0],[5,1],[2,4]],[[4,0],[1,3],[5,2]],[[0,5],[2,1],[4,3]],[[1,0],[3,2],[5,4]]];
+function deal(pots,ng,ok,pre){for(let t=0;t<900;t++){const G=pre?pre():Array.from({length:ng},()=>[]);let bad=false;for(const p of pots){const each=p.length/ng,room=G.map(()=>each);for(const x of sh(p)){const l=sh(G.map((g,i)=>i).filter(i=>room[i]>0&&(t>700||ok(G[i],x))));if(!l.length){bad=true;break;}G[l[0]].push(x);room[l[0]]--;}if(bad)break;}if(!bad&&(t>500||ok(null,null,G)))return G;}return null;}
+function make(k,y){
+  const E={k,y,g:[],m:[],r:[],st:{},yc:{},b:{},i:0,w:null};
+  if(k==='UNL'&&y===2027&&Object.values(C27).every(n=>natByKey(nk(n)))){F27.forEach((f,gi)=>{const t=new Set();f.split('|').forEach((d,i)=>d.split(',').forEach(q=>{const [h,a]=q.split('-').map(z=>nk(C27[z]));t.add(h);t.add(a);E.m.push([i+1,gi,h,a,-1,-1]);}));E.g.push([...t]);});return E;}
+  const T=field(k,y).sort((a,b)=>str(b)-str(a)),H=hosts(k,y).filter(x=>T.includes(x));let FX=G4;if(T.length<16)return null;
+  if(k==='WC'){const top=H.concat(T.filter(x=>!H.includes(x))).slice(0,12).sort((a,b)=>str(b)-str(a)),rest=T.filter(x=>!top.includes(x)),Q=[[4,8,5],[7,3,6],[2,0,11],[9,1,10]];
+    /* the four best teams stand in four different quarters, the first and the second in different halves */
+    const pre=()=>{const h=Math.random()<.5?[0,1,2,3]:[2,3,0,1],A=sh(h.slice(0,2)),B=sh(h.slice(2)),q=[A[0],B[0]].concat(sh([A[1],B[1]])),G=Array.from({length:12},()=>[]);top.slice(0,4).forEach((x,i)=>G[Q[q[i]][Math.floor(Math.random()*3)]].push(x));const free=sh(G.map((g,i)=>i).filter(i=>!G[i].length));top.slice(4).forEach((x,i)=>G[free[i]].push(x));return G;};
+    E.g=deal([rest.slice(0,12),rest.slice(12,24),rest.slice(24,36)],12,(g,x,all)=>all?all.every(z=>z.some(q=>conf(q)==='E')):conf(x)==='E'?g.filter(q=>conf(q)==='E').length<2:!g.some(q=>conf(q)===conf(x)),pre);}
+  else if(k==='UNL'&&T.length===18){E.g=deal([T.slice(0,6),T.slice(6,12),T.slice(12)],3,(g,x,all)=>true);FX=G6;}
+  else{const ng=T.length/4,h1=k==='EURO'?H.slice(0,ng):H.slice(0,1),top=h1.concat(T.filter(x=>!h1.includes(x))).slice(0,ng),rest=T.filter(x=>!top.includes(x));E.g=deal([top,rest.slice(0,ng),rest.slice(ng,2*ng),rest.slice(2*ng)],ng,(g,x,all)=>all||k!=='COPA'||conf(x)!=='N'||g.filter(q=>conf(q)==='N').length<2);if(k==='UNL')FX=G4x2;}
+  if(!E.g)return null;E.g.forEach((g,gi)=>FX.forEach((d,i)=>d.forEach(q=>E.m.push([i+1,gi,g[q[0]],g[q[1]],-1,-1]))));return E;
+}
+
+/* ---- tables and tie-breaks ---- */
+const rowsOf=(E,keys,ms)=>{const R={};keys.forEach(x=>R[x]={id:x,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,f:0});ms.forEach(q=>{if(q[4]<0)return;const h=R[q[2]],a=R[q[3]];if(!h||!a)return;h.p++;a.p++;h.gf+=q[4];h.ga+=q[5];a.gf+=q[5];a.ga+=q[4];h.f+=q[6]||0;a.f+=q[7]||0;if(q[4]>q[5]){h.w++;a.l++;h.pts+=3;}else if(q[4]<q[5]){a.w++;h.l++;a.pts+=3;}else{h.d++;a.d++;h.pts++;a.pts++;}});return R;};
+const chain=(l,cmp)=>{const out=[];l.slice().sort(cmp).forEach(x=>{const g=out[out.length-1];if(g&&cmp(g[0],x)===0)g.push(x);else out.push([x]);});return out;};
+function groupTable(E,gi){
+  const ms=E.m.filter(q=>q[1]===gi),R=rowsOf(E,E.g[gi],ms),gd=r=>r.gf-r.ga;
+  const over=l=>l.slice().sort((a,b)=>gd(b)-gd(a)||b.gf-a.gf||(E.k==='UNL'||E.k==='EURO'?b.w-a.w:0)||a.f-b.f||str(b.id)-str(a.id));
+  const h2h=l=>{if(l.length<2)return l;const M=rowsOf(E,l.map(r=>r.id),ms),c=chain(l,(a,b)=>{const x=M[a.id],y=M[b.id];return y.pts-x.pts||gd(y)-gd(x)||y.gf-x.gf;});return c.length===1?over(l):[].concat(...c.map(g=>g.length<l.length?h2h(g):over(g)));};
+  const copa=l=>[].concat(...chain(l,(a,b)=>gd(b)-gd(a)||b.gf-a.gf).map(g=>g.length>1?h2h(g):g));
+  return [].concat(...chain(E.g[gi].map(x=>R[x]),(a,b)=>b.pts-a.pts).map(g=>g.length<2?g:!g.some(r=>r.p)?g:E.k==='COPA'?copa(g):h2h(g)));
+}
+const ranked=(E,l)=>l.slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||(E.k==='UNL'||E.k==='EURO'?b.w-a.w:0)||a.f-b.f||str(b.id)-str(a.id));
+const thirds=E=>ranked(E,E.g.map((g,i)=>Object.assign({g:i},groupTable(E,i)[2])));
+const nThird=E=>E.k==='WC'?8:E.k==='EURO'?4:E.k==='UNL'&&E.g.length===3?2:0;
+
+/* ---- the first knockout round comes from the official bracket ---- */
+const BR={WC:'1E-3ABCDF,1I-3CDFGH,2A-2B,1F-2C,2K-2L,1H-2J,1D-3BEFIJ,1G-3AEHIJ,1C-2F,2E-2I,1A-3CEFHI,1L-3EHIJK,1J-2H,2D-2G,1B-3EFGIJ,1K-3DEIJL',EURO:'1B-3ADEF,1A-2C,1F-3ABC,2D-2E,1E-3ABCD,1D-2F,1C-3DEF,2A-2B',COPA:'1A-2B,1B-2A,1C-2D,1D-2C'};
+function first(E){
+  const T=E.g.map((g,i)=>groupTable(E,i).map(r=>r.id));
+  if(E.k==='UNL'){const t=E.g.map((g,i)=>groupTable(E,i)),win=t.map(q=>q[0]),two=t.map(q=>q[1]);let A=win,B=two;if(E.g.length===3){const s=ranked(E,two);A=win.concat(s.slice(0,1));B=s.slice(1).concat(thirds(E).slice(0,2));}
+    const gr=x=>E.g.findIndex(g=>g.includes(x.id));for(let z=0;z<200;z++){const b=sh(B);if(z>150||A.every((x,i)=>gr(x)!==gr(b[i])))return sh(A.map((x,i)=>[b[i].id,x.id]));}}
+  const best=thirds(E).slice(0,nThird(E)).map(r=>r.g),sl=BR[E.k].split(',').map(q=>q.split('-')),free=sl.map((q,i)=>i).filter(i=>sl[i][1][0]==='3'),put={};
+  const go=n=>{if(n===free.length)return true;const i=free[n],al=sl[i][1].slice(1).split('').map(c=>c.charCodeAt(0)-65);for(const g of best)if(al.includes(g)&&!Object.values(put).includes(g)){put[i]=g;if(go(n+1))return true;delete put[i];}return false;};
+  if(free.length&&!go(0))free.forEach((i,j)=>put[i]=best[j]);
+  const one=(s,i)=>s[0]==='3'?T[put[i]][2]:T[s.charCodeAt(1)-65][+s[0]-1];return sl.map((q,i)=>[one(q[0],i),one(q[1],i)]);
+}
+
+/* ---- one match: suspended men stay out, goals, assists, cards and marks are kept ---- */
+function match(E,h,a,o){
+  const side=x=>{const n=natByKey(x),sq=n.squad.filter(id=>!E.b[id]),l=sq.filter(id=>grp(id)==='GK').length&&sq.length>=11?sq:n.squad;return mkSide(x,bestXI(l,'4-3-3'),'4-3-3',l);};
+  const H=side(h),A=side(a),was=S.st;let r;S.st={L:E.st};try{r=simMatch(H,A,o);}finally{S.st=was;}
+  if(o.pk&&r.sc[0]===r.sc[1]&&!r.pens)Object.assign(r,shootOut(null,null,r));
+  [h,a].forEach(x=>natByKey(x).squad.forEach(id=>{if(E.b[id]&&--E.b[id]<=0)delete E.b[id];}));
+  const at=id=>E.st[id]||(E.st[id]=[0,0,0,0,0,0]),lim=E.k==='UNL'?3:2,f=[0,0];
+  (r.played||[H.xi,A.xi]).forEach(l=>l.forEach(id=>{if(id==null)return;const q=at(id);q[0]++;q[3]+=Math.round((r.ratings[id]||6)*10);}));
+  r.ev.forEach(e=>{if(e.t==='goal'&&!e.og){at(e.pid)[1]++;if(e.aid)at(e.aid)[2]++;}else if(e.t==='y'){at(e.pid)[4]++;f[e.s]++;E.yc[e.pid]=(E.yc[e.pid]||0)+1;if(E.yc[e.pid]>=lim){E.b[e.pid]=1;delete E.yc[e.pid];}}else if(e.t==='r'||e.t==='r2'){at(e.pid)[5]++;f[e.s]+=e.t==='r'?4:3;E.b[e.pid]=1;}});
+  return {r,f,pn:r.pens?r.pens[0]+'-'+r.pens[1]:'',w:winnerOf(Object.assign({},r,{pens:r.pens||[1,0]}),h,a)};
+}
+const own=(E,h)=>E.k!=='UNL'&&hosts(E.k,E.y).includes(h);
+function play(E,s){
+  if(s.md){E.m.filter(q=>q[0]===s.md&&q[4]<0).forEach(q=>{const x=match(E,q[2],q[3],{neutral:E.k!=='UNL'&&!own(E,q[2])});q[4]=x.r.sc[0];q[5]=x.r.sc[1];q[6]=x.f[0];q[7]=x.f[1];});
+    if(!E.m.some(q=>q[4]<0)){E.nx=first(E);if(E.k==='WC')E.yc={};if(E.k==='UNL'){const t=E.g.map((g,i)=>groupTable(E,i)),l=ranked(E,t.map(q=>q[q.length-1]));S.ntq=S.ntq||{};const down=l.slice(-(E.g.length===4?2:3)).map(r=>r.id);S.ntq.UNL={down,stay:[].concat(...t.map(q=>q.slice(0,-1).map(r=>r.id)))};}}return;}
+  const N=E.nx||[],leg=s.leg;
+  if(leg===1){E.l1=N.map(q=>match(E,q[0],q[1],{}).r.sc.slice());return;}
+  const ties=[],win=[],lose=[];
+  const list=s.ko==='Third place'?[E.ls]:N;
+  list.forEach((q,i)=>{let t,w;
+    if(leg===2){const L=E.l1[i],x=match(E,q[1],q[0],{agg:[L[1],L[0]]}),gh=L[0]+x.r.sc[1],ga=L[1]+x.r.sc[0];w=gh!==ga?(gh>ga?q[0]:q[1]):x.r.pens?(x.r.pens[0]>x.r.pens[1]?q[1]:q[0]):(str(q[0])>str(q[1])?q[0]:q[1]);t=[q[0],q[1],gh,ga,gh===ga&&x.r.pens?x.r.pens[1]+'-'+x.r.pens[0]:'',w];}
+    else{const pk=E.k==='COPA'&&s.ko!=='Final',x=match(E,q[0],q[1],pk?{neutral:!own(E,q[0]),pk:1}:{neutral:!own(E,q[0]),ko:true});w=x.w;t=[q[0],q[1],x.r.sc[0],x.r.sc[1],x.pn,w];
+      if(s.ko==='Final'){const u=x.r.played[w===q[0]?0:1].filter(i=>P(i)&&x.r.ratings[i]!=null).sort((a,b)=>x.r.ratings[b]-x.r.ratings[a])[0];E.fm=u!=null?[u,x.r.ratings[u]]:null;}}
+    ties.push(t);win.push(w);lose.push(w===t[0]?t[1]:t[0]);});
+  E.r.push(leg===2?{name:s.ko,ties,l1:E.l1}:{name:s.ko,ties});if(leg===2)E.l1=null;
+  if(s.ko==='Quarter-finals')E.yc={};
+  if(s.ko==='Third place')return;
+  if(s.ko==='Final'){E.w=win[0];finish(E);return;}
+  if(s.ko==='Semi-finals')E.ls=[lose[0],lose[1]];
+  const l=E.k==='UNL'&&s.ko==='Quarter-finals'?sh(win):win;E.nx=[];for(let i=0;i+1<l.length;i+=2)E.nx.push([l[i],l[i+1]]);
+}
+function finish(E){
+  const st=E.st,I=Object.keys(st).map(Number).filter(i=>P(i)),row=i=>[i,P(i).name,P(i).nat||'',st[i][1],st[i][2],st[i][0]];
+  E.tg=I.filter(i=>st[i][1]).sort((a,b)=>st[b][1]-st[a][1]||st[b][2]-st[a][2]||st[a][0]-st[b][0]).slice(0,10).map(row);
+  E.ta=I.filter(i=>st[i][2]).sort((a,b)=>st[b][2]-st[a][2]||st[b][1]-st[a][1]||st[a][0]-st[b][0]).slice(0,10).map(row);
+  S.st._nt=st;try{E.aw=tourAwards('_nt').map(a=>[a[0],a[1],a[2],a[1]!=null&&P(a[1])?P(a[1]).name:'']);}finally{delete S.st._nt;}
+  if(E.tg[0]){const g=E.aw.find(a=>a[0]==='Golden Boot');if(g){g[1]=E.tg[0][0];g[2]=s_(E.tg[0][3],'goal');g[3]=E.tg[0][1];}}
+  /* the best keeper is one of the last four teams */
+  {const sf=E.r.find(q=>q.name==='Semi-finals'),T=new Set([].concat(...(sf?sf.ties:[]).map(q=>[q[0],q[1]])).map(natName)),gk=I.filter(i=>grp(i)==='GK'&&T.has(P(i).nat)&&st[i][0]>=3).sort((a,b)=>st[b][3]/st[b][0]-st[a][3]/st[a][0])[0],g=E.aw.find(a=>a[0]==='Golden Glove');if(g&&gk!=null){g[1]=gk;g[2]='avg '+(st[gk][3]/st[gk][0]/10).toFixed(1);g[3]=P(gk).name;}}
+  E.st={};E.yc={};E.b={};E.nx=null;
+}
+/* ---- the calendar moves the tournaments ---- */
+const due=k=>{const t=TOURNAMENTS.find(x=>x.key===k),y=S.year+1;return t&&y>=t.start&&(y-t.start)%t.every===0?y:0;};
+function tick(all){
+  if(!S||!S.club||!DB.L)return;delete S.tdraw;const N=S.nt||(S.nt={}),D=today();let made=0;
+  TOURNAMENTS.forEach(t=>{const y=due(t.key);if(!y)return;let E=N[t.key];
+    if(!E||E.y!==y){if(S.phase==='end'&&!all)return;if(!all&&D<drawDay(t.key,y))return;E=make(t.key,y);if(!E)return;N[t.key]=E;made=1;}
+    const L=plan(t.key,y);while(E.i<L.length&&E.w==null&&(all||L[E.i].b<=D)){play(E,L[E.i]);E.i++;made=2;}});
+  return made;
+}
+window._natTick=tick;
+const am=afterMatchday;afterMatchday=function(){const r=am.apply(this,arguments);try{tick();}catch(e){console.warn('nat cups',e);}return r;};
+runSummerTournaments=function(){
+  const y=S.year+1;S.tourTired=[];S.natNow=[];try{tick(true);}catch(e){console.error('nat cups',e);}
+  TOURNAMENTS.forEach(t=>{const E=(S.nt||{})[t.key];if(!E||E.y!==y||E.w==null)return;const w=natName(E.w),s=E.tg&&E.tg[0],F=E.r[E.r.length-1].ties[0];
+    S.tours.push({y,name:t.name,winner:w,scorer:s?s[1]:'',goals:s?s[3]:0});
+    S.natNow.push({key:t.key,name:t.name,y,winner:E.w,scorer:s?s[1]:'',goals:s?s[3]:0,sid:s?s[0]:null,fm:E.fm,fin:F});
+    (S.tourLast=S.tourLast||{})[t.key]={y,winner:E.w,rounds:E.r,top:(E.tg||[]).slice(0,10).map(x=>[x[1],x[3],x[2]]),awards:(E.aw||[]).map(a=>[a[0],a[3],a[2]])};
+    addNews(t.name+' '+y+': '+w+' win the trophy!'+(s?' Top scorer: '+s[1]+' ('+s[3]+' goals).':''));
+    const n=natByKey(E.w);if(n)n.squad.forEach(id=>{S.dev[id]=Math.round(((S.dev[id]||0)+.5)*10)/10;});if(s)S.dev[s[0]]=Math.round(((S.dev[s[0]]||0)+1)*10)/10;
+    const sf=E.r.find(q=>q.name==='Semi-finals');if(sf)sf.ties.forEach(q=>[q[0],q[1]].forEach(k=>{const m=natByKey(k);if(m)m.squad.forEach(id=>S.tourTired.push(id));}));});
+};
+
+/* ---- the Cups page ---- */
+window._natE=k=>{try{if(tick())saveCareer(false);}catch(e){console.warn('nat cups',e);}return (S.nt||{})[k]||null;};
+window._natStatus=k=>{const E=(S.nt||{})[k];if(!E)return '';if(E.w!=null)return 'Winner: '+natName(E.w);const s=plan(k,E.y)[E.i];return s?s.md?(E.i?'Matchday '+E.i+' of '+E.m[E.m.length-1][0]:'Groups are drawn'):s.ko:'';};
+window._natPages=(k,y)=>{
+  const E=(S.nt||{})[k],on=E&&E.y===y,L=plan(k,y),P_=[],dd=drawDay(k,y);let kn=0;const N=L.filter(s=>s.md).length;
+  L.forEach((s,i)=>{const p={t:s.md?'Matchday '+s.md+' of '+N:s.ko+(s.leg?', '+(s.leg===1?'1st':'2nd')+' leg':''),d:span(s.a,s.b)+' '+s.b.getUTCFullYear(),m:[]};P_.push(p);if(!on){p.e='The draw is in '+MON[dd.getUTCMonth()]+' '+dd.getUTCFullYear();return;}
+    if(s.md){p.m=E.m.filter(q=>q[0]===s.md).map(q=>({h:q[2],a:q[3],x:q[4],y:q[5],gr:String.fromCharCode(65+q[1])}));return;}
+    p.e=s.ko==='Third place'||s.ko==='Final'?'The teams are known after the semi-finals':'The pairs are known after the previous round';
+    const r=E.r.find(q=>q.name===s.ko);
+    if(r&&s.leg===1)p.m=r.ties.map((t,j)=>({h:t[0],a:t[1],x:r.l1[j][0],y:r.l1[j][1]}));
+    else if(r&&s.leg===2)p.m=r.ties.map((t,j)=>({h:t[1],a:t[0],x:t[3]-r.l1[j][1],y:t[2]-r.l1[j][0],p:t[4]?t[4].split('-').reverse().join('-'):'',w:t[5],g:t[3]+'-'+t[2]}));
+    else if(r)p.m=r.ties.map(t=>({h:t[0],a:t[1],x:t[2],y:t[3],p:t[4],w:t[5]}));
+    else{const c=L[E.i],same=c&&(c.ko===s.ko||s.ko==='Final'&&c.ko==='Third place'),l=!c||!c.ko?null:s.ko==='Third place'?(c.ko==='Third place'?[E.ls]:null):same?E.nx:null;if(l)p.m=l.map((q,j)=>s.leg===2?{h:q[1],a:q[0],x:-1,y:-1}:{h:q[0],a:q[1],x:E.l1?E.l1[j][0]:-1,y:E.l1?E.l1[j][1]:-1});}});
+  return P_;
+};
+window._natGroups=E=>{
+  const nt=nThird(E),qn=2,done=E.m.every(q=>q[4]>=0),any=E.m.some(q=>q[4]>=0),th=nt?thirds(E):[],inT=nt&&any?new Set(th.slice(0,nt).map(r=>r.id)):new Set(),gd=r=>(r.gf-r.ga>0?'+':'')+(r.gf-r.ga);
+  const tb=(l,cls,first)=>'<table><thead><tr><th class="n">#</th><th class="c">'+(first||'Team')+'</th><th>P</th><th class="x">W</th><th class="x">D</th><th class="x">L</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+l.map((r,i)=>'<tr><td class="n"><i class="'+cls(r,i)+'">'+(i+1)+'</i></td><td class="c"><span class="cl">'+clubCrest(r.id,'sm')+'<b>'+esc(natName(r.id))+'</b></span></td><td>'+r.p+'</td><td class="x">'+r.w+'</td><td class="x">'+r.d+'</td><td class="x">'+r.l+'</td><td>'+gd(r)+'</td><td class="p">'+r.pts+'</td></tr>').join('')+'</tbody></table>';
+  const next=E.k==='WC'?'Round of 32':E.k==='EURO'?'Round of 16':'Quarter-finals';
+  return '<div class="cx-gs">'+E.g.map((g,i)=>'<section class="cx-g"><h3 data-ic="1">Group '+String.fromCharCode(65+i)+'</h3>'+tb(groupTable(E,i),(r,j)=>j<qn?'a':j===2&&nt?(any&&!inT.has(r.id)?'c':'b'):'c')+'</section>').join('')+'</div>'+(nt&&any?'<section class="cx-g cx-th"><h3 data-ic="1">Third-placed teams</h3>'+tb(th,(r,j)=>j<nt?'b':'c')+'</section>':'')+
+    '<div class="cx-key"><span><i style="background:#17a34a"></i>'+next+'</span>'+(nt?'<span><i style="background:#e0a100"></i>'+nt+' best third-placed teams</span>':'')+'<span><i style="background:#dc2626"></i>Out</span></div>';
+};
+window._natPeople=E=>{
+  const st=E.st,I=Object.keys(st).map(Number).filter(i=>P(i)),mk=(k,o)=>E.w!=null?(k===1?E.tg:E.ta)||[]:I.filter(i=>st[i][k]).sort((a,b)=>st[b][k]-st[a][k]||st[b][o]-st[a][o]||st[a][0]-st[b][0]).slice(0,10).map(i=>[i,P(i).name,P(i).nat||'',st[i][1],st[i][2],st[i][0]]);
+  const tb=(l,h,c)=>l.length?'<table><thead><tr><th class="n">#</th><th class="c">'+h+'</th><th></th></tr></thead><tbody>'+l.map((x,i)=>'<tr'+(P(x[0])?' class="click" data-a="player" data-id="'+x[0]+'" tabindex="0"':'')+'><td class="n">'+(i+1)+'</td><td class="c"><span class="cl">'+(P(x[0])?window._inNat?window._inNat(x[0],nk(x[2])):avatar(x[0]):'')+clubCrest(nk(x[2]),'sm')+'<b>'+esc(P(x[0])?pShort(x[0]):x[1])+'</b></span></td><td class="p">'+x[c]+'</td></tr>').join('')+'</tbody></table>':'<p class="cx-no">'+h+': no data yet</p>';
+  return '<div class="cx-two">'+tb(mk(1,2),'Goals',3)+tb(mk(2,1),'Assists',4)+'</div>';
+};
+window._natAwards=E=>awardRows((E.aw||[]).map(a=>[a[0],a[1]!=null&&P(a[1])?a[1]:a[3],a[2]]));
+const Y2='Two yellow cards in different matches mean one match out, a red card too. Yellow cards are wiped after the quarter-finals.';
+const RU={
+ WC:['48 national teams in 12 groups of four: at most two European teams in a group and one from any other part of the world.','Every team plays 3 group matches. The first two of every group and the 8 best third-placed teams go to the round of 32.','Level on points: matches between those teams first (points, goal difference, goals), then goal difference, goals, fair play and the ranking.','Then round of 32, round of 16, quarter-finals, semi-finals, third-place match and final: one match, extra time and penalties if needed.','Two yellow cards in different matches mean one match out, a red card too. Yellow cards are wiped after the groups and after the quarter-finals.','Every 4 years: 2030 in Spain, Portugal and Morocco, 2034 in Saudi Arabia.'],
+ EURO:['24 national teams in 6 groups of four, 3 matches each.','The first two of every group and the 4 best third-placed teams go to the round of 16.','Level on points: matches between those teams first (points, goal difference, goals), then goal difference, goals, wins, fair play and the ranking.','Then round of 16, quarter-finals, semi-finals and final, with extra time and penalties if needed. There is no third-place match.',Y2,'Every 4 years: 2028 in the United Kingdom and Ireland, 2032 in Italy and Turkey.'],
+ COPA:['16 teams: 10 from South America and 6 from North and Central America, in 4 groups of four.','The first two of every group go to the quarter-finals.','Level on points: goal difference first, then goals, then the matches between those teams.','A draw in the quarter-finals, semi-finals and the third-place match goes straight to penalties. Only the final has extra time.',Y2,'Every 4 years: 2028 in the United States.'],
+ UNL:['League A: 16 teams in 4 groups of four, home and away, 6 matches from September to November.','The first two of every group go to the quarter-finals in March: two matches, the group winner is at home in the second.','Semi-finals, third-place match and final are played in June.','Level on points: matches between those teams first, then goal difference, goals, wins and fair play.','Three yellow cards mean one match out, a red card too.','The two weakest fourth-placed teams leave League A.'],
+ UNL2:['The new format from 2028/29. League A: 18 teams in 3 groups of six.','Every team plays 6 matches from September to November: home and away against the team from its own pot and once against each of the other four.','The first two of every group and the 2 best third-placed teams go to the quarter-finals in March, played over two matches.','Semi-finals, third-place match and final are played in summer.','Level on points: matches between those teams first, then goal difference, goals, wins and fair play.','Three yellow cards mean one match out, a red card too.']};
+window._natRules=k=>{const E=(S.nt||{})[k],y=E&&E.w==null?E.y:nextTourYear(k)||0;return k==='UNL'&&y>=2029?RU.UNL2:RU[k];};
 })();
 </script>
 </body>
@@ -17994,7 +18189,7 @@ Italy: 1 Donnarumma,12 Carnesecchi,13 Vicario,2 Kayode,3 Scalvini,4 Ahanor,5 Cal
 Kazakhstan: 1 Shayzada,15 Anarbekov,12 Zarutskiy,2 Malyi,3 Alip,6 Kasym,11 Vorogovsky,14 Ashirbek,22 Sovet,24 Mrynskiy,4 Satanov,5 Kuat,18 Karaman,20 Orazov,16 Tapalov,8 Chesnokov,13 Sadybekov,21 Amir,7 Kenzhebek,10 Samorodov,9 Satpayev,17 Murtazayev,19 Abrayev,23 Nurymbet`;
 /* Kazakhstan, June 2026 (Wikipedia): name, position, year, club, level, potential */
 const KAZ=[['Bekkhan Shayzada','GK',1998,'ordabas',66],['Temirlan Anarbekov','GK',2003,'kairat',68,74],['Aleksandr Zarutskiy','GK',1993,'aktobe',65],['Serhiy Malyi','CB',1990,'ordabas',65],['Nuraly Alip','CB',1999,'',70,72],['Alibek Kasym','CB',1998,'astana',66],['Yan Vorogovsky','LB',1996,'astana',67],['Arsen Ashirbek','CB',2003,'yelimay|elimai',63,67],['Sagi Sovet','RB',2000,'kaisar|kaysar',63],['Aleksandr Mrynskiy','RB',2004,'kairat',65,70],['Sanzhar Satanov','LB',2001,'atyrau',61],['Islambek Kuat','CDM',1993,'zhenis|jenis',66],['Dinmukhamed Karaman','CM',2000,'astana',65],['Ramazan Orazov','CM',1998,'yelimay|elimai',66],['Yerkin Tapalov','CDM',1993,'kairat',65],['Islam Chesnokov','RW',1999,'hearts|midlothian',68],['Adilet Sadybekov','CDM',2002,'kairat',67,70],['Zhasulan Amir','CM',2006,'ordabas',60,70],['Galymzhan Kenzhebek','RW',2003,'',68,72],['Maksim Samorodov','LW',2002,'',70,73],['Dastan Satpayev','ST',2008,'burnley',70,84],['Roman Murtazayev','ST',1993,'yelimay|elimai',63],['Maksat Abrayev','LW',2008,'astana',59,72],['Abinur Nurymbet','ST',2005,'okzhetpes',62,69]];
-const KIT={Spain:'#c60b1e #ffc400',Argentina:'#75aadb #ffffff s',France:'#1f2f66 #ffffff',England:'#ffffff #13294b',Portugal:'#c8102e #006847',Brazil:'#ffdf00 #009739',Morocco:'#c1272d #006233',Belgium:'#c8102e #111111',Netherlands:'#f36c21 #111111',Colombia:'#fcd116 #003893',Germany:'#ffffff #111111',Switzerland:'#d52b1e #ffffff',Mexico:'#006847 #ffffff',Italy:'#1b5fb5 #ffffff',Croatia:'#ffffff #d5121e g','United States':'#ffffff #1f2f66',Japan:'#15296b #ffffff',Senegal:'#ffffff #00853f',Norway:'#ba0c2f #ffffff',Uruguay:'#5cb8e6 #111111',Denmark:'#c8102e #ffffff',Austria:'#d2001f #ffffff',Iran:'#ffffff #239f40',Ecuador:'#ffdd00 #034ea2',Canada:'#d80621 #ffffff',Egypt:'#ce1126 #111111',Australia:'#ffcd00 #00843d','Ivory Coast':'#f77f00 #ffffff',Nigeria:'#008751 #ffffff','South Korea':'#d8222a #111111',Paraguay:'#d52b1e #ffffff s',Algeria:'#ffffff #006233',Turkey:'#e30a17 #ffffff',Sweden:'#fecc02 #006aa7',Ukraine:'#ffd700 #0057b7',Hungary:'#c8102e #ffffff',Poland:'#ffffff #dc143c','Congo DR':'#007fff #f7d618',Greece:'#ffffff #0d5eaf',Wales:'#c8102e #ffffff',Cameroon:'#007a5e #ce1126',Mali:'#fcd116 #14b53a',Scotland:'#14254c #ffffff',Panama:'#d21034 #ffffff',Serbia:'#c6363c #ffffff',Slovakia:'#0b4ea2 #ffffff','South Africa':'#ffb612 #007a4d',Slovenia:'#ffffff #2a9d5c',Czechia:'#d7141a #11457e','Saudi Arabia':'#006c35 #ffffff',Ireland:'#169b62 #ffffff','Bosnia-Herzegovina':'#0b3a94 #fecb00',Romania:'#fcd116 #002b7f',Uzbekistan:'#ffffff #0099b5',Qatar:'#8a1538 #ffffff',Iraq:'#ffffff #007a3d',Tunisia:'#ffffff #e70013',Albania:'#e41e20 #111111',Ghana:'#ffffff #111111',Iceland:'#02529c #ffffff','Cape Verde Islands':'#003893 #ffffff',Jordan:'#ffffff #ce1126',Georgia:'#ffffff #da291c',Finland:'#ffffff #003580',Israel:'#0a4ea2 #ffffff',Kosovo:'#244aa5 #d0a650','Cura\u00e7ao':'#002b7f #f9e814','New Zealand':'#ffffff #111111',Haiti:'#00209f #d21034',Bulgaria:'#ffffff #00966e',Kazakhstan:'#00a5c4 #ffd200',Armenia:'#d90012 #ffffff',Cyprus:'#0a4ea2 #ffffff',Latvia:'#9e3039 #ffffff',Lithuania:'#fdb913 #006a44'};
+const KIT={Spain:'#c60b1e #ffc400',Argentina:'#75aadb #ffffff s',Chile:'#d52b1e #ffffff',Peru:'#ffffff #d91023',Venezuela:'#7b1e3a #ffffff',Bolivia:'#007934 #ffffff',France:'#1f2f66 #ffffff',England:'#ffffff #13294b',Portugal:'#c8102e #006847',Brazil:'#ffdf00 #009739',Morocco:'#c1272d #006233',Belgium:'#c8102e #111111',Netherlands:'#f36c21 #111111',Colombia:'#fcd116 #003893',Germany:'#ffffff #111111',Switzerland:'#d52b1e #ffffff',Mexico:'#006847 #ffffff',Italy:'#1b5fb5 #ffffff',Croatia:'#ffffff #d5121e g','United States':'#ffffff #1f2f66',Japan:'#15296b #ffffff',Senegal:'#ffffff #00853f',Norway:'#ba0c2f #ffffff',Uruguay:'#5cb8e6 #111111',Denmark:'#c8102e #ffffff',Austria:'#d2001f #ffffff',Iran:'#ffffff #239f40',Ecuador:'#ffdd00 #034ea2',Canada:'#d80621 #ffffff',Egypt:'#ce1126 #111111',Australia:'#ffcd00 #00843d','Ivory Coast':'#f77f00 #ffffff',Nigeria:'#008751 #ffffff','South Korea':'#d8222a #111111',Paraguay:'#d52b1e #ffffff s',Algeria:'#ffffff #006233',Turkey:'#e30a17 #ffffff',Sweden:'#fecc02 #006aa7',Ukraine:'#ffd700 #0057b7',Hungary:'#c8102e #ffffff',Poland:'#ffffff #dc143c','Congo DR':'#007fff #f7d618',Greece:'#ffffff #0d5eaf',Wales:'#c8102e #ffffff',Cameroon:'#007a5e #ce1126',Mali:'#fcd116 #14b53a',Scotland:'#14254c #ffffff',Panama:'#d21034 #ffffff',Serbia:'#c6363c #ffffff',Slovakia:'#0b4ea2 #ffffff','South Africa':'#ffb612 #007a4d',Slovenia:'#ffffff #2a9d5c',Czechia:'#d7141a #11457e','Saudi Arabia':'#006c35 #ffffff',Ireland:'#169b62 #ffffff','Bosnia-Herzegovina':'#0b3a94 #fecb00',Romania:'#fcd116 #002b7f',Uzbekistan:'#ffffff #0099b5',Qatar:'#8a1538 #ffffff',Iraq:'#ffffff #007a3d',Tunisia:'#ffffff #e70013',Albania:'#e41e20 #111111',Ghana:'#ffffff #111111',Iceland:'#02529c #ffffff','Cape Verde Islands':'#003893 #ffffff',Jordan:'#ffffff #ce1126',Georgia:'#ffffff #da291c',Finland:'#ffffff #003580',Israel:'#0a4ea2 #ffffff',Kosovo:'#244aa5 #d0a650','Cura\u00e7ao':'#002b7f #f9e814','New Zealand':'#ffffff #111111',Haiti:'#00209f #d21034',Bulgaria:'#ffffff #00966e',Kazakhstan:'#00a5c4 #ffd200',Armenia:'#d90012 #ffffff',Cyprus:'#0a4ea2 #ffffff',Latvia:'#9e3039 #ffffff',Lithuania:'#fdb913 #006a44'};
 /* the last real winners, shown until the career has played its own edition */
 const LAST={WC:['Spain',2026],EURO:['Spain',2024],COPA:['Argentina',2024],UNL:['Portugal',2025]};
 
@@ -18371,7 +18566,7 @@ const DARKN=/^(Spain|Italy|Portugal|Argentina|Brazil|Uruguay|Paraguay|Chile|Peru
 const lm=h=>/^#[0-9a-f]{6}$/i.test(h||'')?parseInt(h.substr(1,2),16)*.3+parseInt(h.substr(3,2),16)*.59+parseInt(h.substr(5,2),16)*.11:0;
 const dark=(p,L)=>lm(L.hc)>34&&(DARKN.test(p.nat||'')||(L.skI||0)>=2)?Object.assign({},L,{hc:['#17110e','#1d1410','#231811'][(+p.id||0)%3],brow:undefined}):L;
 /* two men with one initial and one surname */
-const FULL={1689:['#15110e',148,2,'#a06c48'],'lautaro martinez':['#15110e',0,0,'#d9a87c'],'alisson santos':['#15110e',1,1,'#8a5533'],'lisandro martinez':['#15100d',174,0,'#d8a67c'],'valentino livramento':['#120d0a',160,0,'#edc7a2'],'carlos espi':['#2b1a11',175,0,'#efc6a4'],'johnny cardoso':['#17110d',148,1,'#e0b38c'],'pablo barrios':['#2a1a11',155,0,'#edc3a0'],'kang-in lee':['#12100f',25,0,'#f0c8a4'],'jack grealish':['#54392a',25,0,'#ecc09c'],'kai havertz':['#15100d',155,1,'#ecc4a0'],'nico schlotterbeck':['#4a3222',9,0,'#eec9ac'],'marcel sabitzer':['#17110d',9,1,'#efcbb0'],'andriy lunin':['#4b3626',9,0,'#efc9ae'],'arda guler':['#21170f',172,0,'#ecc6a2'],'bernardo silva':['#2a1b13',164,2,'#e6b48f'],'giuliano simeone':['#1d1410',25,0,'#e6b48e'],'ademola lookman':['#241610',25,0,'#6f4633'],'jonathan david':['#0f0b09',25,0,'#573627'],'trent alexander-arnold':['#120d0b',25,0,'#bd8a60']};
+const FULL={1689:['#15110e',148,2,'#a06c48'],'lautaro martinez':['#15110e',0,0,'#d9a87c'],'alisson santos':['#15110e',1,1,'#8a5533'],'lisandro martinez':['#15100d',174,0,'#d8a67c'],'valentino livramento':['#120d0a',160,0,'#edc7a2'],'carlos espi':['#2b1a11',175,0,'#efc6a4'],'johnny cardoso':['#17110d',148,1,'#e0b38c'],'pablo barrios':['#2a1a11',155,0,'#edc3a0'],'kang-in lee':['#12100f',25,0,'#f0c8a4'],'jack grealish':['#54392a',25,0,'#ecc09c'],'kai havertz':['#15100d',155,1,'#ecc4a0'],'nico schlotterbeck':['#4a3222',9,0,'#eec9ac'],'marcel sabitzer':['#17110d',9,1,'#efcbb0'],'andriy lunin':['#4b3626',9,0,'#efc9ae'],'arda guler':['#21170f',172,0,'#ecc6a2'],'jude bellingham':['#17110e',199,3,'#b98058'],'vinicius junior':['#120d0b',199,2,'#5c3826'],'abdukodir khusanov':['#17110e',18,0,'#eec7a4'],'bernardo silva':['#2a1b13',164,2,'#e6b48f'],'giuliano simeone':['#1d1410',25,0,'#e6b48e'],'ademola lookman':['#241610',25,0,'#6f4633'],'jonathan david':['#0f0b09',25,0,'#573627'],'trent alexander-arnold':['#120d0b',25,0,'#bd8a60']};
 /* everybody without a checked photo gets a cut of his own instead of the same three */
 /* cuts of the men who used to share one side-swept quiff */
 const STY={'d.ceballos':9,'g.kobel':160,'e.martinez':9,'d.kulusevski':7,'g.lo celso':0,'j.pickford':160,'h.maguire':160,'j.grealish':166,'m.mount':164,'a.robertson':164,'h.barnes':160,'e.zhegrova':21,'e.palacios':164,'d.nunez':162,'p.torres':9,'n.schlotterbeck':160,'m.nunes':1,'e.le fee':155,'g.ramos':164,'n.collins':160,'t.hume':164,'r.riquelme':155,'i.maatsen':23,'a.truffert':0,'a.varela':164,'a.guler':170,'a.carreras':7,'n.ngoy':1,'s.bergwijn':1,'g.wijnaldum':23,'jorginho':164,'l.vuskovic':160,'w.anton':164};
@@ -18585,7 +18780,7 @@ const isIn=C=>{if(!C)return false;const h=x=>x&&x.indexOf&&x.indexOf(S.club)>=0;
 const played=C=>{const l=(C.lpfx||[]).filter(f=>f[3]>=0);return l.length?Math.max(...l.map(f=>f[0])):0;};
 const table=C=>C.lpOrder?C.lpOrder.map(id=>uclTable(C).find(r=>r.id===id)):uclTable(C);
 const status=(k,C)=>{
-  if(TOUR[k]&&TOUR[k].kind!=='club')return String(nextTourYear(k)||'');
+  if(TOUR[k]&&TOUR[k].kind!=='club')return window._natStatus(k)||String(nextTourYear(k)||'');
   if(!C)return 'Not started';
   if(C.winner!=null)return 'Winner: '+cname(C.winner);
   if(C.type==='ucl'&&C.stage==='lp')return 'Matchday '+played(C)+' of '+C.lpN;
@@ -18601,7 +18796,10 @@ const tie=(t,nm,o)=>{const row=(i)=>{const id=t[i],sc=o?(o.leg?o.leg[i]:''):t[2+
 const own=l=>l.slice().sort((a,b)=>(b[0]===S.club||b[1]===S.club)-(a[0]===S.club||a[1]===S.club));
 const round=(name,sub,html)=>'<section class="cx-r"><h3 data-ic="1">'+esc(name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</h3><div class="cx-ties">'+html+'</div></section>';
 const done=(rs,nm)=>(rs||[]).slice().reverse().map(r=>round(r.name,'',own(r.ties).map(t=>tie(t,nm)).join(''))).join('');
-const champ=(id,nm,sub,k)=>'<div class="cx-win">'+clubCrest(id,'lg')+'<div><small>'+esc(sub)+'</small><b>'+esc(nm(id))+'</b></div>'+(coachOf(id)?'<div class="cwc">'+coachFace(id)+'<span><small>Coach</small><b>'+esc(coachOf(id))+'</b></span></div>':'')+'<span class="cx-tr">'+((window._realCup&&window._realCup(small(k),(S[small(k)]||{}).name,58))||trophySvg(small(k),44))+'</span></div>';
+window._cupLogo=e=>{const u=e.dataset.l;e.onerror=()=>e.remove();if(u){e.removeAttribute('data-l');e.classList.add('trlogo');e.src=u;}else e.remove();};
+const trophy=(k,h)=>{const n=(comp(k)||TOUR[k]||{}).name||'',lg=(TOUR[k]&&TOUR[k].kind!=='club'?window._compLogo(k==='UNL'?n:k,nextTourYear(k)):window._compLogo(n))||'',r=window._realCup?window._realCup(small(k),n,h):'';
+  return /class="realcup/.test(r)?r.replace('_cupFail(this)','_cupLogo(this)').replace('<img ','<img data-l="'+lg+'" '):lg?'<img class="trlogo" src="'+lg+'" alt="" style="height:'+h+'px;width:'+h+'px" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">':'';};
+const champ=(id,nm,sub,k)=>'<div class="cx-win">'+clubCrest(id,'lg')+'<div><small>'+esc(sub)+'</small><b>'+esc(nm(id))+'</b></div>'+(coachOf(id)?'<div class="cwc">'+coachFace(id)+'<span><small>Coach</small><b>'+esc(coachOf(id))+'</b></span></div>':'')+'<span class="cx-tr">'+trophy(k,58)+'</span></div>';
 function ko(C,k){
   let h='';
   if(C.winner!=null)h+=champ(C.winner,cname,'Winner',k);
@@ -18634,22 +18832,13 @@ function pages(C){
   }
   return P_;
 }
-/* national teams: the last tournament and the next one; its draw is made in the season before the summer */
-function natPages(k,last){
-  const t=TOURNAMENTS.find(x=>x.key===k),L=[],y0=nextTourYear(k),y=t&&last&&last.y===y0?y0+t.every:y0,mo=z=>(k==='UNL'?'June ':'June - July ')+z;
-  if(last)(last.rounds||[]).forEach(r=>L.push({t:r.name,d:mo(last.y),m:r.ties.map(q=>({h:q[0],a:q[1],x:q[2],y:q[3],p:q[4],w:q[5]}))}));
-  if(t&&y){const dr=y===S.year+1&&S.phase!=='end'?window._tourDraw(t,y):null,n=dr?dr.n:Math.min(t.size,window._tourTeams(t).length),p=Math.pow(2,Math.floor(Math.log2(Math.max(4,n)))),pre=n>p,i0=L.length;
-    pages({type:'nat',total:Math.log2(p)+(pre?1:0),prelim:pre,rounds:[],next:dr?dr.next:[],byes:[],winner:null,sched:[]}).forEach((q,i)=>L.push(Object.assign(q,{d:mo(y),e:dr?'':'The draw is made in the '+(y-1)+'/'+String(y).slice(2)+' season'})));
-    if(dr||!last)L.def=i0;}
-  return L;
-}
 function pager(L,k,nm,me){
   if(!L.length)return '<p class="cx-no">Not started yet</p>';
   let i=UI.cupPg&&UI.cupPg.k===k?UI.cupPg.i:-1;if(i<0&&L.def!=null)i=L.def;if(i<0){i=0;L.forEach((p,j)=>{if(p.m.some(q=>q.x>=0))i=j;});}i=Math.max(0,Math.min(L.length-1,i));UI.cupPg={k,i,set:UI.cupPg&&UI.cupPg.k===k&&UI.cupPg.set};if(!UI.cupPg.set)UI.cupPg=null;
   const p=L[i],b=(d,off)=>'<button type="button" data-ic="1" data-a="cupStep" data-k="'+k+'" data-i="'+(i+d)+'" aria-label="'+(d<0?'Previous':'Next')+' round"'+(off?' disabled':'')+'>'+AR_(d)+'</button>';
   const side=(id,c,w)=>'<span class="'+c+(w?' '+w:'')+'">'+(c==='h'?'<b>'+esc(nm(id))+'</b>'+clubCrest(id,'sm'):clubCrest(id,'sm')+'<b>'+esc(nm(id))+'</b>')+'</span>';
   const row=q=>{const w=q.x<0?null:q.w!=null?q.w:q.x>q.y?q.h:q.x<q.y?q.a:null,c=id=>w==null?'':w===id?'w':'l',s=[q.p?esc(String(q.p))+' pens':'',q.g?'Agg '+q.g:''].filter(Boolean);
-    return '<div class="cx-m'+(me!=null&&(q.h===me||q.a===me)?' me':'')+'">'+side(q.h,'h',c(q.h))+'<em'+(q.x<0?' class="no"':'')+'>'+(q.x<0?'vs':q.x+'-'+q.y)+s.map(z=>'<small>'+z+'</small>').join('')+'</em>'+side(q.a,'a',c(q.a))+'</div>';};
+    return '<div class="cx-m'+(me!=null&&(q.h===me||q.a===me)?' me':'')+'">'+(q.gr?'<i>'+q.gr+'</i>':'')+side(q.h,'h',c(q.h))+'<em'+(q.x<0?' class="no"':'')+'>'+(q.x<0?'vs':q.x+'-'+q.y)+s.map(z=>'<small>'+z+'</small>').join('')+'</em>'+side(q.a,'a',c(q.a))+'</div>';};
   const l=p.m.slice().sort((a,b)=>(b.h===me||b.a===me)-(a.h===me||a.a===me));
   return '<div class="mx-day cx-day">'+(L.length>1?b(-1,i<=0):'')+'<div><b>'+esc(p.t)+'</b><small>'+esc([p.d,p.s].filter(Boolean).join(', '))+'</small></div>'+(L.length>1?b(1,i>=L.length-1):'')+'</div>'+(l.length?'<div class="cx-ms'+(l.length===1?' one':l.length%3&&l.length%2===0?' two':'')+'">'+l.map(row).join('')+'</div>':'<p class="cx-no">'+(p.e||'The pairs are known after the previous round')+'</p>');
 }
@@ -18661,16 +18850,19 @@ vCups=function(){
   const k=all.includes(UI.cupSel)?UI.cupSel:all[0],T=TOUR[k]||null,nat=T&&T.kind!=='club',C=comp(k),name=x=>TOUR[x]?TOUR[x].name:comp(x).name;
   const list='<nav class="cx-list" aria-label="Cups">'+all.map(x=>{const c=comp(x);return '<button type="button" class="cx-it th-'+x+(x===k?' on':'')+'" data-ic="1" data-a="cupSel" data-k="'+x+'"'+(x===k?' aria-current="true"':'')+'>'+logo(x)+'<span><b>'+esc(x==='EURO'?'Euro':name(x))+'</b><small>'+esc(status(x,c))+'</small></span>'+(isIn(c)?clubCrest(S.club,'sm'):'')+'</button>';}).join('')+'</nav>';
   const last=nat&&S.tourLast?S.tourLast[k]:null,was=nat&&!last&&window._lastWin?window._lastWin[k]:null,next=nat?nextTourYear(k):null;
-  const tabs=(nat?(last?[['table','All rounds'],['games','Matches'],['scorers','Scorers'],['awards','Awards']]:[['table','Overview'],['games','Matches']]):C?(C.type==='ucl'?(C.stage==='lp'?[['table','Table']]:[['table','All rounds'],['phase','Table']]):C.total>1?[['table','All rounds']]:[]).concat([['games','Matches']]).concat(T?[['scorers','Scorers'],['awards','Awards']]:[]):[]).concat(T?[['rules','Rules']]:[]);
+  const E_=nat?window._natE(k):null;
+  const tabs=(nat?(E_?[['groups','Groups'],['games','Matches']].concat(E_.r.length?[['table','All rounds']]:[],[['scorers','Scorers']],E_.w!=null?[['awards','Awards']]:[],last&&last.y!==E_.y?[['prev',String(last.y)]]:[]):last?[['table','All rounds'],['games','Matches'],['scorers','Scorers'],['awards','Awards']]:[['table','Overview'],['games','Matches']]):C?(C.type==='ucl'?(C.stage==='lp'?[['table','Table']]:[['table','All rounds'],['phase','Table']]):C.total>1?[['table','All rounds']]:[]).concat([['games','Matches']]).concat(T?[['scorers','Scorers'],['awards','Awards']]:[]):[]).concat(T?[['rules','Rules']]:[]);
   const tab=tabs.some(x=>x[0]===UI.cupTab)?UI.cupTab:(tabs[0]||[''])[0];
-  const me=mine(C),sub=nat?'Next: '+(next||'-'):status(k,C);
+  const me=mine(C),sub=nat?window._natStatus(k)?((E_||{}).y||'')+', '+window._natStatus(k):'Next: '+(next||'-'):status(k,C);
   const head='<header class="cx-head">'+logo(k)+'<div><h2 data-ic="1">'+esc(name(k))+'</h2><p>'+esc(sub)+'</p></div>'+(me?'<div class="cx-me">'+clubCrest(S.club,'sm')+esc(me)+'</div>':'')+'</header>';
   const bar=tabs.length>1?'<div class="cx-tabs">'+tabs.map(x=>'<button type="button" data-ic="1" class="'+(x[0]===tab?'on':'')+'" data-a="cupTab" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>':'';
   let body='';
-  if(tab==='rules')body='<ul class="cx-ru">'+T.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>';
+  if(tab==='rules')body='<ul class="cx-ru">'+(nat&&window._natRules(k)||T.rules).map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>';
   else if(nat){
-    if(tab==='games')body=pager(natPages(k,last),k,natName,null);
-    else if(!last){const w=was&&buildNations().list.find(n=>n.name===was[0]);body='<div class="cx-win">'+(w?crest(w.crest,w.name,'lg'):'')+'<div><small>'+(was?'Last winner, '+esc(String(was[1])):'Next edition')+'</small><b>'+esc(was?was[0]:String(next||'-'))+'</b></div>'+window._trDraw('gold',44)+'</div><p class="cx-no">Played in the summer of '+(next||'-')+'</p>';}
+    if(tab==='prev')body=champ(last.winner,natName,'Winner, '+last.y,k)+done(last.rounds,natName);
+    else if(tab==='games')body=pager(window._natPages(k,E_?E_.y:next),k,natName,null);
+    else if(E_)body=tab==='groups'?window._natGroups(E_):tab==='scorers'?window._natPeople(E_):tab==='awards'?window._natAwards(E_):(E_.w!=null?champ(E_.w,natName,'Winner, '+E_.y,k):'')+done(E_.r,natName);
+    else if(!last){const w=was&&buildNations().list.find(n=>n.name===was[0]);body='<div class="cx-win">'+(w?crest(w.crest,w.name,'lg'):'')+'<div><small>'+(was?'Last winner, '+esc(String(was[1])):'Next edition')+'</small><b>'+esc(was?was[0]:String(next||'-'))+'</b></div><span class="cx-tr">'+trophy(k,58)+'</span></div><p class="cx-no">Played in the summer of '+(next||'-')+'</p>';}
     else if(tab==='table')body=champ(last.winner,natName,'Winner, '+last.y,k)+done(last.rounds,natName);
     else if(tab==='scorers')body=last.top&&last.top.length?'<table><thead><tr><th class="n">#</th><th class="c">Goals</th><th></th></tr></thead><tbody>'+last.top.map((x,i)=>'<tr><td class="n">'+(i+1)+'</td><td class="c"><b>'+esc(x[0])+'</b> <span class="muted">'+esc(x[2]||'')+'</span></td><td class="p">'+x[1]+'</td></tr>').join('')+'</tbody></table>':'<p class="cx-no">No data yet</p>';
     else body=last.awards?awardRows(last.awards):'<p class="cx-no">No data yet</p>';
@@ -19843,7 +20035,7 @@ FACEFIX.unshift(['amir rrahmani',{shp:2,big:1}],['stanislav lobotka',{shp:0,big:
 <script id="no-twins">
 /* no near-identical faces inside one club: the better player keeps his look, the other gets a different beard or cut */
 (function(){
-const prev=lookOf,FIXED=/kai havertz|arda guler|bernardo silva|andriy lunin|nico schlotterbeck|marcel sabitzer|kang-in lee|jack grealish|giuliano simeone|lookman|jonathan david|alexander-arnold|johnny cardoso|pablo barrios|oblak|[aá]lvarez|dimarco|barella|mctominay|de bruyne|amir rrahmani|lobotka|tonali|maddison|lewis hall|matheus cunha/;
+const prev=lookOf,FIXED=/kai havertz|jude bellingham|vinicius junior|abdukodir khusanov|arda guler|bernardo silva|andriy lunin|nico schlotterbeck|marcel sabitzer|kang-in lee|jack grealish|giuliano simeone|lookman|jonathan david|alexander-arnold|johnny cardoso|pablo barrios|oblak|[aá]lvarez|dimarco|barella|mctominay|de bruyne|amir rrahmani|lobotka|tonali|maddison|lewis hall|matheus cunha/;
 let db=null,clubs={};
 const rgb=h=>{const n=parseInt(String(h).slice(1),16)||0;return [n>>16&255,n>>8&255,n&255];};
 const near=(a,b)=>rgb(a).reduce((s,v,i)=>s+Math.abs(v-rgb(b)[i]),0)<90;
