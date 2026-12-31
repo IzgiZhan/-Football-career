@@ -16926,7 +16926,8 @@ function match(E,h,a,o){
 const own=(E,h)=>E.k!=='UNL'&&hosts(E.k,E.y).includes(h);
 function play(E,s){
   if(s.md){E.m.filter(q=>q[0]===s.md&&q[4]<0).forEach(q=>{const x=match(E,q[2],q[3],{neutral:E.k!=='UNL'&&!own(E,q[2])});q[4]=x.r.sc[0];q[5]=x.r.sc[1];q[6]=x.f[0];q[7]=x.f[1];q[8]=x.bm;if(x.ex)q[9]=x.ex;});
-    if(!E.m.some(q=>q[4]<0)){E.nx=first(E);if(E.k==='WC')E.yc={};if(E.k==='UNL'){const t=E.g.map((g,i)=>groupTable(E,i)),l=ranked(E,t.map(q=>q[q.length-1]));S.ntq=S.ntq||{};const down=l.slice(-(E.g.length===4?2:3)).map(r=>r.id);S.ntq.UNL={down,stay:[].concat(...t.map(q=>q.slice(0,-1).map(r=>r.id)))};}}return;}
+    if(!E.m.some(q=>q[4]<0)){try{E.gb=E.g.map((g,gi)=>{const n=E.m.filter(q=>q[1]===gi&&q[2]===g[0]||q[1]===gi&&q[3]===g[0]).length,T=new Set(g.map(natName)),z=i=>{const t=E.st[i];return t[3]/t[0]/10+t[1]*.12+t[2]*.08;},b=Object.keys(E.st).map(Number).filter(i=>P(i)&&T.has(P(i).nat)&&E.st[i][0]>=n*.6).sort((a,b)=>z(b)-z(a))[0];return b==null?null:[b,E.st[b][0],E.st[b][1],E.st[b][2],Math.round(E.st[b][3]/E.st[b][0])];});E.gq=E.g.map((g,i)=>groupTable(E,i).map(r=>r.id)).flatMap(t=>t.slice(0,2)).concat(thirds(E).slice(0,nThird(E)).map(r=>r.id));}catch(e){console.warn('group best',e);}
+      E.nx=first(E);if(E.k==='WC')E.yc={};if(E.k==='UNL'){const t=E.g.map((g,i)=>groupTable(E,i)),l=ranked(E,t.map(q=>q[q.length-1]));S.ntq=S.ntq||{};const down=l.slice(-(E.g.length===4?2:3)).map(r=>r.id);S.ntq.UNL={down,stay:[].concat(...t.map(q=>q.slice(0,-1).map(r=>r.id)))};}}return;}
   const N=E.nx||[],leg=s.leg;
   if(leg===1){E.l1=N.map(q=>{const x=match(E,q[0],q[1],{});return x.r.sc.concat([x.bm],x.ex?[x.ex]:[]);});return;}
   const ties=[],win=[],lose=[];
@@ -16962,7 +16963,7 @@ function tick(all){
     const L=plan(t.key,y);while(E.i<L.length&&E.w==null&&(all||L[E.i].b<=D)){play(E,L[E.i]);(E.at||(E.at={}))[E.i]=S.year+'|'+(S.md||0);E.i++;made=2;}});
   return made;
 }
-window._natTick=tick;window._natPlan=plan;window._natSpan=s=>span(s.a,s.b);window._natDraw=(k,y)=>{const d=drawDay(k,y);return d.getUTCDate()+' '+MON[d.getUTCMonth()];};
+window._natGT=groupTable;window._natTick=tick;window._natPlan=plan;window._natSpan=s=>span(s.a,s.b);window._natDraw=(k,y)=>{const d=drawDay(k,y);return d.getUTCDate()+' '+MON[d.getUTCMonth()];};
 const am=afterMatchday;afterMatchday=function(){const r=am.apply(this,arguments);try{tick();}catch(e){console.warn('nat cups',e);}return r;};
 runSummerTournaments=function(){
   const y=S.year+1;S.tourTired=[];S.natNow=[];try{tick(true);}catch(e){console.error('nat cups',e);}
@@ -19173,6 +19174,13 @@ vHome=function(){
 html body section.wnx{margin:0;padding:14px 16px 16px;border:1px solid var(--stroke);border-radius:12px;background:var(--surface);box-sizing:border-box;height:auto!important;overflow:visible}
 .wnx>h3{margin:0 0 12px!important;color:var(--text);font:400 24px/1 'T-Oswald',var(--display);letter-spacing:.01em}
 .wnx-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nbg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.nbg.two{grid-template-columns:repeat(2,minmax(0,1fr))}.nbg+.wnx-g,.wnx-g+.nbg,.nbg+.nbg{margin-top:12px}
+.nbb{display:grid;grid-template-columns:minmax(118px,34%) minmax(0,1fr);align-items:center;gap:12px;padding:12px}.nbp{display:grid;justify-items:center;gap:5px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}.nbp .n{max-width:100%;font-size:15px;line-height:1.2;text-align:center}.nbp .c{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}.nbp .s{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 9px;font-size:14px;font-weight:700}.nbp .s>i{font-style:normal;white-space:nowrap}
+.nbb table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}.nbb td{height:36px;padding:0 6px;border-bottom:1px solid var(--stroke);text-align:right;white-space:nowrap}.nbb tr:last-child td{border-bottom:0}.nbb td:nth-child(1){width:28px;text-align:center;color:var(--muted);box-shadow:inset 3px 0 0 transparent}.nbb tr.q td:nth-child(1){box-shadow:inset 3px 0 0 #22c55e;color:var(--text)}.nbb td:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis}.nbb td:nth-child(2)>*{vertical-align:middle}.nbb td:nth-child(2) span:last-child{margin-left:8px}.nbb td:nth-child(3){width:38px;color:var(--muted)}.nbb td:nth-child(4){width:32px}.nbb tr.me td:nth-child(2){font-weight:700}
+.nbp .nrk{display:inline-flex!important;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;background:#1f5eff!important;color:#fff!important;font:700 13.5px/1 var(--body)}.nbp .nrk i{color:#ffd34d;font-style:normal;font-size:12px}
+@media(max-width:760px){.nbb{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px}.nbb .nbp{grid-template-columns:auto minmax(0,1fr) auto;justify-items:start;align-items:center;gap:2px 8px;width:100%}.nbp>.av{grid-row:1/3}html body .nbp>.av{width:52px!important;height:52px!important}.nbp .n{align-self:end;text-align:left;font-size:14px;white-space:nowrap}.nbp .c{grid-column:2;grid-row:2;align-self:start}.nbp .s{grid-column:3;grid-row:1/3;flex-wrap:nowrap;gap:5px;font-size:13px}}
+@media(max-width:1100px){.nbg{grid-template-columns:repeat(2,minmax(0,1fr))}.nbg>:last-child:nth-child(odd){grid-column:1/-1}}@media(max-width:760px){.nbg,.nbg.two{grid-template-columns:minmax(0,1fr);gap:10px}}
+@media(min-width:621px){.wnx-g:has(>:only-child){grid-template-columns:minmax(0,1fr)}.wnx-g:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
 .wnx-c{--c:#2456c9;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;border:1px solid var(--stroke);border-radius:10px;background:var(--surface-2);overflow:hidden}
 .wnx-c header{display:flex;align-items:center;gap:10px;min-width:0;min-height:50px;padding:7px 12px;box-sizing:border-box;background:var(--c);color:#fff}
 .wnx-c header>span{display:grid;gap:3px;flex:1;min-width:0}
@@ -19331,8 +19339,9 @@ function natCards(md){
   const A=(id,z)=>window._inNat?window._inNat(id,'N:'+P(id).nat,z):avatar(id,z),dt=(h,d)=>h.replace(/<time>.*?<\/time>/,'<time>'+esc(String(d||'').replace(/([A-Z][a-z]{2})[a-z]+/g,'$1'))+'</time>'),st=k=>(natByKey(k)||{str:0}).str;
   ['WC','EURO','COPA','UNL'].forEach(k=>{try{
     const E=(S.nt||{})[k];if(!E||E.y!==S.year+1)return;const nm=TOUR[k].name,full=nm+' '+E.y,L=window._natPlan(k,E.y),PG=window._natPages(k,E.y),at=E.at||{},on=L.map((s,i)=>i).filter(i=>at[i]===K),col=k==='UNL'?'#0f766e':'#1d4ed8';
-    if(E.dm===K){const g=E.g.map((x,i)=>[x.reduce((a,b)=>a+st(b),0)/x.length,x,i]).sort((a,b)=>b[0]-a[0])[0];
-      out.push([90,dt(head(col,'Group of death',full+', Group '+String.fromCharCode(65+g[2]),md),md?window._natDraw(k,E.y).replace(/([A-Z][a-z]{2})[a-z]+/,'$1'):'')+'<div class="wnx-l nrt nld"><ol class="ld">'+g[1].slice().sort((a,b)=>st(b)-st(a)).map(x=>'<li>'+clubCrest(x,'sm')+'<span>'+esc(natName(x))+'</span>'+ovrBadge(Math.round(st(x)))+'</li>').join('')+'</ol></div>'+end]);}
+    if(E.dm===K){/* three groups side by side: the strongest, the middle one, the weakest */
+      const R=E.g.map((x,i)=>[x.reduce((a,b)=>a+st(b),0)/x.length,x,i]).sort((a,b)=>b[0]-a[0]),q=[[R[0],'Group of death','#9f1239'],[R[R.length>>1],'Average group','#0f766e'],[R[R.length-1],'Boring group','#475569']].filter((x,i,l)=>x[0]&&l.findIndex(y=>y[0]===x[0])===i),w=90-out.length/10;
+      q.forEach(([g,t,c],i)=>out.push([w-i/100,dt(head(c,t,full+', Group '+String.fromCharCode(65+g[2]),md),md?window._natDraw(k,E.y).replace(/([A-Z][a-z]{2})[a-z]+/,'$1'):'')+'<div class="wnx-l nrt nld ngr"><ol class="ld">'+g[1].slice().sort((a,b)=>st(b)-st(a)).map(x=>'<li>'+clubCrest(x,'sm')+'<span>'+esc(natName(x))+'</span>'+ovrBadge(Math.round(st(x)))+'</li>').join('')+'</ol></div>'+end]));}
     if(on.length){
       const G=[];on.forEach(i=>PG[i].m.forEach(q=>{if(!(q.x>=0))return;const s=L[i],x=q.ex||{},n=Math.round((s.b-s.a)/864e5)+1,d=new Date(s.a.getTime()+(hash(q.h+q.a)>>>0)%n*864e5);
         const f={lab:full+', '+(q.gr?'Group '+q.gr:PG[i].t.replace(/s, (\d)/,'s, $1')),h:q.h,a:q.a,gh:q.x,ga:q.y,pn:q.p||0,agg:q.g||0,nat:1,mvp:q.v&&P(q.v[0])?{id:q.v[0],rt:q.v[1]/10}:null,ph:st(q.h),pa:st(q.a),ko:s.ko||'',cb:x.c||'',hat:x.h&&P(x.h[0])?{id:x.h[0],n:x.h[1],rt:x.h[2]/10}:null,d:d.getUTCDate()+' '+M[d.getUTCMonth()]};
@@ -19358,8 +19367,19 @@ function natCards(md){
   }catch(e){console.warn('nat news',k,e);}});
   return out.sort((a,b)=>b[0]-a[0]);
 }
-function build(m_){
-  const md=m_==null?S.md:m_,out=[],used=new Set(),clubs={};
+
+
+/* ---- the groups are over: the best man of every group with his numbers, the table of the group beside him ---- */
+function natGroups(){
+  if(!S||!S.nt)return '';const K=S.year+'|'+S.md;let o='';
+  ['WC','EURO','COPA','UNL'].forEach(k=>{try{const E=S.nt[k];if(!E||!E.gb||E.y!==S.year+1||!window._natGT)return;const L=window._natPlan(k,E.y);let e=-1;L.forEach((s,i)=>{if(s.md)e=i;});if((E.at||{})[e]!==K)return;
+    const Q=new Set(E.gq||[]),full=TOUR[k].name+' '+E.y,col=k==='UNL'?'#0f766e':'#1d4ed8',n=E.g.length;
+    o+='<div class="nbg'+(n===4?' two':'')+'">'+E.g.map((g,i)=>{const b=E.gb[i],T=window._natGT(E,i);if(!b||!P(b[0]))return '';const c='N:'+P(b[0]).nat;
+      return head(col,'Best of Group '+String.fromCharCode(65+i),full,S.md).replace(/<time>.*?<\/time>/,'')+'<div class="nbb"><button type="button" class="nbp" data-a="player" data-id="'+b[0]+'">'+(window._inNat?window._inNat(b[0],c,'lg'):avatar(b[0],'lg'))+'<b class="n">'+esc(P(b[0]).name)+'</b><span class="c">'+clubCrest(c,'sm')+esc(P(b[0]).nat)+'</span><span class="s">'+(b[2]?'<i title="Goals">\u26BD '+b[2]+'</i>':'')+(b[3]?'<i title="Assists">\uD83C\uDD70\uFE0F '+b[3]+'</i>':'')+'<b class="nrk" title="Average rating"><i>\u2605</i>'+(b[4]/10).toFixed(1)+'</b></span></button>'
+        +'<table><tbody>'+T.map((r,j)=>'<tr class="'+(Q.has(r.id)?'q':'')+(r.id===c?' me':'')+'"><td>'+(j+1)+'</td><td>'+clubCrest(r.id,'sm')+'<span>'+esc(natName(r.id))+'</span></td><td title="Goal difference">'+(r.gf>r.ga?'+':r.gf<r.ga?'\u2212':'')+Math.abs(r.gf-r.ga)+'</td><td title="Points"><b>'+r.pts+'</b></td></tr>').join('')+'</tbody></table></div>'+end;}).join('')+'</div>';
+  }catch(e){console.warn('nat groups',k,e);}});return o;
+}
+function build(m_){  const md=m_==null?S.md:m_,out=[],used=new Set(),clubs={};
   const take=(v,h,f)=>out.push([v,h,f]),key=f=>f.h+'-'+f.a;
   if(md>0){
     const G=games(md);
@@ -19401,6 +19421,7 @@ function build(m_){
   const l=out.sort((a,b)=>b[0]-a[0]).map(x=>x[1]);if(md===0&&S.recap&&S.recap.y===S.year-1){const a=l.filter(x=>x.includes('wnx-r')),b=l.filter(x=>!x.includes('wnx-r')),n=Math.floor(a.length/3)*3;l.length=0;l.push(...a.slice(0,Math.min(n,15)),...b);}if(md===0&&S.recap&&S.recap.y===S.year-1)return l.slice(0,l.length>=18?18:l.length>=15?15:l.length>=12?12:l.length>=9?9:l.length>=6?6:l.length);
   const top_=md>0&&(md>=S.total||_mon(mdDate(md+1))!==_mon(mdDate(md)))?9:6;
   const cl_=l.slice(0,l.length>=top_?top_:l.length>=6?6:l.length>=3?3:l.length),N_=natCards(md);if(!N_.length)return cl_;
+  const tr_=N_.filter(x=>x[1].includes(' ngr"'));if(tr_.length>2){const w0=new Map(out.map(x=>[x[1],x[0]])),r_=cl_.map(h=>[w0.get(h)||0,h]).concat(N_.filter(x=>!tr_.includes(x))).sort((a,b)=>b[0]-a[0]),q_=r_.slice(0,Math.floor(r_.length/3)*3),i_=Math.floor(q_.filter(x=>x[0]>tr_[0][0]).length/3)*3;q_.splice(i_,0,...tr_);return q_.map(x=>x[1]);}
   /* the cards of the national teams stand beside the club cards, full rows of three */
   const wt=new Map(out.map(x=>[x[1],x[0]])),mx=md>0&&S.phase==='end'&&md===S.md?12:6,n_=Math.min(mx,N_.length),rows=Math.floor((cl_.length+n_)/3)*3||cl_.length+n_,nn=Math.max(0,rows-cl_.length);
   return cl_.map(h=>[wt.get(h)||0,h]).concat(N_.slice(0,nn)).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
@@ -19410,13 +19431,13 @@ function news_(){const x=(S.xfers||[])[0]||{},n=(S.news||[])[0]||{},k=[S.slot,S.
 const lastNews=()=>{const fin=[],rest=[];for(let d=S.md;d>0&&d>S.md-9;d--)build(d).forEach(h=>{if(/<b>(Final|Champions)[ <]/.test(h))fin.push(h);else if(d===S.md)rest.push(h);});const isN=h=>h.includes('<small>Nominees</small>'),l=rest.filter(isN).concat(fin,rest.filter(h=>!isN(h))),n=l.length;return l.slice(0,n>=18?18:n>=15?15:n>=12?12:n>=9?9:n>=6?6:n>=3?3:n);};
 const home=vHome;
 vHome=function(){
-  window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length?1:0;}catch(e){}
+  window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length&&!natGroups()?1:0;}catch(e){}
   let out;window._nn=!!S&&S.phase!=='end';try{out=home.apply(this,arguments);}finally{window._nn=false;}if(!S)return out;
   try{
     const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),l=S.phase==='end'?lastNews():news_();
     t.content.querySelectorAll('.wnews').forEach(e=>e.remove());
-    if(!l.length){if(old)old.remove();return t.innerHTML;}
-    const s=document.createElement('section');s.className='wnx';s.innerHTML='<h3 data-ic="1">Latest news</h3><div class="wnx-g">'+l.join('')+'</div>';
+    const gb_=natGroups();if(!l.length&&!gb_){if(old)old.remove();return t.innerHTML;}
+    const s=document.createElement('section');s.className='wnx';s.innerHTML='<h3 data-ic="1">Latest news</h3>'+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
     if(old)old.replaceWith(s);else t.content.append(s);
     return t.innerHTML;
   }catch(e){console.error('world news',e);return out;}
