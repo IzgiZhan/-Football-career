@@ -4188,7 +4188,7 @@ function afterMatchday(md, userRes){
   });
   if (windowOpen() && md < S.total) { aiOffers(); aiTransfers(3); }
   S.offers = S.offers.filter(o => o.md >= md - 3 && pClub(o.pid) === S.club && (!o.swap || pClub(o.swap) === o.club));
-  if (md % 10 === 0) {
+  if (false) {
     for (const k in DB.players) {
       const id = +k, a = pAge(id); if (pClub(id) < 0) continue;
       if (pOvr(id) >= 90) continue;
@@ -4280,7 +4280,7 @@ function developAll(){
   for (const k in DB.players) {
     const id = +k; if (pClub(id) < 0) continue;
     const p = P(id), a = pAge(id), o = pOvr(id), pot = pPot(id), gap = pot - o;
-    let d = devMean(a, p.pos);
+    let d = devMean(a, p.pos) + (a <= 23 ? 0.4 : a >= 32 ? -0.6 : 0); const yx = a <= 23 && window._yx ? window._yx(id) : null;
     if (d > 0) {
       d *= clamp(0.35 + gap / 10, 0.2, 1.2);
       if (o >= 88) d *= 0.55; else if (o >= 85) d *= 0.8;
@@ -4289,17 +4289,18 @@ function developAll(){
     if (a <= 24) { if (R() < 0.07) d += rand(1.5, 3.5); if (R() < 0.04) d -= rand(1, 2.5); }
     else if (a <= 31) { if (R() < 0.04) d += rand(1, 2); if (R() < 0.04) d -= rand(1, 2); }
     const g = stL[id] ? stL[id][0] : 0, sim = S.teams && S.teams.indexOf(pClub(id)) >= 0;
-    if (a <= 23) { if (g >= 20) d += 0.8; else if (g >= 12) d += 0.3; else if (sim && g < 5) d -= 0.8; }
+    if (yx) d = d * (d > 0 ? 0.5 : 1) + clamp(yx[1], -2, 3) - (yx[0] < 5 ? 0.6 : 0);
+    else if (a <= 23) { if (g >= 20) d += 0.8; else if (g >= 12) d += 0.3; else if (sim && g < 5) d -= 0.8; }
     else if (a >= 24 && sim && g < 6) d -= 0.5;
     /* the season he has played: all competitions together */
     const t = seasonTot(id), rt = t[0] >= 15 ? t[3] / t[0] / 10 : 0, top = rt >= 7.45 ? 2 : rt >= 7.2 ? 1 : 0;
-    if (top) d += a <= 23 ? top * 1.1 : a <= 27 ? top * 0.8 : a <= 31 ? top * 0.6 : top * 0.5; else if (rt && rt < 6.6) d -= a <= 23 ? 0.7 : 0.5;
+    if (yx) { } else if (top) d += a <= 23 ? top * 1.1 : a <= 27 ? top * 0.8 : a <= 31 ? top * 0.6 : top * 0.5; else if (rt && rt < 6.6) d -= a <= 23 ? 0.7 : 0.5;
     const inj = (S.injD || {})[id] || 0;
     if (inj >= 6) d -= Math.min(2.5, (inj - 4) / 6);
     if (d > 0) { if (o >= 90) d *= a <= 22 ? 0.4 : 0.28; else if (a >= 28) d *= 0.75; }
     d = clamp(d, -6, o >= 93 ? 0.9 : o >= 90 ? 1.4 : o >= 87 ? 3 : a >= 28 ? 2 : 8);
     let no = clamp(Math.round(o + d), 35, 97);
-    if (no > o) no = Math.min(no, Math.max(o, pot) + (top === 2 && o < 90 ? (a <= 27 ? 2 : 1) : top && o < 88 ? 1 : 0)); if (o < 90 && no >= 90) no = pot >= 91 || R() < 0.45 ? 90 : 89;
+    if (no > o) no = Math.min(no, Math.max(o, pot) + (top === 2 && o < 90 ? (a <= 27 ? 2 : 1) : (top || yx && yx[1] >= 2.5) && o < 88 ? 1 : 0)); if (o < 90 && no >= 90) no = pot >= 91 || R() < 0.45 ? 90 : 89;
     S.lastDev[id] = no - o;
     const nv = no - p.ovr;
     if (nv) S.dev[id] = nv; else delete S.dev[id];
@@ -13404,7 +13405,7 @@ function rolePick(k){
   const list=roleSquad().filter(id=>k==='cap'||grp(id)!=='GK').sort((a,b)=>(xi.includes(b)-xi.includes(a))||roleScore(k,b)-roleScore(k,a));
   openModal('<h2 style="--rc:'+r[2]+'"><span class="rb">'+ROLE_IC[k]+'</span> '+r[1]+'</h2><div class="rlist" style="--rc:'+r[2]+'">'+
     '<button data-rset="'+k+'" data-id="" title="Auto" aria-label="Auto" class="rauto'+(cur?'':' on')+'"><span class="auto">'+ic('zap')+'</span></button>'+
-    list.map(id=>'<button data-rset="'+k+'" data-id="'+id+'" class="'+(xi.includes(id)?'rxi':'rsub')+(cur===String(id)?' on':'')+'">'+avatar(id)+'<span class="n">'+esc(P(id).name)+'<br><small>'+P(id).pos+'</small></span></button>').join('')+'</div>');
+    list.map(id=>'<button data-rset="'+k+'" data-id="'+id+'" class="'+(xi.includes(id)?'rxi':'rsub')+(cur===String(id)?' on':'')+'">'+avatar(id)+'<span class="n">'+esc(P(id).name)+'<br><small>'+P(id).pos+'</small></span>'+(ch=>ch?'<em class="rch '+(ch>0?'up':'dn')+'">'+(ch>0?'+':'\u2212')+Math.abs(ch)+'</em>':'')(window._roleCh(k,id))+ovrBadge(roleScore(k,id))+'</button>').join('')+'</div>');
 }
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-rpick]');if(t){rolePick(t.dataset.rpick);return;}
@@ -13418,7 +13419,7 @@ document.addEventListener('click',ev=>{
     const tiles=Object.keys(ROLES).map(k=>{
       const r=ROLES[k],id=roleMan(k,xi),cur=String((S.mg&&S.mg[k])||''),chosen=cur&&P(+cur);
       const note=cur&&String(id)===cur?ic('check'):chosen?ic('swap')+' '+esc(pShort(+cur)):ic('zap');
-      return '<button class="rtile" style="--rc:'+r[2]+'" data-rpick="'+k+'"><span class="rl"><span class="rb">'+ROLE_IC[k]+'</span>'+r[1]+'</span>'+(id!=null?avatar(id)+'<b>'+esc(pShort(id))+'</b>':'<b>None</b>')+'<small class="rnote">'+(id!=null?'<em>'+P(id).pos+'</em>':'')+note+'</small></button>';
+      return '<button class="rtile" style="--rc:'+r[2]+'" data-rpick="'+k+'"><span class="rl"><span class="rb">'+ROLE_IC[k]+'</span>'+r[1]+'</span>'+(id!=null?avatar(id)+'<b>'+esc(pShort(id))+'</b>':'<b>None</b>')+'<small class="rnote">'+(id!=null?'<em>'+P(id).pos+'</em>'+ovrBadge(roleScore(k,id)):'')+note+'</small></button>';
     }).join('');
     const cap=roleMan('cap',xi);
     h=h.replace(/(data-pid="(\d+)"[^>]*><span class="hd">)/g,(m,a,id)=>+id===cap?a+'<span class="armb" title="Captain">C</span>':m);
@@ -15575,6 +15576,9 @@ html body .match.send .se-c.vs{padding:8px 0 12px!important}.sx-op{display:inlin
 .wnx-l.nom ol.ld li,.wnx-l.nom ol.ld li:first-child{grid-template-columns:42px minmax(0,1fr) 32px 32px 38px;height:52px;gap:8px}html body .wnx-l.nom li .av{width:40px!important;height:40px!important}.wnx-l.nom ol.ld li.hd{height:28px!important;border-top:0!important;font-size:14px}.nom li>b{text-align:center!important}.nom li>span{display:grid;gap:4px;min-width:0}.nom li>span b{font:600 15px/1.1 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nom li small{display:flex;align-items:center;gap:5px;color:var(--muted);font:500 12.5px/1 var(--body);overflow:hidden;white-space:nowrap}html body .wnx-l.nom ol.ld li small .crest{width:16px!important;height:16px!important}.nom li.win{background:rgba(255,211,77,.12)}html body .wnx-l.nom li.hd svg{width:17px!important;height:17px!important;vertical-align:-3px}.nom .cp{width:16px;height:16px;vertical-align:-2px;margin-left:3px}.wnx-m strong small.agg{display:block;margin-top:5px;color:#c9dbe3;font:600 14px/1 var(--body);white-space:nowrap}.wnx-m strong small.agg b{color:#fff;font-weight:700}
 .nom .st{width:16px;height:16px;color:#ffd34d;vertical-align:-3px}
 .sit-ven{position:absolute;left:0;right:0;top:0;height:15%;min-height:28px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;background:linear-gradient(#050b12ee,#050b12cc);color:#fff;font:600 15px/1 var(--body);white-space:nowrap}.sit-ven svg{width:20px;height:20px;flex:none;color:#ffd34d}.sit-ven b{overflow:hidden;text-overflow:ellipsis}html body .sit-ven .crest{width:22px!important;height:22px!important;flex:none}
+@media(min-width:981px){html body .squad2{grid-template-columns:minmax(0,1fr) clamp(350px,25vw,460px)!important}html body .squad2 .pitch .chip{width:126px}html body .squad2 .pitch .chip .av.j{width:clamp(44px,7.5dvh,82px)!important;height:clamp(44px,7.5dvh,82px)!important}html body .squad2 .pitch .chip .nm{max-width:126px;font-size:15px}html body .squad2 .pitch .chip .ov{font-size:14.5px}html body .squad2 .sidecol .srow{zoom:1.24}}
+@media(min-width:981px) and (max-width:1399px){html body .squad2 .sidecol .srow{zoom:1.12}}
+.rch{font:700 15px/1 var(--body);font-style:normal}.rch.up{color:#4ade80}.rch.dn{color:#f87171}.rtile small.rnote{display:flex;align-items:center;justify-content:center;gap:8px}
 .xf-co{display:inline-flex;align-items:center;gap:7px;margin-left:12px;vertical-align:middle;color:var(--muted);font:500 15px/1.2 var(--body)}html body .xf-co .av{width:30px!important;height:30px!important;margin:0!important;flex:none;animation:none!important}
 @media(min-width:761px){html body .ndx-sg{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body .ndx-sg>*{grid-column:span 2}html body .ndx-sg>:first-child:last-child{grid-column:1/-1}html body .ndx-sg>:first-child:nth-last-child(2),html body .ndx-sg>:first-child:nth-last-child(2)~*,html body .ndx-sg>:first-child:nth-last-child(4),html body .ndx-sg>:first-child:nth-last-child(4)~*{grid-column:span 3}html body .ndx-sg>:nth-child(3n+1):nth-last-child(2),html body .ndx-sg>:nth-child(3n+1):nth-last-child(2)~*{grid-column:span 3}}@media(min-width:761px) and (max-width:1240px){html body .ndx-sg>*{grid-column:span 3!important}html body .ndx-sg>:last-child:nth-child(odd){grid-column:1/-1!important}}
 /* before the match: bigger buttons below, the formation is a button too */
@@ -16332,6 +16336,33 @@ window._lp6=function(teams){
   }
   return null;
 };
+/* ---- young players of our club: the matches they are given decide the summer. Weaker opponents teach a little every time, against strong ones the match mark decides ---- */
+(function(){
+const box=()=>{if(!S.yx||S.yx.y!==S.year)S.yx={y:S.year,m:{},r:{}};return S.yx;};
+const aps=applyStats;applyStats=function(res,comp,md){
+  try{if(S&&S.club&&res&&res.H&&res.ratings&&(res.H.key===S.club||res.A.key===S.club)){
+    const me=res.H.key===S.club?0:1,opp=me?res.H.key:res.A.key,X=box(),men=((res.played||[])[me]||[res.H,res.A][me].xi).filter(i=>i!=null&&P(i));
+    const os=typeof opp==='number'&&DB.clubs[opp]?clubStr(opp):75,hero=new Set(res.ev.filter(e=>e.t==='goal'&&!e.og).flatMap(e=>[e.pid,e.aid]));
+    men.forEach(id=>{if(pAge(id)>23)return;const gap=os-pOvr(id),mn=res.mins&&res.mins[id]!=null?res.mins[id]:90,w=mn>=60?1:mn>=25?.6:.3;let v=res.ratings[id];
+      /* a strong opponent is often too much for him */
+      if(gap>=4&&!hero.has(id)&&Math.random()<Math.min(.7,.25+gap*.05))v=res.ratings[id]=Math.max(4.8,Math.round((v-.4-Math.random()*.8)*10)/10);
+      const q=X.m[id]||(X.m[id]=[0,0]);q[0]++;
+      q[1]=Math.round((q[1]+w*(gap<4?(v<6.2?.02:v>=7.3?.15:.11):v>=7.3?.24:v>=6.8?.08:v>=6.4?-.04:-.16))*100)/100;});
+    const cap=roleMan('cap',men),r=id=>X.r[id]||(X.r[id]={});if(cap!=null)r(cap).cap=(r(cap).cap||0)+1;
+    res.ev.forEach(e=>{if(e.s!==me||e.og)return;if(e.t==='penmiss')r(e.pid).pm=(r(e.pid).pm||0)+1;if(e.t==='goal'){if(e.pen)r(e.pid).pk=(r(e.pid).pk||0)+1;else if(e.how==='fk')r(e.pid).fk=(r(e.pid).fk||0)+1;else if(e.how==='corner'&&e.aid)r(e.aid).ck=(r(e.aid).ck||0)+1;}});
+  }}catch(e){console.warn('young',e);}
+  return aps.apply(this,arguments);};
+window._yx=id=>S&&S.yx&&S.yx.y===S.year&&pClub(id)===S.club?(S.yx.m[id]||[0,0]):null;
+/* the skills for the roles change once a year too: penalties, free kicks, corners, captain */
+const dev=developAll;developAll=function(){
+  const X=S.yx&&S.yx.y===S.year?S.yx.r:{},o=dev.apply(this,arguments);S.rl={};const D=S.rdev||(S.rdev={});
+  try{Object.keys(X).forEach(i=>{const id=+i,q=X[i];if(!P(id))return;const c={pk:Math.min(4,Math.ceil((q.pk||0)/2))-Math.min(5,2*(q.pm||0)),fk:Math.min(5,2*(q.fk||0)),ck:Math.min(4,Math.ceil((q.ck||0)/2)),cap:Math.min(3,Math.floor((q.cap||0)/12))};
+    Object.keys(c).forEach(k=>{if(!c[k])return;const d=D[id]||(D[id]={}),was=d[k]||0;d[k]=Math.max(-10,Math.min(12,was+c[k]));if(d[k]!==was)(S.rl[id]||(S.rl[id]={}))[k]=d[k]-was;});});}catch(e){console.warn('roles',e);}
+  return o;};
+const rs=roleScore;roleScore=function(k,id){const v=rs.apply(this,arguments);if(!S||!S.rdev||v<25||typeof LIVE!=='undefined'&&LIVE&&(LIVE.items[LIVE.i]||{}).online)return v;const d=(S.rdev[id]||{})[k];return d?Math.max(25,Math.min(97,v+d)):v;};
+/* how much the number has changed since last season: the overall and the skill together */
+window._roleCh=(k,id)=>((S.rl||{})[id]||{})[k]||0;
+})();
 /* ---- the formation before the match: men go to the places that suit them, the match is counted again ---- */
 (function(){
   const val=f=>{const p=formPos(f),n=l=>p.filter(x=>l.includes(x)).length;return [1+.07*(n(['ST','LW','RW'])+.6*n(['CAM'])-3),1-.07*(n(['CB','LB','RB','LWB','RWB'])+.5*n(['CDM'])-4.5)];};
