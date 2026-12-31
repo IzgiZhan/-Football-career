@@ -16684,8 +16684,8 @@ window._optH=o=>{let t=String(o);const pay=/^(Pay|Haggle|Buy)\b/.test(t)&&!/may 
   return esc(t).replace(/\(?\+?(\u20AC[\d.,]*\d[KMB]?)\)?/g,(q,a)=>chip(a));};
 /* the own club stands out in the news: its rows, its side of a match and the whole card; the crest carries the short name of the data, not the shown one */
 (function(){let was='';const r=render;render=function(){try{const q=S&&DB&&DB.clubs&&S.club?DB.clubs[S.club]:null,l=q?[...new Set([q.short,cname(S.club)].filter(Boolean).map(String))]:[],k=l.join('|');if(k!==was||!document.getElementById('mecss')){was=k;let e=document.getElementById('mecss');if(!e){e=document.createElement('style');e.id='mecss';document.head.appendChild(e);}
-  const c=':is('+l.map(n=>'.crest[title='+JSON.stringify(n)+']').join()+')',M='.wnx-c :is(.wnx-m,.wsw)>div:has(>'+c+')';
-  e.textContent=l.length?'.wnx-c:has('+c+'){outline:3px solid #ffd34d;outline-offset:-1px;background:linear-gradient(color-mix(in srgb,#ffd34d 9%,transparent),color-mix(in srgb,#ffd34d 9%,transparent)),var(--surface-2);box-shadow:0 0 16px rgba(255,211,77,.28)}.wnx-c li:has('+c+'){background:color-mix(in srgb,#ffd34d 18%,transparent)!important;box-shadow:inset 4px 0 0 #ffd34d}.wnx-c li:has('+c+')>span:not(.av):not(.crest){font-weight:700}'+M+'>b{justify-self:center;width:fit-content;max-width:100%;margin:-4px auto;padding:4px 10px;border-radius:6px;background:#ffd34d;color:#1a1300!important}':'';}}catch(e){}return r.apply(this,arguments);};})();
+  const c=':is('+l.map(n=>'.crest[title='+JSON.stringify(n)+']').join()+')';
+  e.textContent=l.length?'.wnx-c:has('+c+'){outline:3px solid #ffd34d;outline-offset:-1px}':'';}}catch(e){}return r.apply(this,arguments);};})();
 (function(){
 const IC='<svg class="swx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>';
 const line=p=>({LM:'LW',RM:'RW',LWB:'LB',RWB:'RB',CF:'ST'})[p]||p,ALL=['GK','LB','CB','RB','CDM','CM','CAM','LW','RW','ST'],two=k=>k==='CB'||k==='CM'?1:0;
@@ -19234,7 +19234,7 @@ const boom=x=>{const o=pOvr(x.pid);return x.fee>=90||o>=88||window._riv(x.from,x
 const ownX=x=>x.from===S.club||x.to===S.club?1:0;
 const swapCard=(x,md)=>{return head('#6d28d9','Swap deal','',x.md)+window._swapBody(x)+end;};
 const deal=x=>{const o=pOvr(x.pid),a=pAge(x.pid),p=P(x.pid),v=pValue(x.pid);
-  const m=boom(x)?['Boom transfer','#be123c']:!(x.fee>0)?['Free transfer','#475569']:v>=8&&x.fee<=v*.78?['Bargain','#15803d']:x.fee>=60?['Big transfer','#0f766e']:x.to===S.club?['New signing','#17734a']:x.from===S.club?['Player sold','#17734a']:x.fee>=30?['Good transfer','#17734a']:['Transfer','#17734a'];
+  const m=boom(x)?['Boom transfer','#be123c']:!(x.fee>0)?['Free transfer','#475569']:v>=8&&x.fee<=v*.78?['Bargain','#15803d']:x.fee>=60?['Big transfer','#0f766e']:x.fee>=30?['Good transfer','#17734a']:['Transfer','#17734a'];
   const k=window._riv(x.from,x.to)?'Rival':a<=21&&pPot(x.pid)>=86?'Wonderkid':a>=33&&o>=79?'Last dance':p.club===x.to&&p.club!==x.from?'Homecoming':'';
   return [m[0]+(k?' + '+k:''),m[1]];};
 const head=(c,t,s,md,eu)=>'<article class="wnx-c" style="--c:'+c+'"><header>'+(NIC[t.split(' + ')[0]]?'<i class="wnx-i wnx-g2"><svg viewBox="0 0 24 24" aria-hidden="true">'+NIC[t.split(' + ')[0]]+'</svg></i>':logo(s)||logo(t))+'<span><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</span><time>'+(/^Player of the month/.test(t)&&md>0?eom(s,md):day(md))+'</time></header><div class="wnx-b">';
