@@ -4506,6 +4506,9 @@ function secondaryQualifiers(tbl, cl){
   });
   return {el, ecl};
 }
+window._tourTeams = t => { const N = buildNations().list; return (t.pool === 'UEFA' ? N.filter(n => UEFA.indexOf(n.name) >= 0) : t.pool === 'CONMEBOL' ? N.filter(n => CONMEBOL.indexOf(n.name) >= 0) : N).slice(0, t.size).map(n => n.key); };
+/* the draw of the coming summer, kept in the career so that the same pairs are played */
+window._tourDraw = (t, y) => { const D = S.tdraw && S.tdraw.y === y ? S.tdraw : (S.tdraw = {y}); let d = D[t.key]; if (d && d.next.concat(d.byes).every(k => natByKey(k))) return d; const teams = window._tourTeams(t); if (teams.length < 4) return null; const C = koInit(t.name, teams, k => natByKey(k).str); d = D[t.key] = {n:teams.length, next:C.next, byes:C.byes, prelim:C.prelim}; saveCareer(false); return d; };
 function runTournament(t){
   const N = buildNations().list;
   let pool = N;
@@ -4513,7 +4516,7 @@ function runTournament(t){
   if (t.pool === 'CONMEBOL') pool = N.filter(n => CONMEBOL.indexOf(n.name) >= 0);
   const teams = pool.slice(0, t.size).map(n => n.key);
   if (teams.length < 4) return null;
-  let best = null; const C = koInit(t.name, teams, k => natByKey(k).str), G = {};
+  let best = null; const C = koInit(t.name, teams, k => natByKey(k).str), G = {}; if (t.dr) { C.next = t.dr.next.slice(); C.byes = t.dr.byes.slice(); C.prelim = t.dr.prelim; }
   while (C.winner == null) koPlay(C, (h2, a2) => {
     const res = simMatch(sideOf(h2), sideOf(a2), {neutral:true, ko:true});
     res.ev.forEach(e => { if (e.t === 'goal' && !e.og) G[e.pid] = (G[e.pid] || 0) + 1; });
@@ -4534,7 +4537,7 @@ function runSummerTournaments(){
   const y = S.year + 1; S.tourTired = []; S.natNow = [];
   TOURNAMENTS.forEach(t => {
     if (y < t.start || (y - t.start) % t.every) return;
-    const r = runTournament(t); if (!r) return;
+    const r = runTournament(Object.assign({}, t, {dr:window._tourDraw(t, y)})); if (!r) return;
     const w = natName(r.C.winner), sc = r.top[0];
     S.tours.push({y, name:t.name, winner:w, scorer:sc ? P(sc[0]).name : '', goals:sc ? sc[1] : 0});
     S.natNow.push({key:t.key, name:t.name, y, winner:r.C.winner, scorer:sc ? P(sc[0]).name : '', goals:sc ? sc[1] : 0, sid:sc ? sc[0] : null, fm:r.best, fin:r.C.rounds[r.C.rounds.length - 1].ties[0]});
@@ -11298,7 +11301,7 @@ const SIT = (function(){
   function ava(x, y, r, team, pid, o){
     o = o || {}; if (r >= 40) r *= .76; const K = team === 'them' ? X.them : X.us, own = pClub(pid), away = o.club !== undefined ? o.club : (own > 0 && own !== (S && S.club) && team !== 'them' ? own : null);
     let k = away != null && DB.clubs[away] ? kitOf(away) : K; if (grp(pid) === 'GK') { const g = k.gk || gkColor(k.c1, k.c1); k = {c1:g, c2:lum(g) > .4 ? '#16202c' : '#ffffff', pat:''}; }
-    const id = 'avq' + (++AVN), face = o.m ? '<g transform="' + SLIM + '">' + moodFace(lookOf(pid), o.m) + '</g>' : '';
+    const id = 'avq' + (++AVN), face = o.m ? '<g transform="translate(32 0) scale(.985 .975) translate(-32 .3)">' + moodFace(lookOf(pid), o.m) + '</g>' : '';
     if (o.team !== 0) art.team = team;
     return '<circle cx="' + x + '" cy="' + y + '" r="' + (r * 1.1) + '" fill="#fff" opacity=".3"/><circle cx="' + x + '" cy="' + y + '" r="' + (r * 1.045) + '" fill="#16213d"/><clipPath id="' + id + '"><circle cx="' + x + '" cy="' + y + '" r="' + (r * .955) + '"/></clipPath><g clip-path="url(#' + id + ')">' + C(x, y, r, '#bfe3ff') +
       '<svg x="' + (x - r) + '" y="' + (y - r) + '" width="' + r * 2 + '" height="' + r * 2 + '" viewBox="10 0 44 46" preserveAspectRatio="none">' + window._toonBody(pid, k, face, o.big) + '</svg></g>' +
@@ -18438,7 +18441,7 @@ window._wideFix=fix;
 /* heads were as wide as they were tall: slimmer face, slimmer neck */
 (function(){
 const h=headPart;
-headPart=function(id){const o=h.apply(this,arguments);if(typeof id==='string'&&id.indexOf('coach ')===0)return o;return /^\s*</.test(o)?'<g transform="translate(32 0) scale(.885 1.02) translate(-32 -.4)">'+o+'</g>':o;};
+headPart=function(id){const o=h.apply(this,arguments);if(typeof id==='string'&&id.indexOf('coach ')===0)return o;return /^\s*</.test(o)?'<g transform="translate(32 0) scale(.985 .975) translate(-32 .3)">'+o+'</g>':o;};
 })();
 </script>
 <script id="coach-mood">
@@ -18631,15 +18634,24 @@ function pages(C){
   }
   return P_;
 }
+/* national teams: the last tournament and the next one; its draw is made in the season before the summer */
+function natPages(k,last){
+  const t=TOURNAMENTS.find(x=>x.key===k),L=[],y0=nextTourYear(k),y=t&&last&&last.y===y0?y0+t.every:y0,mo=z=>(k==='UNL'?'June ':'June - July ')+z;
+  if(last)(last.rounds||[]).forEach(r=>L.push({t:r.name,d:mo(last.y),m:r.ties.map(q=>({h:q[0],a:q[1],x:q[2],y:q[3],p:q[4],w:q[5]}))}));
+  if(t&&y){const dr=y===S.year+1&&S.phase!=='end'?window._tourDraw(t,y):null,n=dr?dr.n:Math.min(t.size,window._tourTeams(t).length),p=Math.pow(2,Math.floor(Math.log2(Math.max(4,n)))),pre=n>p,i0=L.length;
+    pages({type:'nat',total:Math.log2(p)+(pre?1:0),prelim:pre,rounds:[],next:dr?dr.next:[],byes:[],winner:null,sched:[]}).forEach((q,i)=>L.push(Object.assign(q,{d:mo(y),e:dr?'':'The draw is made in the '+(y-1)+'/'+String(y).slice(2)+' season'})));
+    if(dr||!last)L.def=i0;}
+  return L;
+}
 function pager(L,k,nm,me){
   if(!L.length)return '<p class="cx-no">Not started yet</p>';
-  let i=UI.cupPg&&UI.cupPg.k===k?UI.cupPg.i:-1;if(i<0){i=0;L.forEach((p,j)=>{if(p.m.some(q=>q.x>=0))i=j;});}i=Math.max(0,Math.min(L.length-1,i));UI.cupPg={k,i,set:UI.cupPg&&UI.cupPg.k===k&&UI.cupPg.set};if(!UI.cupPg.set)UI.cupPg=null;
+  let i=UI.cupPg&&UI.cupPg.k===k?UI.cupPg.i:-1;if(i<0&&L.def!=null)i=L.def;if(i<0){i=0;L.forEach((p,j)=>{if(p.m.some(q=>q.x>=0))i=j;});}i=Math.max(0,Math.min(L.length-1,i));UI.cupPg={k,i,set:UI.cupPg&&UI.cupPg.k===k&&UI.cupPg.set};if(!UI.cupPg.set)UI.cupPg=null;
   const p=L[i],b=(d,off)=>'<button type="button" data-ic="1" data-a="cupStep" data-k="'+k+'" data-i="'+(i+d)+'" aria-label="'+(d<0?'Previous':'Next')+' round"'+(off?' disabled':'')+'>'+AR_(d)+'</button>';
   const side=(id,c,w)=>'<span class="'+c+(w?' '+w:'')+'">'+(c==='h'?'<b>'+esc(nm(id))+'</b>'+clubCrest(id,'sm'):clubCrest(id,'sm')+'<b>'+esc(nm(id))+'</b>')+'</span>';
   const row=q=>{const w=q.x<0?null:q.w!=null?q.w:q.x>q.y?q.h:q.x<q.y?q.a:null,c=id=>w==null?'':w===id?'w':'l',s=[q.p?esc(String(q.p))+' pens':'',q.g?'Agg '+q.g:''].filter(Boolean);
     return '<div class="cx-m'+(me!=null&&(q.h===me||q.a===me)?' me':'')+'">'+side(q.h,'h',c(q.h))+'<em'+(q.x<0?' class="no"':'')+'>'+(q.x<0?'vs':q.x+'-'+q.y)+s.map(z=>'<small>'+z+'</small>').join('')+'</em>'+side(q.a,'a',c(q.a))+'</div>';};
   const l=p.m.slice().sort((a,b)=>(b.h===me||b.a===me)-(a.h===me||a.a===me));
-  return '<div class="mx-day cx-day">'+(L.length>1?b(-1,i<=0):'')+'<div><b>'+esc(p.t)+'</b><small>'+esc([p.d,p.s].filter(Boolean).join(', '))+'</small></div>'+(L.length>1?b(1,i>=L.length-1):'')+'</div>'+(l.length?'<div class="cx-ms'+(l.length===1?' one':l.length===2||l.length===4?' two':'')+'">'+l.map(row).join('')+'</div>':'<p class="cx-no">The pairs are known after the previous round</p>');
+  return '<div class="mx-day cx-day">'+(L.length>1?b(-1,i<=0):'')+'<div><b>'+esc(p.t)+'</b><small>'+esc([p.d,p.s].filter(Boolean).join(', '))+'</small></div>'+(L.length>1?b(1,i>=L.length-1):'')+'</div>'+(l.length?'<div class="cx-ms'+(l.length===1?' one':l.length%3&&l.length%2===0?' two':'')+'">'+l.map(row).join('')+'</div>':'<p class="cx-no">'+(p.e||'The pairs are known after the previous round')+'</p>');
 }
 ACT.cupStep=d=>{UI.cupPg={k:d.k,i:+d.i,set:1};render();};
 const sel_=ACT.cupSel;ACT.cupSel=function(d){UI.cupPg=null;return sel_.apply(this,arguments);};
@@ -18649,7 +18661,7 @@ vCups=function(){
   const k=all.includes(UI.cupSel)?UI.cupSel:all[0],T=TOUR[k]||null,nat=T&&T.kind!=='club',C=comp(k),name=x=>TOUR[x]?TOUR[x].name:comp(x).name;
   const list='<nav class="cx-list" aria-label="Cups">'+all.map(x=>{const c=comp(x);return '<button type="button" class="cx-it th-'+x+(x===k?' on':'')+'" data-ic="1" data-a="cupSel" data-k="'+x+'"'+(x===k?' aria-current="true"':'')+'>'+logo(x)+'<span><b>'+esc(x==='EURO'?'Euro':name(x))+'</b><small>'+esc(status(x,c))+'</small></span>'+(isIn(c)?clubCrest(S.club,'sm'):'')+'</button>';}).join('')+'</nav>';
   const last=nat&&S.tourLast?S.tourLast[k]:null,was=nat&&!last&&window._lastWin?window._lastWin[k]:null,next=nat?nextTourYear(k):null;
-  const tabs=(nat?(last?[['table','All rounds'],['games','Matches'],['scorers','Scorers'],['awards','Awards']]:[['table','Overview']]):C?(C.type==='ucl'?(C.stage==='lp'?[['table','Table']]:[['table','All rounds'],['phase','Table']]):C.total>1?[['table','All rounds']]:[]).concat([['games','Matches']]).concat(T?[['scorers','Scorers'],['awards','Awards']]:[]):[]).concat(T?[['rules','Rules']]:[]);
+  const tabs=(nat?(last?[['table','All rounds'],['games','Matches'],['scorers','Scorers'],['awards','Awards']]:[['table','Overview'],['games','Matches']]):C?(C.type==='ucl'?(C.stage==='lp'?[['table','Table']]:[['table','All rounds'],['phase','Table']]):C.total>1?[['table','All rounds']]:[]).concat([['games','Matches']]).concat(T?[['scorers','Scorers'],['awards','Awards']]:[]):[]).concat(T?[['rules','Rules']]:[]);
   const tab=tabs.some(x=>x[0]===UI.cupTab)?UI.cupTab:(tabs[0]||[''])[0];
   const me=mine(C),sub=nat?'Next: '+(next||'-'):status(k,C);
   const head='<header class="cx-head">'+logo(k)+'<div><h2 data-ic="1">'+esc(name(k))+'</h2><p>'+esc(sub)+'</p></div>'+(me?'<div class="cx-me">'+clubCrest(S.club,'sm')+esc(me)+'</div>':'')+'</header>';
@@ -18657,8 +18669,8 @@ vCups=function(){
   let body='';
   if(tab==='rules')body='<ul class="cx-ru">'+T.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>';
   else if(nat){
-    if(!last){const w=was&&buildNations().list.find(n=>n.name===was[0]);body='<div class="cx-win">'+(w?crest(w.crest,w.name,'lg'):'')+'<div><small>'+(was?'Last winner, '+esc(String(was[1])):'Next edition')+'</small><b>'+esc(was?was[0]:String(next||'-'))+'</b></div>'+window._trDraw('gold',44)+'</div><p class="cx-no">Played in the summer of '+(next||'-')+'</p>';}
-    else if(tab==='games')body=pager((last.rounds||[]).map(r=>({t:r.name,d:String(last.y||''),m:r.ties.map(t=>({h:t[0],a:t[1],x:t[2],y:t[3],p:t[4],w:t[5]}))})),k,natName,null);
+    if(tab==='games')body=pager(natPages(k,last),k,natName,null);
+    else if(!last){const w=was&&buildNations().list.find(n=>n.name===was[0]);body='<div class="cx-win">'+(w?crest(w.crest,w.name,'lg'):'')+'<div><small>'+(was?'Last winner, '+esc(String(was[1])):'Next edition')+'</small><b>'+esc(was?was[0]:String(next||'-'))+'</b></div>'+window._trDraw('gold',44)+'</div><p class="cx-no">Played in the summer of '+(next||'-')+'</p>';}
     else if(tab==='table')body=champ(last.winner,natName,'Winner, '+last.y,k)+done(last.rounds,natName);
     else if(tab==='scorers')body=last.top&&last.top.length?'<table><thead><tr><th class="n">#</th><th class="c">Goals</th><th></th></tr></thead><tbody>'+last.top.map((x,i)=>'<tr><td class="n">'+(i+1)+'</td><td class="c"><b>'+esc(x[0])+'</b> <span class="muted">'+esc(x[2]||'')+'</span></td><td class="p">'+x[1]+'</td></tr>').join('')+'</tbody></table>':'<p class="cx-no">No data yet</p>';
     else body=last.awards?awardRows(last.awards):'<p class="cx-no">No data yet</p>';
