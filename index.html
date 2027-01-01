@@ -4506,8 +4506,9 @@ function euroQualifiers(tbl){
     const ids = L.code === S.league ? (S.tier === 1 ? tbl.map(r => r.id) : pseudoOrder(S.top)) : pseudoOrder(leagueClubs(L.code));
     ids.slice(0, spots).forEach(id => out.push(id));
   });
-  const rest = Object.values(DB.clubs).filter(c => !c.synth && out.indexOf(c.id) < 0 && (c.league === 'CL' || (c.cl && !EURO_SPOTS[c.league])) && !/SPL|MLS|BSA/.test(c.league)).sort((a, b) => clubStr(b.id) - clubStr(a.id));
-  rest.slice(0, Math.max(0, 36 - out.length)).forEach(c => out.push(c.id));
+  const rest = Object.values(DB.clubs).filter(c => !c.synth && out.indexOf(c.id) < 0 && (c.league === 'CL' || (c.cl && !EURO_SPOTS[c.league])) && !/SPL|MLS|BSA/.test(c.league));
+  const rest_ = rest.map(c => [c, clubStr(c.id) + Math.random() * 7]).sort((a, b) => b[1] - a[1]).map(x => x[0]), nc_ = {};
+  rest_.filter(c => (nc_[c.nat || c.id] = (nc_[c.nat || c.id] || 0) + 1) <= 1).slice(0, Math.max(0, 36 - out.length)).forEach(c => out.push(c.id));
   if (out.length < 36) Object.values(DB.clubs).filter(c => !c.synth && DB.L[c.league] && out.indexOf(c.id) < 0).sort((a, b) => clubStr(b.id) - clubStr(a.id)).slice(0, 36 - out.length).forEach(c => out.push(c.id));
   return out.slice(0, 36);
 }
@@ -4940,6 +4941,11 @@ const AWAYKITS = [
 const kitRgb = h => { h = String(h || '#000').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0]; };
 const hexDist = (a, b) => { const x = kitRgb(a), y = kitRgb(b); return Math.sqrt((x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2); };
 let KITSIDE = {};
+const _away = (h, a) => {
+  const nat = typeof h === 'string' || typeof a === 'string', onl = typeof LIVE !== 'undefined' && LIVE && LIVE.items && LIVE.items[LIVE.i] && LIVE.items[LIVE.i].online, d = (x, y) => hexDist(x.c1, y.c1), H = kitOf(h), A = kitOf(a), W = kitOf(a, true);
+  if (nat || onl) { const look = k => k.pat ? [0, 1, 2].map(i => Math.round((kitRgb(k.c1)[i] + kitRgb(k.c2)[i]) / 2)) : kitRgb(k.c1), g = (x, y) => { const p = look(x), q = look(y); return Math.min(d(x, y), Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); }; return g(H, A) < 110 && g(H, W) > g(H, A); }
+  return !(d(W, H) < 95 && d(A, H) >= 95);
+};
 function awayWears(h, a){ if (typeof h !== 'number' || typeof a !== 'number') return false; return hexDist(kitOf(h).c1, kitOf(a).c1) < 95; }
 /* Вратарская форма: у каждого клуба свой цвет, непохожий на форму полевых. */
 const GK_COLS = ['#f2c21b','#17b26a','#ff7a1a','#22d3ee','#8e44ff','#ff5fa2','#a3e635','#2f6df6','#e5334b','#9aa5b1','#23262d','#0f9d9a'];
@@ -6474,7 +6480,7 @@ function evColor(k){ if (k.ev) return k.ev; try { return lum(k.c1) < 0.025 || (d
 function mtInk(c){ try { return lum(c) > 0.55 ? '#10161f' : '#ffffff'; } catch (e) { return '#ffffff'; } }
 function mtKits(r){
   const kit = (key, away) => { if (typeof key === 'number') { const k = kitOf(key, away); return {c1:k.c1, c2:k.c2}; } if (window.natKit && window.natKit(key)) { const k = kitOf(key, away); return {c1:k.c1, c2:k.c2}; } const c = keyColor(key); return {c1:c, c2:lum(c) > 0.5 ? '#16202c' : '#ffffff'}; };
-  const h = kit(r.H.key, false), a = kit(r.A.key, typeof r.A.key === 'number' && !!KITSIDE[r.A.key]);
+  const h = kit(r.H.key, false), a = kit(r.A.key, !!KITSIDE[r.A.key]);
   try { if (hexDist(h.c1, a.c1) < 95) { a.c1 = hexDist(h.c1, a.c2) >= 95 ? a.c2 : '#f5b301'; a.c2 = mtInk(a.c1) === '#ffffff' ? '#ffffff' : '#10161f'; } } catch (e) {}
   h.gk = gkColor(r.H.key, [h.c1, a.c1]); a.gk = gkColor(r.A.key, [h.c1, a.c1, h.gk]);
   /* цвета строк и карточек: у соперников они не должны совпадать */
@@ -8002,7 +8008,7 @@ function liveStart(){
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!r || !r.ev || !r.H || !r.A || !r.H.xi || !r.H.form || !r.A.form) { liveStartPlain(); return; }
   LIVE.min = 0; LIVE.end = r.et ? 120 : 90; LIVE.shown = r.ev.length; LIVE.score = [0, 0]; LIVE.ht = false; LIVE.paused = false; if (![1, 2, 4].includes(LIVE.speed)) LIVE.speed = 1;
-  KITSIDE = {}; const awayKit = typeof r.A.key === 'number'; if (awayKit) { KITSIDE[r.A.key] = true; if (typeof r.H.key === 'number' && hexDist(kitOf(r.A.key, true).c1, kitOf(r.H.key).c1) < 95 && hexDist(kitOf(r.A.key).c1, kitOf(r.H.key).c1) >= 95) { delete KITSIDE[r.A.key]; } }
+  KITSIDE = {}; if (_away(r.H.key, r.A.key)) KITSIDE[r.A.key] = true;
   const team = (key, s) => '<div class="mt-t ' + (s ? 'a' : 'h') + '">' + clubCrest(key, 'md') + '<div class="mtn"><b>' + esc(cname(key)) + '</b><small>' + (coachOf(key) ? esc(coachOf(key)) : '&nbsp;') + '</small></div></div>';
   const kt = (key, aw) => { if (typeof key !== 'number') return ''; const k = kitOf(key, aw); return '<span class="kdots"><i style="background:' + k.c1 + '"></i><i style="background:' + k.c2 + '"></i></span>'; };
   const intro = '<div class="mt-intro">' + window._miTop(it) + '<div class="mi-comp">' + ((c, i) => i < 0 ? '<b>' + esc(c) + '</b>' : '<b>' + esc(c.slice(0, i)) + '</b><span>' + esc((x => x.charAt(0).toUpperCase() + x.slice(1))(c.slice(i + 2))) + '</span>')(String(it.comp || ''), String(it.comp || '').indexOf(', ')) + (it.md ? '<span class="mi-d"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 2.800v4M16 2.800v4"/></svg>' + esc(mdDateText(it.md)) + '</span>' : '') + '</div>' + (v => v ? '<div class="mi-st"><svg viewBox="0 0 24 24"><path d="M2.500 9.500C2.500 7 6.700 5 12 5s9.500 2 9.500 4.500v6C21.500 18 17.300 20 12 20s-9.500-2-9.500-4.500z"/><ellipse cx="12" cy="9.500" rx="5.500" ry="2"/><path d="M7 13.500v5M12 14v6M17 13.500v5"/></svg>' + esc(v) + '</div>' : '')(/\bFinal\b/.test(it.comp) && !/1\/\d+ final/.test(it.comp) ? '' : venueOf(r.H.key)) +
@@ -8021,7 +8027,7 @@ function liveStartPlain(){
   const it = LIVE.items[LIVE.i], r = it.res;
   LIVE.min = 0; LIVE.end = r.et ? 120 : 90; LIVE.shown = r.ev.length; LIVE.score = r.sc.slice(); LIVE.ht = false;
   KITSIDE = {}; let awayKit = false;
-  if (typeof r.A.key === 'number') { awayKit = true; KITSIDE[r.A.key] = true; if (typeof r.H.key === 'number' && hexDist(kitOf(r.A.key, true).c1, kitOf(r.H.key).c1) < 95 && hexDist(kitOf(r.A.key).c1, kitOf(r.H.key).c1) >= 95) { delete KITSIDE[r.A.key]; awayKit = false; } }
+  if (_away(r.H.key, r.A.key)) { awayKit = true; KITSIDE[r.A.key] = true; }
   const kitTag = (key, aw) => typeof key === 'number' ? '<div style="margin-top:6px">' + kitShirt(kitOf(key, aw), 40) + '<div class="small muted">' + (aw ? 'Away kit' : 'Home kit') + '</div></div>' : '';
   $('#liveBody').innerHTML = '<div class="boardwrap"><div class="small muted" style="text-align:center;margin-bottom:12px">' + esc(it.comp) + (it.md ? ' \u00B7 ' + esc(mdDateText(it.md)) : '') + venueLine(r.H.key, it.comp, r.A.key) + '</div>' +
     '<div class="match" style="--hc:' + keyColor(r.H.key) + ';--ac:' + keyColor(r.A.key) + ';padding:18px 14px"><div class="board"><div class="t">' + clubCrest(r.H.key, 'xl') + '<b>' + esc(cname(r.H.key)) + '</b>' + kitTag(r.H.key, false) + '</div><div class="score" id="lvScore">' + r.sc[0] + '-' + r.sc[1] + '</div><div class="t">' + clubCrest(r.A.key, 'xl') + '<b>' + esc(cname(r.A.key)) + '</b>' + kitTag(r.A.key, awayKit) + '</div></div>' +
@@ -10130,11 +10136,23 @@ window.addEventListener('resize', () => { try { fitTies(); } catch (e) {} });
 <script id="patch-v13-js">
 /* ===== transfers: dates, and the rosters always match where a player really plays ===== */
 function xDate(x){ return x && x.md > 0 ? fmtDate(mdDateRaw(x.y, x.md, S.total)) : 'Pre-season'; }
+/* the last transfers: five on a page, arrows to go further; one button for the club's own purchases and sales */
+const RT = {m:'all', p:0, k:''};
 function recentXfers(){
-  const own_ = (S.xfers || []).filter(x => P(x.pid) && x.y === S.year && ownDeal(x)).slice(0, 6), l = own_.concat((S.xfers || []).filter(x => P(x.pid) && !ownDeal(x) && pClub(x.pid) === x.to && pOvr(x.pid) >= 80).sort((a, b) => pOvr(b.pid) - pOvr(a.pid)).slice(0, own_.length > 2 ? 3 : 5 - own_.length));
-  if (!l.length) return '';
-  return '<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">Recent transfers</h3>' + l.map(xferRow).join('') + '</div>';
+  const X = (S.xfers || []).filter(x => P(x.pid) && x.to > 0), all = X.filter(x => x.y === S.year && (ownDeal(x) || pOvr(x.pid) >= 76)), my = X.filter(ownDeal);
+  if (!X.length || !all.length && !my.length) return '';
+  const k = S.slot + '|' + S.club + '|' + S.year + '|' + S.md + '|' + X.length; if (RT.k !== k){ RT.k = k; RT.p = 0; }
+  const buy = my.filter(x => x.to === S.club), sell = my.filter(x => x.to !== S.club), mine = RT.m === 'my';
+  const n = Math.max(1, Math.ceil((mine ? Math.max(buy.length, sell.length) : all.length) / 5)); RT.p = Math.min(RT.p, n - 1);
+  const cut = l => l.slice(RT.p * 5, RT.p * 5 + 5), row = x => { const h = xferRow(x); return x.y === S.year ? h : h.replace(esc(xDate(x)), esc(seasonLabel(x.y))); };
+  const sum = (l, s) => { const v = l.filter(x => x.y === S.year).reduce((a, x) => a + (x.kind === 'swap' ? 0 : x.fee || 0), 0); return v ? '<em class="gm ' + (s < 0 ? 'm' : 'p') + '">' + (s < 0 ? '\u2212' : '+') + money(v) + '</em>' : ''; };
+  const ar = (d, t, on) => '<button type="button" data-ic="1" data-rt="' + d + '" aria-label="' + t + '"' + (on ? '' : ' disabled') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (d === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg></button>';
+  const col = (t, l, s) => '<div><h4>' + t + sum(l, s) + '</h4>' + (cut(l).map(row).join('') || '<p class="rt-0">\u2014</p>') + '</div>';
+  return '<div class="card rxt" style="margin-bottom:12px"><div class="rt-h"><h3 data-ic="1">Recent transfers</h3><div class="rt-s"><button type="button" data-ic="1" data-rt="all"' + (mine ? '' : ' class="on"') + '>All</button><button type="button" data-ic="1" data-rt="my"' + (mine ? ' class="on"' : '') + '>' + clubCrest(S.club, 'sm') + 'My transfers</button></div>' +
+    '<div class="rt-a">' + ar('prev', 'Newer', RT.p > 0) + '<span>' + (RT.p + 1) + '/' + n + '</span>' + ar('next', 'Older', RT.p < n - 1) + '</div></div>' +
+    (mine ? '<div class="rt-2">' + col('Bought', buy, -1) + col('Sold', sell, 1) + '</div>' : '<div class="rt-1">' + (cut(all).map(row).join('') || '<p class="rt-0">\u2014</p>') + '</div>') + '</div>';
 }
+document.addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (!b || !S) return; e.preventDefault(); e.stopPropagation(); const d = b.dataset.rt; if (d === 'prev') RT.p = Math.max(0, RT.p - 1); else if (d === 'next') RT.p++; else { RT.m = d; RT.p = 0; } const c = b.closest('.rxt'); if (c) { const t = document.createElement('template'); t.innerHTML = recentXfers(); c.replaceWith(t.content); } }, true);
 function healRosters(){
   if (!S || !S.xfers) return;
   const ids = new Set(S.xfers.map(x => x.pid));
@@ -15224,7 +15242,7 @@ html body .sx-o>.btn{margin:10px 14px 14px!important;height:46px;font:700 16px/1
 .cx-tr{display:grid;place-items:center;height:58px;margin-left:auto}.cx-win .cwc{margin-left:22px}.cwc{display:flex!important;align-items:center;gap:10px}.cwc .av{width:46px!important;height:46px!important;flex:none;animation:none!important}.cwc span:not(.av){display:grid}
 .wnx-r{display:grid;grid-template-columns:76px minmax(0,1fr) 64px;align-items:center;gap:14px;min-height:92px}html body .wnx-r>.crest,html body .wnx-r>.av{width:76px!important;height:76px!important;margin:0!important;animation:none!important}.wnx-r b{display:block;font:700 17px/1.2 var(--body);color:var(--text)}.wnx-r p{margin:6px 0 0;font:500 13.5px/1.35 var(--body);color:var(--muted)}.wnx-r .tr{display:grid;place-items:center;height:80px}.wnx-r .tr .sx-own{height:76px}
 .wnx-co{display:flex;align-items:center;gap:7px}html body .wnx-co .crest{width:22px!important;height:22px!important}html body .wnx-co .av{width:28px!important;height:28px!important;margin:0!important;flex:none;animation:none!important}
-.wnx-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wnx-k>span{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}.wnx-k .av{width:34px!important;height:34px!important;flex:none;animation:none!important}.wnx-k small{min-width:0;font:500 13px/1.2 var(--body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wnx-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wnx-k>span{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}.wnx-k .av{width:34px!important;height:34px!important;flex:none;animation:none!important}.wnx-k small{min-width:0;font:500 13px/1.2 var(--body);color:var(--muted);white-space:normal;text-wrap:balance}
 @media(max-width:1180px){.sx-g>.sx-c{grid-column:span var(--b,4)}.sx-top{grid-template-columns:repeat(3,minmax(0,1fr))}.sx-top>div{border-bottom:1px solid var(--stroke)}}
 @media(max-width:860px){.sx-g>.sx-c{grid-column:span var(--c2,6)}.sx-tt{grid-template-columns:repeat(2,minmax(0,1fr))}.sx-2{grid-template-columns:minmax(0,1fr)}
 .sx-r{grid-template-columns:minmax(0,1fr);padding:8px 0}.sx-r>div:last-child .cu{width:79px;justify-items:start}.sx-r.hd{display:none}.sx-r>*{padding:5px 14px}}
@@ -15333,10 +15351,7 @@ const PRIZE={
 'Player of the Season':()=>'<g transform="translate(-13 6) scale(1.216)"><path d="M60 6l14.500 27.500 31 5-22 22.300 5 31L60 77.500 31.500 91.800l5-31-22-22.300 31-5z" fill="url(#pzg)" stroke="#7a4a04" stroke-width="1.600" stroke-linejoin="round"/><path d="M60 6v46l14.500-18.500zM105.500 38.500L60 52l23.500 8.800zM88.500 91.800L60 52v25.500zM31.500 91.800L60 52l-23.500 8.800zM14.500 38.500L60 52 45.500 33.500z" fill="#9c6509" opacity=".5"/><path d="M60 6L45.500 33.500 60 52zM14.500 38.500l22 22.300L60 52z" fill="#fff6cf" opacity=".45"/></g>',
 'Best Coach':()=>'<g transform="translate(1 14)"><path d="M97 42c9-9 11-22 2-31-7-7-18-4-20 4" fill="none" stroke="#7a4a04" stroke-width="4.500" stroke-linecap="round"/><path d="M97 42c9-9 11-22 2-31-7-7-18-4-20 4" fill="none" stroke="#f0c552" stroke-width="2.500" stroke-linecap="round"/><path d="M8 38h58c25 0 42 12 42 30 0 19-17 31-34 31-17 0-28-10-30-25L8 63z" fill="url(#pzg)" stroke="#7a4a04" stroke-width="1.800" stroke-linejoin="round"/><path d="M8 38h58c4 0 8 .3 12 1L74 47H8z" fill="#fff3bd" opacity=".7"/><path d="M8 38v25l7 2V40z" fill="#8a5606"/><path d="M32 38V27h19v11" fill="url(#pzh)" stroke="#7a4a04" stroke-width="1.400"/><path d="M28 47h27l-6 9H28z" fill="#5a3603"/><circle cx="75" cy="68" r="19" fill="#d99b20" stroke="#7a4a04" stroke-width="1.400"/>'+pzBall(75,68,14)+'<circle cx="98" cy="45" r="5" fill="none" stroke="#7a4a04" stroke-width="4.500"/><circle cx="98" cy="45" r="5" fill="none" stroke="#f7d264" stroke-width="2.500"/></g>',
 'Golden Boy':()=>'<path d="M53 84h14c0 9 4 13 9 17-3 3-3 6 1 9 7 4 13 8 14 15H29c1-7 7-11 14-15 4-3 4-6 1-9 5-4 9-8 9-17z" fill="url(#pzh)" stroke="#7a4a04" stroke-width="1.500" stroke-linejoin="round"/><ellipse cx="60" cy="102" rx="17" ry="4" fill="#f7d264" stroke="#7a4a04" stroke-width="1.200"/><path d="M28 125h64l3 8c-20 5-50 5-70 0z" fill="url(#pzg)" stroke="#7a4a04" stroke-width="1.500" stroke-linejoin="round"/><path d="M46 113c-5 3-9 6-11 10" stroke="#fffbe0" stroke-width="2.200" stroke-linecap="round" fill="none" opacity=".8"/>'+pzBall(60,46,43)+[1,-1].map(m=>[[41,121,72],[33,116,55],[27,109,38],[23,101,22],[21,92,8]].map(q=>'<path d="M0-8C5-4 5 4 0 8-5 4-5-4 0-8z" transform="translate('+(m>0?q[0]-8:128-q[0])+' '+(q[1]-3)+') rotate('+(-m*q[2])+')" fill="url(#pzg)" stroke="#7a4a04" stroke-width="1"/>').join('')).join(''),
-'Puskas Award':()=>{const S='#4b565f';let n='';
- for(let i=0;i<7;i++){const x=24+i*14;n+='<path d="M'+x+' 18C'+(x+(60-x)*-.12).toFixed(1)+' 52 '+(x+(60-x)*-.12).toFixed(1)+' 86 '+x+' 124"/>';}
- for(let i=0;i<8;i++){const y=30+i*13;n+='<path d="M16 '+y+'C46 '+(y+(74-y)*-.14).toFixed(1)+' 84 '+(y+(74-y)*-.14).toFixed(1)+' 114 '+y+'"/>';}
- return '<g transform="translate(-3 2)"><g fill="none" stroke="#aeb9c2" stroke-width="1.500" opacity=".85">'+n+'</g><path d="M12 126V14H116" fill="none" stroke="'+S+'" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 126V14H116" fill="none" stroke="#c9d2d9" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 124V12H114" fill="none" stroke="#fff" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/><path d="M112 128C108 112 98 98 84 86L64 104C82 108 98 116 112 128Z" fill="#dfe6eb" stroke="'+S+'" stroke-width="1.300" stroke-linejoin="round"/><path d="M108 123C100 110 92 102 80 94" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>'+pzBall(57,65,34,1)+'</g>';},
+'Puskas Award':()=>'<path d="M30 116c-6-34 2-62 26-84l20 30c-16 12-24 30-20 54z" fill="url(#psh)" stroke="#4b565f" stroke-width="1.500" stroke-linejoin="round"/><path d="M60 116c-2-22 6-38 22-50l14 16c-12 8-18 18-16 34z" fill="url(#pzh)" stroke="#7a4a04" stroke-width="1.400" stroke-linejoin="round"/><path d="M37 112c-4-28 3-52 21-70M67 112c-1-16 5-28 17-37" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".75"/><path d="M22 116h76l5 8H17z" fill="#dfe6eb" stroke="#4b565f" stroke-width="1.300" stroke-linejoin="round"/><path d="M17 124h86l4 12H13z" fill="#39434d" stroke="#232a31" stroke-width="1.300" stroke-linejoin="round"/><path d="M44 127h32v6H44z" fill="url(#pzg)" stroke="#7a4a04" stroke-width=".8"/>'+pzBall(74,42,38),
 'Top Assist':()=>'<g transform="translate(0 12)"><path d="M9 76c4-6 12-7 20-4 4 8 13 11 24 16 11 6 29 6 40 11 11 5 11 13 6 17H16c-8 0-10-5-9-13 1-10 0-18 2-27z" fill="url(#pzg)" stroke="#7a4a04" stroke-width="1.600" stroke-linejoin="round"/><path d="M7 106c26 5 62 5 95 0 1 5 0 8-3 10H16c-7 0-10-4-9-10z" fill="#9c6509" stroke="#7a4a04"/><path d="M35 85l10-6M43 91l10-7M53 95l9-7" stroke="#8a5606" stroke-width="4" stroke-linecap="round"/><path d="M35 85l10-6M43 91l10-7M53 95l9-7" stroke="#fffbe0" stroke-width="2.400" stroke-linecap="round"/>'+[14,27,40,71,84].map(x=>'<path d="M'+x+' 116h7l-1.500 7h-4z" fill="url(#pzh)" stroke="#7a4a04" stroke-width=".8"/>').join('')+'<path d="M50 72c4-12 11-21 20-28M64 78c4-9 10-16 17-21M38 64c4-15 13-27 24-36" fill="none" stroke="#f7d264" stroke-width="2.800" stroke-linecap="round" opacity=".9"/>'+pzBall(88,26,27)+'</g>'
 };
 const prize=k=>PRIZE[k]?'<svg class="sx-own" viewBox="0 0 120 140" aria-hidden="true">'+PG+PRIZE[k]()+'</svg>':'';
@@ -16945,14 +16960,14 @@ const U=(y,m,d)=>new Date(Date.UTC(y,m-1,d)),plus=(d,n)=>new Date(d.getTime()+n*
 const span=(a,b)=>{const p=a.getUTCDate(),q=b.getUTCDate(),m=MON[a.getUTCMonth()],n=MON[b.getUTCMonth()];return +a===+b?p+' '+m:m===n?p+' - '+q+' '+m:p+' '+m+' - '+q+' '+n;};
 function plan(k,y){
   const L=[],md=(n,a,b)=>L.push({md:n,a,b}),ko=(n,a,b,leg)=>L.push({ko:n,a,b,leg});
-  if(k==='UNL'){const z=y-1;[[9,24,26],[9,27,29],[10,1,3],[10,4,6],[11,12,14],[11,15,17]].forEach((q,i)=>md(i+1,U(z,q[0],q[1]),U(z,q[0],q[2])));ko('Quarter-finals',U(y,3,25),U(y,3,26),1);ko('Quarter-finals',U(y,3,28),U(y,3,30),2);
+  if(k==='UNL'){const z=y-1,sh_=(()=>{const w=U(z,8,22).getUTCDay();let q=(6-w+7)%7;if(q>3)q-=7;return q;})();[[9,24,26],[9,27,29],[10,1,3],[10,4,6],[11,12,14],[11,15,17]].forEach((q,i)=>md(i+1,plus(U(z,q[0],q[1]),sh_),plus(U(z,q[0],q[2]),sh_)));ko('Quarter-finals',plus(U(y,3,25),sh_),plus(U(y,3,26),sh_),1);ko('Quarter-finals',plus(U(y,3,28),sh_),plus(U(y,3,30),sh_),2);
     const s=y>=2029?U(y,7,28):U(y,6,9);ko('Semi-finals',s,plus(s,1));ko('Third place',plus(s,4),plus(s,4));ko('Final',plus(s,4),plus(s,4));return L;}
   const s=k==='WC'?U(y,6,13):U(y,6,9),D=k==='WC'?[[0,5],[6,11],[12,16]]:k==='EURO'?[[0,4],[5,8],[9,12]]:[[0,5],[6,10],[11,15]];D.forEach((q,i)=>md(i+1,plus(s,q[0]),plus(s,q[1])));
   (k==='WC'?[['Round of 32',17,22],['Round of 16',23,26],['Quarter-finals',28,30],['Semi-finals',33,34],['Third place',37,37],['Final',38,38]]:k==='EURO'?[['Round of 16',15,18],['Quarter-finals',21,22],['Semi-finals',25,26],['Final',30,30]]:[['Quarter-finals',19,21],['Semi-finals',25,26],['Third place',29,29],['Final',30,30]]).forEach(q=>ko(q[0],plus(s,q[1]),plus(s,q[2])));
   return L;
 }
 const drawDay=(k,y)=>k==='UNL'?U(y-1,2,12):k==='COPA'?U(y-1,12,7):U(y-1,12,k==='WC'?5:2);
-const today=()=>S.phase==='end'?U(S.year+1,6,6):mdDate(Math.max(0,S.md||0));
+const today=()=>S.phase==='end'?U(S.year+1,6,6):(S.md||0)<S.total?plus(mdDate((S.md||0)+1),-1):mdDate(S.total);
 
 /* ---- who takes part ---- */
 function field(k,y){
@@ -17088,13 +17103,20 @@ function record(t,E){
 window._natAfter=()=>{tick(S.phase==='end');const J=S.ntj,E=(S.nt||{})[J.k];if(S.phase==='end'&&E&&E.w!=null&&!E.rec)record(TOURNAMENTS.find(t=>t.key===J.k),E);};
 window._natStep=E=>{const s=plan(E.k,E.y)[E.i];play(E,s);(E.at||(E.at={}))[E.i]=S.year+'|'+(S.md||0);E.i++;return s;};
 window._natMake=make;window._natDue=due;window._natGT=groupTable;window._natTick=tick;window._natPlan=plan;window._natSpan=s=>span(s.a,s.b);window._natDraw=(k,y)=>{const d=drawDay(k,y);return d.getUTCDate()+' '+MON[d.getUTCMonth()];};
-const am=afterMatchday;afterMatchday=function(){const r=am.apply(this,arguments);try{tick();}catch(e){console.warn('nat cups',e);}return r;};
+const rest_=()=>{const m=S.md||0;if(!(m>0)||m>=S.total||!S.fit||(mdDate(m+1)-mdDate(m))/864e5<10)return;
+  const back={},ms=new Date(mdDate(m).getTime()+864e5).getUTCMonth();
+  /* September (four matches), November and March: the men of the national teams play there and come back tired, the others rest at home */
+  if([8,9,10,2].includes(ms))buildNations().list.forEach(n=>{const x=new Set(bestXI(n.squad,'4-3-3')),k=ms===8||ms===9?1.5:1;n.squad.forEach(i=>{const gk=grp(i)==='GK',old=pAge(i)>=31?4:0;back[i]=Math.round(100-(x.has(i)?(gk?4:13+old+Math.random()*7)*k:(gk?1:5+Math.random()*4)*k));});});
+  Object.keys(S.fit).forEach(i=>{if(back[i]==null)delete S.fit[i];});
+  Object.keys(back).forEach(i=>{if(pClub(+i)>0)S.fit[i]=Math.max(60,Math.min(97,back[i]));});};
+const am=afterMatchday;afterMatchday=function(){const r=am.apply(this,arguments);try{rest_();}catch(e){console.warn('rest',e);}try{tick();}catch(e){console.warn('nat cups',e);}return r;};
 runSummerTournaments=function(){
   const y=S.year+1;S.tourTired=[];S.natNow=[];try{tick(true);}catch(e){console.error('nat cups',e);}
   TOURNAMENTS.forEach(t=>{const E=(S.nt||{})[t.key];if(E&&E.y===y&&E.w!=null)record(t,E);});
 };
 
 /* ---- the Cups page ---- */
+window._natConf=conf;
 window._natE=k=>{try{if(tick())saveCareer(false);}catch(e){console.warn('nat cups',e);}return (S.nt||{})[k]||null;};
 window._natStatus=k=>{const E=(S.nt||{})[k];if(!E)return '';if(E.w!=null)return 'Winner: '+natName(E.w);const s=plan(k,E.y)[E.i];return s?s.md?(E.i?'Matchday '+E.i+' of '+E.m[E.m.length-1][0]:'Groups are drawn'):s.ko:'';};
 window._natPages=(k,y)=>{
@@ -17178,14 +17200,26 @@ window._natRules=k=>{const E=(S.nt||{})[k],y=E&&E.w==null?E.y:nextTourYear(k)||0
 /* national team coach: offers that depend on your club results, your own line-up in the tournament */
 (function(){
 function level(){
-  let p=0,n=0;(S.fx||[]).forEach(f=>{if(f[3]<0||(f[1]!==S.club&&f[2]!==S.club))return;const d=(f[1]===S.club?1:-1)*(f[3]-f[4]);n++;p+=d>0?3:d?0:1;});
-  const old=(S.history||[]).length,cups=(S.trophies||[]).length;if(n<5&&!old&&!cups)return null;
-  const v=(n?p/n:1.4)+Math.min(.6,cups*.15);return v>=2.1?0:v>=1.5?1:2;
+  let p=0,n=0;(S.fx||[]).forEach(f=>{if(f[3]==null||f[3]<0||(f[1]!==S.club&&f[2]!==S.club))return;const d=(f[1]===S.club?1:-1)*(f[3]-f[4]);n++;p+=d>0?3:d?0:1;});
+  const h=(S.history||[]).slice(-1)[0],cups=(S.trophies||[]).length;if(n<3&&!h)return null;
+  /* the place of the last season counts like ten matches */
+  const was=h?2.35-1.5*(h.pos-1)/Math.max(1,(h.n||20)-1):0,v=(h?(p+was*10)/(n+10):p/n)+Math.min(.6,cups*.15);return v>=2.1?0:v>=1.5?1:2;
+}
+/* ---- one offer at a time: crest, rating, the coach and the best player of the team ---- */
+const offNow=()=>{const o=S.ntoff;if(!o||!o.teams)return null;const E=(S.nt||{})[o.k];if(E&&E.y===o.y&&E.w!=null)return null;const i=o.i||0;if(i>=o.teams.length||S.phase!=='end'&&(S.md||0)<(o.at||0))return null;return o.teams[i];};
+function offCard(o,k){
+  const n=natByKey(k);if(!n)return '';const b=n.squad.filter(id=>P(id)).sort((x,y)=>pOvr(y)-pOvr(x))[0],lg=window._compLogo?window._compLogo(o.name,o.y):'',c=coachOf(k);
+  return '<div class="card nof"><h3 data-ic="1">'+(lg?'<img src="'+esc(lg)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'<span>'+esc(o.name)+' '+o.y+'</span></h3><div class="nof-b">'+
+    '<div class="nof-t">'+clubCrest(k,'lg')+'<div><b>'+esc(natName(k))+'</b>'+window._ovB(Math.round(n.str))+'</div></div>'+
+    (c?'<div class="nof-p">'+coachFace(k)+'<div><small>Coach</small><b>'+esc(c)+'</b></div></div>':'')+
+    (b!=null?'<div class="nof-p" data-a="player" data-id="'+b+'">'+(window._inNat?window._inNat(b,k):avatar(b))+'<div><small>Best player</small><b>'+esc(P(b).name)+'</b></div>'+ovrBadge(pOvr(b))+'</div>':'')+
+    '<div class="nof-a"><button class="btn sm primary" data-nj="take" data-k="'+esc(k)+'">Take the job</button><button class="btn sm ghost" data-nj="no">Decline</button></div></div></div>';
 }
 function offer(){
   if(!S||!S.club||!window._natDue)return;const J=S.ntj;
   if(J){const E=(S.nt||{})[J.k];if(E&&E.y===J.y&&E.w==null)return;if(window._natDue(J.k)===J.y)return;}
-  if(S.ntoff){if(window._natDue(S.ntoff.k)===S.ntoff.y)return;S.ntoff=null;}
+  if(S.ntoff){const E=(S.nt||{})[S.ntoff.k];if(window._natDue(S.ntoff.k)===S.ntoff.y&&!(E&&E.y===S.ntoff.y&&E.w!=null))return;S.ntoff=null;}
+  try{if(window._natTick)window._natTick();}catch(e){}
   const lv=level();if(lv==null)return;
   for(const t of TOURNAMENTS){
     const y=window._natDue(t.key);if(!y||(S.ntno||{})[t.key+y])continue;
@@ -17212,7 +17246,7 @@ function results(J,E){
 }
 function card(){
   const o=S.ntoff,J=S.ntj;
-  if(o)return '<div class="card" style="margin:12px 0"><h3 style="margin:0 0 8px">National team offers: '+esc(o.name)+' '+o.y+'</h3>'+o.teams.map(k=>'<div class="row" style="justify-content:space-between;margin:6px 0"><span>'+clubCrest(k,'sm')+' '+esc(natName(k))+'</span><button class="btn sm primary" data-nj="take" data-k="'+esc(k)+'">Take the job</button></div>').join('')+'<button class="btn sm ghost" data-nj="no">Decline</button></div>';
+  if(o){const k=offNow();if(k)return offCard(o,k);}
   if(!J)return '';const E=(S.nt||{})[J.k];if(!E||E.y!==J.y)return '';
   return '<div class="card" style="margin:12px 0"><h3 style="margin:0 0 8px">'+clubCrest(J.team,'sm')+' '+esc(natName(J.team))+' · '+esc(J.name)+' '+J.y+'</h3>'+(E.w!=null?'<p><b>'+(E.w===J.team?'🏆 You won the tournament!':'Winner: '+esc(natName(E.w)))+'</b></p>':'')+results(J,E)+(window._natBtn?window._natBtn():'')+(E.w==null?'<button class="btn sm ghost" data-nj="xi" style="margin-top:10px">Lineup</button>':'')+'</div>';
 }
@@ -17224,7 +17258,7 @@ const auto=(team,form)=>bestXI(natByKey(team).squad,form);
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-nj]');if(!b||!S)return;const a=b.dataset.nj,o=S.ntoff;
   if(a==='take'&&o){S.ntj={k:o.k,name:o.name,y:o.y,team:b.dataset.k,form:'4-3-3',xi:auto(b.dataset.k,'4-3-3')};S.ntoff=null;addNews('You are the new coach of '+natName(b.dataset.k)+'.');saveCareer(false);render();editor();}
-  if(a==='no'&&o){(S.ntno=S.ntno||{})[o.k+o.y]=1;S.ntoff=null;saveCareer(false);render();}
+  if(a==='no'&&o){o.i=(o.i||0)+1;o.at=(S.md||0)+1;if(o.i>=o.teams.length){(S.ntno=S.ntno||{})[o.k+o.y]=1;S.ntoff=null;}saveCareer(false);render();}
   if(a==='xi'&&S.ntj)editor();
   if(a==='play'&&S.ntj)editor();
   if(a==='go'){closeModal();window._natLive();}
@@ -17278,6 +17312,31 @@ try{apply();}catch(e){}
 setTimeout(()=>load().catch(e=>console.warn('Club info not loaded',e&&e.message)),3500);
 })();
 </script>
+<style id="rt-css">
+.rt-h{display:flex;align-items:center;gap:12px;margin:0 0 8px}.rt-h h3{margin:0!important;padding:0!important;border:0!important}
+.rt-s{display:flex;gap:4px;margin-left:auto;padding:3px;border-radius:10px;background:var(--surface-2)}
+html body .rt-s button{display:flex;align-items:center;justify-content:center;gap:7px;width:auto;min-height:0;height:34px;margin:0;padding:0 13px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--muted);font:700 14px/1 var(--body);white-space:nowrap;cursor:pointer}
+html body .rt-s button.on{background:#2563eb;color:#fff}html body .rt-s button>svg{display:none!important}.rt-s .crest{width:20px!important;height:20px!important;margin:0!important}
+.rt-a{display:flex;align-items:center;gap:6px}.rt-a span{min-width:34px;text-align:center;font:700 14px/1 var(--body);font-variant-numeric:tabular-nums}
+html body .rt-a button{display:grid;place-items:center;width:40px;min-height:0;height:40px;margin:0;padding:0;border:0;border-radius:10px;background:var(--surface-2);box-shadow:none;color:var(--text);cursor:pointer}.rt-a button:disabled{opacity:.35;cursor:default}.rt-a svg{width:20px!important;height:20px!important;margin:0!important}
+.rt-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}.rt-2 h4{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px;padding:6px 0;border-bottom:1px solid var(--stroke);font:700 14px/1.2 var(--body)}.rt-2 h4 em{margin:0;font-size:14px}.rt-0{margin:10px 0;color:var(--muted)}
+@media(max-width:700px){.rt-h{flex-wrap:wrap;gap:8px}.rt-h h3{flex:1}.rt-s{order:3;flex:1 1 100%;margin:0}html body .rt-s button{flex:1}.rt-2{grid-template-columns:1fr;gap:10px}}
+</style>
+<style id="nof-css">
+.nof{margin:12px 0;padding:12px 16px!important}
+.nof h3{display:flex;align-items:center;gap:8px;margin:0 0 10px!important;font-size:15px!important}
+.nof h3 img{width:26px;height:26px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;box-sizing:border-box}
+.nof-b{display:grid;grid-template-columns:1.1fr 1fr 1.2fr auto;gap:12px;align-items:center}
+.nof-t,.nof-p{display:flex;align-items:center;gap:10px;min-width:0}
+.nof-t .crest{flex:none}
+.nof-t>div{display:grid;gap:5px;justify-items:start}.nof-t b{font:700 18px/1.15 var(--body)}
+.nof-p>.av,.nof-p>:first-child{width:46px!important;height:46px!important;margin:0!important;flex:none}
+.nof-p[data-a]{cursor:pointer}
+.nof-p>div:not(.av){display:grid;gap:2px;min-width:0}.nof-p small{color:var(--muted);font:500 12px/1.2 var(--body)}.nof-p div b{font:700 15px/1.2 var(--body)}
+.nof-a{display:flex;align-items:center;gap:8px}html body .nof-a .btn{margin:0!important}
+@media(max-width:900px){.nof-b{grid-template-columns:1fr 1fr}.nof-t{grid-column:1/-1}.nof-a{grid-column:1/-1}.nof-a .primary{flex:1}}
+@media(max-width:480px){.nof-b{grid-template-columns:1fr}}
+</style>
 </body>
 </html>
 <style id="evrow-css">
@@ -18328,6 +18387,29 @@ const MORE=[['Omonia','AC Omonia',70,'Cyprus','#00843d','#ffffff',2],['Ferencvá
 /* clubs that were missing from the Scottish and Belgian leagues: league, name, page, level, coach, shirt */
 const ADD=[['SCO','Dundee','Dundee F.C.',64,'David Longwell','#14305f','#ffffff'],['SCO','Dundee United','Dundee United F.C.',66,'Jim Goodwin','#f58113','#111111'],['SCO','Falkirk','Falkirk F.C.',64,'John McGlynn','#14305f','#ffffff'],['SCO','St Mirren','St Mirren F.C.',65,'Craig McLeish','#111111','#ffffff'],['SCO','St Johnstone','St Johnstone F.C.',63,'Simo Valakari','#0b5cab','#ffffff'],
 ['BEL','Zulte Waregem','SV Zulte Waregem',66,'Michael Beale','#c8102e','#00843d'],['BEL','Kortrijk','KV Kortrijk',65,'Daniel Beichler','#d71920','#ffffff'],['BEL','Beveren','SK Beveren',64,'Tim Bakens','#ffdd00','#0b4ea2'],['BEL','La Louvière','RAAL La Louvière',65,'Sven Vandenbroeck','#00843d','#ffffff'],['BEL','Lommel','Lommel SK',63,'','#00843d','#ffffff']];
+/* more real clubs from the smaller leagues (Wikipedia, December 2026): they take turns in the European cups after the first season.
+   name, page, level, country, shirt, pattern, crest on the public logo list, coach */
+const LG_='https://raw.githubusercontent.com/luukhopman/football-logos/master/logos/';
+const NEW_='Rijeka~HNK Rijeka~72~Croatia~#ffffff~#0b6ab5~~Croatia - SuperSport HNL/HNK Rijeka~Matjaž Kek|Partizan~FK Partizan~70~Serbia~#111111~#ffffff~s~Serbia - Super liga Srbije/FK Partizan Belgrade~Saša Ilić|Vojvodina~FK Vojvodina~68~Serbia~#d71920~#ffffff~~Serbia - Super liga Srbije/FK Vojvodina Novi Sad~Marko Savić|Ludogorets~PFC Ludogorets Razgrad~73~Bulgaria~#00843d~#ffffff~~Bulgaria - efbet Liga/Ludogorets Razgrad~Igor Jovićević|Cherno More~PFC Cherno More Varna~65~Bulgaria~#0b7a3e~#ffffff~s~Bulgaria - efbet Liga/Cherno More Varna~Ilian Iliev|PAOK~PAOK FC~76~Greece~#111111~#ffffff~s~Greece - Super League 1/PAOK Thessaloniki~Alessio Lisci|Aris~Aris Thessaloniki F.C.~70~Greece~#ffdd00~#111111~~Greece - Super League 1/Aris Thessaloniki~Michalis Grigoriou|Rapid Wien~SK Rapid Wien~72~Austria~#0b7a3e~#ffffff~~Austria - Bundesliga/Rapid Vienna~Johannes Hoff Thorup|Austria Wien~FK Austria Wien~71~Austria~#5b2a86~#ffffff~~Austria - Bundesliga/Austria Vienna~Stephan Helm|Wolfsberger AC~Wolfsberger AC~70~Austria~#ffffff~#111111~~Austria - Bundesliga/Wolfsberger AC~Thomas Silberberger|Young Boys~BSC Young Boys~74~Switzerland~#ffdd00~#111111~~Switzerland - Super League/BSC Young Boys~Gerardo Seoane|Basel~FC Basel~74~Switzerland~#d71920~#0b2a6b~s~Switzerland - Super League/FC Basel 1893~Slaviša Jokanović|Servette~Servette FC~70~Switzerland~#7a1332~#ffffff~~Switzerland - Super League/Servette FC~Jocelyn Gourvennec|Zürich~FC Zürich~69~Switzerland~#ffffff~#0b4ea2~~Switzerland - Super League/FC Zürich~Marcel Koller|St. Gallen~FC St. Gallen~70~Switzerland~#0b7a3e~#ffffff~~Switzerland - Super League/FC St. Gallen 1879~Enrico Maaßen|Malmö~Malmö FF~72~Sweden~#6cb6e6~#ffffff~~Sweden - Allsvenskan/Malmö FF~Gaute Helstrup|Hammarby~Hammarby Fotboll~71~Sweden~#0b7a3e~#ffffff~s~Sweden - Allsvenskan/Hammarby IF~Henrik Rydström|Häcken~BK Häcken~70~Sweden~#ffdd00~#111111~s~Sweden - Allsvenskan/BK Häcken~Jens Gustafsson|Djurgården~Djurgårdens IF Fotboll~70~Sweden~#7fb5e6~#0b2a5b~s~Sweden - Allsvenskan/Djurgårdens IF~Ábel Lőrincz|AIK~AIK Fotboll~69~Sweden~#111111~#ffdd00~~Sweden - Allsvenskan/AIK~José Riveiro|Molde~Molde FK~71~Norway~#0b4ea2~#ffffff~~Norway - Eliteserien/Molde FK~Sindre Tjelmeland|Rosenborg~Rosenborg BK~70~Norway~#ffffff~#111111~~Norway - Eliteserien/Rosenborg BK~Tom Cleverley|Tromsø~Tromsø IL~68~Norway~#d71920~#ffffff~~Norway - Eliteserien/Tromsø IL~Jørgen Vik|Brøndby~Brøndby IF~72~Denmark~#ffdd00~#0b4ea2~~Denmark - Superliga/Bröndby IF~Thomas Nørgaard|Silkeborg~Silkeborg IF~68~Denmark~#d71920~#ffffff~~Denmark - Superliga/Silkeborg IF~Morten Dahm Kjærgaard|Randers~Randers FC~67~Denmark~#5fb0e0~#ffffff~~Denmark - Superliga/Randers FC~Rasmus Bertelsen|FCSB~FCSB~71~Romania~#d71920~#0b4ea2~~Romania - SuperLiga/FCSB~Laurențiu Reghecampf|CFR Cluj~CFR Cluj~70~Romania~#7a1332~#ffffff~~Romania - SuperLiga/CFR Cluj~Sandro Perković|Dinamo București~FC Dinamo București~69~Romania~#d71920~#ffffff~~Romania - SuperLiga/FC Dinamo 1948~Nuno Campos|Rapid București~FC Rapid București~69~Romania~#7a1332~#ffffff~~Romania - SuperLiga/FC Rapid 1923~Daniel Pancu|Raków~Raków Częstochowa~73~Poland~#d71920~#0b4ea2~~Poland - PKO BP Ekstraklasa/Raków Częstochowa~Dawid Szwarga|Legia Warsaw~Legia Warsaw~73~Poland~#ffffff~#0b7a3e~~Poland - PKO BP Ekstraklasa/Legia Warszawa~Marek Papszun|Pogoń Szczecin~Pogoń Szczecin~70~Poland~#7a1332~#0b2a5b~s~Poland - PKO BP Ekstraklasa/Pogon Szczecin~Óscar García|Górnik Zabrze~Górnik Zabrze~70~Poland~#ffffff~#0b4ea2~~Poland - PKO BP Ekstraklasa/Górnik Zabrze~Michal Gašparík|Maccabi Tel Aviv~Maccabi Tel Aviv F.C.~72~Israel~#ffdd00~#0b4ea2~~Israel - Ligat ha\'Al/Maccabi Tel Aviv~Kenny Miller|Maccabi Haifa~Maccabi Haifa F.C.~71~Israel~#0b7a3e~#ffffff~~Israel - Ligat ha\'Al/Maccabi Haifa~Barak Bakhar|Beitar Jerusalem~Beitar Jerusalem F.C.~68~Israel~#ffdd00~#111111~~Israel - Ligat ha\'Al/Beitar Jerusalem~Almog Cohen|Dynamo Kyiv~FC Dynamo Kyiv~73~Ukraine~#ffffff~#0b4ea2~~Ukraine - Premier Liga/Dynamo Kyiv~Maciej Kędziorek|Polissya~FC Polissya Zhytomyr~69~Ukraine~#0b7a3e~#ffdd00~~Ukraine - Premier Liga/Polissya Zhytomyr~Ruslan Rotan|Kryvbas~FC Kryvbas Kryvyi Rih~68~Ukraine~#d71920~#ffffff~~Ukraine - Premier Liga/Kryvbas Kryvyi Rig~Oleksandr Petrakov|Baník Ostrava~FC Baník Ostrava~70~Czech Republic~#ffffff~#0b4ea2~~Czech Republic - Chance Liga/FC Banik Ostrava~|Sigma Olomouc~SK Sigma Olomouc~69~Czech Republic~#0b4ea2~#ffffff~~Czech Republic - Chance Liga/SK Sigma Olomouc~|Slovan Liberec~FC Slovan Liberec~69~Czech Republic~#ffffff~#0b4ea2~~Czech Republic - Chance Liga/FC Slovan Liberec~|Žilina~MŠK Žilina~67~Slovakia~#ffdd00~#0b7a3e~~~|Spartak Trnava~FC Spartak Trnava~67~Slovakia~#d71920~#111111~~~|DAC~FC DAC 1904 Dunajská Streda~66~Slovakia~#ffdd00~#0b4ea2~~~|Olimpija Ljubljana~NK Olimpija Ljubljana~68~Slovenia~#0b7a3e~#ffffff~~~|Maribor~NK Maribor~67~Slovenia~#5b2a86~#ffdd00~~~|Koper~FC Koper~66~Slovenia~#ffdd00~#0b4ea2~~~|Puskás Akadémia~Puskás Akadémia FC~68~Hungary~#0b2a5b~#ffdd00~~~|Paks~Paksi FC~67~Hungary~#0b7a3e~#ffffff~~~|Győr~Győri ETO FC~68~Hungary~#0b7a3e~#ffffff~~~|Sheriff~FC Sheriff Tiraspol~65~Moldova~#111111~#ffdd00~~~|Petrocub~FC Petrocub Hîncești~62~Moldova~#ffdd00~#111111~~~|Zrinjski~HŠK Zrinjski Mostar~66~Bosnia and Herzegovina~#ffffff~#d71920~~~Simon Rožman|Sarajevo~FK Sarajevo~65~Bosnia and Herzegovina~#7a1332~#ffffff~~~Zoran Zekić|Shamrock Rovers~Shamrock Rovers F.C.~65~Ireland~#0b7a3e~#ffffff~~~|Shelbourne~Shelbourne F.C.~63~Ireland~#d71920~#ffffff~~~|Linfield~Linfield F.C.~61~Northern Ireland~#0b4ea2~#ffffff~~~|The New Saints~The New Saints F.C.~61~Wales~#ffffff~#0b7a3e~~~|HJK~Helsingin Jalkapalloklubi~64~Finland~#0b4ea2~#ffffff~s~~|Ilves~Ilves (football)~63~Finland~#ffdd00~#0b7a3e~~~Joonas Rantanen|Víkingur~Víkingur Reykjavík~64~Iceland~#d71920~#111111~s~~|KÍ Klaksvík~Klaksvíkar Ítróttarfelag~61~Faroe Islands~#0b4ea2~#ffffff~~~|Dinamo Tbilisi~FC Dinamo Tbilisi~63~Georgia~#0b4ea2~#ffffff~~~|Noah~FC Noah~66~Armenia~#111111~#ffffff~~~|Pyunik~FC Pyunik~63~Armenia~#0b4ea2~#ffffff~~~|Levadia~FCI Levadia Tallinn~61~Estonia~#0b7a3e~#ffffff~~~|Flora~FC Flora~62~Estonia~#0b7a3e~#ffffff~~~|Žalgiris~FK Žalgiris~63~Lithuania~#0b7a3e~#ffffff~~~Vladimir Cheburin|Hamrun Spartans~Hamrun Spartans F.C.~62~Malta~#d71920~#111111~~~|Differdange~FC Differdange 03~61~Luxembourg~#d71920~#111111~~~|Shkëndija~KF Shkëndija~64~North Macedonia~#d71920~#111111~~~|Drita~FC Drita~63~Kosovo~#0b4ea2~#ffffff~~~|Ballkani~FC Ballkani~63~Kosovo~#d71920~#ffffff~~~|Budućnost~FK Budućnost Podgorica~62~Montenegro~#0b4ea2~#ffffff~~~|Partizani~FK Partizani Tirana~62~Albania~#d71920~#ffffff~~~Florin Bratu|Vllaznia~KF Vllaznia~61~Albania~#d71920~#0b4ea2~~~Edi Martini|Zira~Zira FK~66~Azerbaijan~#0b2a5b~#ffffff~~~|Araz-Naxçıvan~Araz-Naxçıvan PFK~66~Azerbaijan~#d71920~#ffffff~~~|APOEL~APOEL FC~69~Cyprus~#ffdd00~#0b4ea2~~~|AEK Larnaca~AEK Larnaca FC~70~Cyprus~#ffdd00~#0b7a3e~~~|Aris Limassol~Aris Limassol FC~69~Cyprus~#5cb85c~#ffffff~~~|Dinamo Minsk~FC Dinamo Minsk~65~Belarus~#0b4ea2~#ffffff~~~'.split('|').map(x=>x.split('~'));
+/* coaches of the first teams, in case Wikipedia can not be reached (December 2026) */
+const CO_={'Copenhagen':'Bo Svensson','AGF':'Jakob Poulsen','Midtjylland':'Mike Tullberg','Nordsjælland':'Jens Fønsskov Olsen','Craiova':'Filipe Coelho','Hapoel Beer Sheva':'Ran Kojok','Mjällby':'Andreas Brännström','Dinamo Zagreb':'Mario Kovačević','Hajduk Split':'Gonzalo García','Red Star Belgrade':'Albert Riera','Salzburg':'Danny Röhl','Sturm Graz':'Fabio Ingolitsch','Jagiellonia':'Adrian Siemieniec','Lech Poznań':'Niels Frederiksen','Lugano':'Mattia Croci-Torti','Thun':'Gian-Luca Privitelli','Brann':'Eirik Horneland','Lillestrøm':'Hans Erik Ødegaard','Kauno Žalgiris':'Rokas Garastas','Egnatia':'Nevil Dede','CSKA Sofia':'Markus Gisdol','Levski Sofia':'Julio Velázquez','OFI':'Christos Kontis','Olympiacos':'Imanol Alguacil','Panathinaikos':'Jacob Neestrup','Borac':'Ivan Vukomanović','Omonia':'Henning Berg','Ferencváros':'Balázs Borbély','Sparta Prague':'Brian Priske','Torreense':'João Nuno','Viktoria Plzeň':'Radoslav Kováč','Ararat-Armenia':'Tulipa','Celje':'Zoran Zeljković','Riga FC':'Didier Zanetti','Jablonec':'Luboš Kozel','Pafos':'René Hake','KuPS':'Miika Nuutinen'};
+const CR_={'Ferencváros':'','Olympiacos':'Greece - Super League 1/Olympiacos Piraeus','Sparta Prague':'Czech Republic - Chance Liga/AC Sparta Prague','Dinamo Zagreb':'Croatia - SuperSport HNL/GNK Dinamo Zagreb','Jagiellonia':'Poland - PKO BP Ekstraklasa/Jagiellonia Bialystok','OFI':'Greece - Super League 1/OFI Crete','Salzburg':'Austria - Bundesliga/Red Bull Salzburg','Lillestrøm':'Norway - Eliteserien/Lillestrøm SK','Hapoel Beer Sheva':"Israel - Ligat ha'Al/Hapoel Beer Sheva",'Levski Sofia':'Bulgaria - efbet Liga/Levski Sofia','Sturm Graz':'Austria - Bundesliga/SK Sturm Graz','Viktoria Plzeň':'Czech Republic - Chance Liga/FC Viktoria Plzen','Lech Poznań':'Poland - PKO BP Ekstraklasa/Lech Poznan','Panathinaikos':'Greece - Super League 1/Panathinaikos','CSKA Sofia':'Bulgaria - efbet Liga/CSKA Sofia'};
+const NID=804000,NI=110,url_=p=>p?LG_+p.split('/').map(encodeURIComponent).join('/')+'.png':'';
+const info_=text=>{const box=String(text||'').slice(0,9000).replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,''),f=k=>{const m=box.match(new RegExp('\\n\\s*\\|\\s*(?:'+k+')\\s*=[ \\t]*([^\\n]*)','i'));return m?m[1].replace(/<[^>]+>/g,' ').replace(/\{\{[^{}]*\}\}/g,'').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/'{2,}|\((?:interim|caretaker)[^)]*\)/gi,'').trim():'';};const c=f('manager|head ?coach|coach|mgrtitle');return [/^[^\d|=]{4,40}$/.test(c)&&!/vacant|tba|tbd/i.test(c)?c:'',f('ground|stadium').split(',')[0]];};
+function more_(){
+  NEW_.forEach((m,j)=>{const id=NID+j,r=cache&&cache.c[m[1]];if(DB.clubs[id])return;
+    DB.clubs[id]={id,disp:m[0],name:m[0],short:m[0],tla:noAcc(m[0]).replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(),crest:url_(m[7])||(r&&r.crest)||'',league:'CL',cl:false,rank:0,str:+m[2],colors:'',venue:(r&&r.venue)||'',coach:(r&&r.coach)||m[8]||'',nat:m[3],turn:1};
+    if(r&&r.crest&&typeof CREST_FB!=='undefined'&&m[7])CREST_FB[url_(m[7])]=r.crest;
+    KITS.unshift([new RegExp('^'+noAcc(m[0]).toLowerCase().replace(/[^a-z0-9 ]/g,'.')+' '),m[4],m[5],m[6]||'']);});
+  Object.values(DB.clubs).forEach(c=>{if(c.league==='CL'&&!c.coach)c.coach=/shakhtar/i.test(c.name)?'Arda Turan':/\baek\b/i.test(c.name)&&c.id<800000?'Marko Nikolić':/slovan b/i.test(c.name)?'Yaya Touré':'';});
+  MORE.forEach((m,j)=>{const c=DB.clubs[801000+j],r=cache&&cache.c[m[1]];if(!c)return;if(!c.coach)c.coach=(r&&r.coach)||CO_[m[0]]||'';if(!c.venue&&r&&r.venue)c.venue=r.venue;if(CR_[m[0]]){const u=url_(CR_[m[0]]);if(r&&r.crest&&typeof CREST_FB!=='undefined')CREST_FB[u]=r.crest;if(!c.crest||/wikimedia|wikipedia/.test(c.crest))c.crest=u;}});
+}
+/* who comes from the smaller countries: a new draw every season, no more than three clubs of one country */
+function turn_(l,str,used,kind){
+  const r={};l.forEach(c=>r[c.id]=str(c)+Math.random()*(kind===3?20:11));const n={};Object.values(DB.clubs).forEach(c=>{if(used&&used.has(c.id)&&c.nat)n[c.nat]=(n[c.nat]||0)+1;});
+  const a=[],b=[];l.slice().sort((x,y)=>r[y.id]-r[x.id]).forEach(c=>{const k=c.nat||c.id;if((n[k]=(n[k]||0)+1)<=3)a.push(c);else b.push(c);});return a.concat(b);
+}
+window._turn=turn_;
 const REAL2=[/juventus/,/leverkusen/,/benfica/,/besiktas/,/bournemouth/,/lyon/,/sunderland/,/rennais|rennes/,/crystal palace/,/^(?!.*inter).*\bac milan|\bmilan\b(?!o)/,/\baz\b/,/real sociedad/,/\bnec\b/,/anderlecht/,/celta/,/hoffenheim/,/marseille/,/celtic/];
 const REAL3=[/brighton/,/trabzon/,/atalanta/,/freiburg/,/monaco/,/\bgent\b/,/twente/,/getafe/,/kairat/,/midlothian|hearts/,/ajax/,/braga/];
 const nm=c=>noAcc((c.name||'')+' '+(c.short||'')).toLowerCase();
@@ -18343,6 +18425,7 @@ function list(){
   ADD.forEach((m,j)=>{const c=DB.clubs[802000+j];if(c)l.push({c,i:EMPTY.length+MORE.length+j,page:m[2]});});
   let k=EMPTY.length+MORE.length+ADD.length;
   Object.values(DB.clubs).filter(c=>c.league==='KPL').sort((a,b)=>a.id-b.id).forEach(c=>l.push({c,i:k++,page:null}));
+  NEW_.forEach((m,j)=>{const c=DB.clubs[NID+j];if(c)l.push({c,i:NI+j,page:m[1]});});
   return l;
 }
 function made(c,i,j){
@@ -18367,10 +18450,10 @@ function parse(text){
 }
 window.squads28=parse;
 function real(c,i,rows){
-  const n={},ids=[];
+  const n={},ids=[],dup=i>=NI?(real.n||(real.n=new Set(Object.values(DB.players).filter(p=>p.ovr>=72).map(p=>p.full)))):null;
   rows.slice(0,36).forEach(([name,pos,no,nat])=>{
     const full=noAcc(name).toLowerCase(),h=hash(full),k=n[pos]=(n[pos]||0)+1,id=DATA+i*100000+h%99999,age=19+h%15;
-    if(DB.players[id])return;
+    if(DB.players[id]||dup&&dup.has(full))return;
     const ovr=Math.round(clamp((c.str||66)+3-k*(pos==='GK'?3:1.1)+(h>>>5)%5-(age<21?2:0),50,82));
     DB.players[id]={id,name:shortPlayer(name),full,pos:W[pos][(k-1)%W[pos].length],dob:(DB.season-age)+'-03-15',nat:CODE[nat]||nat,club:c.id,ovr,pot:ovr+(age<22?5:age<24?2:0),shirt:no};ids.push(id);
   });
@@ -18392,7 +18475,7 @@ function complete(){
 }
 function fill(){
   if(DB.demo||!DB.L.PL)return;
-  foreign();complete();
+  foreign();more_();complete();
   const count={};Object.values(DB.players).forEach(p=>{count[p.club]=(count[p.club]||0)+1;});
   list().forEach(x=>{
     if((count[x.c.id]||0)>=14)return;
@@ -18416,16 +18499,19 @@ rebuildRosters=function(){
 };
 const prev=ingest;ingest=function(d){prev.apply(this,arguments);try{fill();}catch(e){console.error('clubs28',e);}};
 async function load(){
-  if(cache&&Date.now()-cache.t<12096e5)return;
-  const pages=EMPTY.map(e=>e[2]).concat(MORE.map(m=>m[1]),ADD.map(m=>m[2])),res={t:Date.now(),c:{}};
+  const all_=EMPTY.map(e=>e[2]).concat(MORE.map(m=>m[1]),ADD.map(m=>m[2]),NEW_.map(m=>m[1])),old=!cache||Date.now()-cache.t>=12096e5,pages=old?all_:all_.filter(p=>!cache.c[p]||p!==''&&cache.c[p].coach===undefined&&!EMPTY.some(e=>e[2]===p)&&!ADD.some(e=>e[2]===p));
+  if(!pages.length)return;
+  const res={t:old?Date.now():cache.t,c:Object.assign({},cache?cache.c:{})};
   for(let a=0;a<pages.length;a+=10){
-    const part=pages.slice(a,a+10);
+    const part=pages.slice(a,a+10);if(a)await new Promise(r=>setTimeout(r,400));
     const q=(await (await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=revisions%7Cpageimages&rvprop=content&rvslots=main&piprop=thumbnail&pithumbsize=250&pilicense=any&pilimit=50&titles='+encodeURIComponent(part.join('|')))).json()).query;
     const to={};(q.normalized||[]).concat(q.redirects||[]).forEach(r=>to[r.from]=r.to);
-    part.forEach(p=>{let t=p;for(let n=0;n<3&&to[t];n++)t=to[t];const g=(q.pages||[]).find(x=>x.title===t),rev=g&&g.revisions&&g.revisions[0];if(rev)res.c[p]={crest:g.thumbnail?g.thumbnail.source:'',squad:parse(rev.slots.main.content)};});
+    part.forEach(p=>{let t=p;for(let n=0;n<3&&to[t];n++)t=to[t];const g=(q.pages||[]).find(x=>x.title===t),rev=g&&g.revisions&&g.revisions[0];if(rev)res.c[p]={crest:g.thumbnail?g.thumbnail.source:'',squad:parse(rev.slots.main.content),coach:info_(rev.slots.main.content)[0],venue:info_(rev.slots.main.content)[1]};else if(!res.c[p])res.c[p]={crest:'',squad:[],coach:'',venue:''};});
   }
   cache=res;try{store.set(KEY,JSON.stringify(res));}catch(e){}
   const put=()=>{if(typeof DB==='undefined'||!DB.L||!DB.L.PL||DB.demo)return setTimeout(put,700);
+    /* crests, coaches and grounds come at once */
+    list().forEach(x=>{const r=x.page&&res.c[x.page];if(!r)return;if(r.crest&&!x.c.crest)x.c.crest=r.crest;else if(r.crest&&x.c.crest!==r.crest&&typeof CREST_FB!=='undefined'&&!CREST_FB[x.c.crest])CREST_FB[x.c.crest]=r.crest;if(x.c.league==='CL'){if(r.coach)x.c.coach=r.coach;if(r.venue)x.c.venue=r.venue;}});
     if(S)return; /* a running career keeps its squads; the new ones come with the next start */
     Object.keys(DB.players).forEach(k=>{if(+k>=GEN&&+k<GEN+1e7)delete DB.players[k];});
     list().forEach(x=>{const r=x.page&&res.c[x.page];if(r&&r.crest&&!x.c.crest)x.c.crest=r.crest;});
@@ -18439,7 +18525,7 @@ const UEFA=['PL','PD','SA','BL1','FL1','PPL','DED','BEL','SCO','TSL','KPL'];
 /* the first season has the real teams, later the table decides and clubs from other countries fill the rest */
 window.euTeams=function(kind,used){
   const all=Object.values(DB.clubs).filter(c=>!c.synth&&!used.has(c.id)),str=c=>(ROSTER[c.id]||[]).length>=11?clubStr(c.id):(c.str||60);
-  const abroad=all.filter(c=>c.league==='CL').sort((a,b)=>str(b)-str(a)),first=!(S.elNext&&S.elNext.length);
+  const first=!(S.elNext&&S.elNext.length),abroad=first?all.filter(c=>c.league==='CL'&&!c.turn).sort((a,b)=>str(b)-str(a)):turn_(all.filter(c=>c.league==='CL'),str,used,kind);
   let pref=[];
   if(first){const re=kind===2?REAL2:REAL3;
     re.forEach(r=>{const c=all.find(k=>UEFA.includes(k.league)&&!k.cupReal&&r.test(nm(k)));if(c)pref.push(c);});
@@ -18736,7 +18822,11 @@ const pickSquad=(name,pool,wc)=>{
   s.forEach(id=>{if(out.length<26&&grp(id)!=='GK'&&!out.includes(id))out.push(id);});
   return out.sort((x,y)=>pOvr(y)-pOvr(x));
 };
+/* the real national teams of today, without the transfers and ratings of a career */
+let RN_=null,rn_=0;
+window._natReal=fn=>{if(rn_)return fn();const o=[NAT,_natV];try{return window._real(()=>{if(!RN_||RN_.v!==Object.keys(DB.players).length){NAT=null;buildNations();RN_={v:Object.keys(DB.players).length,n:NAT};}rn_=1;return fn();});}finally{rn_=0;[NAT,_natV]=o;}};
 buildNations=function(){
+  if(rn_)return RN_.n;
   if(NAT&&_natV===CACHE.v)return NAT;
   fixNat();
   const by={};for(const k in DB.players){const id=+k,p=DB.players[k];if(SAME[p.nat])p.nat=SAME[p.nat];if(!p.nat||pClub(id)===-1||invented(id))continue;(by[p.nat]=by[p.nat]||[]).push(id);}
@@ -19202,9 +19292,9 @@ window._coachMood=function(cid){try{
 /* the men in the dugout: hair, colour, beard, skin */
 (function(){
 const G='#a9a7a5',W='#cfcdc9',S='#77716c',D='#241811',B='#4a3021',K='#14100e',Y='#b8925a',
-T={'go oiwa':['#0f0c0b',160,0],'sebastien desabre':[G,160,2],'sergej barbarez':['#d6d3cf',3,2,'#efc6a6'],'henk fraser':[K,164,0,'#b9845a'],'sergen yalcin':['#4a3a2e',168,1],'tony popovic':[D,164,1],'thomas christiansen':['#5b4f46',160,2],'graham arnold':[W,168,1],'vladimir weiss':['#8a6b48',168,0,'#efc6a6'],'amir ghalenoei':['#4b4643',160,0],'arnar gunnlaugsson':['#6f625a',3,2],'eric chelle':[K,1,1,'#a06a45'],'jan urban':['#5a3a28',160,0,0,1],'mouin chaabani':[D,168,2],'veljko paunovic':['#4a3f38',160,2],'oscar villegas':['#3a3634',160,1,'#c98f66'],'mohamed ouahbi':[S,164,1,0,1],'david pagou':[K,3,0,'#5e3b24'],'darren bazeley':[W,160,0],'andrea maldera':[B,150,1],'santi denia':[D,160,1],'john herdman':[S,160,0],'heimir hallgrimsson':[Y,160,0],'robert moreno':[D,160,0],'kim bjorkegren':['#6b4026',160,0],'franco foda':['#5a4a3a',160,1],'mano menezes':['#8a7f76',168,0],'dick advocaat':[G,168,0],'nicolas cordova':[K,160,1,'#c98f66'],'rolando maran':[G,3,0],'pitso mosimane':[K,3,1,'#6f4732'],'marco rossi':[G,3,2],'oswaldo vizcarrondo':[D,164,2],'sebastien pocognoli':[B,160,2],'craig bellamy':[D,1,1],'fabio cannavaro':[D,160,1],'rafael marquez':[D,160,1],'emiliano te':[K,1,0,'#6f4732'],'jose mourinho':[W,160,0],'hansi flick':[G,164,0],'ruben amorim':[D,160,2],'xabi alonso':[B,164,2],'edin terzic':[D,164,1],'unai emery':[K,7,0],'emre belozoglu':[D,1,1],'francesco farioli':[D,164,2],'cesc fabregas':[D,160,2],'niko kovac':[G,164,0],'oliver glasner':[G,7,0],'ange postecoglou':[G,168,2],'keith andrews':[B,164,1],'fabian hurzeler':[D,160,1],'paulo fonseca':[K,7,1],'alvaro arbeloa':[D,1,1],'gennaro gattuso':[D,1,2],'thomas frank':[Y,160,1],'okan buruk':[S,164,1],'martin demichelis':[B,7,1],'daniel farke':[B,165,1],'artur jorge':[S,164,0],'abel ferreira':[D,164,1],'clarence seedorf':[K,1,0,'#6f4732'],'sone aluko':[K,1,1,'#6f4732'],'wilfried nancy':[K,1,2,'#6f4732'],'julian schuster':[B,164,1,'#f0cfb4'],'daniel thioune':[K,3,1,'#a06c48'],'rogerio ceni':[S,164,0],'joaquin papa':[D,9,1],'luis garcia plaza':[S,168,0],'benat san jose':[D,164,1],'jair ventura':[D,1,1],'tite':[G,168,0],'cuca':[S,164,0],'davide ancelotti':[D,9,1],'odair hellmann':[S,1,1],'franck haise':[S,3,1],'pascal jansen':[S,3,1],'filipe luis':[D,7,1],'brendan rodgers':[G,164,0],'frank lampard':[B,164,1],'sebastian hoeness':[Y,160,1],'john van den brom':[G,1,0],'michel':[S,164,0],'alexander blessin':[S,1,1],'pedro emanuel':[D,164,1],'christian ilzer':[B,164,1],'fabio pisacane':[D,1,1],'pellegrino matarazzo':[D,164,2]};
+T={'go oiwa':['#0f0c0b',160,0],'bo svensson':['#8a6440',168,2],'jakob poulsen':['#6b4a30',160,1],'arda turan':['#1a1512',160,2],'dietmar kuhbauer':['#8f8b88',160,0],'albert riera':['#2a1c13',160,2],'jacob neestrup':['#3a2a1f',164,1],'ivan vukomanovic':['#4a3426',164,1],'julio velazquez':[D,160,1],'markus gisdol':['#8a6a48',7,0],'marko nikolic':[S,3,0],'imanol alguacil':[G,160,0],'jindrich trpisovsky':['#7d7873',168,2],'valdas dambrauskas':['#5a4030',160,0,0,1],'eirik horneland':['#4a3426',164,2],'kjetil knutsen':['#a39a8c',160,0],'fabio ingolitsch':['#3a281c',164,2],'gonzalo garcia':['#6b4a30',160,1],'niels frederiksen':[S,3,0,'#f0c9ac'],'adrian siemieniec':['#3a281c',1,1],'henning berg':[Y,3,0,'#f0c9ac'],'yaya toure':[K,1,0,'#5e3b24'],'radoslav kovac':[Y,160,0],'lubos kozel':['#5b4f46',164,1],'balazs borbely':[D,160,1],'rene hake':['#8f8b88',160,1],'zoran zeljkovic':['#5b5650',164,1],'jens fønsskov olsen':['#a07c55',160,1,'#f0c9ac'],'sebastien desabre':[G,160,2],'sergej barbarez':['#d6d3cf',3,2,'#efc6a6'],'henk fraser':[K,164,0,'#b9845a'],'sergen yalcin':['#4a3a2e',168,1],'tony popovic':[D,164,1],'thomas christiansen':['#5b4f46',160,2],'graham arnold':[W,168,1],'vladimir weiss':['#8a6b48',168,0,'#efc6a6'],'amir ghalenoei':['#4b4643',160,0],'arnar gunnlaugsson':['#6f625a',3,2],'eric chelle':[K,1,1,'#a06a45'],'jan urban':['#5a3a28',160,0,0,1],'mouin chaabani':[D,168,2],'veljko paunovic':['#4a3f38',160,2],'oscar villegas':['#3a3634',160,1,'#c98f66'],'mohamed ouahbi':[S,164,1,0,1],'david pagou':[K,3,0,'#5e3b24'],'darren bazeley':[W,160,0],'andrea maldera':[B,150,1],'santi denia':[D,160,1],'john herdman':[S,160,0],'heimir hallgrimsson':[Y,160,0],'robert moreno':[D,160,0],'kim bjorkegren':['#6b4026',160,0],'franco foda':['#5a4a3a',160,1],'mano menezes':['#8a7f76',168,0],'dick advocaat':[G,168,0],'nicolas cordova':[K,160,1,'#c98f66'],'rolando maran':[G,3,0],'pitso mosimane':[K,3,1,'#6f4732'],'marco rossi':[G,3,2],'oswaldo vizcarrondo':[D,164,2],'sebastien pocognoli':[B,160,2],'craig bellamy':[D,1,1],'fabio cannavaro':[D,160,1],'rafael marquez':[D,160,1],'emiliano te':[K,1,0,'#6f4732'],'jose mourinho':[W,160,0],'hansi flick':[G,164,0],'ruben amorim':[D,160,2],'xabi alonso':[B,164,2],'edin terzic':[D,164,1],'unai emery':[K,7,0],'emre belozoglu':[D,1,1],'francesco farioli':[D,164,2],'cesc fabregas':[D,160,2],'niko kovac':[G,164,0],'oliver glasner':[G,7,0],'ange postecoglou':[G,168,2],'keith andrews':[B,164,1],'fabian hurzeler':[D,160,1],'paulo fonseca':[K,7,1],'alvaro arbeloa':[D,1,1],'gennaro gattuso':[D,1,2],'thomas frank':[Y,160,1],'okan buruk':[S,164,1],'martin demichelis':[B,7,1],'daniel farke':[B,165,1],'artur jorge':[S,164,0],'abel ferreira':[D,164,1],'clarence seedorf':[K,1,0,'#6f4732'],'sone aluko':[K,1,1,'#6f4732'],'wilfried nancy':[K,1,2,'#6f4732'],'julian schuster':[B,164,1,'#f0cfb4'],'daniel thioune':[K,3,1,'#a06c48'],'rogerio ceni':[S,164,0],'joaquin papa':[D,9,1],'luis garcia plaza':[S,168,0],'benat san jose':[D,164,1],'jair ventura':[D,1,1],'tite':[G,168,0],'cuca':[S,164,0],'davide ancelotti':[D,9,1],'odair hellmann':[S,1,1],'franck haise':[S,3,1],'pascal jansen':[S,3,1],'filipe luis':[D,7,1],'brendan rodgers':[G,164,0],'frank lampard':[B,164,1],'sebastian hoeness':[Y,160,1],'john van den brom':[G,1,0],'michel':[S,164,0],'alexander blessin':[S,1,1],'pedro emanuel':[D,164,1],'christian ilzer':[B,164,1],'fabio pisacane':[D,1,1],'pellegrino matarazzo':[D,164,2]};
 const nn=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00df/g,'ss').replace(/\u0131/g,'i').trim(),old=lookOf;
-lookOf=function(id){const L=old.apply(this,arguments);if(typeof id!=='string'||id.slice(0,6)!=='coach ')return L;const t=T[nn(id.slice(6))];if(!t)return L;
+lookOf=function(id){const L=old.apply(this,arguments);if(typeof id!=='string'||id.slice(0,6)!=='coach ')return L;const t=T[nn(id.slice(6))];if(!t){if(L.known)return L;const q=s=>{let z=7;for(const c of s+id)z=Math.imul(z^c.charCodeAt(0),16777619)>>>0;return z>>>7;},dk=L.skI>=3,C=dk?[K,K,D]:[D,D,B,B,S,S,G,G,'#5b4f46'],V=dk?[1,1,3,160]:[160,160,164,164,164,168,1,3];return Object.assign({},L,{hc:C[q('c')%C.length],st:V[q('s')%V.length],beard:[0,0,1,1,2][q('b')%5],flip:false,brow:undefined});}
   const o=Object.assign({},L,{hc:t[0],st:t[1],beard:t[2],flip:false,brow:undefined});if(t[4])o.glasses=1;if(t[3]){o.sk=t[3];o.skI=lumi(t[3]);}return o;};
 const lumi=h=>parseInt(h.substr(1,2),16)>200?1:parseInt(h.substr(1,2),16)>150?3:4;
 })();
@@ -21280,6 +21370,13 @@ const origFinish=liveFinish;liveFinish=function(){
 /* lobby: both clubs face each other, the match starts when both are ready */
 const pretty=c=>c.slice(0,4)+' '+c.slice(4);
 const CP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M15 9V6.500A2.500 2.500 0 0012.500 4h-6A2.500 2.500 0 004 6.500v6A2.500 2.500 0 006.500 15H9"/></svg>',CK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+const back_=(bx,f)=>{const h=bx.querySelector('.onhd');if(!h||h.querySelector('#onbk'))return;const k=document.createElement('button');k.type='button';k.id='onbk';k.dataset.ic=1;k.setAttribute('aria-label','Back');k.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';k.onclick=f;h.prepend(k);};
+/* the second step: the real teams of today, a club or a country */
+function real_(){
+  close();screen('<div class="onpick"><button type="button" data-ic="1" data-t="any"><span class="al">'+IcO.any+'</span><b>Club</b></button><button type="button" data-ic="1" data-t="nat"><span class="al">'+IcO.nat+'</span><b>National team</b></button></div>');
+  const bx=document.querySelector('#onl .onbox');bx.classList.add('menu2');back_(bx,()=>menu());
+  bx.querySelectorAll('.onpick button').forEach(b=>b.onclick=()=>{ed=null;if(b.dataset.t==='nat')nations();else clubs();});
+}
 let team=null,tlg=null;const nat_=k=>typeof k==='string'&&!!natByKey(k),tid=()=>nat_(team)||team&&(ROSTER[team]||[]).length>=11?team:S.club;
 const IcO={nat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.500c4-2 7 2 12 0v9c-5 2-8-2-12 0"/></svg>',own:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3L3 6l2 4.500 3-1V21h8V9.500l3 1L21 6l-5.500-3c-.4 1.700-1.900 2.700-3.500 2.700S8.900 4.700 8.500 3z"/></svg>',any:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 2.500V11c0 5-3 8.200-7.500 10-4.500-1.800-7.500-5-7.500-10V5.500z"/><path d="M8.500 11.500h7M12.500 8.500l3 3-3 3"/></svg>',
  1:'<svg viewBox="0 0 30 24" aria-hidden="true"><rect x="3" y="4" width="24" height="16" rx="1.500"/><path d="M15 4v16M3 9h4v6H3M27 9h-4v6h4"/><circle cx="15" cy="12" r="2.800"/></svg>',2:'<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M4 11.500V8.500a2 2 0 012-2h19M21 2.500l4 4-4 4M26 12.500v3a2 2 0 01-2 2H5M9 13.500l-4 4 4 4"/></svg>'};
@@ -21287,29 +21384,31 @@ function clubs(){
   const all=Object.values(DB.clubs).filter(c=>!c.synth&&(ROSTER[c.id]||[]).length>=14),lg=DB.leagues.filter(l=>all.some(c=>c.league===l.code));tlg=tlg||S.league;
   const list=q=>window._real(()=>list_(q)),list_=(q)=>all.filter(c=>q?flatName(cname(c.id)+' '+c.name).includes(q):c.league===tlg).map(c=>[c.id,Math.round(clubStr(c.id))]).sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>'<button type="button" data-ic="1" data-c="'+x[0]+'"'+(x[0]===team?' class="on"':'')+'>'+clubCrest(x[0],'md')+'<b>'+esc(cname(x[0]))+'</b><i>'+x[1]+'</i></button>').join('')||'<p>No clubs found</p>';
   screen('<div class="ct-s"><input type="search" id="ctq" placeholder="Search club" aria-label="Search club" autocomplete="off"></div><div class="ct-l">'+lg.map(l=>'<button type="button" data-ic="1" data-l="'+l.code+'" title="'+esc(l.name)+'" aria-label="'+esc(l.name)+'"'+(l.code===tlg?' class="on"':'')+'>'+crest(l.emblem,l.name,'sm')+'</button>').join('')+'</div><div class="ct-g">'+list('')+'</div>');
-  const bx=document.querySelector('#onl .onbox');bx.classList.add('ctp');$o('#onx').onclick=()=>menu();
+  const bx=document.querySelector('#onl .onbox');bx.classList.add('ctp');back_(bx,real_);
   const g=bx.querySelector('.ct-g'),hit=()=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{team=+b.dataset.c;ed=null;squadEd(()=>menu(2),clubs);});hit();
   bx.querySelectorAll('.ct-l button').forEach(b=>b.onclick=()=>{tlg=b.dataset.l;$o('#ctq').value='';bx.querySelectorAll('.ct-l button').forEach(x=>x.classList.toggle('on',x===b));g.innerHTML=list('');g.scrollTop=0;hit();});
   $o('#ctq').oninput=e=>{g.innerHTML=list(flatName(e.target.value));hit();};
 }
+let tct='E';const CT_=[['E','Europe'],['M','America'],['F','Africa'],['A','Asia']],ct_=k=>{const c=window._natConf?window._natConf(k):'E';return c==='S'||c==='N'?'M':c==='O'?'A':c;};
 function nations(){
-  const L=buildNations().list.slice().sort((a,b)=>b.str-a.str),list=q=>L.filter(n=>!q||flatName(n.name).includes(q)).map(n=>'<button type="button" data-ic="1" data-c="'+esc(n.key)+'"'+(n.key===team?' class="on"':'')+'>'+clubCrest(n.key,'md')+'<b>'+esc(natName(n.key))+'</b><i>'+Math.round(n.str)+'</i></button>').join('')||'<p>No teams found</p>';
-  screen('<div class="ct-s"><input type="search" id="ctq" placeholder="Search country" aria-label="Search country" autocomplete="off"></div><div class="ct-g">'+list('')+'</div>');
-  const bx=document.querySelector('#onl .onbox');bx.classList.add('ctp');$o('#onx').onclick=()=>menu();
+  const L=window._natReal(()=>buildNations().list.slice()).sort((a,b)=>b.str-a.str),list=q=>L.filter(n=>q?flatName(n.name).includes(q):ct_(n.key)===tct).map(n=>'<button type="button" data-ic="1" data-c="'+esc(n.key)+'"'+(n.key===team?' class="on"':'')+'>'+clubCrest(n.key,'md')+'<b>'+esc(natName(n.key))+'</b><i>'+Math.round(n.str)+'</i></button>').join('')||'<p>No teams found</p>';
+  screen('<div class="ct-s"><input type="search" id="ctq" placeholder="Search country" aria-label="Search country" autocomplete="off"></div><div class="ct-c">'+CT_.map(c=>'<button type="button" data-ic="1" data-l="'+c[0]+'"'+(c[0]===tct?' class="on"':'')+'>'+c[1]+'</button>').join('')+'</div><div class="ct-g">'+list('')+'</div>');
+  const bx=document.querySelector('#onl .onbox');bx.classList.add('ctp');back_(bx,real_);
   const g=bx.querySelector('.ct-g'),hit=()=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{team=b.dataset.c;ed=null;squadEd(()=>menu(2),nations);});hit();
+  bx.querySelectorAll('.ct-c button').forEach(b=>b.onclick=()=>{tct=b.dataset.l;$o('#ctq').value='';bx.querySelectorAll('.ct-c button').forEach(x=>x.classList.toggle('on',x===b));g.innerHTML=list('');g.scrollTop=0;hit();});
   $o('#ctq').oninput=e=>{g.innerHTML=list(flatName(e.target.value));hit();};
 }
 let ed=null,edBox='';
 const RK=['cap','pk','fk','ck'],rolesOf=g=>{const q={};RK.forEach(k=>q[k]=g&&g[k]||'');return q;};
 const tacP=(s,t)=>{const d=t==='att'?[2.5,-2]:t==='def'?[-2,2.5]:[0,0];s.p.att+=d[0];s.p.def+=d[1];s.tac=t||'bal';return s;};
-function newEd(){const cid=tid(),own=cid===S.club;if(ed&&ed.cid===cid)return ed;if(nat_(cid))return ed={cid,form:'4-3-3',lineup:bestXI(natByKey(cid).squad,'4-3-3'),tac:'bal',mg:rolesOf(null)};
+function newEd(){const cid=tid(),own=cid===S.club;if(ed&&ed.cid===cid)return ed;if(nat_(cid))return ed={cid,form:'4-3-3',lineup:window._natReal(()=>bestXI(natByKey(cid).squad,'4-3-3')),tac:'bal',mg:rolesOf(null)};
   return ed=own?{cid,form:S.form,lineup:userXI().slice(),tac:S.mg&&S.mg.tac||'bal',mg:rolesOf(S.mg)}:{cid,form:window._real(()=>aiForm(cid)),lineup:null,tac:'bal',mg:rolesOf(null)};}
 /* the squad code of the career works here on a copy: nothing is saved */
 function inEd(fn){newEd();
   const run=()=>{const o=S,rn=render,sv=saveCareer,cm=closeModal,om=openModal,v=CACHE.v;S=Object.assign({},o,{club:ed.cid,form:ed.form,lineup:ed.lineup&&ed.lineup.slice(),autoF:false,fit:{},mg:Object.assign({},S.mg,ed.mg)});render=()=>{};saveCareer=()=>{};closeModal=()=>{};openModal=h=>{edBox=h;};CACHE.v+=2e6;
     try{return fn();}finally{ed.form=S.form;ed.lineup=S.lineup&&S.lineup.slice();ed.mg=rolesOf(S.mg);S=o;render=rn;saveCareer=sv;closeModal=cm;openModal=om;CACHE.v=v;}};
   /* a national team: its squad stands in for a club while the squad page is drawn */
-  if(nat_(ed.cid)){const k=ed.cid,sq=natByKey(k).squad.slice(),in_=new Set(sq),pc=pClub,was=ROSTER[k];ROSTER[k]=sq;pClub=id=>in_.has(id)?k:pc(id);try{return window._asNat(k,run);}finally{pClub=pc;if(was)ROSTER[k]=was;else delete ROSTER[k];}}
+  if(nat_(ed.cid))return window._natReal(()=>{const k=ed.cid,sq=natByKey(k).squad.slice(),in_=new Set(sq),pc=pClub;ROSTER[k]=sq;pClub=id=>in_.has(id)?k:pc(id);try{return window._asNat(k,run);}finally{pClub=pc;delete ROSTER[k];}});
   return ed.cid===S.club?run():window._real(run);}
 function squadFor(){const own=newEd().cid===S.club;return inEd(()=>{
   const cid=S.club,ros=ROSTER[cid]||[],xi=userXI(),rec=id=>id==null?null:Object.assign({},P(id),{ovr:pOvr(id),num:nat_(cid)?window.natNo(cid,id):shirtNo(id),oid:id,club:cid,rl:RK.filter(k=>String(ed.mg[k])===String(id))});
@@ -21404,9 +21503,9 @@ function room(code,host){
 function menu(step){
   close();
   if(!step){ /* first the squad, then the number of matches */
-    screen('<div class="onpick"><button type="button" data-ic="1" data-t="own">'+clubCrest(S.club,'xl')+'<b>My squad</b><small>'+esc(cname(S.club))+'</small></button><button type="button" data-ic="1" data-t="any"><span class="al">'+IcO.any+'</span><b>Another club</b><small>Any league</small></button><button type="button" data-ic="1" data-t="nat"><span class="al">'+IcO.nat+'</span><b>National team</b><small>Any country</small></button></div>');
+    screen('<div class="onpick"><button type="button" data-ic="1" data-t="own">'+clubCrest(S.club,'xl')+'<b>My squad</b><small>'+esc(cname(S.club))+'</small></button><button type="button" data-ic="1" data-t="real"><span class="al">'+IcO.own+'</span><b>Real teams</b><small>'+(()=>{const y=DB.season||2026;return y+'/'+String(y+1).slice(2);})()+'</small></button></div>');
     document.querySelector('#onl .onbox').classList.add('menu2');
-    document.querySelectorAll('#onl .onpick button').forEach(b=>b.onclick=()=>{ed=null;if(b.dataset.t==='own'){team=null;squadEd(()=>menu(2),menu);}else if(b.dataset.t==='nat')nations();else clubs();});return;
+    document.querySelectorAll('#onl .onpick button').forEach(b=>b.onclick=()=>{ed=null;if(b.dataset.t==='own'){team=null;squadEd(()=>menu(2),menu);}else real_();});return;
   }
   screen('<div class="onvs"><div>'+clubCrest(tid(),'xl')+'<b>'+esc(cname(tid()))+'</b></div><em>VS</em><div class="q"><i>?</i><b>Friend</b></div></div><div class="onmode lg">'+[[1,'One match'],[2,'Two legs']].map(x=>'<button type="button" data-ic="1" data-l="'+x[0]+'" class="'+(legs===x[0]?'on':'')+'">'+IcO[x[0]]+'<span>'+x[1]+'</span></button>').join('')+'</div><button type="button" class="onb main" id="onc" data-ic="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Create room</span></button><div class="onor">or</div><div class="onjoin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.500"/><path d="M11.300 11.700L20 3M16 7l3 3M13.500 9.500l2 2"/></svg><input id="oni" maxlength="9" inputmode="numeric" placeholder="Enter code" aria-label="Room code, 8 digits" autocomplete="off"><button type="button" class="onb" id="onj" data-ic="1" disabled>Join</button></div>');document.querySelector('#onl .onbox').classList.add('menu2');
   document.querySelectorAll('#onl .onmode.lg button').forEach(b=>b.onclick=()=>{legs=+b.dataset.l;document.querySelectorAll('#onl .onmode.lg button').forEach(x=>x.classList.toggle('on',x===b));});
@@ -21431,7 +21530,7 @@ ACT.playOnline=()=>{
 
 <style id="lobby-css">
 html body #onl .onbox.lobby{max-width:640px!important}
-html body #onl#onl .onpick{grid-template-columns:repeat(3,minmax(0,1fr))}html body #onl#onl .onbox:has(>.onpick){max-width:560px!important}html body #onl#onl .ct-g button b{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.15}
+html body #onl#onl .onpick{grid-template-columns:repeat(2,minmax(0,1fr))}#onl#onl .ct-c button svg{display:none!important}.ct-c{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 18px;flex:none}html body #onl#onl .ct-c button{height:42px;margin:0;padding:0 4px;border:2px solid transparent;border-radius:10px;background:var(--surface-2);color:var(--text);font:700 14px/1 var(--body);cursor:pointer}html body #onl#onl .ct-c button.on{border-color:#22c55e;background:color-mix(in srgb,#22c55e 18%,var(--surface-2))}html body #onl#onl .onbox:has(>.onpick){max-width:560px!important}html body #onl#onl .ct-g button b{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.15}
 @media(max-width:520px){html body #onl#onl .ct-g button{grid-template-columns:26px minmax(0,1fr) auto;gap:6px;padding:0 6px}html body #onl#onl .ct-g .crest{width:26px!important;height:26px!important}html body #onl#onl .ct-g button b{font-size:12px;letter-spacing:-.01em}html body #onl#onl .onpick{gap:8px}html body #onl#onl .onpick button{min-height:150px;padding:12px 4px}html body #onl#onl .onpick .crest{width:54px!important;height:54px!important}html body #onl#onl .onpick .al svg{width:44px!important;height:44px!important}html body #onl#onl .onpick b{font-size:14px;text-align:center}html body #onl#onl .onpick small{font-size:11.5px;text-align:center}}
 html body #onl .lbcode{justify-self:center;margin:0 auto 14px;display:block;padding:8px 22px;border-radius:999px;border:1px dashed var(--stroke);background:var(--surface-2);color:var(--text);font:800 30px/1.2 var(--body);letter-spacing:4px;cursor:pointer}
 html body #onl .lbvs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:10px;margin-bottom:14px}
