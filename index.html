@@ -1721,7 +1721,7 @@ function timeNow(){ const d = new Date(); return String(d.getHours()).padStart(2
 const POS = {GK:'GK', CB:'DEF', LB:'DEF', RB:'DEF', CDM:'MID', CM:'MID', CAM:'MID', LM:'MID', RM:'MID', LW:'ATT', RW:'ATT', ST:'ATT'};
 const GROUP_EN = {GK:'Goalkeepers', DEF:'Defenders', MID:'Midfielders', ATT:'Forwards'};
 const GORD = {GK:0, DEF:1, MID:2, ATT:3};
-const PRK = id => { const p = P(id) && P(id).pos, i = ['GK','RB','RWB','CB','LB','LWB','CDM','CM','RM','LM','CAM','RW','LW','CF','ST'].indexOf(p); return i < 0 ? 3 + 4 * (GORD[grp(id)] || 0) : i; };
+const PRK = id => { const p = P(id) && P(id).pos, i = ['GK','LB','LWB','CB','RB','RWB','CDM','LM','CM','CAM','RM','LW','CF','ST','RW'].indexOf(p); return i < 0 ? 3 + 4 * (GORD[grp(id)] || 0) : i; };
 const FORMS = ['4-3-3','4-3-3 CAM','4-2-3-1','4-3-2-1','4-4-2','4-4-2 CDM','4-4-2 CDM CAM','4-4-1-1','4-1-4-1','4-5-1','3-5-2','3-5-2 CDM','3-4-3','3-4-2-1','5-3-2','5-3-2 CAM','5-4-1','5-2-3'];
 const VARMID = {'4-3-3 CAM':['CM','CAM','CM'], '4-4-2 CDM':['LM','CDM','CDM','RM'], '4-4-2 CDM CAM':['LM','CDM','CAM','RM'], '3-5-2 CDM':['LM','CM','CDM','CM','RM'], '5-3-2 CAM':['CM','CAM','CM']};
 const fLabel = f => { const pos = formPos(f), t = ['CDM','CAM'].map(r => { const n = pos.filter(x => x === r).length; return n ? (n > 1 ? n + ' ' : '') + r : ''; }).filter(Boolean).join(', '); return f.split(' ')[0] + (t ? ' (' + t + ')' : ''); }
@@ -6080,9 +6080,11 @@ function _mktRow(id){ const k = S.slot + '|' + S.club + '|' + S.year + '|' + S.m
 function vMarketResults(){
   const m = UI.mkt, q = m.q.trim().toLowerCase(), NR = new Map();
   const res = [];
+  const lk_ = m.lk && !q;
   for (const k in DB.players) {
     const id = +k, c = pClub(id);
     if (c === S.club && !q || c === -1) continue;
+    if (lk_) { if (window._liked(id)) res.push(id); continue; }
     const p = P(id);
     if (q) { const k = window._nameRank(p, q); if (k) { NR.set(id, k); res.push(id); } continue; }
     if (m.g && grp(id) !== m.g) continue;
@@ -6098,15 +6100,15 @@ function vMarketResults(){
     res.push(id);
   }
   if (q && res.some(id => NR.get(id) > 1)) for (let i = res.length; i--;) if (NR.get(res[i]) < 2) res.splice(i, 1);
-  const priced = res.map(_mktRow).filter(x => q || m.max === '' || x[1] <= +m.max);
+  const priced = res.map(_mktRow).filter(x => q || lk_ || m.max === '' || x[1] <= +m.max);
   const SORT = {dear:(a, b) => b[1] - a[1] || b[2] - a[2], ovr:(a, b) => b[2] - a[2] || b[3] - a[3], pot:(a, b) => b[3] - a[3] || b[2] - a[2], price:(a, b) => a[1] - b[1] || b[2] - a[2], age:(a, b) => a[4] - b[4] || b[2] - a[2]};
-  priced.sort(q ? (a, b) => NR.get(b[0]) - NR.get(a[0]) || SORT.ovr(a, b) : SORT[m.sort] || SORT.dear);
+  priced.sort(lk_ ? SORT.ovr : q ? (a, b) => NR.get(b[0]) - NR.get(a[0]) || SORT.ovr(a, b) : SORT[m.sort] || SORT.dear);
   const out = priced.slice(0, 80);
-  if (!out.length) return '<div class="card muted">No players found. Try other filters.</div>';
-  const row = x => { const id = x[0], c = pClub(id); return '<tr class="click" data-a="player" data-id="' + id + '" tabindex="0"><td>' + avatar(id) + '</td><td><b>' + esc(P(id).name) + '</b> ' + flag(P(id).nat) + '</td><td class="small">' + (c > 0 ? clubCell(c) : '<span class="tag">' + (c === -2 ? 'free agent' : 'other club') + '</span>') + '</td><td class="pos">' + P(id).pos + '</td><td class="r num">' + pAge(id) + '</td><td class="r">' + ovrBadge(pOvr(id)) + '</td><td class="r num muted">' + pPot(id) + '</td><td class="r num slc">' + window._saleIc(id) + '<b>' + (x[1] ? money(x[1]) : 'free') + '</b></td></tr>'; };
+  if (!out.length) return lk_ ? '<div class="card muted">No liked players yet</div>' : '<div class="card muted">No players found. Try other filters.</div>';
+  const row = x => { const id = x[0], c = pClub(id); return '<tr class="click" data-a="player" data-id="' + id + '" tabindex="0"><td>' + avatar(id) + '</td><td><b>' + esc(P(id).name) + '</b> ' + flag(P(id).nat) + '</td><td class="small">' + (c > 0 ? clubCell(c) : '<span class="tag">' + (c === -2 ? 'free agent' : 'other club') + '</span>') + '</td><td class="pos">' + P(id).pos + '</td><td class="r num">' + pAge(id) + '</td><td class="r">' + ovrBadge(pOvr(id)) + '</td><td class="r num muted">' + pPot(id) + '</td><td class="r num slc">' + window._saleIc(id) + '<b>' + (x[1] ? money(x[1]) : 'free') + '</b></td><td class="lkc">' + (window._heart ? window._heart(id) : '') + '</td></tr>'; };
   /* the first screen at once, the rest while he scrolls */
   window._mktRest = {l:out.slice(14), row};
-  return '<div class="card tscroll"><table class="tbl"><thead><tr><th></th><th>Player</th><th>Club</th><th>Pos</th><th class="r">Age</th><th class="r">OVR</th><th class="r">POT</th><th class="r">Price</th></tr></thead><tbody id="mktRows">' + out.slice(0, 14).map(row).join('') + '</tbody></table></div>';
+  return '<div class="card tscroll"><table class="tbl"><thead><tr><th></th><th>Player</th><th>Club</th><th>Pos</th><th class="r">Age</th><th class="r">OVR</th><th class="r">POT</th><th class="r">Price</th><th></th></tr></thead><tbody id="mktRows">' + out.slice(0, 14).map(row).join('') + '</tbody></table></div>';
 }
 
 function vUclTable(C){
@@ -15680,7 +15682,7 @@ function auto(){
 const r0=render;render=function(){auto();try{trophyCash();}catch(e){}try{if(S&&S.mg&&window._teamFit)S.mg.sta=window._teamFit();}catch(e){}return r0.apply(this,arguments);};
 const p0=playMatchday;playMatchday=function(){auto();const r=p0.apply(this,arguments);try{trophyCash();}catch(e){}return r;};
 try{BTN_IC.mktReset='x';}catch(e){}
-ACT.mktReset=()=>{Object.assign(UI.mkt,{q:'',g:'',sp:'',lg:'',st:'',age:'',min:'',max:'',sort:'pot'});render();};
+ACT.mktReset=()=>{Object.assign(UI.mkt,{q:'',g:'',sp:'',lg:'',st:'',age:'',min:'',max:'',sort:'pot',lk:false});render();};
 })();
 </script>
 <script id="fresh-page">
@@ -17322,6 +17324,42 @@ html body .rt-a button{display:grid;place-items:center;width:40px;min-height:0;h
 .rt-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}.rt-2 h4{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px;padding:6px 0;border-bottom:1px solid var(--stroke);font:700 14px/1.2 var(--body)}.rt-2 h4 em{margin:0;font-size:14px}.rt-0{margin:10px 0;color:var(--muted)}
 @media(max-width:700px){.rt-h{flex-wrap:wrap;gap:8px}.rt-h h3{flex:1}.rt-s{order:3;flex:1 1 100%;margin:0}html body .rt-s button{flex:1}.rt-2{grid-template-columns:1fr;gap:10px}}
 </style>
+<script id="likes">
+/* liked players: a heart in the player window and in the market, and a list of their own so that nobody has to be searched again */
+(function(){
+const HE=(s)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500C5.500 16 2.500 12.400 2.500 8.600A5 5 0 0 1 12 6.300a5 5 0 0 1 9.500 2.300c0 3.800-3 7.400-9.500 11.900z"/></svg>';
+const has=id=>!!(S&&S.liked&&S.liked[id]),can=id=>!!S&&+id<9100000&&!!P(id)&&pClub(+id)!==S.club&&pClub(+id)!==-1;
+window._liked=has;
+const count=()=>S&&S.liked?Object.keys(S.liked).filter(can).length:0;
+window._heart=id=>can(id)?'<button type="button" class="lk'+(has(id)?' on':'')+'" data-ic="1" data-lk="'+id+'" aria-pressed="'+has(id)+'" aria-label="Like">'+HE()+'</button>':'';
+const open=openPlayer;openPlayer=function(id){const r=open.apply(this,arguments);try{const sh=document.querySelector('#modal .sheet');if(sh){sh.querySelectorAll(':scope>.lk').forEach(e=>e.remove());if(can(id)){const x=sh.querySelector(':scope>.x');(x||sh.firstChild).insertAdjacentHTML('afterend',window._heart(id));}}}catch(e){console.warn('like',e);}return r;};
+const om=openModal;openModal=function(){document.querySelectorAll('#modal .sheet>.lk').forEach(e=>e.remove());return om.apply(this,arguments);};
+const vm=vMarket;vMarket=function(){const h=vm.apply(this,arguments),n=count(),on=!!UI.mkt.lk;
+  return h.replace(/(<button type="button" class="btn fqr")/,'<button type="button" class="lkl'+(on?' on':'')+'" data-ic="1" data-lkl="1" aria-pressed="'+on+'" aria-label="Liked players">'+HE()+'<b>'+n+'</b></button>$1');};
+const rn=render;render=function(){document.documentElement.toggleAttribute('data-lk',!!(S&&UI.screen==='career'&&UI.tab==='market'&&UI.mkt.lk));return rn.apply(this,arguments);};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-lk]'),l=e.target.closest('[data-lkl]');if(!S||!b&&!l||b&&b===document.documentElement)return;e.preventDefault();e.stopPropagation();
+  if(l){UI.mkt.lk=!UI.mkt.lk;if(UI.mkt.lk)UI.mkt.q='';render();return;}
+  const id=+b.dataset.lk,L=S.liked||(S.liked={});if(L[id])delete L[id];else L[id]=1;saveCareer(false);
+  document.querySelectorAll('.lk[data-lk="'+id+'"]').forEach(x=>{x.classList.toggle('on',!!L[id]);x.setAttribute('aria-pressed',!!L[id]);});
+  const c=document.querySelector('.lkl b');if(c)c.textContent=count();
+  if(UI.mkt.lk&&!b.closest('#mktResults')){const r=document.getElementById('mktResults');if(r)r.innerHTML=vMarketResults();}
+},true);
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.f==='q'&&UI.mkt.lk&&e.target.value){UI.mkt.lk=false;document.documentElement.removeAttribute('data-lk');const l=document.querySelector('.lkl');if(l)l.classList.remove('on');}},true);
+})();
+</script>
+<style id="likes-css">
+html body .lk{display:grid;place-items:center;width:38px;min-height:0;height:38px;margin:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}
+html body :is(.lk,.lkl) svg{width:22px!important;height:22px!important;margin:0!important;fill:none;stroke:var(--muted);stroke-width:2;stroke-linejoin:round}
+html body :is(.lk,.lkl).on svg{fill:#f43f5e;stroke:#f43f5e}html body .lk:hover svg{stroke:#f43f5e}
+#modal .sheet>.lk{position:absolute;top:14px;right:62px;z-index:3;width:40px!important;height:40px!important;background:var(--surface-2)!important}
+#modal .sheet:has(>.lk) .phead h2{margin-right:96px}
+html body .lkl{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;width:auto;min-height:0;height:46px;margin:0;padding:0 16px;border:2px solid transparent;border-radius:12px;background:var(--surface-2);box-shadow:none;color:var(--text);cursor:pointer}.lkl b{font:700 16px/1 var(--body);font-variant-numeric:tabular-nums}
+html body .lkl.on{border-color:#f43f5e;background:color-mix(in srgb,#f43f5e 16%,var(--surface-2))}
+html[data-lk] .filters>div:not(.fq),html[data-lk] :is(.rxt,.ndx,.salebox){display:none!important}
+html body #mktResults td.lkc{width:46px;padding:0 2px!important;text-align:center}
+@media(max-width:700px){html body #mktResults tr:has(.lkc){grid-template-areas:"a n p o m" "a c g t h"!important}html body #mktResults tr:has(.lkc){grid-template-columns:46px minmax(0,1fr) 34px 40px 74px!important}html body #mktResults tr:has(.lkc) td.slc{display:flex!important;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap}html body #mktResults tr:has(.lkc) td.slc .sl{margin:0!important;width:20px;height:20px}html body #mktResults td.lkc{grid-area:h;justify-self:end}html body #mktResults .lk{width:34px;height:28px}html body #mktResults .lk svg{width:20px!important;height:20px!important}.lkl{padding:0 12px!important}html body .filters .fq{gap:7px!important}html body .filters .fq .fqr{padding:0 12px!important}}
+</style>
 <style id="nof-css">
 .nof{margin:12px 0;padding:12px 16px!important}
 .nof h3{display:flex;align-items:center;gap:8px;margin:0 0 10px!important;font-size:15px!important}
@@ -17971,7 +18009,7 @@ html body section.newsbox article.newscard>p.desc{display:block!important;positi
 const extra=hairExtra;
 const T2='#b98a4a',BR='#6e4427';
 hairExtra=function(st,hc,sk,flip){
-  if(st<140||st>181)return extra.apply(this,arguments);
+  if(st<140||st>182)return extra.apply(this,arguments);
   const hi=lum(hc)<.012?'#5d4a3f':'#'+hexRgb(hc).map(v=>Math.round(v+(255-v)*.32).toString(16).padStart(2,'0')).join('');
   const f=(d,c,x)=>'<path d="'+d+'" fill="'+(c||hc)+'"'+(x||'')+'/>';
   const l=(d,c,w)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>';
@@ -18007,6 +18045,7 @@ hairExtra=function(st,hc,sk,flip){
     case 147: top=f(fade,hc,' opacity=".7"')+curls([[21.8,9.600,3.100],[23.200,6,3.700],[26.600,4,3.600],[31,3.500,3.400],[35.800,3.800,3.500],[39.800,5.400,3.700],[42,8.200,3.300],[27,6,3.600],[31.600,5,3.700],[36.200,5.600,3.600]],'#e0b45c')+l('M22.200 12Q32 7.800 41.800 12','#f3efe4',1.700)+[[26.500,10.400],[37,10.400]].map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="1.700" fill="'+hc+'"/>').join('');break;
     /* 148: высокие кудри, виски сведены (Винисиус, Тюрам, Чуамени, Сака, Беллингем, Черки) */
     case 148: top=f(fade,hc,' opacity=".7"')+curls(CUR);break;
+    case 182: {const dk='#2b1d13';top=f(fade,dk,' opacity=".82"')+f('M22.4 13.6C21.6 7.4 25.4 3.4 32 3.4C38.600 3.4 42.400 7.4 41.600 13.6L40 10.800C35.500 9.400 28.500 9.400 24 10.800Z',dk)+CUR.map(q=>'<circle cx="'+q[0]+'" cy="'+(q[1]+.9)+'" r="'+q[2]+'" fill="'+dk+'"/>').join('')+curls(CUR.map(q=>[q[0]+(32-q[0])*.06,q[1]-.5,q[2]*.9]),'#a98b52');break;}
     /* 149: те же кудри со светлыми кончиками (Дуэ) */
     case 149: top=f(fade,hc,' opacity=".7"')+curls(CUR,'#e6cf94')+CUR.map((q,i)=>'<circle cx="'+(q[0]+.5)+'" cy="'+(q[1]-q[2]*.45)+'" r=".8" fill="#e6cf94"/>').join('');break;
     /* 150: зачёсаны назад, мокрый эффект (Тео) */
@@ -19222,7 +19261,9 @@ const T={'josko gvardiol':[B,148,2],'mateo kovacic':[D,148,2],"nico o'reilly":[B
 /* Aston Villa */
 'zion suzuki':[B,148,0,B,'#7a4e36'],'marco bizot':['#7a5a38',164,1],'matty cash':['#7a5230',1,6],'victor nilsson-lindelof':['#6b4426',155,4],'taylor harwood-bellis':[M,167,6],'tyrone mings':[B,15,6,B,'#8a5533'],'matteo ruggeri':['#cfc39a',15,6,D],'pau torres':[D,155,0],'ian maatsen':[B,15,2,B,'#a9744c'],'aaron wan-bissaka':[B,145,2,B,'#6b4330'],'modou keba cisse':[B,173,0,B,'#4f3223'],'ross barkley':['#6b4426',160,6],'john mcginn':[D,164,6],'boubacar kamara':[B,21,6,B,'#8a5533'],'emiliano buendia':[D,1,6],'ibrahim mbaye':[B,23,6,B,'#5f3c2a'],'amadou onana':[B,1,0,B,'#5f3c2a'],'lamare bogarde':[B,1,2,B,'#5f3c2a'],'leon goretzka':['#5a3d28',160,6],'joao gomes':[B,21,6,B,'#b07a52'],'johan manzambi':[B,142,4,B,'#5f3c2a'],'alysson':[B,21,0,B,'#b98055'],'george hemmings':[B,21,0,B,'#a9744c'],
 /* Roma */
-'paulo dybala':[M,180,0],'antonio arena':[D,15,0],'santiago castro':[D,175,0],'matias soule':[D,15,0]};
+'paulo dybala':[M,180,0],'antonio arena':[D,15,0],'santiago castro':[D,175,0],'matias soule':[D,15,0],
+/* from his own photo: bleached curls, dark roots and sides */
+'antonio nusa':['#dcc68f',182,0,'#1d130d','#d6a67c']};
 const na=s=>String(s||'').toLowerCase().replace(/\u0131/g,'i').replace(/\u0142/g,'l').replace(/\u0111/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,''),TEAM={'gavi':1,'pedri':1,'rodri':1};
 window._hair27=T;window._hairNm=na;
 const prev=lookOf;lookOf=function(id){const L=prev.apply(this,arguments),p=typeof id==='number'&&P(id);if(!p)return L;const t=T[na(p.full||p.name)]||T[na(p.name)];
