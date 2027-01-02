@@ -18874,7 +18874,7 @@ vHome=function(){
   window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length&&!natGroups()?1:0;}catch(e){}
   let out;window._nn=!!S&&S.phase!=='end';try{out=home.apply(this,arguments);}finally{window._nn=false;}if(!S)return out;
   try{
-    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}const ex=S.phase!=='end'&&window._extraNews?window._extraNews():[];window._newsAll=ex.concat(allC.v);return window._newsAll;})(),NP=Math.min((k=>(window._npk!==k&&(window._npk=k,window._np=0),window._np||0))([S.slot,S.club,S.year,S.md,S.phase].join('|')),Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
+    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}const ex=S.phase!=='end'&&window._extraNews?window._extraNews():[];window._newsAll=ex.concat(allC.v);return window._newsAll;})(),NP=Math.min((k=>(window._npk!==k&&(window._npk=k,window._np=0),window._np||0))([S.slot,S.club,S.year,S.md,S.phase].join('|')),Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6).reverse();
     t.content.querySelectorAll('.wnews').forEach(e=>e.remove());
     const gb_=natGroups();if(!l.length&&!gb_&&!NP){if(old)old.remove();return t.innerHTML;}
     const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,Math.ceil(all.length/6)-1);s.innerHTML=(all.length>6?'<div class="npg nph"><div>'+nb(PL,'M18 6l-6 6 6 6M11 6l-6 6 6 6',NP>=PL,'Oldest news')+nb(NP+1,'M15 6l-6 6 6 6',NP>=PL,'Older')+'</div><h3 data-ic="1">Latest news <span>'+(PL-NP+1)+' / '+(PL+1)+'</span></h3><div>'+nb(NP-1,'M9 6l6 6-6 6',!NP,'Newer')+nb(0,'M6 6l6 6-6 6M13 6l6 6-6 6',!NP,'Latest news')+'</div></div>':'<h3 data-ic="1">Latest news</h3>')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
@@ -21169,7 +21169,7 @@ window._clubShirt=function(id,f,w){return window._shirtIn(id,f.h,f.a,w<0?f.a:f.h
 document.addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(!b||b.disabled)return;window._np=Math.max(0,+b.dataset.np);
   const w=b.closest('.wnx'),g=w&&w.querySelector('.wnx-g'),all=window._newsAll;if(!g||!all){render();return;}
   const last=Math.max(0,Math.ceil(all.length/6)-1),n=Math.min(window._np,last),bt=w.querySelectorAll('.npg .npb'),to=[last,n+1,n-1,0],off=[n>=last,n>=last,!n,!n];
-  window._np=n;g.innerHTML=all.slice(n*6,n*6+6).join('');w.querySelector('.npg span').textContent=(last-n+1)+' / '+(last+1);
+  window._np=n;g.innerHTML=all.slice(n*6,n*6+6).reverse().join('');w.querySelector('.npg span').textContent=(last-n+1)+' / '+(last+1);
   bt.forEach((x,i)=>{x.dataset.np=Math.max(0,to[i]);x.disabled=off[i];});
 });
 </script>
