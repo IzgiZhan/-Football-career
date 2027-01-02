@@ -17702,6 +17702,11 @@ html body .wnx .rce li.rch>span:first-child{margin-right:auto}
 .fm5>u.p3{background:#22c55e}.fm5>u.p0{background:#ef4444}
 html body .wnx .fm5 .crest{width:18px!important;height:18px!important;margin-left:8px}
 html body .wnx .rce em.safe u{background:#16a34a!important}
+html body .wnx-c .wnx-l.rce ol.ld li:not(.rch){min-height:58px;height:auto!important;align-items:center;padding-block:6px!important}
+html body .wnx-c .wnx-l.rce ol.ld li>span{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;line-height:1.2;overflow:visible}
+html body .wnx-c .wnx-l.rce .fm5{height:20px;margin:0}
+html body .wnx-c .wnx-l.rce .fm5 .crest,html body .wnx-c .wnx-l.rce .fm5 .crest img{width:20px!important;height:20px!important;min-width:0!important;border-radius:5px}
+html body .wnx-c .wnx-l.rce .fm5 .crest img{width:16px!important;height:16px!important}
 </style>
 </body>
 </html>
@@ -22418,7 +22423,7 @@ window._extraNews=()=>{
     if(sp&&sp.y===S.year&&S.md<=2)out.push(deal('#15803d','New contract',S.club,sp.o.b,sp.o.lv,sp.o.sum,sp.o.yrs));
     const e=G().spEv;
     if(e&&e.y===S.year&&(S.md||0)-e.md<=2)out.push(deal('#15803d',G().ev&&G().ev.k===e.k?'Sponsor offer':'Sponsor news',S.club,e.b,lvOf(e.b),e.sum,0));
-    cups().forEach(c=>out.push(ncard('#a3123a',c.name,['Final','Semi-final','Quarter-final'][c.left]+' is close',emblem(c.name,S.year+1)+'<b>In '+c.in+(c.in>1?' matchdays':' matchday')+'</b>',days(mdDate(c.md))+'<small>days</small>',team(S.club))));
+    cups().forEach(c=>out.push(ncard('#a3123a',c.name,['Final','Semi-final','Quarter-final'][c.left]+' is close',emblem(c.name,S.year+1)+'<b>In '+c.in+(c.in>1?' matchdays':' matchday')+'</b>',(d=>'<span class="cdn">'+(d>0?'<em>Final in</em>'.replace('Final',c.left?'Match':'Final')+'<b>'+d+(d===1?' day':' days')+'</b>':'<b>Today</b>')+'</span>')(days(mdDate(c.md))),team(S.club))));
     if(window._natDue&&window._natPlan)TOURNAMENTS.forEach(t=>{
       const y=window._natDue(t.key);if(!y)return;const E=(S.nt||{})[t.key];if(E&&E.y===y&&E.w!=null)return;
       const q=window._natPlan(t.key,y)[E&&E.y===y?E.i:0];if(!q)return;const d=days(q.a);if(d>45)return;
