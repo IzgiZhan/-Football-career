@@ -16633,23 +16633,25 @@ window._favCards=(md,head,end)=>{
     return [f.a===S.club||f.b===S.club?100:f.w,head('#8a6a00','Who is the favourite?',f.n+' final',f.d)+'<div class="wnx-m">'+[f.a,f.b].map((c,i)=>'<div'+(i!==w?' class="lo"':'')+'>'+clubCrest(c,'lg')+'<b>'+esc(cname(c))+'</b></div>').join('<strong>VS</strong>')+'</div><div class="fvb"><b class="'+(w?'':'on')+'">'+P2[0]+'%</b><i><u style="width:'+P2[0]+'%"></u></i><b class="'+(w?'on':'')+'">'+P2[1]+'%</b></div><div class="wnx-k fvk">'+[f.a,f.b].map(c=>{const s=star(c);return s==null?'<span></span>':'<span>'+avatar(s)+'<small>'+esc(P(s).name)+'</small>'+ovrBadge(pOvr(s))+'</span>';}).join('')+'</div>'+end];});
 };
 /* the rest of the season is played 400 times with the strength of the clubs: who wins, who gets into the top four, who goes down */
-const odds=(tbl,fx,key)=>{const r=rngSeed('race'+S.year+S.slot+key),n=tbl.length,ix={},s=tbl.map(q=>clubStr(q.id)),N=400,o=tbl.map(()=>[0,0,0]);tbl.forEach((q,i)=>ix[q.id]=i);const F=fx.map(f=>{const h=ix[f[1]],a=ix[f[2]],d=s[h]-s[a],dr=.36*Math.exp(-Math.abs(d)*.1);return [h,a,(1-dr)*lg(.3*d+.33),dr];}),dn=n>=18?3:2;
+const last5=(all,id)=>all.filter(f=>(f[1]===id||f[2]===id)&&f[3]!=null&&f[3]>=0).sort((a,b)=>a[0]-b[0]).slice(-5).map(f=>{const d=(f[3]-f[4])*(f[1]===id?1:-1);return d>0?3:d<0?0:1;});
+const odds=(tbl,fx,key,played)=>{const r=rngSeed('race'+S.year+S.slot+key),n=tbl.length,ix={},s=tbl.map(q=>{const f=last5(played||[],q.id);return clubStr(q.id)+(f.length?3*(f.reduce((a,b)=>a+b,0)/f.length-1.35):0);}),N=4000,o=tbl.map(()=>[0,0,0]);tbl.forEach((q,i)=>ix[q.id]=i);const F=fx.map(f=>{const h=ix[f[1]],a=ix[f[2]],d=s[h]-s[a],dr=.36*Math.exp(-Math.abs(d)*.1);return [h,a,(1-dr)*lg(.3*d+.33),dr];}),dn=n>=18?3:2;
   for(let k=0;k<N;k++){const p=tbl.map((q,i)=>q.pts+(q.gf-q.ga)*.004+r()*.01);F.forEach(f=>{const x=r();if(x<f[2])p[f[0]]+=3;else if(x<f[2]+f[3]){p[f[0]]++;p[f[1]]++;}else p[f[1]]+=3;});
     const l=p.map((v,i)=>[v,i]).sort((x,y)=>y[0]-x[0]);l.forEach((q,i)=>{if(!i)o[q[1]][0]++;if(i<4)o[q[1]][1]++;if(i>=n-dn)o[q[1]][2]++;});}
   return o.map(q=>q.map(v=>v/N));};
-const board=(head,end,md,w,c,t,sub,rows)=>[w,head(c,t,sub,md)+'<div class="wnx-l nrt rce"><ol class="ld">'+rows.map(x=>'<li'+(x.id===S.club?' class="me"':'')+'><i>'+x.p+'</i>'+clubCrest(x.id,'sm')+'<span>'+esc(cname(x.id))+'</span><b>'+x.pts+'</b><em title="Chance"><u style="width:'+Math.max(3,x.c)+'%"></u><s>'+x.c+'%</s></em></li>').join('')+'</ol></div>'+end];
-const race=(tbl,left,key,lab,kind,rnd,tot,head,end,md,w)=>{
-  const o=odds(tbl,left,key+kind),j={title:0,top4:1,down:2}[kind],l=tbl.map((q,i)=>({id:q.id,p:i+1,pts:q.pts,c:pct(o[i][j])}));let q=l.filter(x=>x.c>=(kind==='title'?2:4)&&(kind==='title'||x.c<=96));
+const board=(head,end,md,w,c,t,sub,rows)=>[w,head(c,t,sub,md)+'<div class="wnx-l nrt rce"><ol class="ld"><li class="rch"><span>Last 5 · next</span><span>Pts</span><span>'+(rows[0].safe?'Stay up':'Chance')+'</span></li>'+rows.map(x=>'<li'+(x.id===S.club?' class="me"':'')+'><i>'+x.p+'</i>'+clubCrest(x.id,'sm')+'<span>'+esc(cname(x.id))+'<span class="fm5">'+x.f.map(p=>'<u class="p'+p+'"></u>').join('')+(x.nx!=null?clubCrest(x.nx,'sm'):'')+'</span></span><b>'+x.pts+'</b><em class="'+(x.safe?'safe':'')+'"><u style="width:'+Math.max(3,x.c)+'%"></u><s>'+x.c+'%</s></em></li>').join('')+'</ol></div>'+end];
+const race=(tbl,left,key,lab,kind,rnd,tot,head,end,md,w,played)=>{
+  const o=odds(tbl,left,key+kind,played),j={title:0,top4:1,down:2}[kind],l=tbl.map((q,i)=>({id:q.id,p:i+1,pts:q.pts,c:pct(o[i][j]),f:last5(played||[],q.id),nx:(x=>x&&(x[1]===q.id?x[2]:x[1]))(left.filter(f=>f[1]===q.id||f[2]===q.id).sort((a,b)=>a[0]-b[0])[0])}));let q=l.filter(x=>x.c>=(kind==='title'?2:kind==='down'?1:4)&&(kind==='title'||x.c<=(kind==='down'?99:96)));
   if(kind==='title'&&(q[0]&&q.length<2||l.some(x=>x.c>=97))||q.length<2)return null;
   q=kind==='down'?q.sort((a,b)=>b.c-a.c).slice(0,4).sort((a,b)=>a.p-b.p):q.sort((a,b)=>b.c-a.c).slice(0,4).sort((a,b)=>a.p-b.p);
-  return board(head,end,md,w,{title:'#6d28d9',top4:'#1d4ed8',down:'#9f2d20'}[kind],{title:'Title race',top4:'Top 4 race',down:'Relegation battle'}[kind],lab+', '+rnd+'/'+tot,q);};
+  q=q.map(x=>Object.assign(x,{c:Math.max(1,Math.min(99,kind==='down'?100-x.c:x.c)),safe:kind==='down'}));
+  return board(head,end,md,w,{title:'#6d28d9',top4:'#1d4ed8',down:'#9f2d20'}[kind],{title:'Title race',top4:'Top 4 race',down:'Fight to stay up'}[kind],lab+', '+rnd+'/'+tot,q);};
 window._raceCards=(md,head,end)=>{
   if(!(md>0)||md!==S.md||S.phase==='end')return [];const out=[],D=lgDays();if(!D.includes(md))return out;
   try{const n=D.filter(d=>d<=md).length,N=D.length;
     if(n/N>=.55&&n<N&&S.tier===1){const T=leagueTable(),left=S.fx.filter(f=>f[0]>md),q=N-n<=4?['title','down','top4']:[['title'],['down'],['top4']][n%3];
-      q.map((k,i)=>race(T,left,'own'+md,lname(),k,n,N,head,end,md,(k==='title'?89:82)-i)).filter(Boolean).slice(0,N-n<=4?2:1).forEach(c=>out.push(c));}
+      q.map((k,i)=>race(T,left,'own'+md,lname(),k,n,N,head,end,md,(k==='title'?89:82)-i,S.fx.filter(f=>f[0]<=md))).filter(Boolean).slice(0,N-n<=4?2:1).forEach(c=>out.push(c));}
     const A=['PL','PD','SA','BL1','FL1'].filter(c=>c!==S.league&&DB.L[c]),c=A[n%A.length],W=worldLeague(c),k=worldRound(W,md);
-    if(W&&W.teams.length>9&&k/W.total>=.55&&k<W.total){const x=race(worldTable(W,k),W.fx.filter(f=>f[0]>k),c+md,DB.L[c].name,'title',k,W.total,head,end,md,76);if(x)out.push(x);}
+    if(W&&W.teams.length>9&&k/W.total>=.55&&k<W.total){const x=race(worldTable(W,k),W.fx.filter(f=>f[0]>k),c+md,DB.L[c].name,'title',k,W.total,head,end,md,76,W.fx.filter(f=>f[0]<=k));if(x)out.push(x);}
   }catch(e){console.warn('race',e);}
   return out;
 };
@@ -17674,6 +17676,23 @@ html body .rtrow>.rt{display:grid!important;grid-template-columns:1fr auto;align
 html body .rtrow>.rt>.rt-n{grid-column:1;grid-row:1;margin:0!important;font-size:12px!important}
 html body .rtrow>.rt>b{grid-column:2;grid-row:1;margin:0!important;font-size:17px!important;line-height:1.1!important}
 html body .rtrow>.rt>i{grid-column:1/-1;grid-row:2;margin:0!important;height:4px!important}
+</style>
+<style id="one-feed">
+html body .wnx .nph{display:flex!important;align-items:center;justify-content:space-between!important;gap:8px!important;margin:0 0 10px!important}
+html body .wnx .nph>div{display:flex;gap:6px;flex:none}
+html body .wnx .nph h3{margin:0!important;border:0!important;padding:0!important;text-align:center}
+html body .wnx .nph h3 span{display:inline-block;font:700 13px var(--body);color:var(--muted);min-width:64px;vertical-align:middle}
+html body .wnx-c.xn .wnx-m img{width:56px;height:56px;object-fit:contain}
+html body .wnx-c.xn .spn{width:96px!important;height:56px!important;display:grid!important;place-items:center;border-radius:12px;overflow:hidden;font-style:normal;font-weight:800;font-size:14px}
+html body .wnx-c.xn .wnx-m>strong{text-align:center}
+html body .wnx-c.xn .wnx-m>strong small{display:block;font-size:13px}
+html body .wnx .rce li.rch{display:flex!important;justify-content:flex-end;gap:22px;font-size:11px;opacity:.75;min-height:0!important;padding-block:2px!important}
+html body .wnx .rce li.rch>span:first-child{margin-right:auto}
+.fm5{display:flex;align-items:center;gap:3px;margin-top:3px}
+.fm5>u{width:8px;height:8px;border-radius:50%;background:#e0a100}
+.fm5>u.p3{background:#22c55e}.fm5>u.p0{background:#ef4444}
+html body .wnx .fm5 .crest{width:18px!important;height:18px!important;margin-left:8px}
+html body .wnx .rce em.safe u{background:#16a34a!important}
 </style>
 </body>
 </html>
@@ -20205,10 +20224,10 @@ vHome=function(){
   window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length&&!natGroups()?1:0;}catch(e){}
   let out;window._nn=!!S&&S.phase!=='end';try{out=home.apply(this,arguments);}finally{window._nn=false;}if(!S)return out;
   try{
-    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}window._newsAll=allC.v;return allC.v;})(),NP=Math.min(window._np||0,Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
+    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}const ex=S.phase!=='end'&&window._extraNews?window._extraNews():[];window._newsAll=ex.concat(allC.v);return window._newsAll;})(),NP=Math.min(window._np||0,Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
     t.content.querySelectorAll('.wnews').forEach(e=>e.remove());
     const gb_=natGroups();if(!l.length&&!gb_&&!NP){if(old)old.remove();return t.innerHTML;}
-    const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,Math.ceil(all.length/6)-1);s.innerHTML='<h3 data-ic="1">Latest news</h3>'+(all.length>6?'<div class="npg">'+nb(0,'M18 6l-6 6 6 6M11 6l-6 6 6 6',!NP,'First page')+nb(NP-1,'M15 6l-6 6 6 6',!NP,'Newer')+'<span>'+(NP+1)+' / '+(PL+1)+'</span>'+nb(NP+1,'M9 6l6 6-6 6',NP>=PL,'Older')+nb(PL,'M6 6l6 6-6 6M13 6l6 6-6 6',NP>=PL,'Last page')+'</div>':'')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
+    const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,Math.ceil(all.length/6)-1);s.innerHTML=(all.length>6?'<div class="npg nph"><div>'+nb(0,'M18 6l-6 6 6 6M11 6l-6 6 6 6',!NP,'First page')+nb(NP-1,'M15 6l-6 6 6 6',!NP,'Newer')+'</div><h3 data-ic="1">Latest news <span>'+(NP+1)+' / '+(PL+1)+'</span></h3><div>'+nb(NP+1,'M9 6l6 6-6 6',NP>=PL,'Older')+nb(PL,'M6 6l6 6-6 6M13 6l6 6-6 6',NP>=PL,'Last page')+'</div></div>':'<h3 data-ic="1">Latest news</h3>')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
     if(old)old.replaceWith(s);else t.content.append(s);
     return t.innerHTML;
   }catch(e){console.error('world news',e);return out;}
@@ -22237,11 +22256,6 @@ vHome=function(){
   try{
     if(need()){setTimeout(show,0);return h;}
     close();
-    const n=S&&S.mg&&S.mg.spNews;
-    if(n&&n.y===S.year&&S.md<=2){
-      const c='<article class="newscard spd nb" style="--c:#15803d">'+card(n.o,'New contract').replace('<h3>','<header>').replace('</h3>','</header>')+'</article>';
-      h=h.includes('<div class="newscards">')?h.replace('<div class="newscards">','<div class="newscards">'+c):h+'<section class="newsbox"><h3>Latest news</h3><div class="newscards">'+c+'</div></section>';
-    }
   }catch(e){console.error('sponsor',e);}
   return h;
 };
@@ -22383,12 +22397,42 @@ function natHome(){
 }
 document.addEventListener('click',e=>{if(!e.target.closest('[data-ns="club"]')||!S||!S.ntj)return;N().club=S.ntj.k+S.ntj.y;saveCareer(false);render();});
 
+/* ---- countdowns, my contract and other clubs' contracts, drawn like every news card ---- */
+const ncard=(c,title,sub,l,mid,r)=>'<article class="wnx-c xn" style="--c:'+c+'"><header><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span></header><div class="wnx-b"><div class="wnx-m"><div>'+l+'</div><strong>'+mid+'</strong><div>'+r+'</div></div></div></article>';
+const team=id=>clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b>';
+const brand=b=>window.brandTile(b);
+const deal=(c,title,id,b,lv,sum,yrs)=>ncard(c,title,LV[lv][0],team(id),money(sum)+'<small>'+(yrs?yrs+(yrs>1?' seasons':' season'):'')+'</small>',brand(b));
+window._extraNews=()=>{
+  const out=[];
+  try{
+    const sp=S.mg&&S.mg.spNews;
+    if(sp&&sp.y===S.year&&S.md<=2)out.push(deal('#15803d','New contract',S.club,sp.o.b,sp.o.lv,sp.o.sum,sp.o.yrs));
+    const e=G().spEv;
+    if(e&&e.y===S.year&&(S.md||0)-e.md<=2)out.push(deal('#15803d',G().ev&&G().ev.k===e.k?'Sponsor offer':'Sponsor news',S.club,e.b,lvOf(e.b),e.sum,0));
+    cups().forEach(c=>out.push(ncard('#a3123a',c.name,['Final','Semi-final','Quarter-final'][c.left]+' is close',emblem(c.name,S.year+1)+'<b>In '+c.in+(c.in>1?' matchdays':' matchday')+'</b>',days(mdDate(c.md))+'<small>days</small>',team(S.club))));
+    if(window._natDue&&window._natPlan)TOURNAMENTS.forEach(t=>{
+      const y=window._natDue(t.key);if(!y)return;const E=(S.nt||{})[t.key];if(E&&E.y===y&&E.w!=null)return;
+      const q=window._natPlan(t.key,y)[E&&E.y===y?E.i:0];if(!q)return;const d=days(q.a);if(d>45)return;
+      const mine=S.ntj&&S.ntj.k===t.key&&S.ntj.y===y;
+      out.push(ncard('#1d4ed8',t.name+' '+y,d?'Coming soon':'On now',emblem(t.name,y),d+'<small>days</small>',team(mine?S.ntj.team:S.club)));
+    });
+    if((S.md||0)<=3){
+      const r=rngSeed('spo'+S.year+S.slot),pool=Object.values(DB.clubs).filter(c=>c.id!==S.club).sort((a,b)=>(b.str||0)-(a.str||0)||clubStr(b.id)-clubStr(a.id)).slice(0,30),used=[];
+      for(let i=0;i<3&&pool.length;i++){
+        const c=pool.splice(Math.floor(r()*pool.length),1)[0],str=clubStr(c.id),lv=str>=81?1:str>=74?2:3,L=LV[lv],free=L[2].filter(b=>!used.includes(b)),b=free[Math.floor(r()*free.length)],[pay,yrs]={1:[30,4],2:[19,3],3:[10,2]}[lv];
+        used.push(b);out.push(deal('#0f766e','Sponsor deal',c.id,b,lv,Math.max(1,Math.round(pay*Math.max(.15,Math.min(1.1,(str-60)/25)))),yrs));
+      }
+    }
+  }catch(x){console.warn('extra news',x);}
+  return out;
+};
+
 const home=vHome;
 vHome=function(){
   if(UI.tab==='sponsors'){try{sync();return page();}catch(e){console.error('sponsors page',e);}}
   try{if(natOn())return tourCards()+natHome();}catch(e){console.warn('national mode',e);}
   let h=home.apply(this,arguments);
-  try{sync();h=tourCards()+spNews()+h;}catch(e){console.error('news',e);}
+  try{sync();}catch(e){console.error('news',e);}
   return h;
 };
 const draw=render;
@@ -22483,8 +22527,9 @@ window._shirtIn=function(id,h,a,w){
   if(typeof h!=='number'||typeof a!=='number')return avatar(id);
   const o=pClub,ks=KITSIDE,now=o(id),old=(S.xfers||[]).find(x=>x.pid===id&&(x.from===h||x.from===a));
   const c=now===h||now===a?now:old?old.from:w===a?a:h;
-  KITSIDE={};if(_away(h,a))KITSIDE[a]=true;pClub=x=>x===id?c:o(x);
-  try{return avatar(id);}finally{pClub=o;KITSIDE=ks;}
+  const sn=shirtNo,num=c===now?0:num27(c,id)||starNo(id)||P(id).shirt;
+  KITSIDE={};if(_away(h,a))KITSIDE[a]=true;pClub=x=>x===id?c:o(x);if(num)shirtNo=x=>x===id?num:sn(x);
+  try{return avatar(id);}finally{pClub=o;KITSIDE=ks;shirtNo=sn;}
 };
 window._clubShirt=function(id,f,w){return window._shirtIn(id,f.h,f.a,w<0?f.a:f.h);};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(!b||b.disabled)return;window._np=Math.max(0,+b.dataset.np);
