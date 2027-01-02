@@ -4815,8 +4815,12 @@ function loadCareer(slot){
     const st = JSON.parse(json);
     if (!DB.clubs[st.club]) throw new Error('This club is not in the current data.');
     Object.keys(st.regens || {}).forEach(id => DB.players[id] = st.regens[id]);
-    S = st; normState(); rebuildRosters(); if (!S.top) initDivisions(); try { addExtraCups(); } catch (e) {} try { fixCups(); } catch (e) {} try { splitMatchdays(); } catch (e) {}
+    S = st; normState(); rebuildRosters(); dropGhosts(); if (!S.top) initDivisions(); try { addExtraCups(); } catch (e) {} try { fixCups(); } catch (e) {} try { splitMatchdays(); } catch (e) {}
   });
+}
+function dropGhosts(){
+  if (S.listed) Object.keys(S.listed).forEach(id => { if (!DB.players[id]) delete S.listed[id]; });
+  if (S.lineup) S.lineup = S.lineup.map(id => id != null && !DB.players[id] ? null : id);
 }
 function freeSlot(){ const used = new Set((UI.saves || []).map(s => s.slot)); for (let i = 1; i <= 5; i++) if (!used.has('Career ' + i)) return 'Career ' + i; return null; }
 
@@ -5264,7 +5268,7 @@ function numbersArrived(){
     if (!typing && !LIVE && UI.screen === 'career') render();
   }, 700);
 }
-function realNo(id){ const h = realStore()[P(id).club]; return (h && h.m[id]) || 0; }
+function realNo(id){ const p = P(id); if (!p) return 0; const h = realStore()[p.club]; return (h && h.m[id]) || 0; }
 /* звёзды со своим постоянным номером */
 function starNo(id){ const p = P(id); return p && /\blionel\b.*\bmessi\b/.test(p.full || '') ? 10 : 0; }
 /* настоящие номера 2026/27 (сайты клубов и Википедия, декабрь 2026) */
@@ -5336,7 +5340,7 @@ function shirtNo(id){
   const key = c + '|' + CACHE.v;
   if (!_nums[key]) {
     Object.keys(_nums).forEach(k => { if (k.split('|')[0] === String(c)) delete _nums[k]; });
-    const m = {}, used = new Set(), ids = (ROSTER[c] || []).slice();
+    const m = {}, used = new Set(), ids = (ROSTER[c] || []).filter(i => DB.players[i]);
     const give = (i, n) => { if (n && !m[i] && !used.has(n)) { m[i] = n; used.add(n); } };
     const own = i => P(i).club === c;
     if (S && S.nums && c === S.club) ids.forEach(i => give(i, S.nums[i]));
@@ -8236,8 +8240,8 @@ const ACT = {
   },
   showSaves(){ refreshSaves().then(() => savesModal()).catch(e => toast(e.message)); savesModal(); },
   armDel(d){ UI.delArm = d.slot; savesModal(); },
-  delSave(d){ api('deleteSave', AUTH.token, d.slot).then(() => refreshSaves()).then(() => { UI.delArm = null; if (S && S.slot === d.slot) S = null; savesModal(); if (UI.screen === 'menu') render(); }).catch(e => toast(e.message)); },
-  loadSave(d){ toast('Loading…'); loadCareer(d.slot).then(() => { closeModal(); UI.screen = 'career'; UI.tab = 'home'; UI.saveText = 'Loaded'; render(); }).catch(e => toast(e.message)); },
+  delSave(d){ api('deleteSave', AUTH.token, d.slot).then(() => refreshSaves()).then(() => { UI.delArm = null; if (S && S.slot === d.slot) S = null; savesModal(); if (UI.screen === 'menu') render(); }).catch(e => { console.error(e); const m = /:(\d+):\d+/.exec(e.stack || ''); toast(e.message + (m ? ' [line ' + m[1] + ']' : '')); }); },
+  loadSave(d){ toast('Loading…'); loadCareer(d.slot).then(() => { closeModal(); UI.screen = 'career'; UI.tab = 'home'; UI.saveText = 'Loaded'; render(); }).catch(e => { console.error(e); const m = /:(\d+):\d+/.exec(e.stack || ''); toast(e.message + (m ? ' [line ' + m[1] + ']' : '')); }); },
   save(){ saveCareer(true); },
   goNations(){ UI.screen = 'nations'; render(); },
   goFriendly(){ UI.screen = 'friendly'; render(); },
@@ -17749,6 +17753,11 @@ html body .wnx-c .wnx-l.rce .fm5 .crest img{width:16px!important;height:16px!imp
 <style id="fx-sort-css">.scbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.scbar .sc{cursor:pointer;border:1px solid transparent;border-radius:10px;padding:9px 13px;background:var(--surface);color:var(--text);font:700 14px/1 var(--body)}.scbar .sc i{font-style:normal;font-size:11px;opacity:.5}.scbar .sc.on{border-color:#ff6a1a;color:#ff6a1a}.scbar .sc.on i{opacity:1}
 #fxpop{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483647;display:flex;gap:8px;pointer-events:none}
 #fxpop span{display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:#0b2733;color:#22c55e;font:800 19px/1 var(--body);box-shadow:0 8px 24px #0008;white-space:nowrap}#fxpop span.dn{color:#fb7185}</style>
+<script id="err-where">
+/* if the club error still happens, the message names the line */
+addEventListener('error',e=>{if(/reading 'club'/.test(e.message))toast(e.message+' [line '+e.lineno+']');});
+addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&/reading 'club'/.test(r.message)){const m=/:(\d+):\d+/.exec(r.stack||'');toast(r.message+(m?' [line '+m[1]+']':''));}});
+</script>
 <script id="fx-sort">
 (function(){
 const svg=(n,d)=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="'+n+'"><path d="'+d+'"/></svg>';
