@@ -1642,7 +1642,7 @@ html .link>svg{margin-right:8px!important}
 .pcomp .tn{display:flex;align-items:center;gap:8px}.pcomp .tn img{width:18px;height:18px;object-fit:contain;background:#fff;border-radius:4px;padding:1px}
 .pcomp .asA{font-size:11px}.boughtl{font-size:13px}.boughtl img,.boughtl svg{width:18px;height:18px}
 </style>
-<style id="nom-gb">.wnx-l.nrt.nom.gb ol.ld li,.wnx-l.nrt.nom.gb ol.ld li:first-child{grid-template-columns:42px minmax(0,1fr) 40px}</style>
+<style id="nom-gb">.wnx-l.nrt.nom.gl ol.ld li,.wnx-l.nrt.nom.gl ol.ld li:first-child{grid-template-columns:42px minmax(0,1fr) 34px 40px}.wnx-l.nrt.nom.gb ol.ld li,.wnx-l.nrt.nom.gb ol.ld li:first-child{grid-template-columns:42px minmax(0,1fr) 40px}</style>
 </head>
 <body>
 <div id="app"><div class="firstscr"><b>Football Career</b><span></span></div></div>
@@ -4326,6 +4326,10 @@ function developAll(){
     d = clamp(d, -6, o >= 93 ? 0.9 : o >= 90 ? 1.4 : o >= 87 ? 3 : a >= 28 ? 2 : 8);
     let no = clamp(Math.round(o + d), 35, 97);
     if (no > o) no = Math.min(no, Math.max(o, pot) + (top === 2 && o < 90 ? (a <= 27 ? 2 : 1) : (top || yx && yx[1] >= 2.5) && o < 88 ? 1 : 0)); if (o < 90 && no >= 90) no = pot >= 91 || R() < 0.45 ? 90 : 89;
+    /* every next point costs more: +1 = 1 step, +2 = 3, +3 = 6; harder still from 85 */
+    /* a young, lower-rated man after a very good season may jump further */
+    if (no > o && a <= 23 && o < 77 && rt >= 7.0) no = Math.min(no, o + (rt >= 7.3 ? 5 : 4));
+    else if (no > o) no = o + Math.min(3, Math.max(1, Math.floor((Math.sqrt(1 + 8 * (no - o) / (o >= 85 ? 1.4 : 1)) - 1) / 2)));
     S.lastDev[id] = no - o;
     const nv = no - p.ovr;
     if (nv) S.dev[id] = nv; else delete S.dev[id];
@@ -5975,7 +5979,7 @@ function worldScorers(code, limit){
     const gw = goalW(ps.map(p => p.id));
     const aw = aidW(ps.map(p => p.id));
     const gt = gw.reduce((x, y) => x + y, 0), at = aw.reduce((x, y) => x + y, 0), pk1 = ps.reduce((b, p, i) => POS[p.pos] === 'ATT' && (b < 0 || p.ovr > ps[b].ovr) ? i : b, -1);
-    ps.forEach((p, i) => { const r = rngSeed('SC' + worldKey(code) + '|' + p.id), g = Math.round(row.gf * Math.min(POS[p.pos] === 'ATT' ? .42 : .25, gw[i] / gt + (i === pk1 ? .035 : 0))  *  (0.75 + 0.5 * r() + (p.ovr >= 80 && rngSeed('HOT' + worldKey(code) + '|' + p.id)() < .3 ? 5 / (4 + (row.p || 0)) : 0))), a = Math.round((q => { const lim = .44 * (row.p || 0); return q > lim ? lim + (q - lim) * .2 : q; })(row.gf * 0.75 * (aw[i] / at) * (0.7 + 0.6 * r()) * (maker(p.id) >= 1.8 ? 1.6 : 1))); const gg = g > 33 ? Math.round(33 + (g - 33) * .25) : g; if (gg + a > 0) out.push({id:p.id, club:row.id, g:gg, a}); });
+    ps.forEach((p, i) => { const r = rngSeed('SC' + worldKey(code) + '|' + p.id), g = Math.round((window._ageF ? window._ageF(p.id) : 1) * row.gf * Math.min(POS[p.pos] === 'ATT' ? .42 : .25, gw[i] / gt + (i === pk1 ? .035 : 0))  *  (0.75 + 0.5 * r() + (p.ovr >= 80 && rngSeed('HOT' + worldKey(code) + '|' + p.id)() < .3 ? 5 / (4 + (row.p || 0)) : 0))), a = Math.round((window._ageF ? window._ageF(p.id) : 1) * (q => { const lim = .44 * (row.p || 0); return q > lim ? lim + (q - lim) * .2 : q; })(row.gf * 0.75 * (aw[i] / at) * (0.7 + 0.6 * r()) * (maker(p.id) >= 1.8 ? 1.6 : 1))); const gg = g > 33 ? Math.round(33 + (g - 33) * .25) : g; if (gg + a > 0) out.push({id:p.id, club:row.id, g:gg, a}); });
   });
   return out.sort((x, y) => y.g - x.g || (y.g + y.a) - (x.g + x.a)).slice(0, limit || 10);
 }
@@ -15737,7 +15741,7 @@ function prof(id){
   const A=abroad(L);if(!A.xi[c]||!A.xi[c].has(id))return null;
   const n=(A.n[c]||0)*.9,g=grp(id),r=rngSeed('pf'+S.year+'|'+id),cs=Math.round((A.cs[c]||0)*(.84+r()*.12)),back=g==='GK'||g==='DEF',pos=P(id).pos;
   const ch={CAM:1.7,LW:1.5,RW:1.5,LM:1.4,RM:1.4,CM:1.1,LB:.8,RB:.8,ST:.6,CDM:.6}[pos]||.15,tk={CDM:2.7,CM:1.7,CB:2.3,LB:2.3,RB:2.3}[pos]||(g==='GK'?0:.6);
-  const x=[X[0]+(back?cs:0),X[1]+(g==='GK'?Math.round(n*(1.9+r()*1.2)):0),X[2]+Math.round(ch*n*(.85+r()*.4)),X[3]+Math.round(tk*n*(.85+r()*.4))];
+  const af=g==='GK'&&window._ageF?window._ageF(id):1,x=[X[0]+(back?Math.round(cs*af):0),X[1]+(g==='GK'?Math.round(n*(1.9+r()*1.2)*af):0),X[2]+Math.round(ch*n*(.85+r()*.4)),X[3]+Math.round(tk*n*(.85+r()*.4))];
   let rt=t[3]/t[0]/10;if(back)rt+=(cs/Math.max(1,n)-.25)*(g==='GK'?1:.9)+(r()-.4)*.2;else rt+=(r()-.5)*.24;
   return [t[0],t[1],t[2],Math.min(8.3,rt),x];
 }
@@ -16711,8 +16715,8 @@ window._nomCards=(md,head,end)=>{
   const all=[["Ballon d'Or",98.6,1],['Golden Boot',98.4,2],['Golden Glove',98.2,3],['Golden Boy',98,4]];
   return all.filter(q=>fin?q[2]<4:q[2]===left).map(([k,w])=>{let l=(N[k]||[]).slice(0,6);const win=fin&&((S.season&&S.season.awards)||[]).find(a=>a[0]===k);
     if(win&&P(win[1])){const x=l.find(q=>q.id===win[1])||(N.all[win[1]]||null);l=l.filter(q=>q.id!==win[1]);if(x)l.unshift(x);}
-    l=l.slice(0,3);if(l.length<3)return null;const col=k==='Golden Glove'?['c','s','r']:k==='Golden Boot'?['g']:['g','a','r'],mx=col.map(c=>Math.max(...l.map(q=>q[c])));
-    return [w,head('#8a6a00',k,fin?'Nominees':'Who will win?',md)+'<div class="wnx-l nrt nom'+(k==='Golden Boot'?' gb':'')+'"><ol class="ld"><li class="hd"><span></span><span></span>'+col.map(c=>'<b>'+IC[c]+'</b>').join('')+'</li>'+l.map((q,i)=>'<li'+(win&&!i?' class="win"':'')+'>'+avatar(q.id)+'<span><b>'+esc(P(q.id).name)+(win&&!i?' <svg class="nwc" style="display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-left:3px" viewBox="0 0 24 24" aria-label="Winner"><path d="M7 3h10v2h4v3a4.500 4.500 0 0 1-4.600 4.500A5.500 5.500 0 0 1 13 15v3h3.500v3h-9v-3H11v-3a5.500 5.500 0 0 1-3.400-2.500A4.500 4.500 0 0 1 3 8V5h4zM5 7v1a2.500 2.500 0 0 0 2 2.400V7zm14 0h-2v3.400A2.500 2.500 0 0 0 19 8z" fill="#ffd34d"/></svg>':'')+'</b><small>'+(pClub(q.id)>0?clubCrest(pClub(q.id),'sm')+esc(cname(pClub(q.id))):'')+'</small></span>'+col.map((c,j)=>'<b class="'+(q[c]===mx[j]?'up':'')+'">'+(c==='r'?q[c].toFixed(1):q[c])+'</b>').join('')+'</li>').join('')+'</ol></div>'+end];}).filter(Boolean);
+    l=l.slice(0,3);if(l.length<3)return null;const col=k==='Golden Glove'?['c','s']:k==='Golden Boot'?['g']:['g','a','r'],mx=col.map(c=>Math.max(...l.map(q=>q[c])));
+    return [w,head('#8a6a00',k,fin?'Nominees':'Who will win?',md)+'<div class="wnx-l nrt nom'+(k==='Golden Boot'?' gb':k==='Golden Glove'?' gl':'')+'"><ol class="ld"><li class="hd"><span></span><span></span>'+col.map(c=>'<b>'+IC[c]+'</b>').join('')+'</li>'+l.map((q,i)=>'<li'+(win&&!i?' class="win"':'')+'>'+avatar(q.id)+'<span><b>'+esc(P(q.id).name)+(win&&!i?' <svg class="nwc" style="display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-left:3px" viewBox="0 0 24 24" aria-label="Winner"><path d="M7 3h10v2h4v3a4.500 4.500 0 0 1-4.600 4.500A5.500 5.500 0 0 1 13 15v3h3.500v3h-9v-3H11v-3a5.500 5.500 0 0 1-3.400-2.500A4.500 4.500 0 0 1 3 8V5h4zM5 7v1a2.500 2.500 0 0 0 2 2.400V7zm14 0h-2v3.400A2.500 2.500 0 0 0 19 8z" fill="#ffd34d"/></svg>':'')+'</b><small>'+(pClub(q.id)>0?clubCrest(pClub(q.id),'sm')+esc(cname(pClub(q.id))):'')+(k==='Golden Boot'||k==='Golden Glove'?' · '+pAge(q.id)+' y · '+esc((DB.L[(DB.clubs[pClub(q.id)]||{}).league]||{}).name||''):'')+'</small></span>'+col.map((c,j)=>'<b class="'+(q[c]===mx[j]?'up':'')+'">'+(c==='r'?q[c].toFixed(1):q[c])+'</b>').join('')+'</li>').join('')+'</ol></div>'+end];}).filter(Boolean);
 };
 })();
 /* ---- the Conference League: six matches, one opponent from each of the six pots, three at home and three away ---- */
@@ -17439,7 +17443,12 @@ document.addEventListener('click',e=>{
 });
 const prev=render;render=function(){
   const r=prev.apply(this,arguments);
-  try{if(S&&UI.screen==='career'&&UI.tab==='home'){offer();const h=card(),m=document.querySelector('#app main')||document.querySelector('#app');if(h)m.insertAdjacentHTML('afterbegin',h);}}catch(e){console.warn('nation job',e);}
+  try{document.getElementById('ntmodal')?.remove();
+    if(S&&UI.screen==='career'){offer();const o=S.ntoff,k=o&&offNow();
+      if(k){const left=o.teams.length-(o.i||0),when=window._natDraw?window._natDraw(o.k,o.y):'';
+        document.body.insertAdjacentHTML('beforeend','<div id="ntmodal" role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);display:grid;place-items:center;overflow:auto;padding:16px"><div style="max-width:380px;width:100%"><div class="card" style="margin:0 0 8px;font-size:14px"><b>National team job offer</b><br>Coach '+esc(natName(k))+' at '+esc(o.name)+' '+o.y+'. You keep your club.'+(when?'<br>Draw: '+esc(when):'')+'<br>Offers left, this one included: '+left+'. Decline them all and the tournament is played without you.</div>'+offCard(o,k)+'</div></div>');
+        document.querySelectorAll('#ntmodal [data-a]').forEach(x=>x.removeAttribute('data-a'));}
+      else if(UI.tab==='home'){const h=card(),m=document.querySelector('#app main')||document.querySelector('#app');if(h)m.insertAdjacentHTML('afterbegin',h);}}}catch(e){console.warn('nation job',e);}
   return r;
 };
 })();
@@ -17770,8 +17779,10 @@ addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&/reading 'club'
 const best=(ids,ok)=>ids.reduce((b,id,i)=>P(id)&&ok(P(id).pos)&&(b<0||pOvr(id)>pOvr(ids[b]))?i:b,-1);
 const gw=goalW,aw=aidW,GOAL=5,PASS=2.5;
 const brake=(id,k,hi,top,max)=>{if(typeof S==='undefined'||!S||!S.st)return 1;const t=seasonTot(id);if(t[0]<3)return 1;const r=t[k]/t[0];return (r>top?.25:r>hi?.55:1)*(t[k]>=max+3?.08:t[k]>=max-2?.3:1);};
-goalW=function(ids){const w=gw.apply(this,arguments),i=best(ids,p=>POS[p]==='ATT');if(i>=0)w[i]*=GOAL;return w.map((x,j)=>x*brake(ids[j],1,.68,.85,35));};
-aidW=function(ids){const w=aw.apply(this,arguments),i=best(ids,p=>/^(CM|CAM|LM|RM)$/.test(p));if(i>=0)w[i]*=PASS;return w.map((x,j)=>x*brake(ids[j],2,.48,.6,25));};
+window._ageF=id=>{const a=pAge(id);return a<=20?.78:a<=22?.9:a>=35?.78:a>=33?.9:1;};
+const cap=id=>{const c=GS_COEF((DB.clubs[pClub(id)]||{}).league);const o=pOvr(id),of=o>=88?1:o>=84?.85:o>=80?.7:.55;return Math.round((c===2?35:c===1.5?32:28)*window._ageF(id)*of);};
+goalW=function(ids){const w=gw.apply(this,arguments),i=best(ids,p=>POS[p]==='ATT');if(i>=0)w[i]*=GOAL;return w.map((x,j)=>x*brake(ids[j],1,.68*cap(ids[j])/35,.85*cap(ids[j])/35,cap(ids[j])));};
+aidW=function(ids){const w=aw.apply(this,arguments),i=best(ids,p=>/^(CM|CAM|LM|RM)$/.test(p));if(i>=0)w[i]*=PASS;return w.map((x,j)=>x*brake(ids[j],2,.48*cap(ids[j])/35,.6*cap(ids[j])/35,Math.round(25*cap(ids[j])/35)));};
 })();
 </script>
 <script id="awards-by-rating">
