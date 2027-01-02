@@ -16635,15 +16635,18 @@ const finals=md=>{const o=[];
   return o.sort((x,y)=>(y.a===S.club||y.b===S.club)-(x.a===S.club||x.b===S.club)||y.w-x.w);};
 /* few matches left in a round: who plays whom */
 const pairs=(md,head,end)=>{
-  const out=[],card=(w,col,title,stage,ids,name)=>{const q=[];for(let i=0;i+1<ids.length;i+=2)q.push([ids[i],ids[i+1]]);if(!q.length||q.length>4)return;
-    out.push([w,head(col,title,stage,md)+'<div class="wnx-l nrt npr"><ol class="ld">'+q.map(x=>'<li><span class="r">'+esc(name(x[0]))+'</span>'+clubCrest(x[0],'sm')+'<i>vs</i>'+clubCrest(x[1],'sm')+'<span>'+esc(name(x[1]))+'</span></li>').join('')+'</ol></div>'+end]);};
+  const out=[],card=(w,col,title,stage,ids,name,when)=>{const q=[];for(let i=0;i+1<ids.length;i+=2)q.push([ids[i],ids[i+1]]);if(!q.length||q.length>4)return;
+    out.push([w,head(col,title,stage,md)+'<div class="wnx-l nrt npr">'+window._whenLine(when)+'<ol class="ld">'+q.map(x=>'<li><span class="r">'+esc(name(x[0]))+'</span>'+clubCrest(x[0],'sm')+'<i>vs</i>'+clubCrest(x[1],'sm')+'<span>'+esc(name(x[1]))+'</span></li>').join('')+'</ol></div>'+end]);};
   ['euro','uel','uecl','cup','lcup'].forEach((k,n)=>{try{const C=S[k];if(!C||C.winner!=null||C.stage==='lp'||!(C.next||[]).length)return;const r=koRoundName(C);
     /* a final that is very close already has its own card */
+    const d=(C.sched||[])[(C.rounds||[]).length];if(['cup','lcup','euro'].includes(k)&&C.next.includes(S.club)&&d>md&&d-md<=3&&C.total-1-(C.rounds||[]).length<=2)return;
     if(r==='Final'&&finals(md).some(f=>f.a===C.next[0]&&f.b===C.next[1]))return;
-    card(89-n/10,'#1d4ed8',C.name,r,C.next,cname);}catch(e){console.warn('pairs',k,e);}});
+    const i=(C.rounds||[]).length;let m=(C.sched||[])[i];if(C.sched2&&!(m>md))m=C.sched2[i];
+    card(89-n/10,'#1d4ed8',C.name,r,C.next,cname,m>md?window._when(mdDate(m)):'');}catch(e){console.warn('pairs',k,e);}});
   ['WC','EURO','COPA','UNL'].forEach((k,n)=>{try{const E=(S.nt||{})[k];if(!E||E.y!==S.year+1||E.w!=null||!E.nx||!window._natPlan)return;const L=window._natPlan(k,E.y),x=L[E.i];
     if(!x||!x.ko||x.ko==='Third place'||k==='UNL'&&L.some((q,i)=>(E.at||{})[i]===S.year+'|'+md))return;
-    card(88-n/10,'#0f766e',TOUR[k].name+' '+E.y,x.ko,E.nx.flatMap(q=>[q[0],q[1]]),natName);}catch(e){console.warn('pairs',k,e);}});
+    if((x.a-mdDate(md))/864e5<=45)return;
+    card(88-n/10,'#0f766e',TOUR[k].name+' '+E.y,x.ko,E.nx.flatMap(q=>[q[0],q[1]]),natName,window._natSpan(x)+' '+x.a.getUTCFullYear());}catch(e){console.warn('pairs',k,e);}});
   return out;};
 window._favCards=(md,head,end)=>{
   if(md!==S.md||S.phase==='end')return [];
@@ -20057,6 +20060,8 @@ const myNews=(s,t)=>{try{if(!S)return 0;s=String(s||'');const p=s.split(', '),J=
   if([S.euro,S.uel,S.uecl].some(C=>C&&C.winner!==S.club&&p[0]===C.name&&(C.teams||[]).includes(S.club)&&(C.winner==null||C.next&&C.next.includes(S.club))&&(!(C.rounds||[]).length||(C.next||[]).concat(C.byes||[],...(C.rounds||[]).slice(-1).map(r=>r.ties.flatMap(x=>[x[0],x[1]]))).includes(S.club))))return 1;
   const g=/Group ([A-P])$/.exec(s)||/^Best of Group ([A-P])$/.exec(t);if(J&&g){const E=Object.values(S.nt||{}).find(E=>E&&E.g&&s.indexOf(TOUR[E.k].name)===0);if(E&&(E.g[g[1].charCodeAt(0)-65]||[]).includes(J))return 1;}
   const c=s&&Object.values(DB.clubs).find(c=>c.league===S.league&&c.id!==S.club&&cname(c.id)===s);return c?1:0;}catch(e){return 0;}};
+window._when=d=>d?d.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+d.getUTCFullYear():'';
+window._whenLine=t=>t?'<p class="vsd" style="margin:0 0 6px;text-align:center;font:600 14px/1.3 var(--body);color:var(--muted)">'+(/ - /.test(t)?'Matches: ':'Match: ')+esc(t)+'</p>':'';
 window._stg=x=>String(x||'').replace(/Quarter-finals?/gi,'1/4 final').replace(/Semi-finals?/gi,'1/2 final').replace(/Round of (\d+)/gi,(q,n)=>'1/'+n/2+' final');
 const head=(c,t,s,md,eu)=>'<article class="wnx-c'+(myNews(s,t)?' myl':'')+'" style="--c:'+c+'"><header>'+(NIC[t.split(' + ')[0]]?'<i class="wnx-i wnx-g2"><svg viewBox="0 0 24 24" aria-hidden="true">'+NIC[t.split(' + ')[0]]+'</svg></i>':logo(s)||logo(t))+'<span><b>'+esc(window._stg(t))+'</b>'+(s?'<small>'+esc(window._stg(s))+'</small>':'')+'</span>'+(myNews(s,t)?'<i class="mylh" title="My league or group"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.500 11.500H5.500V21h5v-6h3v6h5v-9.500h3z" fill="currentColor"/></svg></i>':'')+'<time>'+(/^Player of the month/.test(t)&&md>0?eom(s,md):day(md))+'</time></header><div class="wnx-b">';
 const end='</div></article>';
@@ -22341,7 +22346,7 @@ function cups(){
     let md=(C.sched||[])[i];if(C.sched2&&!(md>S.md))md=C.sched2[i];
     if(!(md>S.md))return;
     const left=Math.max(0,C.total-1-i);
-    if(left<=2&&md-S.md<=3)out.push({name:C.name,left,md,in:md-S.md,key:C.name+'|'+S.year+'|final'});
+    if(left<=2&&md-S.md<=3)out.push({name:C.name,next:C.next,left,md,in:md-S.md,key:C.name+'|'+S.year+'|final'});
   });
   return out;
 }
@@ -22433,7 +22438,8 @@ function natHome(){
 document.addEventListener('click',e=>{if(!e.target.closest('[data-ns="club"]')||!S||!S.ntj)return;N().club=S.ntj.k+S.ntj.y;saveCareer(false);render();});
 
 /* ---- countdowns, my contract and other clubs' contracts, drawn like every news card ---- */
-const ncard=(c,title,sub,l,mid,r)=>'<article class="wnx-c xn" style="--c:'+c+'"><header><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span></header><div class="wnx-b"><div class="wnx-m"><div>'+l+'</div><strong>'+mid+'</strong><div>'+r+'</div></div></div></article>';
+const vsList=(ids,name,when)=>{const q=[];for(let i=0;i+1<(ids||[]).length;i+=2)q.push([ids[i],ids[i+1]]);return q.length&&q.length<=4?'<div class="wnx-l nrt npr">'+window._whenLine(when)+'<ol class="ld">'+q.map(x=>'<li><span class="r">'+esc(name(x[0]))+'</span>'+clubCrest(x[0],'sm')+'<i>vs</i>'+clubCrest(x[1],'sm')+'<span>'+esc(name(x[1]))+'</span></li>').join('')+'</ol></div>':'';};
+const ncard=(c,title,sub,l,mid,r,more)=>'<article class="wnx-c xn" style="--c:'+c+'"><header><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span></header><div class="wnx-b"><div class="wnx-m"><div>'+l+'</div><strong>'+mid+'</strong><div>'+r+'</div></div></div>'+(more||'')+'</article>';
 const team=id=>clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b>';
 const brand=b=>window.brandTile(b);
 const deal=(c,title,id,b,lv,sum,yrs)=>ncard(c,title,LV[lv][0],team(id),money(sum)+'<small>'+(yrs?yrs+(yrs>1?' seasons':' season'):'')+'</small>',brand(b));
@@ -22444,12 +22450,12 @@ window._extraNews=()=>{
     if(sp&&sp.y===S.year&&S.md<=2)out.push(deal('#15803d','New contract',S.club,sp.o.b,sp.o.lv,sp.o.sum,sp.o.yrs));
     const e=G().spEv;
     if(e&&e.y===S.year&&(S.md||0)-e.md<=2)out.push(deal('#15803d',G().ev&&G().ev.k===e.k?'Sponsor offer':'Sponsor news',S.club,e.b,lvOf(e.b),e.sum,0));
-    cups().forEach(c=>out.push(ncard('#a3123a',c.name,['Final','1/2 final','1/4 final'][c.left]+' is close',emblem(c.name,S.year+1)+'<b>In '+c.in+(c.in>1?' matchdays':' matchday')+'</b>',(d=>'<span class="cdn">'+(d>0?'<em>Final in</em>'.replace('Final',c.left?'Match':'Final')+'<b>'+d+(d===1?' day':' days')+'</b>':'<b>Today</b>')+'</span>')(days(mdDate(c.md))),team(S.club))));
+    cups().forEach(c=>out.push(ncard('#a3123a',c.name,['Final','1/2 final','1/4 final'][c.left]+' is close',emblem(c.name,S.year+1)+'<b>In '+c.in+(c.in>1?' matchdays':' matchday')+'</b>',(d=>'<span class="cdn">'+(d>0?'<em>Final in</em>'.replace('Final',c.left?'Match':'Final')+'<b>'+d+(d===1?' day':' days')+'</b>':'<b>Today</b>')+'</span>')(days(mdDate(c.md))),team(S.club),vsList(c.next,cname,window._when(mdDate(c.md))))));
     if(window._natDue&&window._natPlan)TOURNAMENTS.forEach(t=>{
       const y=window._natDue(t.key);if(!y)return;const E=(S.nt||{})[t.key];if(E&&E.y===y&&E.w!=null)return;
       const q=window._natPlan(t.key,y)[E&&E.y===y?E.i:0];if(!q)return;const d=days(q.a);if(d>45)return;
       const mine=S.ntj&&S.ntj.k===t.key&&S.ntj.y===y;
-      out.push(ncard('#1d4ed8',t.name+' '+y,(()=>{const E=(S.nt||{})[t.key],n=E&&E.y===y&&E.i&&window._natPlan(t.key,y)[E.i];return n?(n.md?'Group stage, matchday '+n.md:window._stg?window._stg(n.ko):n.ko):d?'Coming soon':'On now';})(),emblem(t.name,y),d?'<span class="cdn"><em>Starts in</em><b>'+d+(d===1?' day':' days')+'</b></span>':'<span class="cdn"><b>Live</b></span>',team(mine?S.ntj.team:S.club)));
+      out.push(ncard('#1d4ed8',t.name+' '+y,(()=>{const E=(S.nt||{})[t.key],n=E&&E.y===y&&E.i&&window._natPlan(t.key,y)[E.i];return n?(n.md?'Group stage, matchday '+n.md:window._stg?window._stg(n.ko):n.ko):d?'Coming soon':'On now';})(),emblem(t.name,y),d?'<span class="cdn"><em>Starts in</em><b>'+d+(d===1?' day':' days')+'</b></span>':'<span class="cdn"><b>Live</b></span>',team(mine?S.ntj.team:S.club),E&&E.y===y&&E.nx&&q.ko&&q.ko!=='Third place'?vsList(E.nx.flatMap(z=>[z[0],z[1]]),natName,window._natSpan(q)+' '+q.a.getUTCFullYear()):''));
     });
     if((S.md||0)<=3){
       const r=rngSeed('spo'+S.year+S.slot),pool=Object.values(DB.clubs).filter(c=>c.id!==S.club).sort((a,b)=>(b.str||0)-(a.str||0)||clubStr(b.id)-clubStr(a.id)).slice(0,30),used=[];
