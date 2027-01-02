@@ -8670,10 +8670,10 @@ async function boot(){
   applyTheme();
   if (!HAS_GAS) UI.demoOk = true; // без Apps Script сразу запускаем локальный режим
   UI.screen = 'boot'; UI.bootMsg = 'Loading squads 2026/27…'; render();
-  const cached = await idb('readonly', s => s.get('data'));
+  const cached = HAS_GAS ? await idb('readonly', s => s.get('data')) : null;
   const dataP = api('getData').then(str => {
     const d = JSON.parse(str);
-    if (!d.error && !d.demo) idb('readwrite', s => s.put(str, 'data'));
+    if (HAS_GAS && !d.error) idb('readwrite', s => s.put(str, 'data'));
     return {str:str, d:d};
   });
   dataP.catch(() => {});
@@ -16625,7 +16625,7 @@ uclSchedule=function(edges,teams){
 (function(){
 const lg=x=>1/(1+Math.exp(-x)),pct=p=>Math.round(p*100);
 /* the way to the final: how strong the beaten opponents were and by how many goals they were beaten */
-const path=(R,id)=>{let n=0,opp=0,gd=0;(R||[]).forEach(r=>{if(r.name==='Final')return;(r.ties||[]).forEach(t=>{const i=t[0]===id?0:t[1]===id?1:-1;if(i<0)return;n++;opp+=clubStr(t[1-i]);gd+=Math.max(-3,Math.min(3,(t[2]-t[3])*(i?-1:1)));});});return n?{opp:opp/n,gd:gd/n}:null;};
+const path=(R,id)=>{let n=0,opp=0,gd=0;(R||[]).forEach(r=>{if(r.name==='Final')return;(r.ties||[]).forEach(t=>{const i=t[0]===id?0:t[1]===id?1:-1;if(i<0)return;let v;try{v=clubStr(t[1-i]);}catch(e){return;}n++;opp+=v;gd+=Math.max(-3,Math.min(3,(t[2]-t[3])*(i?-1:1)));});});return n?{opp:opp/n,gd:gd/n}:null;};
 /* strength of the club counts most, the way to the final corrects it */
 const duel=(a,b,R)=>{const x=path(R,a),y=path(R,b);let d=.3*(clubStr(a)-clubStr(b));if(x&&y)d+=.06*(x.opp-y.opp)+.25*(x.gd-y.gd);return Math.max(.08,Math.min(.92,lg(d)));};
 /* finals to come: both teams are known, nobody has played yet */
@@ -16648,7 +16648,7 @@ const pairs=(md,head,end)=>{
 window._favCards=(md,head,end)=>{
   if(md!==S.md||S.phase==='end')return [];
   const star=c=>(ROSTER[c]||[]).filter(i=>P(i)&&!isOut(i)).sort((x,y)=>pOvr(y)-pOvr(x))[0];
-  return pairs(md,head,end).concat(finals(md).slice(0,4).map(f=>{const p=pct(duel(f.a,f.b,f.R)),P2=[p,100-p],w=p>=50?0:1;
+  return pairs(md,head,end).concat(finals(md).slice(0,4).map(f=>{let p=50;try{p=pct(duel(f.a,f.b,f.R));}catch(e){console.warn('favourite',e);}const P2=[p,100-p],w=p>=50?0:1;
     return [f.a===S.club||f.b===S.club?100:f.w,head('#8a6a00','Who is the favourite?',f.n+' final',f.d)+'<div class="wnx-m">'+[f.a,f.b].map((c,i)=>'<div'+(i!==w?' class="lo"':'')+'>'+clubCrest(c,'lg')+'<b>'+esc(cname(c))+'</b></div>').join('<strong>VS</strong>')+'</div><div class="fvb"><b class="'+(w?'':'on')+'">'+P2[0]+'%</b><i><u style="width:'+P2[0]+'%"></u></i><b class="'+(w?'on':'')+'">'+P2[1]+'%</b></div><div class="wnx-k fvk">'+[f.a,f.b].map(c=>{const s=star(c);return s==null?'<span></span>':'<span>'+avatar(s)+'<small>'+esc(P(s).name)+'</small>'+ovrBadge(pOvr(s))+'</span>';}).join('')+'</div>'+end];}));
 };
 /* the rest of the season is played 400 times with the strength of the clubs: who wins, who gets into the top four, who goes down */
