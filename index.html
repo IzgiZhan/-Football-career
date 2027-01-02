@@ -17649,6 +17649,32 @@ liveStart=function(){
 };
 })();
 </script>
+<style id="wide-cards">
+/* one card takes the whole line, several share it equally */
+html body .cdw{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;width:100%}
+html body .cdw>article.newscard{flex:1 1 300px!important;max-width:none!important;width:auto!important;margin:0!important}
+html body .newscards>article.spd{grid-column:1/-1!important}
+html body article.newscard.nb.nb.nb{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;justify-content:center!important;gap:8px 28px!important;width:100%!important;max-width:none!important;margin-inline:0!important;padding:0 0 10px!important;overflow:hidden;zoom:1!important}
+html body article.newscard.nb.nb.nb>header{flex:0 0 100%;box-sizing:border-box;background:var(--c);color:#fff;text-align:left;padding:7px 14px;font:700 19px/1.2 var(--display);text-transform:uppercase}
+html body article.newscard.nb.nb.nb>*:not(header){margin:0!important}
+html body article.newscard.nb.nb.nb .nsr,html body article.newscard.nb.nb.nb .sprow{display:flex!important;flex:0 0 auto;width:auto!important;align-items:center;gap:12px!important;padding:0 12px}
+html body article.newscard.nb.nb.nb .crest,html body article.newscard.nb.nb.nb .nsr img{width:48px!important;height:48px!important}
+html body article.newscard.nb.nb.nb .spn{width:96px!important;height:48px!important}
+html body article.newscard.nb.nb.nb>.spnums,html body article.newscard.nb.nb.nb>.nsn{flex:1 1 260px;display:flex!important;gap:8px;width:auto!important;padding:0 12px}
+html body article.newscard.nb.nb.nb>.spnums>span,html body article.newscard.nb.nb.nb>.nsn>span{flex:1 1 0}
+/* club line and ratings: lower */
+html body .sx.sx-new .sx-top{min-height:0!important}
+html body .sx.sx-new .sx-top>div{padding:5px 12px!important;min-height:0!important}
+html body .sx.sx-new .sx-top .crest{width:34px!important;height:34px!important}
+html body .sx.sx-new .sx-top b{font-size:16px!important;line-height:1.2!important}
+html body .sx.sx-new .sx-top small{font-size:12px!important;line-height:1.2!important}
+html body .card.mgc:has(>.rtrow){padding:6px!important}
+html body .tbrow.rtrow{gap:6px!important;margin:0!important}
+html body .rtrow>.rt{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:3px 6px!important;padding:5px 10px!important;min-height:0!important;height:auto!important}
+html body .rtrow>.rt>.rt-n{grid-column:1;grid-row:1;margin:0!important;font-size:12px!important}
+html body .rtrow>.rt>b{grid-column:2;grid-row:1;margin:0!important;font-size:17px!important;line-height:1.1!important}
+html body .rtrow>.rt>i{grid-column:1/-1;grid-row:2;margin:0!important;height:4px!important}
+</style>
 </body>
 </html>
 <style id="evrow-css">
@@ -22213,7 +22239,7 @@ vHome=function(){
     close();
     const n=S&&S.mg&&S.mg.spNews;
     if(n&&n.y===S.year&&S.md<=2){
-      const c='<article class="newscard spd">'+card(n.o,'New contract signed')+'</article>';
+      const c='<article class="newscard spd nb" style="--c:#15803d">'+card(n.o,'New contract').replace('<h3>','<header>').replace('</h3>','</header>')+'</article>';
       h=h.includes('<div class="newscards">')?h.replace('<div class="newscards">','<div class="newscards">'+c):h+'<section class="newsbox"><h3>Latest news</h3><div class="newscards">'+c+'</div></section>';
     }
   }catch(e){console.error('sponsor',e);}
@@ -22273,7 +22299,7 @@ function cups(){
 function tourCards(){
   let h='';
   cups().forEach(c=>{
-    h+='<article class="newscard card nsc"><h3>'+esc(c.name)+': '+['final','semi-final','quarter-final'][c.left]+' is close</h3><div class="nsr">'+emblem(c.name,S.year+1)+clubCrest(S.club,'xl')+'</div>'+nums([['Days left',days(mdDate(c.md))],['Matchdays left',c.in]])+'</article>';
+    h+='<article class="newscard card nsc nb" style="--c:#a3123a"><header>'+esc(c.name)+': '+['final','semi-final','quarter-final'][c.left]+' is close</header><div class="nsr">'+emblem(c.name,S.year+1)+clubCrest(S.club,'xl')+'</div>'+nums([['Days left',days(mdDate(c.md))],['Matchdays left',c.in]])+'</article>';
   });
   if(window._natDue&&window._natPlan)TOURNAMENTS.forEach(t=>{
     const y=window._natDue(t.key);if(!y||(natOn()&&S.ntj.k!==t.key))return;const E=(S.nt||{})[t.key];
@@ -22281,7 +22307,7 @@ function tourCards(){
     const s=window._natPlan(t.key,y)[E&&E.y===y?E.i:0];if(!s)return;
     const d=days(s.a);if(d>45)return;
     const mine=S.ntj&&S.ntj.k===t.key&&S.ntj.y===y;
-    h+='<article class="newscard card nsc"><h3>'+esc(t.name)+' '+y+(d?' is coming':' is on')+'</h3><div class="nsr">'+emblem(t.name,y)+clubCrest(mine?S.ntj.team:S.club,'xl')+'</div>'+nums([['Days left',d]])+'</article>';
+    h+='<article class="newscard card nsc nb" style="--c:#1d4ed8"><header>'+esc(t.name)+' '+y+(d?' is coming':' is on')+'</header><div class="nsr">'+emblem(t.name,y)+clubCrest(mine?S.ntj.team:S.club,'xl')+'</div>'+nums([['Days left',d]])+'</article>';
   });
   return h;
 }
@@ -22334,7 +22360,7 @@ function sync(){
 }
 function spCard(head,b,list){
   const L=LV[lvOf(b)];
-  return '<article class="newscard card nsc spc"><h3>'+esc(head)+'</h3><div class="nsr">'+clubCrest(S.club,'xl')+'<b>×</b>'+(window.brandTile?window.brandTile(b):esc(b))+'</div><div class="spstar" title="'+L[0]+'">'+'★'.repeat(4-lvOf(b))+'</div>'+nums(list)+'</article>';
+  return '<article class="newscard card nsc spc nb" style="--c:#15803d"><header>'+esc(head)+'</header><div class="nsr">'+clubCrest(S.club,'xl')+'<b>×</b>'+(window.brandTile?window.brandTile(b):esc(b))+'</div><div class="spstar" title="'+L[0]+'">'+'★'.repeat(4-lvOf(b))+'</div>'+nums(list)+'</article>';
 }
 function spNews(){
   const e=G().spEv;if(!e||e.y!==S.year||(S.md||0)-e.md>2)return '';
@@ -22541,7 +22567,7 @@ const home=vHome;vHome=function(){
   const out=home.apply(this,arguments);
   try{const t=document.createElement('template');t.innerHTML=out;
     const l=[...t.content.querySelectorAll('article.nsc')].filter(a=>/Days left/.test(a.textContent)),w=t.content.querySelector('.wnx');
-    if(!l.length||!w)return out;const d=document.createElement('div');d.className='cnt';l.forEach(a=>{const s=a.parentElement;d.appendChild(a);if(s&&s.tagName==='SECTION'&&s!==w&&!s.querySelector('article'))s.remove();});
+    if(!l.length||!w)return out;const d=document.createElement('div');d.className='cdw';l.forEach(a=>{const s=a.parentElement;d.appendChild(a);if(s&&s.tagName==='SECTION'&&s!==w&&!s.querySelector('article'))s.remove();});
     w.querySelector('h3').after(d);return t.innerHTML;
   }catch(e){console.warn('countdown',e);return out;}
 };
