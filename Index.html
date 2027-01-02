@@ -13003,7 +13003,7 @@ mtTick=function(mt,e){
 h2Stages=function(C){
   const me=S.club,played=C.rounds||[],alive=C.winner==null&&((C.next||[]).indexOf(me)>=0||(C.byes||[]).indexOf(me)>=0);
   const byeNow=alive&&(C.next||[]).indexOf(me)<0,total=Math.max(C.total||0,played.length);
-  const short=i=>(C.prelim&&i===0)?'Q':({1:'\uD83C\uDFC6',2:'1/2',3:'1/4',4:'1/8',5:'1/16',6:'1/32'}[total-i]||String(i+1));
+  const short=i=>(C.prelim&&i===0)?'Q':({1:'Final',2:'1/2',3:'1/4',4:'1/8',5:'1/16',6:'1/32'}[total-i]||String(i+1));
   const team=id=>id==null?'<span class="cp-t q">?</span>':'<span class="cp-t" title="'+esc(cname(id))+'">'+clubCrest(id,'lg')+'</span>';
   let out='';
   for(let i=0;i<total;i++){
@@ -13515,7 +13515,7 @@ function otherNews(){
    if(top.length>1&&top[1].g>0){const man=x=>avatar(x.id,'xl')+'<b>'+esc(P(x.id).name)+'</b>'+clubCrest(x.club,'sm')+'<strong>'+x.g+'</strong>',d=top[0].g-top[1].g;
      out+=card('#8a6a00',l.name+': top scorers',man(top[0]),'VS',man(top[1]),'⚽ '+(top[0].g+top[1].g)+' goals|'+(d?'📏 +'+d:'🤝 Level'));}}
   if(S.total&&S.md/S.total>=0.8){const l=at(2),C=worldCup(l.code),rd=C&&C.rounds[C.rounds.length-1],t=rd&&rd.ties[0];
-   if(t){const done=S.phase==='end';const gl=id=>{let f=0,a=0;C.rounds.forEach(r=>r.ties.forEach(x=>{const i=x[0]===id?0:x[1]===id?1:-1;if(i<0||!(x[2]>=0&&x[3]>=0))return;f+=x[2+i];a+=x[3-i];}));return '<small style="display:block;opacity:.75">Scored '+f+' \u00b7 Conceded '+a+'</small>';};
+   if(t){const done=S.phase==='end';const gl=id=>{let f=0,a=0;C.rounds.forEach(r=>r.ties.forEach(x=>{const i=x[0]===id?0:x[1]===id?1:-1;if(i<0||!(x[2]>=0&&x[3]>=0))return;f+=x[2+i];a+=x[3-i];}));return '<small style="display:block">\u26BD '+f+' : '+a+'</small>';};
      out+=card('#7c0f20',l.name+': cup final',club(t[0],done?t[2]:null)+gl(t[0]),'VS',club(t[1],done?t[3]:null)+gl(t[1]),done?'🏆 '+cname(C.winner):'🏆 Cup final');}}
   return out;
 }
@@ -16682,7 +16682,7 @@ window._favCards=(md,head,end)=>{
   if(md!==S.md||S.phase==='end')return [];
   const star=c=>(ROSTER[c]||[]).filter(i=>P(i)&&!isOut(i)).sort((x,y)=>pOvr(y)-pOvr(x))[0];
   return pairs(md,head,end).concat(finals(md).slice(0,4).map(f=>{let p=50;try{p=pct(duel(f.a,f.b,f.R));}catch(e){console.warn('favourite',e);}const P2=[p,100-p],w=p>=50?0:1;
-    return [f.a===S.club||f.b===S.club?100:f.w,head('#8a6a00','Who is the favourite?',f.n+' final',f.d)+'<div class="wnx-m">'+[f.a,f.b].map((c,i)=>'<div'+(i!==w?' class="lo"':'')+'>'+clubCrest(c,'lg')+'<b>'+esc(cname(c))+'</b></div>').join('<strong>VS</strong>')+'</div><div class="fvb"><b class="'+(w?'':'on')+'">'+P2[0]+'%</b><i><u style="width:'+P2[0]+'%"></u></i><b class="'+(w?'on':'')+'">'+P2[1]+'%</b></div><div class="wnx-k fvk">'+[f.a,f.b].map(c=>{const s=star(c);return s==null?'<span></span>':'<span>'+avatar(s)+'<small>'+esc(P(s).name)+'</small>'+ovrBadge(pOvr(s))+'</span>';}).join('')+'</div>'+end];}));
+    return [f.a===S.club||f.b===S.club?100:f.w,head('#8a6a00','Who is the favourite?',f.n+' final',f.d)+'<div class="wnx-m">'+[f.a,f.b].map((c,i)=>'<div'+(i!==w?' class="lo"':'')+'>'+clubCrest(c,'lg')+'<b>'+esc(cname(c))+'</b>'+((g,h)=>{(f.R||[]).forEach(r=>(r.ties||[]).forEach(x=>{const j=x[0]===c?0:x[1]===c?1:-1;if(j<0||!(x[2]>=0&&x[3]>=0))return;g+=x[2+j];h+=x[3-j];}));return '<span title="Scored : conceded" style="display:block;font-weight:700">\u26BD '+g+' : '+h+'</span>';})(0,0)+'</div>').join('<strong>VS</strong>')+'</div><div class="fvb"><b class="'+(w?'':'on')+'">'+P2[0]+'%</b><i><u style="width:'+P2[0]+'%"></u></i><b class="'+(w?'on':'')+'">'+P2[1]+'%</b></div><div class="wnx-k fvk">'+[f.a,f.b].map(c=>{const s=star(c);return s==null?'<span></span>':'<span>'+avatar(s)+'<small>'+esc(P(s).name)+'</small>'+ovrBadge(pOvr(s))+'</span>';}).join('')+'</div>'+end];}));
 };
 /* the rest of the season is played 400 times with the strength of the clubs: who wins, who gets into the top four, who goes down */
 const last5=(all,id)=>all.filter(f=>(f[1]===id||f[2]===id)&&f[3]!=null&&f[3]>=0).sort((a,b)=>a[0]-b[0]).slice(-5).map(f=>{const d=(f[3]-f[4])*(f[1]===id?1:-1);return d>0?3:d<0?0:1;});
