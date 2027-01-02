@@ -2322,7 +2322,8 @@ function clubDisp(full, short){
 }
 function baseClub(n){ const o = noAcc(n).trim(); let t = o.replace(/^Club\s+/i, '').replace(/^(SSC|SSD|SS|AS|AC|ACF|US|RC|RCD|SC|SV|SD|UD|CD|CA|FK|SK|NK|HNK|FC)\s+/i, '').replace(/\b(FC|CF|AFC|SAD|Balompie|Calcio|Futbol|Football|KV|KRC|KAA|KVC|BV)\b\.?/gi, ' ').replace(/\s+de\s+/gi, ' ').replace(/\s{2,}/g, ' ').trim(); return t || o; }
 function shortPlayer(n){ const o = noAcc(n).replace(/(thuram)[-\s]+ulien?(?![a-z])/i, '$1').trim(); if (/^[A-Z]\.\s/.test(o)) return o; const w = o.split(/\s+/); return w.length < 2 ? o : w[0].charAt(0).toUpperCase() + '. ' + w.slice(1).join(' '); }
-const cname = id => (DB.clubs[id] ? (DB.clubs[id].disp || DB.clubs[id].name || DB.clubs[id].short) : (typeof id === 'string' ? natName(id) : '—'));
+const goneClub = id => (typeof S !== 'undefined' && S && S.gone && S.gone[id]) || null;
+const cname = id => (DB.clubs[id] ? (DB.clubs[id].disp || DB.clubs[id].name || DB.clubs[id].short) : (typeof id === 'string' ? natName(id) : goneClub(id) ? goneClub(id).name : '—'));
 const lname = () => (DB.L[S.league] ? DB.L[S.league].name : 'League') + (S.tier === 2 ? ' Division 2' : '');
 function startBudget(cid){ return clamp(Math.round(Math.pow(10, 0.072 * (clubStr(cid) - 60)) * 0.9 * 2) / 2, 2, 90); }
 function logTransfer(pid, from, to, fee, kind){
@@ -2335,9 +2336,9 @@ function logTransfer(pid, from, to, fee, kind){
 const ownDeal = x => !!S && (x.from === S.club || x.to === S.club);
 function ownFee(x){ const v = x.kind === 'swap' ? (x.from === S.club ? x.pay || 0 : 0) : x.from === S.club ? x.fee : -x.fee, t = v ? '<em class="gm ' + (v < 0 ? 'm' : 'p') + '" style="margin:0">' + (v < 0 ? '\u2212' : '+') + money(Math.abs(v)) + '</em>' : ''; return x.kind === 'swap' ? 'swap' + (t ? ' ' + t : '') : t || 'free'; }
 function xferRow(x){
-  const id = x.pid, p = P(id); if (!p || (!DB.clubs[x.to] && !ownDeal(x))) return ''; /* no such club: nothing to show */
-  const to = x.to, from = x.from, coach = coachOf(to);
-  const flow = (from > 0 && DB.clubs[from] ? clubCrest(from, 'sm') : '<span class="tag">' + (from === -2 ? 'free agent' : 'other club') + '</span>') + '<span class="xarr">\u2192</span>' + clubCrest(to, 'sm') + '<b>' + esc(cname(to)) + '</b>' + (coach ? '<span class="xf-co">' + coachFace(to) + esc(coach) + '</span>' : '');
+  const id = x.pid, p = P(id); if (!p || (!DB.clubs[x.to] && !goneClub(x.to) && !ownDeal(x))) return ''; /* no such club: nothing to show */
+  const to = x.to, from = x.from, coach = coachOf(to) || (goneClub(to) || {}).coach || '';
+  const flow = (from > 0 && (DB.clubs[from] || goneClub(from)) ? clubCrest(from, 'sm') : '<span class="tag">' + (from === -2 ? 'free agent' : 'other club') + '</span>') + '<span class="xarr">\u2192</span>' + clubCrest(to, 'sm') + '<b>' + esc(cname(to)) + '</b>' + (coach ? '<span class="xf-co">' + coachFace(to) + esc(coach) + '</span>' : '');
   return '<div class="xf click' + (ownDeal(x) ? ' own' : '') + '" data-a="player" data-id="' + id + '" tabindex="0"><div class="xfav">' + avatar(id) + '</div><div class="xfm"><div><b>' + esc(p.name) + '</b> <span class="pos">' + p.pos + '</span></div><div class="xfr">' + flow + '</div>' +
     '<div class="small muted">' + esc(xDate(x)) + ' <b>#' + esc(shirtNo(id)) + '</b></div></div><div class="xff">' + (ownDeal(x) ? ownFee(x) : x.kind === 'swap' ? 'swap' + (x.fee > 0 ? ' + ' + money(x.fee) : '') : x.fee > 0 ? money(x.fee) : 'free') + '</div></div>';
 }
@@ -2819,7 +2820,8 @@ function realSecond(code){
   return cat.k.filter(e => !e[3]).map(e => ({name:String(e[1]).replace('&#39;', "'"), crest:CREST_BASE + cat.c + '/512x512/' + e[0] + '.' + e[2] + '.png', t:ctok(String(e[1]).replace('&#39;', "'"))})).filter(x => !dup(x.t));
 }
 function initDivisions(){
-  Object.keys(S.synth || {}).forEach(id => { (ROSTER[id] || []).forEach(pid => { delete DB.players[pid]; delete S.regens[pid]; }); delete DB.clubs[id]; delete ROSTER[id]; });
+  Object.keys(S.synth || {}).forEach(id => { const c = S.synth[id]; (S.gone || (S.gone = {}))[id] = {name:c.name, crest:c.crest, coach:coachOf(+id)};
+    (ROSTER[id] || []).forEach(pid => { if (S.regens[pid]) { delete DB.players[pid]; delete S.regens[pid]; } else S.moves[pid] = -2; }); delete DB.clubs[id]; delete ROSTER[id]; });
   S.synth = {}; S.tier = 1; S.top = leagueClubs(S.league).slice(); S.second = [];
   rebuildRosters();
   if (S.league === 'MLS') return;
@@ -3277,7 +3279,7 @@ function crest(url, name, cls){
 }
 function clubCrest(id, cls){
   if (typeof id === 'string') { const n = natByKey(id), nm = n && n.name || id.replace(/^N:/, ''), i = window._iso ? window._iso(nm) : '', u = n && n.crest || (DB.flags || {})[nm] || i; if (u && i && u !== i && !CREST_FB[u]) CREST_FB[u] = i; return crest(u, natName(id), cls); }
-  const c = DB.clubs[id]; return c ? crest(c.crest, c.short, cls) : crest('', '?', cls);
+  const c = DB.clubs[id], g = !c && goneClub(id); return c ? crest(c.crest, c.short, cls) : g ? crest(g.crest, g.name, cls) : crest('', '?', cls);
 }
 function clubCell(id, cls){ return '<span class="clubcell">' + clubCrest(id, cls || 'sm') + esc(cname(id)) + '</span>'; }
 function headSvg(c1, id){
