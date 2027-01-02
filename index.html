@@ -6683,7 +6683,7 @@ const ACT = {
   cupTab(d){ UI.cupTab = d.v; render(); },
   tsub(d){ UI.tsub = d.v; render(); },
   tview(d){ UI.tview = d.v; render(); },
-  tab(d){ const v = d.v || d.t; if (LGV.indexOf(v) >= 0) { UI.tab = 'league'; UI.lgView = v; } else UI.tab = v; UI.selSlot = null; UI.selPid = null; render(); window.scrollTo(0, 0); },
+  tab(d){ window._np = 0; const v = d.v || d.t; if (LGV.indexOf(v) >= 0) { UI.tab = 'league'; UI.lgView = v; } else UI.tab = v; UI.selSlot = null; UI.selPid = null; render(); window.scrollTo(0, 0); },
   play(){ runMatchdays(1, true); },
   finishSeason(){ runMatchdays(1, false); },
   sim(d){ runMatchdays(+d.n, true); },
@@ -8913,7 +8913,9 @@ liveStart=function(){
 };
 /* salary talks: a signing is final only after the wage is agreed */
 function talks(id,from,fee){
-  const want=Math.max(.5,Math.round(pValue(id)*1.2)/10),name=P(id).name;let tries=0;
+  const up=x=>Math.ceil(x*10-1e-6)/10,name=P(id).name;let tries=0,want=Math.max(.5,Math.round(pValue(id)*1.2*(.95+Math.random()*.2))/10);
+  /* the least he will really take is hidden and differs from talk to talk */
+  const least=up(want*(.93+Math.random()*.07));
   const d=document.createElement('div');
   d.className='gdlg';
   d.innerHTML='<div class="gbox"><h3>Salary talks: '+esc(name)+'</h3>'+window.SIT.banner('salary',id)+window.pcard(id)+'<div class="of-i" id="wm">'+window._offWage(want,3)+'</div>'+window._offField('wi',want,.1,'')+'<div class="of-b"><button class="btn primary" data-ic="1" id="wo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.800 4.800L19.500 7.500"/></svg>Offer</button><button class="btn" data-ic="1" id="wc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Walk away</button></div></div>';
@@ -8922,10 +8924,10 @@ function talks(id,from,fee){
     if(S.xfers&&S.xfers.length)S.xfers.shift();{const x=window._dealOff(id,from,S.club,fee);CACHE.v++;saveCareer(false);render();if(x)openModal(window._offModal(x));}};
   d.querySelector('#wc').onclick=()=>cancel('No salary agreement.');
   d.querySelector('#wo').onclick=()=>{const v=parseFloat(d.querySelector('#wi').value);if(!(v>0))return;
-    if(v>=want*.95||(v>=want*.8&&Math.random()<.4)){const g=S.mg||(S.mg={board:60,mor:60,rep:50,seen:[],ev:null,boost:0,n:0,tac:'bal',pk:'',fk:'',ck:'',log:''});
+    if(v>=least-1e-6){const g=S.mg||(S.mg={board:60,mor:60,rep:50,seen:[],ev:null,boost:0,n:0,tac:'bal',pk:'',fk:'',ck:'',log:''});
       (g.wages||(g.wages={}))[id]=v;if(v>want*1.3)g.mor=Math.max(0,g.mor-5);d.remove();saveCareer(false);render();toast(name+' signed: '+money(v)+' a year.');}
-    else if(++tries>=3)cancel('He rejected your salary offers.');
-    else d.querySelector('#wm').innerHTML=window._offWage(want,3-tries,v);};
+    else if((tries+=v<want*.8?2:1)>=3)cancel('He rejected your salary offers.');
+    else{/* a fair offer brings him down a little, a lowball does not */if(v>=want*.85)want=Math.max(least,up((want+Math.max(v,least))/2));d.querySelector('#wm').innerHTML=window._offWage(want,3-tries,v);}};
 }
 const offer=makeOffer;
 makeOffer=function(id,amount){const from=pClub(id),res=offer.apply(this,arguments);if(res&&res.ok){saveCareer(false);talks(id,from,amount);}return res;};
@@ -14372,7 +14374,7 @@ html body .cx-m>.mm em.rt::before,html body .cwm em.rt::before{content:'★'!imp
 .wnx-l.npr ol.ld li,.wnx-l.npr ol.ld li:first-child{grid-template-columns:minmax(0,1fr) 28px 22px 28px minmax(0,1fr);gap:8px}.npr li>.r{text-align:right}.npr li>i{text-align:center;font-size:12.5px}
 .wnx-l.nfv ol.ld li,.wnx-l.nfv ol.ld li:first-child{grid-template-columns:18px 28px minmax(0,1fr) 92px}
 #lvVar#lvVar.vr.ok{border-color:#16a34a}.vr.ok .vr-d{background:#16a34a}.xf-co{display:inline-flex;align-items:center;gap:7px;margin-left:12px;vertical-align:middle;color:var(--muted);font:500 15px/1.2 var(--body)}html body .xf-co .av{width:30px!important;height:30px!important;margin:0!important;flex:none;animation:none!important}
-@media(min-width:761px){html body .ndx-sg{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body .ndx-sg>*{grid-column:span 2}html body .ndx-sg>:first-child:last-child{grid-column:1/-1}html body .ndx-sg>:first-child:nth-last-child(2),html body .ndx-sg>:first-child:nth-last-child(2)~*,html body .ndx-sg>:first-child:nth-last-child(4),html body .ndx-sg>:first-child:nth-last-child(4)~*{grid-column:span 3}html body .ndx-sg>:nth-child(3n+1):nth-last-child(2),html body .ndx-sg>:nth-child(3n+1):nth-last-child(2)~*{grid-column:span 3}}@media(min-width:761px) and (max-width:1240px){html body .ndx-sg>*{grid-column:span 3!important}html body .ndx-sg>:last-child:nth-child(odd){grid-column:1/-1!important}}
+@media(min-width:761px){html body .ndx-sg{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body .ndx-sg>*{grid-column:span 2}html body .ndx-sg>:first-child:last-child{grid-column:1/-1}html body .ndx-sg>:first-child:nth-last-child(2),html body .ndx-sg>:first-child:nth-last-child(2)~*,html body .ndx-sg>:first-child:nth-last-child(4),html body .ndx-sg>:first-child:nth-last-child(4)~*{grid-column:span 6}html body .ndx-sg>:nth-child(3n+1):nth-last-child(2),html body .ndx-sg>:nth-child(3n+1):nth-last-child(2)~*{grid-column:span 3}}@media(min-width:761px) and (max-width:1240px){html body .ndx-sg>*{grid-column:span 3!important}html body .ndx-sg>:last-child:nth-child(odd){grid-column:1/-1!important}}
 /* before the match: bigger buttons below, the formation is a button too */
 html body #live#live#live .sqwrap:has(.mt-intro) #lvCtl .btn{height:46px!important}html body #live#live#live .sqwrap:has(.mt-intro) #lvCtl .btn svg{width:24px!important;height:24px!important}
 @media(min-width:861px){html body #live#live#live .mt-stage:has(.mt-intro){height:calc(100dvh - 70px)!important}html body #live#live#live .sqwrap:has(.mt-intro) .mt-ctl{margin:8px!important;gap:8px!important}
@@ -16310,6 +16312,32 @@ boughtLine=function(id){
 };
 })();
 </script>
+<style id="news-background">
+html body section.newsbox,html body section.wnx{background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,#2563eb 30%,transparent),transparent 60%),radial-gradient(120% 70% at 100% 0%,color-mix(in srgb,#16a34a 28%,transparent),transparent 60%),repeating-linear-gradient(90deg,color-mix(in srgb,#22c55e 7%,transparent) 0 90px,transparent 90px 180px),var(--surface)!important}
+</style>
+<script id="market-warm">
+/* the numbers of the leagues abroad are counted while the market is open, not at the tap on a player */
+(function(){
+let done='',t=0;
+const step=list=>{if(!list.length||!S||UI.tab!=='market'){if(list.length)done='';return;}const code=list.shift();
+  try{const id=leagueClubs(code).flatMap(c=>ROSTER[c]||[])[0];if(id!=null)window._fullTot(id);}catch(e){console.warn('warm',e);}
+  t=setTimeout(()=>step(list),120);};
+const rn=render;render=function(){const r=rn.apply(this,arguments);
+  try{if(S&&UI.screen==='career'&&UI.tab==='market'){const k=[S.slot,S.club,S.year,S.md,S.phase].join('|');if(k!==done){done=k;clearTimeout(t);const list=Object.keys(DB.L).filter(c=>c!==S.league);t=setTimeout(()=>step(list),300);}}}catch(e){console.warn('warm',e);}
+  return r;};
+})();
+</script>
+<style id="news-full-rows">
+/* four cards stand two by two; a short second row is stretched to the whole width */
+@media(min-width:1001px){
+html body .wnx-g.wnx-g{grid-template-columns:repeat(12,minmax(0,1fr))}
+html body .wnx-g.wnx-g>*{grid-column:span 4}
+html body .wnx-g.wnx-g>:first-child:nth-last-child(4),html body .wnx-g.wnx-g>:first-child:nth-last-child(4)~*{grid-column:span 6}
+html body .wnx-g.wnx-g>:first-child:nth-last-child(2),html body .wnx-g.wnx-g>:first-child:nth-last-child(2)~*{grid-column:span 6}
+html body .wnx-g.wnx-g>:nth-child(4):nth-last-child(2),html body .wnx-g.wnx-g>:nth-child(5):last-child{grid-column:span 6}
+html body .wnx-g.wnx-g>:only-child{grid-column:1/-1}
+}
+</style>
 </body>
 </html>
 <style id="evrow-css">
@@ -18846,10 +18874,10 @@ vHome=function(){
   window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length&&!natGroups()?1:0;}catch(e){}
   let out;window._nn=!!S&&S.phase!=='end';try{out=home.apply(this,arguments);}finally{window._nn=false;}if(!S)return out;
   try{
-    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}const ex=S.phase!=='end'&&window._extraNews?window._extraNews():[];window._newsAll=ex.concat(allC.v);return window._newsAll;})(),NP=Math.min(window._np||0,Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
+    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}const ex=S.phase!=='end'&&window._extraNews?window._extraNews():[];window._newsAll=ex.concat(allC.v);return window._newsAll;})(),NP=Math.min((k=>(window._npk!==k&&(window._npk=k,window._np=0),window._np||0))([S.slot,S.club,S.year,S.md,S.phase].join('|')),Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
     t.content.querySelectorAll('.wnews').forEach(e=>e.remove());
     const gb_=natGroups();if(!l.length&&!gb_&&!NP){if(old)old.remove();return t.innerHTML;}
-    const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,Math.ceil(all.length/6)-1);s.innerHTML=(all.length>6?'<div class="npg nph"><div>'+nb(0,'M18 6l-6 6 6 6M11 6l-6 6 6 6',!NP,'First page')+nb(NP-1,'M15 6l-6 6 6 6',!NP,'Newer')+'</div><h3 data-ic="1">Latest news <span>'+(NP+1)+' / '+(PL+1)+'</span></h3><div>'+nb(NP+1,'M9 6l6 6-6 6',NP>=PL,'Older')+nb(PL,'M6 6l6 6-6 6M13 6l6 6-6 6',NP>=PL,'Last page')+'</div></div>':'<h3 data-ic="1">Latest news</h3>')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
+    const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,Math.ceil(all.length/6)-1);s.innerHTML=(all.length>6?'<div class="npg nph"><div>'+nb(PL,'M18 6l-6 6 6 6M11 6l-6 6 6 6',NP>=PL,'Oldest news')+nb(NP+1,'M15 6l-6 6 6 6',NP>=PL,'Older')+'</div><h3 data-ic="1">Latest news <span>'+(PL-NP+1)+' / '+(PL+1)+'</span></h3><div>'+nb(NP-1,'M9 6l6 6-6 6',!NP,'Newer')+nb(0,'M6 6l6 6-6 6M13 6l6 6-6 6',!NP,'Latest news')+'</div></div>':'<h3 data-ic="1">Latest news</h3>')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
     if(old)old.replaceWith(s);else t.content.append(s);
     return t.innerHTML;
   }catch(e){console.error('world news',e);return out;}
@@ -21140,8 +21168,8 @@ window._shirtIn=function(id,h,a,w){
 window._clubShirt=function(id,f,w){return window._shirtIn(id,f.h,f.a,w<0?f.a:f.h);};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(!b||b.disabled)return;window._np=Math.max(0,+b.dataset.np);
   const w=b.closest('.wnx'),g=w&&w.querySelector('.wnx-g'),all=window._newsAll;if(!g||!all){render();return;}
-  const last=Math.max(0,Math.ceil(all.length/6)-1),n=Math.min(window._np,last),bt=w.querySelectorAll('.npg .npb'),to=[0,n-1,n+1,last],off=[!n,!n,n>=last,n>=last];
-  window._np=n;g.innerHTML=all.slice(n*6,n*6+6).join('');w.querySelector('.npg span').textContent=(n+1)+' / '+(last+1);
+  const last=Math.max(0,Math.ceil(all.length/6)-1),n=Math.min(window._np,last),bt=w.querySelectorAll('.npg .npb'),to=[last,n+1,n-1,0],off=[n>=last,n>=last,!n,!n];
+  window._np=n;g.innerHTML=all.slice(n*6,n*6+6).join('');w.querySelector('.npg span').textContent=(last-n+1)+' / '+(last+1);
   bt.forEach((x,i)=>{x.dataset.np=Math.max(0,to[i]);x.disabled=off[i];});
 });
 </script>
