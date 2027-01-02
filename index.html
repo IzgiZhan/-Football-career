@@ -21068,14 +21068,16 @@ const vsList=(ids,name,when)=>{const q=[];for(let i=0;i+1<(ids||[]).length;i+=2)
 const ncard=(c,title,sub,l,mid,r,more)=>'<article class="wnx-c xn" style="--c:'+c+'"><header><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span></header><div class="wnx-b"><div class="wnx-m"><div>'+l+'</div><strong>'+mid+'</strong><div>'+r+'</div></div></div>'+(more||'')+'</article>';
 const team=id=>clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b>';
 const brand=b=>window.brandTile(b);
+document.head.insertAdjacentHTML('beforeend','<style>html body .wnx-c.xn .spn img{width:auto!important;height:auto!important;max-width:90px!important;max-height:56px!important;object-fit:contain!important;margin:auto!important}html body .wnx-c.xn .spn img[alt=Pepsi]{height:52px!important;width:52px!important}html body .wnx-c.xn .spn:has(img){display:flex!important;align-items:center;justify-content:center;overflow:visible!important}</style>');
 const deal=(c,title,id,b,lv,sum,yrs)=>ncard(c,title,LV[lv][0],team(id),money(sum)+'<small>'+(yrs?yrs+(yrs>1?' seasons':' season'):'')+'</small>',brand(b));
 window._extraNews=()=>{
   const out=[];
   try{
+    const mine=[],deals=[];
     const sp=S.mg&&S.mg.spNews;
-    if(sp&&sp.y===S.year&&S.md<=2)out.push(deal('#15803d','New contract',S.club,sp.o.b,sp.o.lv,sp.o.sum,sp.o.yrs));
+    if(sp&&sp.y===S.year&&S.md<=2)mine.push([sp.o.lv,1e9,deal('#15803d','New contract',S.club,sp.o.b,sp.o.lv,sp.o.sum,sp.o.yrs),sp.o.b]);
     const e=G().spEv;
-    if(e&&e.y===S.year&&(S.md||0)-e.md<=2)out.push(deal('#15803d',G().ev&&G().ev.k===e.k?'Sponsor offer':'Sponsor news',S.club,e.b,lvOf(e.b),e.sum,0));
+    if(e&&e.y===S.year&&(S.md||0)-e.md<=2)mine.push([lvOf(e.b),1e9,deal('#15803d',G().ev&&G().ev.k===e.k?'Sponsor offer':'Sponsor news',S.club,e.b,lvOf(e.b),e.sum,0),e.b]);
     const left=d=>d<=0?'Today':d===1?'1 day':d<7?d+' days':d<=10?'1 week':'2 weeks';
     cups().filter(c=>days(mdDate(c.md))<=14).forEach(c=>out.push(ncard('#a3123a',c.name,['Final','1/2 final','1/4 final'][c.left]+' is close',emblem(c.name,S.year+1)+'<b>In '+c.in+(c.in>1?' matchdays':' matchday')+'</b>',(d=>'<span class="cdn">'+(d>0?'<em>Final in</em>'.replace('Final',c.left?'Match':'Final')+'<b>'+left(d)+'</b>':'<b>Today</b>')+'</span>')(days(mdDate(c.md))),team(S.club),vsList(c.next,cname,window._when(mdDate(c.md))))));
     if(window._natDue&&window._natPlan)TOURNAMENTS.forEach(t=>{
@@ -21085,19 +21087,22 @@ window._extraNews=()=>{
       out.push(ncard('#1d4ed8',t.name+' '+y,(()=>{const E=(S.nt||{})[t.key],n=E&&E.y===y&&E.i&&window._natPlan(t.key,y)[E.i];return n?(n.md?'Group stage, matchday '+n.md:window._stg?window._stg(n.ko):n.ko):d?'Coming soon':'On now';})(),emblem(t.name,y),d?'<span class="cdn"><em>Starts in</em><b>'+left(d)+'</b></span>':'<span class="cdn"><b>Live</b></span>',team(mine?S.ntj.team:S.club),E&&E.y===y&&E.nx&&q.ko&&q.ko!=='Third place'?vsList(E.nx.flatMap(z=>[z[0],z[1]]),natName,window._natSpan(q)+' '+q.a.getUTCFullYear()):''));
     });
     if((S.md||0)<=3){
-      const r=rngSeed('spo'+S.year+S.slot),clubs=Object.values(DB.clubs).filter(c=>c.id!==S.club).sort((a,b)=>clubStr(b.id)-clubStr(a.id)),used=[],ago=[3,6,9,13,17,22],start=+mdDate(1),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],deals=[];
+      const r=rngSeed('spo'+S.year+S.slot),clubs=Object.values(DB.clubs).filter(c=>c.id!==S.club).sort((a,b)=>clubStr(b.id)-clubStr(a.id)),used=mine.map(m=>m[3]),ago=[3,6,9,13,17,22],start=+mdDate(1),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       [1,2,3].forEach(lv=>{
         const pool=clubs.filter(c=>{const s=clubStr(c.id);return (s>=81?1:s>=74?2:3)===lv;}).slice(0,30);
         // если на уровне меньше 2 клубов, добираем самыми сильными из следующих
         if(pool.length<2)pool.push(...clubs.filter(c=>{const s=clubStr(c.id);return s<(lv===1?81:lv===2?74:999)&&!pool.includes(c);}).slice(0,2-pool.length));
-        for(let i=0;i<2&&pool.length;i++){
+        // вместе с вашим клубом на каждом уровне ровно 2 карточки
+        for(let i=mine.filter(m=>m[0]===lv).length;i<2&&pool.length;i++){
           const c=pool.splice(Math.floor(r()*pool.length),1)[0];clubs.splice(clubs.indexOf(c),1);const str=clubStr(c.id),free=LV[lv][2].filter(b=>!used.includes(b)),b=free[Math.floor(r()*free.length)],[pay,yrs]={1:[30,4],2:[19,3],3:[10,2]}[lv];
           used.push(b);const n=ago.splice(Math.floor(r()*ago.length),1)[0],d=new Date(start-n*864e5);
-          deals.push([n,deal('#0f766e','Sponsor deal',c.id,b,lv,Math.max(1,Math.round(pay*Math.max(.15,Math.min(1.1,(str-60)/25)))),yrs).replace('</header>','<time>'+d.getUTCDate()+' '+M[d.getUTCMonth()]+'</time></header>')]);
+          deals.push([lv,n,deal('#0f766e','Sponsor deal',c.id,b,lv,Math.max(1,Math.round(pay*Math.max(.15,Math.min(1.1,(str-60)/25)))),yrs).replace('</header>','<time>'+d.getUTCDate()+' '+M[d.getUTCMonth()]+'</time></header>')]);
         }
       });
-      deals.sort((a,b)=>b[0]-a[0]).forEach(x=>out.push(x[1]));
     }
+    // порядок: уровень 1, 2, 3; ваш клуб первым на своём уровне
+    const day0=new Date(+mdDate(1)-11*864e5),stamp='<time>'+day0.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][day0.getUTCMonth()]+'</time></header>';
+    out.unshift(...mine.map(m=>[m[0],11,m[2].replace('</header>',stamp)]).concat(deals).sort((a,b)=>a[0]-b[0]||b[1]-a[1]).map(x=>x[2]));
   }catch(x){console.warn('extra news',x);}
   return out;
 };
