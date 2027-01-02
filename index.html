@@ -2987,13 +2987,14 @@ function askingPrice(id){
     if (S && S.club && clubStr(c) >= clubStr(S.club) - 1) k += 0.05;  /* they do not strengthen a rival */
     if (S && DB.clubs[c] && DB.clubs[c].league === S.league) k += 0.05;
   }
-  if (c > 0 && S && S.club && window._foes(c, S.club)) k += (ROSTER[c] || []).slice().sort((x, y) => pOvr(y) - pOvr(x)).indexOf(id) < 12 ? (window._riv(c, S.club) ? 0.6 : 0.3) : window._riv(c, S.club) ? 0.35 : 0; /* a rival pays much more */
+  /* a competitor asks 20-50% more, the better the player (or the talent) the closer to 50% */
+  if (c > 0 && S && S.club && window._foes(c, S.club)) k *= 1.2 + 0.3 * Math.max(0, Math.min(1, (pOvr(id) - 74) / 12 + (pAge(id) <= 22 && pPot(id) >= 86 ? 0.35 : 0)));
   return Math.min(250, nice(pValue(id) * k));
 }
 /* same answer for the whole season, so asking again does not help */
 function dealRoll(id, salt){ let h = 2166136261; const t = id + '|' + S.year + '|' + S.club + '|' + salt; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
 /* a rival keeps his first eleven and his talents, the others leave seldom */
-function wontSell(id){ const c = pClub(id); if (!(c > 0) || !S || !S.club || !window._foes(c, S.club)) return false; const rk = (ROSTER[c] || []).slice().sort((x, y) => pOvr(y) - pOvr(x)).indexOf(id); if (!window._riv(c, S.club)) return rk < 4; if (rk < 11 || pAge(id) <= 23 && pPot(id) >= 86) return true; return dealRoll(id, 'foe') < 0.35; }
+function wontSell(id){ const c = pClub(id); if (!(c > 0) || !S || !S.club || !window._foes(c, S.club)) return false; const rk = (ROSTER[c] || []).slice().sort((x, y) => pOvr(y) - pOvr(x)).indexOf(id); if (!window._riv(c, S.club)) return rk < 8 || dealRoll(id, 'foe') < 0.5; if (rk < 14 || pAge(id) <= 23 && pPot(id) >= 86) return true; return dealRoll(id, 'foe') < 0.75; }
 function wontJoin(id){
   const mine = clubStr(S.club), c = pClub(id), gap = pOvr(id) - mine, up = c > 0 ? clubStr(c) - mine : 0;
   let pr = 0;
@@ -8642,7 +8643,7 @@ const EV=window._EV=[
 ['fans','Fans protest about ticket prices.',[['Lower prices',{b:-4,p:8,m:3}],['Meet the fans',{p:3}],['Ignore them',{b:3,p:-8}]]],
 ['ref','You lost your temper with a referee.',[['Apologise',{p:4}],['Stay silent',{r:-2}],['Attack him publicly',{m:6,b:-1,p:-8}]]],
 ['agent','The agent of {P} wants a new contract or a transfer.',[['Pay him more (4 M)',{b:-4,m:6}],['Put him up for sale',{sell:1.1,m:-6}],['Refuse',{g:[.5,{r:3},{m:-8,f:-1}]}]]],
-['late','Deadline day: a rich club offers a huge fee for {P}.',[['Take the money',{sell:1.8,m:-9,p:-3}],['Let the player decide',{g:[.5,{m:6},{sell:1.5,m:-5}]}],['He is not for sale',{m:5,r:-4}]]],
+['late','Deadline day: a rich club offers a huge fee for {P}.',[['Take the money',{sell:1.8,m:-9,p:-3}],['Ask for 15% more',{g:[.6,{sell:2.07,up:1.15,m:-9,p:-3},{m:-3}]}],['He is not for sale',{m:5,r:-4}]]],
 ['cap','Two leaders are fighting over the captaincy.',[['Back {P}',{g:[.5,{m:7},{m:-8}]}],['Team vote',{m:3}],['Decide later',{m:-5,r:-3}]]],
 ["sick", "{P} has caught the flu.", [["Let him rest", {"out": 1, "s": 15, "m": 3}], ["Play him anyway", {"s": -12, "g": [0.3, {"f": 1}, {"out": 2, "m": -5}]}]]],
 ["dad", "{P} has just become a father.", [["Give him a few days with the baby", {"out": 1, "s": 15, "m": 8}], ["Ask him to play", {"s": -12, "g": [0.5, {"f": 2, "m": 3}, {"m": -7}]}]]],
@@ -8767,13 +8768,18 @@ function evOpt(o,ev){
     const b=sponSum(x,ev); if(b)return t+' (+'+money(b)+')';}
   if(ev.to!=null){const f=m=>money(m===BID[ev.k]?ev.fee:nice(pValue(ev.pid)*m));
     if(x.sell)t+=' ('+f(x.sell)+')';
-    else if(x.g&&x.g[1].sell)t+=' (up to '+f(x.g[1].sell)+')';
+    else if(x.g&&x.g[1].sell)t+=' (up to '+(x.g[1].up?money(Math.round(ev.fee*x.g[1].up)):f(x.g[1].sell))+')';
     else if(x.g&&x.g[2].sell)t+=' (may sell for '+f(x.g[2].sell)+')';}
   return t;
 }
+/* will the club pay more: 40-80%, by the buyer's strength and the player; fixed once for each offer */
+function payChance(ev){
+  if(ev.pay==null){const a=pAge(ev.pid);ev.pay=Math.max(.4,Math.min(.8,.6+(clubStr(ev.to)-clubStr(S.club))*.02+(pOvr(ev.pid)>=85?.06:0)+(a<=23?.08:a>=30?-.12:0)+(Math.random()-.5)*.16));}
+  return ev.pay;
+}
 function apply(x){
   const g=G(), ev=g.ev, note=[];
-  if(x.g) { const ok=Math.random()<x.g[0]; note.push(ok?'It worked.':'It went wrong.'); const sub=x.g[ok?1:2]; if(!ok&&!sub.sell&&!sub.buy&&(x.g[1].sell&&ev.to!=null||x.g[1].buy&&ev.tid!=null))window._offNew=x.g[1].sell?window._dealOff(ev.pid,S.club,ev.to,ev.fee||nice(pValue(ev.pid)*x.g[1].sell)):window._dealOff(ev.tid,pClub(ev.tid),S.club,nice(pValue(ev.tid)*x.g[1].buy)); apply(sub).forEach(t=>note.push(t)); }
+  if(x.g) { const ok=Math.random()<(x.g[1].up&&ev.to!=null?payChance(ev):x.g[0]); note.push(ok?'It worked.':'It went wrong.'); const sub=x.g[ok?1:2]; if(!ok&&!sub.sell&&!sub.buy&&(x.g[1].sell&&ev.to!=null||x.g[1].buy&&ev.tid!=null))window._offNew=x.g[1].sell?window._dealOff(ev.pid,S.club,ev.to,ev.fee&&x.g[1].up?Math.round(ev.fee*x.g[1].up):ev.fee||nice(pValue(ev.pid)*x.g[1].sell)):window._dealOff(ev.tid,pClub(ev.tid),S.club,nice(pValue(ev.tid)*x.g[1].buy)); apply(sub).forEach(t=>note.push(t)); }
   if(x.b)S.budget=Math.round((S.budget+x.b)*10)/10;
   if(x.fine){const f=fineSum(ev.pid,x.fine);S.budget=Math.round((S.budget+f)*10)/10;note.push(P(ev.pid).name+' was fined '+money(f)+'.');}
   if(x.sign&&ev.tid!=null&&pClub(ev.tid)!==S.club){const id=ev.tid,from=pClub(id);logTransfer(id,from,S.club,-x.b,'buy');movePlayer(id,S.club);note.push(P(id).name+' signed for '+money(-x.b)+'.');}
@@ -8782,7 +8788,7 @@ function apply(x){
   if(x.s){if(window._fitAll)window._fitAll(Math.round(x.s*.6));if(window._teamFit)g.sta=window._teamFit();note.push(x.s>0?'Stamina restored.':'Stamina dropped.');}
   if(x.out)S.out[ev.pid]={n:x.out,why:'unavailable',since:S.md};
   if(x.sell&&windowOpen()){const id=x.low?ros().slice(-1)[0]:ev.pid;
-    if(ros().length>16&&pClub(id)===S.club){const known=!x.low&&ev.to!=null,fee=known&&x.sell===BID[ev.k]?ev.fee:nice(pValue(id)*x.sell),to=known?ev.to:buyerFor(id);S.budget=Math.round((S.budget+fee)*10)/10;logTransfer(id,S.club,to,fee,'sell');movePlayer(id,to);note.push(P(id).name+' sold to '+cname(to)+' for '+money(fee)+'.');}
+    if(ros().length>16&&pClub(id)===S.club){const known=!x.low&&ev.to!=null,fee=known&&x.up?Math.round(ev.fee*x.up):known&&x.sell===BID[ev.k]?ev.fee:nice(pValue(id)*x.sell),to=known?ev.to:buyerFor(id);S.budget=Math.round((S.budget+fee)*10)/10;logTransfer(id,S.club,to,fee,'sell');movePlayer(id,to);note.push(P(id).name+' sold to '+cname(to)+' for '+money(fee)+'.');}
     else note.push('The sale was blocked: squad too small.');}
   if(x.buy&&ev.tid!=null&&windowOpen()){const id=ev.tid,fee=nice(pValue(id)*x.buy);
     if(fee<=S.budget&&pClub(id)!==S.club){const from=pClub(id);S.budget=Math.round((S.budget-fee)*10)/10;logTransfer(id,from,S.club,fee,'buy');movePlayer(id,S.club);note.push(P(id).name+' signed for '+money(fee)+'.');}
@@ -16240,7 +16246,17 @@ seasonAwards=function(){
 const svg=(n,d)=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="'+n+'"><path d="'+d+'"/></svg>';
 const IC={s:svg('Stamina','M13 2L4 14h6l-1 8 9-12h-6z'),mor:svg('Spirit','M12 21C7 21 5 17.5 6 14c1-3 4-4 4-11 5 3 9 7 8.5 12-.4 4-3 6-6.500 6z'),board:svg('Board','M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M3 10l9-7 9 7z'),rep:svg('Reputation','M12 3l2.800 5.700 6.200.900-4.500 4.400 1 6.200-5.500-2.900-5.500 2.900 1-6.200L3 9.600l6.200-.900z'),money:svg('Budget','M12 2v20M17 6H10a3 3 0 000 6h4a3 3 0 010 6H6')};
 let t=0;
-window._fxPop=list=>{list=list.filter(x=>x[1]);if(!list.length)return;let el=document.getElementById('fxpop');if(!el){el=document.createElement('div');el.id='fxpop';document.body.appendChild(el);}
+window._fxPop=list=>{list=list.filter(x=>x[1]);if(!list.length)return;setTimeout(()=>{const rest=list.filter(x=>{if(x[0]!=='s'&&x[0]!=='mor')return true;if(!atBar(x[0],x[1]))wait_[x[0]]={d:x[1],till:0};else delete wait_[x[0]];return false;});if(rest.length)float_(rest);},0);};
+/* no indicator on the screen yet (after the team talk): keep the change and write it there when it shows, for 20 s */
+const wait_={};setInterval(()=>{Object.keys(wait_).forEach(k=>{const w=wait_[k];if(w.till&&Date.now()>w.till){delete wait_[k];return;}if(atBar(k,w.d)&&!w.till)w.till=Date.now()+2e4;});},300);
+/* stamina and spirit changes are written next to their own indicator, not in the air */
+const atBar=(k,d)=>{const n={s:['Stamina','Fitness'],mor:['Spirit','Team spirit']}[k];if(!n)return false;
+  const head=document.querySelector('#sit .mstats em[title="'+n[0]+'"]'),el=head||(!(typeof LIVE!=='undefined'&&LIVE)&&document.querySelector('.rt[title="'+n[1]+'"] b'));if(!el)return false;
+  el.querySelectorAll('u').forEach(u=>u.remove());
+  const mark=k==='s'?'⚡':'🔥';
+  if(head&&k==='s'&&window._teamFit&&el.lastChild&&el.lastChild.nodeType===3)el.lastChild.textContent=Math.round(window._teamFit());
+  el.insertAdjacentHTML('beforeend','<u class="'+(d>0?'up':'dn')+'" style="text-decoration:none;margin-left:5px;font-size:.9em;color:'+(d>0?'#4ade80':'#fb7185')+'">'+mark+' '+(d>0?'+':'\u2212')+Math.abs(d)+'</u>');return true;};
+const float_=list=>{let el=document.getElementById('fxpop');if(!el){el=document.createElement('div');el.id='fxpop';document.body.appendChild(el);}
   el.insertAdjacentHTML('beforeend',list.map(x=>'<span class="'+(x[1]<0?'dn':'')+'">'+IC[x[0]]+' '+(x[1]>0?'+':'\u2212')+(x[0]==='money'?money(Math.abs(x[1])):Math.abs(x[1]))+'</span>').join(''));
   clearTimeout(t);t=setTimeout(()=>el.remove(),2200);};
 /* the other questions of the manager: show what the answer changed */
@@ -18658,8 +18674,9 @@ const eom=(s,md)=>{const q=mdDateRaw(S.year,md,S.total),k=MONTHS_EN.indexOf(Stri
 const boom=x=>{const o=pOvr(x.pid);return x.fee>=90||o>=88||window._riv(x.from,x.to)&&(o>=83||x.fee>=60)||o>=85&&window._foes(x.from,x.to);};
 const ownX=x=>x.from===S.club||x.to===S.club?1:0;
 const swapCard=(x,md)=>{return head('#6d28d9','Swap deal','',x.md)+window._swapBody(x)+end;};
+NIC['Quiet deal']=NIC['Good transfer'];
 const deal=x=>{const o=pOvr(x.pid),a=pAge(x.pid),p=P(x.pid),v=pValue(x.pid);
-  const m=boom(x)?['Boom transfer','#be123c']:!(x.fee>0)?['Free transfer','#475569']:v>=8&&x.fee<=v*.78?['Bargain','#15803d']:x.fee>=60?['Big transfer','#0f766e']:x.fee>=30?['Good transfer','#17734a']:['Transfer','#17734a'];
+  const m=x.fee>=150?['Boom transfer','#be123c']:!(x.fee>0)?['Free transfer','#475569']:x.fee>=75?['Good transfer','#17734a']:v>=8&&x.fee<=v*.78?['Bargain','#15803d']:['Quiet deal','#0f766e'];
   const k=window._riv(x.from,x.to)?'Rival':a<=21&&pPot(x.pid)>=86?'Wonderkid':a>=33&&o>=79?'Last dance':p.club===x.to&&p.club!==x.from?'Homecoming':'';
   return [m[0]+(k?' + '+k:''),m[1]];};
 const myNews=(s,t)=>{try{if(!S)return 0;s=String(s||'');const p=s.split(', '),J=S.ntj&&S.ntj.team;
