@@ -16239,18 +16239,26 @@ document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.close
 (function(){
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const when=(y,md)=>{if(!md)return 'Summer '+y;const d=mdDate(md);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear();};
-const log=logTransfer;logTransfer=function(pid,from,to,fee,kind){log.apply(this,arguments);if(!S)return;const H=S.thist||(S.thist={});(H[pid]=H[pid]||[]).push([when(S.year,S.md),from,to,fee,kind,S.year,seasonTot(pid)]);};
+/* games in another league are not stored match by match: they are written down when the man leaves that club */
+const away=id=>{try{const c=DB.clubs[pClub(id)];if(!S||!c||c.league===S.league||!DB.L[c.league]||!worldMd(worldLeague(c.league)))return null;
+    const f=window._fullTot(id),o=seasonTot(id),had=((S.thist||{})[id]||[]).reduce((n,x)=>n+(x[5]===S.year&&x[7]?x[7][0]:0),0),n=f[0]-o[0]-had;
+    if(n<=0)return null;const k=n/Math.max(1,f[0]-o[0]);return [n,Math.round(Math.max(0,f[1]-o[1])*k),Math.round(Math.max(0,f[2]-o[2])*k),Math.round(n*f[3]/f[0])];}catch(e){console.warn('abroad stats',e);return null;}};
+/* some deals move the man before they are logged, so his numbers are taken before the move */
+const pre={},move=movePlayer;movePlayer=function(id,to){pre[id]={from:pClub(id),a:away(id)};return move.apply(this,arguments);};
+const log=logTransfer;logTransfer=function(pid,from,to,fee,kind){log.apply(this,arguments);if(!S)return;const H=S.thist||(S.thist={}),a=pClub(pid)===from?away(pid):pre[pid]&&pre[pid].from===from?pre[pid].a:null;delete pre[pid];(H[pid]=H[pid]||[]).push([when(S.year,S.md),from,to,fee,kind,S.year,seasonTot(pid),a]);};
 /* this season's numbers split between the clubs he played them for: [club, [GP, goals, assists, rating sum]] */
 const inSeason=x=>{if(x[5]!=null)return x[5]===S.year;const d=String(x[0]).split(' '),y=+d[d.length-1];return d[0]==='Summer'?y===S.year:y===(MON.indexOf(d[1])>=6?S.year:S.year+1);};
 const home=c=>(DB.clubs[c]||{}).league===S.league;
 const parts=id=>{const total=seasonTot(id),out=[];let prev=[0,0,0,0];
-  const add=(c,upto)=>{const d=prev.map((v,i)=>Math.max(0,upto[i]-v));prev=upto;if(!d[0])return;const r=out.find(q=>q[0]===c);if(r)d.forEach((v,i)=>r[1][i]+=v);else out.push([c,d]);};
-  ((S.thist||{})[id]||[]).filter(inSeason).forEach(x=>{if(x[6])add(x[1],x[6]);else if(home(x[1])&&!home(x[2]))add(x[1],total);/* older saves: only your league's games are counted */});
+  const add=(c,upto)=>{const d=prev.map((v,i)=>Math.max(0,upto[i]-v));prev=upto;put(c,d);};
+  const put=(c,d)=>{if(!d[0])return;const r=out.find(q=>q[0]===c);if(r)d.forEach((v,i)=>r[1][i]+=v);else out.push([c,d]);};
+  ((S.thist||{})[id]||[]).filter(inSeason).forEach(x=>{if(x[6])add(x[1],x[6]);else if(home(x[1])&&!home(x[2]))add(x[1],total);/* older saves: only your league's games are counted */if(x[7])put(x[1],x[7].slice());});
   add(pClub(id),total);return out;};
 const row=(c,t)=>[S.year,c,t[0],t[1],t[2],+(t[3]/t[0]/10).toFixed(1)];
 /* the season that ends is written down before its numbers are cleared */
 const dev=developAll;developAll=function(){
   try{const H=S.shist||(S.shist={}),ids={};['L','C','E','F','G'].forEach(k=>Object.keys(S.st[k]||{}).forEach(q=>ids[q]=1));
+    Object.keys(S.thist||{}).forEach(q=>ids[q]=1);
     Object.keys(ids).map(Number).filter(id=>P(id)).forEach(id=>{const l=H[id]||(H[id]=[]);if(l.some(r=>r[0]===S.year))return;parts(id).forEach(q=>l.push(row(q[0],q[1])));});}catch(e){console.warn('history',e);}
   return dev.apply(this,arguments);};
 const club=c=>c>0&&DB.clubs[c]?'<span class="tn">'+clubCrest(c,'sm')+'<b>'+esc(cname(c))+'</b></span>':'<b>Free agent</b>';
