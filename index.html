@@ -6042,7 +6042,7 @@ function vMatches(){
   const rows = list.map(m => {
     const home = m.h === S.club, gf = home ? m.hg : m.ag, ga = home ? m.ag : m.hg;
     const cmp = m.comp === 'League' ? 'lg' : /champions/i.test(m.comp) ? 'ucl' : /europa/i.test(m.comp) ? 'uel' : /conference/i.test(m.comp) ? 'uecl' : 'cup';
-    return '<div class="mblk cmp-' + cmp + (m.md === S.md + 1 && m.hg < 0 ? ' me' : '') + '"><div class="mtop"><span>' + esc(m.comp === 'League' ? lname() : m.comp.replace(', league phase', '')) + '</span><span>' + (m.cn ? esc(m.cn) + ' \u00B7 ' : '') + esc(mdDateText(m.md)) + '</span>' + (m.hg >= 0 ? resBadge(gf, ga, m.w) : '') + '</div><div class="mrow"><span class="mt">' + clubCrest(m.h, 'md') + '<b>' + esc(cname(m.h)) + '</b></span><span class="msc">' + scoreCell(m.hg, m.ag, m.pens) + '</span><span class="mt">' + (m.a == null ? '<span class="crest md noimg"><i>?</i></span><b>Opponent after the draw</b>' : clubCrest(m.a, 'md') + '<b>' + esc(cname(m.a)) + '</b>') + '</span></div>' + window._bestLine(m.h, m.a, m.md, m.hg, m.ag) + '</div>';
+    return '<div class="mblk cmp-' + cmp + (m.md === S.md + 1 && m.hg < 0 ? ' me' : '') + (window._isClasico && window._isClasico(m.h, m.a, m.comp) ? ' clasico' : '') + '"><div class="mtop"><span>' + esc(m.comp === 'League' ? lname() : m.comp.replace(', league phase', '')) + '</span><span>' + (m.cn ? esc(m.cn) + ' \u00B7 ' : '') + esc(mdDateText(m.md)) + '</span>' + (m.hg >= 0 ? resBadge(gf, ga, m.w) : '') + '</div><div class="mrow"><span class="mt">' + clubCrest(m.h, 'md') + '<b>' + esc(cname(m.h)) + '</b></span><span class="msc">' + scoreCell(m.hg, m.ag, m.pens) + '</span><span class="mt">' + (m.a == null ? '<span class="crest md noimg"><i>?</i></span><b>Opponent after the draw</b>' : clubCrest(m.a, 'md') + '<b>' + esc(cname(m.a)) + '</b>') + '</span></div>' + window._bestLine(m.h, m.a, m.md, m.hg, m.ag) + '</div>';
   }).join('');
   return sw + '<div class="mgrid">' + rows + '</div>';
 }
@@ -17557,6 +17557,98 @@ render=function(){
 };
 })();
 </script>
+
+<style id="clean-2027">
+/* every crest and cup emblem stands on white, so dark ones can be seen */
+html body .crest:not(.noimg){background:#fff!important;border-radius:22%!important;box-sizing:border-box!important}
+html body .crest:not(.noimg)>img{box-sizing:border-box!important;padding:8%!important;object-fit:contain!important;filter:none!important}
+html body img[src*="/700x700/"]{background:#fff!important;border-radius:12px!important;box-sizing:border-box!important;padding:4px!important;object-fit:contain!important;filter:none!important}
+/* money boxes: light text on dark in both themes */
+html body .spnums{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important;margin:6px 0!important;width:100%}
+html body .spnums>span,html body .nsc .nsn>span{background:#1b3040!important;border-radius:10px!important;padding:6px 8px!important;min-height:0!important;height:auto!important;display:flex!important;flex-direction:column;align-items:center}
+html body #spdeal svg,#clas svg{width:18px;height:18px;vertical-align:-3px}
+html body .spnums b,html body .nsc .nsn b{color:#fff!important;font-size:17px!important;line-height:1.2}
+html body .spnums small,html body .nsc .nsn small{color:#c5d3df!important;font-size:11px!important}
+.spstar{color:#e0a100;font-size:15px;letter-spacing:2px;text-align:center;line-height:1}
+/* smaller offer window and news cards, no empty space */
+html body #spdeal .spbox{max-width:360px!important;width:calc(100% - 24px);padding:12px!important;gap:6px!important;min-height:0!important;height:auto!important}
+html body #spdeal h3,html body #spdeal p{margin:2px 0!important}
+html body #spdeal .sprow{margin:4px 0!important;min-height:0!important;gap:12px!important}
+html body #spdeal .sprow .crest,html body .nsc.spc .crest{width:56px!important;height:56px!important}
+html body #spdeal .sprow .spn,html body .nsc.spc .spn{width:104px!important;height:56px!important}
+html body .newscard.nsc,html body .newscard.spd{min-height:0!important;height:auto!important;padding:10px 12px!important;gap:6px!important;max-width:360px!important;justify-self:center;align-self:start}
+html body .newscard.nsc::before,html body .newscard.nsc::after{content:none!important}
+html body .newscard.nsc h3,html body .newscard.spd h3{margin:0!important;padding:0!important;border:0!important;font-size:15px!important}
+html body .newscard.nsc .nsr{margin:0!important;min-height:0!important;gap:12px!important;justify-content:center}
+html body .cnt>article{flex:0 1 360px!important;width:auto!important}
+html body article.newscard.nsc:not(.spc){display:grid!important;grid-template-columns:auto auto;justify-content:center!important;align-items:center;column-gap:16px!important;width:min(360px,100%)!important;margin-inline:auto!important}
+html body article.newscard.nsc:not(.spc)>h3{grid-column:1/-1;text-align:center}
+html body article.newscard.nsc:not(.spc) .nsr img,html body article.newscard.nsc:not(.spc) .nsr .crest{width:44px!important;height:44px!important}
+html body article.newscard.nsc .nsn{display:flex!important;gap:6px;margin:0!important}
+/* sponsor button in the top bar */
+html body .spbtn{color:var(--text);width:40px;height:40px;flex:none;border:1px solid var(--stroke);border-radius:12px;background:var(--surface);cursor:pointer;font-size:20px;line-height:1;padding:0;display:grid;place-items:center}
+html body .spbtn.on{border-color:var(--primary);background:var(--surface-2)}
+.npb{touch-action:manipulation}
+/* El Clasico final */
+#clas{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;color:#fff;background:radial-gradient(60% 55% at 0 0,rgba(255,255,255,.28),transparent),radial-gradient(60% 55% at 100% 0,rgba(255,255,255,.28),transparent),linear-gradient(105deg,#0b1a33 0 50%,#4a0a2a 50% 100%)}
+#clas .in{position:relative;text-align:center;display:grid;gap:18px;justify-items:center;padding:16px;z-index:1}
+#clas h2{margin:0;font-size:clamp(34px,8vw,68px);color:#ffd34d;line-height:1.05}
+#clas .two{display:flex;align-items:center;gap:clamp(16px,6vw,64px);font:800 28px/1 sans-serif}
+#clas .two .crest{width:clamp(92px,24vw,170px)!important;height:clamp(92px,24vw,170px)!important;animation:clL .8s ease-out both}
+#clas .two .crest:last-child{animation-name:clR}
+#clas button{border:0;border-radius:14px;background:#ffd34d;color:#1a1a1a;font:800 20px/1 sans-serif;padding:14px 34px;cursor:pointer}
+#clas>i{position:absolute;top:-20px;width:8px;height:14px;animation:clF 3.2s linear infinite}
+@keyframes clL{from{transform:translateX(-60vw)}}@keyframes clR{from{transform:translateX(60vw)}}
+@keyframes clF{to{transform:translateY(110vh) rotate(540deg)}}
+#live.clasico .mt-stage{box-shadow:0 0 0 3px #ffd34d,0 0 38px rgba(255,211,77,.55);border-radius:14px}
+html body .mblk.clasico{border:2px solid #ffd34d!important;box-shadow:0 0 18px rgba(255,211,77,.45)!important}
+html body .mblk.clasico .mtop>span:first-child::before{content:"🔥 "}
+@media (prefers-reduced-motion:reduce){#clas>i{display:none}#clas .crest{animation:none!important}}
+</style>
+<script id="sponsor-button-clasico">
+(function(){
+const draw=render;
+render=function(){
+  const r=draw.apply(this,arguments);
+  try{
+    const bar=UI.screen==='career'&&S&&document.querySelector('.appbar .right');
+    if(bar&&!bar.querySelector('.spbtn')){
+      const b=document.createElement('button');b.type='button';b.className='spbtn'+(UI.tab==='sponsors'?' on':'');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1.4 1.4 0 0 0 3-3"/><path d="m14 14 2.500 2.500a1.400 1.400 0 0 0 3-3l-3.900-3.900a3 3 0 0 0-4.200 0l-.9.9a1.400 1.400 0 0 1-3-3l2.800-2.800a5.800 5.800 0 0 1 7.100-.9l.5.3a2 2 0 0 0 1.400.2L21 4v11h-2M3 3v11l6.500 6.500a1.400 1.400 0 0 0 3-3M3 4h8"/></svg>';b.title='Sponsors';b.setAttribute('aria-label','Sponsors');b.setAttribute('data-ic','1');
+      b.onclick=()=>{UI.tab='sponsors';render();};
+      bar.insertBefore(b,bar.querySelector('.friendbtn'));
+    }
+  }catch(e){console.warn('sponsor button',e);}
+  return r;
+};
+const nameOf=id=>{const c=DB.clubs[id];return c?((c.name||'')+' '+(c.short||'')).toLowerCase():'';};
+const isReal=id=>/real madrid/.test(nameOf(id));
+const isBarca=id=>/bar[cç]a\b|barcelona/.test(nameOf(id))&&!/espan/.test(nameOf(id));
+const isFinal=c=>/(^|[^-\w])final\b/i.test(String(c||''))&&!/(semi|quarter)[- ]?final/i.test(String(c||''));
+const clasico=(h,a,comp)=>isFinal(comp)&&(isReal(h)&&isBarca(a)||isBarca(h)&&isReal(a));
+window._isClasico=clasico;
+function splash(h,a,comp){
+  const old=document.getElementById('clas');if(old)old.remove();
+  const el=document.createElement('div');el.id='clas';
+  const col=['#ffd34d','#fff','#a50044','#004d98'];
+  el.innerHTML=Array.from({length:60},(_,i)=>'<i style="left:'+(i*37%100)+'%;background:'+col[i%4]+';animation-delay:-'+((i%16)*.2)+'s"></i>').join('')+
+    '<div class="in"><h2>El Clásico</h2><div class="two">'+clubCrest(h,'xl')+'<span>VS</span>'+clubCrest(a,'xl')+'</div><div>'+ic('trophy')+' '+esc(comp)+'</div><button type="button" data-ic="1">▶</button></div>';
+  el.querySelector('button').onclick=()=>el.remove();
+  document.body.appendChild(el);
+}
+window._clasSplash=splash;
+const start=liveStart;
+liveStart=function(){
+  const r=start.apply(this,arguments);
+  try{
+    const it=LIVE.items[LIVE.i],m=it&&it.res,lv=document.getElementById('live');
+    const on=!!(m&&m.H&&m.A&&clasico(m.H.key,m.A.key,it.comp));
+    if(lv)lv.classList.toggle('clasico',on);
+    if(on)splash(m.H.key,m.A.key,it.comp);
+  }catch(e){console.warn('clasico',e);}
+  return r;
+};
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
@@ -20079,7 +20171,7 @@ function build(m_){  const md=m_==null?S.md:m_,out=[],used=new Set(),clubs={};
   const wt=new Map(out.map(x=>[x[1],x[0]])),mx=md>0&&S.phase==='end'&&md===S.md?12:6,n_=Math.min(mx,N_.length),rows=Math.floor((cl_.length+n_)/3)*3||cl_.length+n_,nn=Math.max(0,rows-cl_.length);
   return cl_.map(h=>[wt.get(h)||0,h]).concat(N_.slice(0,nn)).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
 }
-let nm_={},nd_={};
+let nm_={},nd_={},allC={};
 function news_(){const x=(S.xfers||[])[0]||{},n=(S.news||[])[0]||{},k=[S.slot,S.club,S.year,S.md,S.phase,CACHE.v,(S.news||[]).length,n.text,(S.xfers||[]).length,x.pid,x.to,S.hat&&S.hat.md,JSON.stringify(customLooks()).length].join('|');if(nm_.k!==k||Date.now()-nm_.t>12e4){const of=d=>{const q=S.slot+'|'+S.club+'|'+S.year+'|'+d;if(d<S.md&&nd_[q])return nd_[q];return nd_[q]=build(d);};let l=of(S.md).slice();for(let d=S.md-1;l.length<3&&d>0&&d>S.md-9;d--)l=l.concat(of(d)).slice(0,6);if(l.length>3&&l.length<6)l=l.slice(0,3);nm_={k,t:Date.now(),l};}return nm_.l.slice();}
 const lastNews=()=>{const fin=[],rest=[];for(let d=S.md;d>0&&d>S.md-9;d--)build(d).forEach(h=>{if(/<b>(Final|Champions)[ <]/.test(h))fin.push(h);else if(d===S.md)rest.push(h);});const isN=h=>h.includes('<small>Nominees</small>'),l=rest.filter(isN).concat(fin,rest.filter(h=>!isN(h))),n=l.length;return l.slice(0,n>=18?18:n>=15?15:n>=12?12:n>=9?9:n>=6?6:n>=3?3:n);};
 const home=vHome;
@@ -20087,7 +20179,7 @@ vHome=function(){
   window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length&&!natGroups()?1:0;}catch(e){}
   let out;window._nn=!!S&&S.phase!=='end';try{out=home.apply(this,arguments);}finally{window._nn=false;}if(!S)return out;
   try{
-    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const a=new Set(S.phase==='end'?lastNews():news_());for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));return [...a];})(),NP=Math.min(window._np||0,Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
+    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}window._newsAll=allC.v;return allC.v;})(),NP=Math.min(window._np||0,Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
     t.content.querySelectorAll('.wnews').forEach(e=>e.remove());
     const gb_=natGroups();if(!l.length&&!gb_&&!NP){if(old)old.remove();return t.innerHTML;}
     const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,Math.ceil(all.length/6)-1);s.innerHTML='<h3 data-ic="1">Latest news</h3>'+(all.length>6?'<div class="npg">'+nb(0,'M18 6l-6 6 6 6M11 6l-6 6 6 6',!NP,'First page')+nb(NP-1,'M15 6l-6 6 6 6',!NP,'Newer')+'<span>'+(NP+1)+' / '+(PL+1)+'</span>'+nb(NP+1,'M9 6l6 6-6 6',NP>=PL,'Older')+nb(PL,'M6 6l6 6-6 6M13 6l6 6-6 6',NP>=PL,'Last page')+'</div>':'')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
@@ -22087,19 +22179,16 @@ function makeOffers(){
 }
 function state(){const g=G_();if(!g.pre||g.pre.y!==S.year)g.pre={y:S.year,i:0,wait:false,offers:makeOffers()};return g.pre;}
 function card(o,head){
-  const L=LV[o.lv];
-  return '<h3>'+head+'</h3><span class="splv" style="background:'+L[1]+'">'+L[0]+'</span>'+
-    '<div class="sprow">'+clubCrest(S.club,'xl')+'<b>×</b>'+window.brandTile(o.b)+'</div>'+
-    '<b>'+esc(cname(S.club))+' · '+esc(o.b)+'</b><div class="spcoach"><i>'+coachFace(S.club)+'</i><span>Coach: '+esc(coachOf(S.club)||'—')+'</span></div>'+
-    '<div class="spnums"><span><small>Per season</small><b>'+money(o.sum)+'</b></span><span><small>Length</small><b>'+o.yrs+' seasons</b></span><span><small>Total</small><b>'+money(o.sum*o.yrs)+'</b></span></div>';
+  return '<h3>'+head+'</h3><div class="sprow">'+clubCrest(S.club,'xl')+'<b>×</b>'+window.brandTile(o.b)+'</div><div class="spstar" title="'+LV[o.lv][0]+'">'+'★'.repeat(4-o.lv)+'</div>'+
+    '<div class="spnums"><span><b>'+money(o.sum)+'</b><small>/ season</small></span><span><b>'+o.yrs+'</b><small>seasons</small></span><span><b>'+money(o.sum*o.yrs)+'</b><small>total</small></span></div>';
 }
 function close(){const e=document.getElementById('spdeal');if(e)e.remove();}
 function show(){
   close();if(!need())return;
   const p=state(),o=p.offers[p.i],w=WEEKS[p.i],last=p.i===2,el=document.createElement('div');el.id='spdeal';
   let h;
-  if(p.wait)h='<h3>⏳ '+w+' weeks left</h3><p>You refused the last offer. The next one arrives '+w+' weeks before the season starts'+(last?' and you must sign it.':'.')+'</p><button data-x="next">Wait for offer '+(p.i+1)+' of 3</button>';
-  else h=card(o,'Offer '+(p.i+1)+' of 3')+'<p>⏳ '+w+' weeks to the start. '+(last?'Last offer: you must sign.':'Decide now. A refused offer does not come back.')+'</p><button data-x="sign">Sign the contract</button>'+(last?'':'<button class="alt" data-x="no">Refuse and wait</button>');
+  if(p.wait)h='<h3>'+ic('clock')+' '+w+' weeks</h3><button data-ic="1" data-x="next">▶ Offer '+(p.i+1)+'/3</button>';
+  else h=card(o,'Offer '+(p.i+1)+'/3')+'<p>'+ic('clock')+' '+w+' weeks'+(last?' · last offer':'')+'</p><button data-ic="1" data-x="sign">✓ Sign</button>'+(last?'':'<button class="alt" data-ic="1" data-x="no">✕ Refuse</button>');
   el.innerHTML='<div class="spbox">'+h+'</div>';
   el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const x=b.dataset.x;
     if(x==='next')p.wait=false;
@@ -22209,8 +22298,8 @@ function must(q){
   if(document.getElementById('nsmust')||(typeof LIVE!=='undefined'&&LIVE))return;
   const el=document.createElement('div');el.id='nsmust';
   const name=q.nat?q.nat.J.name+' '+q.nat.J.y:q.cup.name+' final';
-  const opts=q.nat?[['best','Send the strongest squad'],['def','Defensive 5-3-2'],['keep','Keep my current line-up']]:[['best','Pick the best XI'],['keep','Keep my current XI'],['self','I will choose the XI myself']];
-  el.innerHTML='<div class="card nsc" role="dialog" aria-modal="true"><h3>'+esc(name)+': squad decision</h3><div class="nsr">'+emblem(q.nat?q.nat.J.name:q.cup.name,q.nat?q.nat.J.y:S.year+1)+clubCrest(q.nat?q.nat.J.team:S.club,'xl')+'</div><p>Choose to continue the game.</p>'+opts.map(o=>'<button class="btn primary" data-o="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
+  const opts=q.nat?[['best',ic('star')+' Best XI'],['def',ic('shirt')+' 5-3-2'],['keep','✓ My XI']]:[['best',ic('star')+' Best XI'],['keep','✓ My XI'],['self',ic('users')+' Choose']];
+  el.innerHTML='<div class="card nsc" role="dialog" aria-modal="true"><h3>'+esc(name)+'</h3><div class="nsr">'+emblem(q.nat?q.nat.J.name:q.cup.name,q.nat?q.nat.J.y:S.year+1)+clubCrest(q.nat?q.nat.J.team:S.club,'xl')+'</div>'+opts.map(o=>'<button class="btn primary" data-ic="1" data-o="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
   el.onclick=e=>{
     const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
     try{
@@ -22245,7 +22334,7 @@ function sync(){
 }
 function spCard(head,b,list){
   const L=LV[lvOf(b)];
-  return '<article class="newscard card nsc"><h3>'+esc(head)+'</h3><span class="splv" style="background:'+L[1]+'">'+L[0]+'</span><div class="nsr">'+clubCrest(S.club,'xl')+'<b>×</b>'+(window.brandTile?window.brandTile(b):esc(b))+'</div><b>'+esc(cname(S.club))+' · '+esc(b)+'</b><div class="nsr">'+coachFace(S.club)+'<span>Coach: '+esc(coachOf(S.club)||'—')+'</span></div>'+nums(list)+'</article>';
+  return '<article class="newscard card nsc spc"><h3>'+esc(head)+'</h3><div class="nsr">'+clubCrest(S.club,'xl')+'<b>×</b>'+(window.brandTile?window.brandTile(b):esc(b))+'</div><div class="spstar" title="'+L[0]+'">'+'★'.repeat(4-lvOf(b))+'</div>'+nums(list)+'</article>';
 }
 function spNews(){
   const e=G().spEv;if(!e||e.y!==S.year||(S.md||0)-e.md>2)return '';
@@ -22276,7 +22365,6 @@ vHome=function(){
   try{sync();h=tourCards()+spNews()+h;}catch(e){console.error('news',e);}
   return h;
 };
-if(!TABS.some(t=>t[0]==='sponsors'))TABS.push(['sponsors','Sponsors']);
 const draw=render;
 render=function(){
   let on=false;
@@ -22370,7 +22458,12 @@ window._clubShirt=function(id,f,w){
   const o=pClub;pClub=x=>x===id?(w<0?f.a:f.h):o(x);
   try{return avatar(id);}finally{pClub=o;}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(!b||b.disabled)return;window._np=Math.max(0,+b.dataset.np);render();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(!b||b.disabled)return;window._np=Math.max(0,+b.dataset.np);
+  const w=b.closest('.wnx'),g=w&&w.querySelector('.wnx-g'),all=window._newsAll;if(!g||!all){render();return;}
+  const last=Math.max(0,Math.ceil(all.length/6)-1),n=Math.min(window._np,last),bt=w.querySelectorAll('.npg .npb'),to=[0,n-1,n+1,last],off=[!n,!n,n>=last,n>=last];
+  window._np=n;g.innerHTML=all.slice(n*6,n*6+6).join('');w.querySelector('.npg span').textContent=(n+1)+' / '+(last+1);
+  bt.forEach((x,i)=>{x.dataset.np=Math.max(0,to[i]);x.disabled=off[i];});
+});
 </script>
 <script id="fair-choices">
 /* no answer is free: one that only gives something now also costs something */
