@@ -6127,8 +6127,8 @@ function vMarketResults(){
   const row = x => { const id = x[0], c = pClub(id); return '<tr class="click" data-a="player" data-id="' + id + '" tabindex="0"><td>' + avatar(id) + '</td><td><b>' + esc(P(id).name) + '</b> ' + flag(P(id).nat) + '</td><td class="small">' + (c > 0 ? clubCell(c) : '<span class="tag">' + (c === -2 ? 'free agent' : 'other club') + '</span>') + '</td><td class="pos">' + P(id).pos + '</td><td class="r num">' + pAge(id) + '</td><td class="r">' + ovrBadge(pOvr(id)) + '</td><td class="r num muted">' + pPot(id) + '</td><td class="r num slc">' + window._saleIc(id) + '<b>' + (x[1] ? money(x[1]) : 'free') + '</b></td><td class="lkc">' + (window._heart ? window._heart(id) : '') + '</td></tr>'; };
   /* the first screen at once, the rest while he scrolls */
   window._mktRest = {l:out.slice(14), row};
-  const bar='<div class="scbar">'+[['pos','Position'],['age','Age'],['ovr','Rating'],['pot','Potential'],['price','Price']].map(c=>'<button type="button" class="sc'+(m.col===c[0]?' on':'')+'" data-sc="'+c[0]+'">'+c[1]+' <i>'+(m.col===c[0]?(m.dir>0?'\u25B2':'\u25BC'):'\u2195')+'</i></button>').join('')+'</div>';
-  return bar+'<div class="card tscroll"><table class="tbl"><thead><tr><th></th><th>Player</th><th>Club</th><th>Pos</th><th class="r">Age</th><th class="r">OVR</th><th class="r">POT</th><th class="r">Price</th>'+'<th></th></tr></thead><tbody id="mktRows">' + out.slice(0, 14).map(row).join('') + '</tbody></table></div>';
+  const th=(c,t,r)=>'<th'+(r?' class="r"':'')+' data-sc="'+c+'" tabindex="0" style="cursor:pointer'+(m.col===c?';color:#ff6a1a':'')+'">'+t+(m.col===c?(m.dir>0?' \u25B2':' \u25BC'):'')+'</th>';
+  return '<div class="card tscroll"><table class="tbl"><thead><tr><th></th><th>Player</th><th>Club</th>'+th('pos','Pos')+th('age','Age',1)+th('ovr','OVR',1)+th('pot','POT',1)+th('price','Price',1)+'<th></th></tr></thead><tbody id="mktRows">' + out.slice(0, 14).map(row).join('') + '</tbody></table></div>';
 }
 
 function vUclTable(C){
@@ -13515,7 +13515,8 @@ function otherNews(){
    if(top.length>1&&top[1].g>0){const man=x=>avatar(x.id,'xl')+'<b>'+esc(P(x.id).name)+'</b>'+clubCrest(x.club,'sm')+'<strong>'+x.g+'</strong>',d=top[0].g-top[1].g;
      out+=card('#8a6a00',l.name+': top scorers',man(top[0]),'VS',man(top[1]),'⚽ '+(top[0].g+top[1].g)+' goals|'+(d?'📏 +'+d:'🤝 Level'));}}
   if(S.total&&S.md/S.total>=0.8){const l=at(2),C=worldCup(l.code),rd=C&&C.rounds[C.rounds.length-1],t=rd&&rd.ties[0];
-   if(t){const done=S.phase==='end';out+=card('#7c0f20',l.name+': cup final',club(t[0],done?t[2]:null),'VS',club(t[1],done?t[3]:null),done?'🏆 '+cname(C.winner):'🏆 Cup final');}}
+   if(t){const done=S.phase==='end';const gl=id=>{let f=0,a=0;C.rounds.forEach(r=>r.ties.forEach(x=>{const i=x[0]===id?0:x[1]===id?1:-1;if(i<0||!(x[2]>=0&&x[3]>=0))return;f+=x[2+i];a+=x[3-i];}));return '<small style="display:block;opacity:.75">Scored '+f+' \u00b7 Conceded '+a+'</small>';};
+     out+=card('#7c0f20',l.name+': cup final',club(t[0],done?t[2]:null)+gl(t[0]),'VS',club(t[1],done?t[3]:null)+gl(t[1]),done?'🏆 '+cname(C.winner):'🏆 Cup final');}}
   return out;
 }
 function otherComeback(){
@@ -16713,7 +16714,7 @@ window._nomCards=(md,head,end)=>{
   if(md!==S.md||!(md>0))return [];const fin=S.phase==='end',left=S.total-md;if(!fin&&left>4)return [];
   let N;try{N=window._noms();}catch(e){console.warn('nominees',e);return [];}
   const all=[["Ballon d'Or",98.6,1],['Golden Boot',98.4,2],['Golden Glove',98.2,3],['Golden Boy',98,4]];
-  return all.filter(q=>fin?q[2]<4:q[2]===left).map(([k,w])=>{let l=(N[k]||[]).slice(0,6);const win=fin&&((S.season&&S.season.awards)||[]).find(a=>a[0]===k);
+  return all.filter(q=>fin?q[2]<4:q[2]===left).map(([k,w])=>{let l=(N[k]||[]).slice();if(k!=='Golden Boot')l.sort((a,b)=>b.r-a.r);l=l.slice(0,6);const win=fin&&((S.season&&S.season.awards)||[]).find(a=>a[0]===k);
     if(win&&P(win[1])){const x=l.find(q=>q.id===win[1])||(N.all[win[1]]||null);l=l.filter(q=>q.id!==win[1]);if(x)l.unshift(x);}
     l=l.slice(0,3);if(l.length<3)return null;const col=k==='Golden Glove'?['c','s']:k==='Golden Boot'?['g']:['g','a','r'],mx=col.map(c=>Math.max(...l.map(q=>q[c])));
     return [w,head('#8a6a00',k,fin?'Nominees':'Who will win?',md)+'<div class="wnx-l nrt nom'+(k==='Golden Boot'?' gb':k==='Golden Glove'?' gl':'')+'"><ol class="ld"><li class="hd"><span></span><span></span>'+col.map(c=>'<b>'+IC[c]+'</b>').join('')+'</li>'+l.map((q,i)=>'<li'+(win&&!i?' class="win"':'')+'>'+avatar(q.id)+'<span><b>'+esc(P(q.id).name)+(win&&!i?' <svg class="nwc" style="display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-left:3px" viewBox="0 0 24 24" aria-label="Winner"><path d="M7 3h10v2h4v3a4.500 4.500 0 0 1-4.600 4.500A5.500 5.500 0 0 1 13 15v3h3.500v3h-9v-3H11v-3a5.500 5.500 0 0 1-3.400-2.500A4.500 4.500 0 0 1 3 8V5h4zM5 7v1a2.500 2.500 0 0 0 2 2.400V7zm14 0h-2v3.400A2.500 2.500 0 0 0 19 8z" fill="#ffd34d"/></svg>':'')+'</b><small>'+(pClub(q.id)>0?clubCrest(pClub(q.id),'sm')+esc(cname(pClub(q.id))):'')+(k==='Golden Boot'||k==='Golden Glove'?' · '+pAge(q.id)+' y · '+esc((DB.L[(DB.clubs[pClub(q.id)]||{}).league]||{}).name||''):'')+'</small></span>'+col.map((c,j)=>'<b class="'+(q[c]===mx[j]?'up':'')+'">'+(c==='r'?q[c].toFixed(1):q[c])+'</b>').join('')+'</li>').join('')+'</ol></div>'+end];}).filter(Boolean);
@@ -17819,6 +17820,16 @@ const go=h=>{const m=UI.mkt,c=h.dataset.sc;if(m.col===c)m.dir=-m.dir;else{m.col=
 document.addEventListener('click',e=>{const h=e.target.closest('[data-sc]');if(h)go(h);});
 document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('[data-sc]');if(h&&h.tagName!=='BUTTON'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(h);}});
 })();
+</script>
+<script id="awards-top-rating">
+(function(){const base=seasonAwards;seasonAwards=function(){
+  const old=(S.gboys||[]).slice(),out=base.apply(this,arguments);
+  try{const N=window._noms();["Ballon d'Or",'Golden Glove','Golden Boy'].forEach(k=>{
+    const q=(N[k]||[]).slice().sort((a,b)=>b.r-a.r).find(x=>k!=='Golden Boy'||!old.includes(x.id)),w=out.find(a=>a[0]===k);if(!q||!w)return;
+    w[1]=q.id;w[2]=k==='Golden Glove'?q.c+' clean sheets':k==='Golden Boy'?'age '+pAge(q.id):q.g+'G + '+q.a+'A';
+    if(k==="Ballon d'Or")w[3]=(clubPlaces()[pClub(q.id)])||[];
+    if(k==='Golden Boy')S.gboys=old.concat(q.id);});}catch(e){console.warn('awards top rating',e);}
+  return out;};})();
 </script>
 </body>
 </html>
