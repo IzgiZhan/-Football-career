@@ -1783,7 +1783,9 @@ let _frz = null;
 function frozen(f){ return function(){ if (_frz) return f.apply(this, arguments); _frz = {}; try { return f.apply(this, arguments); } finally { _frz = null; } }; }
 function clubStr(cid){ if (_frz) { if (_frz[cid] == null) _frz[cid] = power(aiXI(cid), formGroups(aiForm(cid))).ovr; return _frz[cid]; } cacheCheck(); if (_str[cid] == null) _str[cid] = power(aiXI(cid), formGroups(aiForm(cid))).ovr; return _str[cid]; }
 function userXI(){
-  const groups = formGroups(S.form), roster = ROSTER[S.club] || [];
+  const groups = formGroups(S.form);
+  if ((ROSTER[S.club] || []).some(id => !P(id))) ROSTER[S.club] = ROSTER[S.club].filter(id => P(id));
+  const roster = ROSTER[S.club] || [];
   if (!S.lineup) return bestXI(roster, S.form, true);
   let xi = S.lineup.slice(0, 11); while (xi.length < 11) xi.push(null);
   xi = xi.map(id => (id != null && roster.includes(id) && !isOut(id)) ? id : null);
@@ -4433,6 +4435,12 @@ function miniTable(hl){
   return '<div class="card tscroll"><h3 class="row">' + ic('trophy') + 'Standings</h3><table class="tbl compact"><thead><tr><th>#</th><th>Club</th><th class="r">P</th><th class="r">GD</th><th class="r">Pts</th></tr></thead><tbody>' +
     tbl.map((x, i) => '<tr class="' + (x.id === S.club ? 'me' : (hl || []).indexOf(x.id) >= 0 ? 'inmatch' : '') + '"><td class="num" style="box-shadow:inset 3px 0 0 ' + (_zc(i, n)) + '">' + (i + 1) + '</td><td>' + clubCell(x.id, 'sm') + '</td><td class="r num">' + x.p + '</td><td class="r num">' + (x.gf - x.ga > 0 ? '+' : '') + (x.gf - x.ga) + '</td><td class="r num"><b>' + x.pts + '</b></td></tr>').join('') + '</tbody></table>' + _zl(n) + '</div>';
 }
+/* under the second leg: the total score, who goes through and whether the tie was turned round */
+function tieLine(m){
+  const t = m.tie; if (!t) return '';
+  const through = t.w === S.club;
+  return '<div class="small" style="text-align:center;margin-top:6px;font-weight:700">Aggregate ' + t.agg + (m.pens ? ', penalties ' + m.pens : '') + ' \u00B7 <span style="color:' + (through ? '#22c55e' : '#ff5a6e') + '">' + (through ? 'Through' : 'Out') + '</span>' + (t.back ? ' \u00B7 \uD83D\uDD04 Comeback by ' + esc(cname(t.w)) : '') + '</div>';
+}
 function vMatches(){
   const sw = '<div style="max-width:320px;margin-bottom:14px">' + seg([['mine', 'My matches'], ['md', 'All matches']], UI.calView, 'calView') + '</div>';
   if (UI.calView === 'md') {
@@ -4445,7 +4453,16 @@ function vMatches(){
   [S.euro, S.uel, S.uecl].forEach(E => { if (E && E.type === 'ucl') E.lpfx.forEach(f => { if (f[1] === S.club || f[2] === S.club) list.push({md:E.lpSched[f[0] - 1], cn:'MD ' + f[0] + '/' + E.lpN, comp:E.name + ', league phase', h:f[1], a:f[2], hg:f[3], ag:f[4]}); }); });
   [S.cup, S.lcup, S.scup, S.usc, S.euro, S.uel, S.uecl].forEach(C => {
     if (!C) return;
-    C.rounds.forEach((r, ri) => r.ties.forEach(t => { if (t[0] === S.club || t[1] === S.club) list.push({md:C.sched[ri], comp:C.name + ', ' + koFr(r.name), h:t[0], a:t[1], hg:t[2], ag:t[3], pens:t[4], w:t[5]}); }));
+    C.rounds.forEach((r, ri) => r.ties.forEach((t, ti) => {
+      if (t[0] !== S.club && t[1] !== S.club) return;
+      const l = r.l1 && C.sched2 && r.l1[ti];
+      if (!l) { list.push({md:C.sched[ri], comp:C.name + ', ' + koFr(r.name), h:t[0], a:t[1], hg:t[2], ag:t[3], pens:t[4], w:t[5]}); return; }
+      const pn = t[4] ? String(t[4]).split('-').reverse().join('-') : '', lead = l[0] > l[1] ? t[0] : l[1] > l[0] ? t[1] : null;
+      list.push({md:C.sched[ri], comp:C.name + ', ' + koFr(r.name) + ', 1st leg', h:t[0], a:t[1], hg:l[0], ag:l[1]});
+      list.push({md:C.sched2[ri], comp:C.name + ', ' + koFr(r.name) + ', 2nd leg', h:t[1], a:t[0], hg:t[3] - l[1], ag:t[2] - l[0], pens:pn, tie:{agg:t[3] + '-' + t[2], w:t[5], back:lead != null && lead !== t[5]}});
+    }));
+    /* the first leg of the tie that is being played now */
+    if (C.l1 && C.sched2 && C.winner == null) { const i = (C.next || []).indexOf(S.club) & ~1, l = i >= 0 && C.l1[i / 2]; if (l) list.push({md:C.sched[C.rounds.length], comp:C.name + ', ' + koFr(koRoundName(C)) + ', 1st leg', h:C.next[i], a:C.next[i + 1], hg:l[0], ag:l[1]}); }
     const o = (C.type === 'ucl' && C.stage === 'lp') ? null : koOpponent(C); if (o != null) { const i = C.next.indexOf(S.club) & ~1; const two = C.type === 'ucl' && C.sched2 && koRoundName(C) !== 'Final', l2 = two && C.l1; list.push({md:l2 ? C.sched2[C.rounds.length] : C.sched[C.rounds.length], comp:C.name + ', ' + koFr(koRoundName(C)) + (two ? (l2 ? ', 2nd leg' : ', 1st leg') : ''), h:l2 ? C.next[i + 1] : C.next[i], a:l2 ? C.next[i] : C.next[i + 1], hg:-1, ag:-1}); }
   });
   cupDates(list);
@@ -4454,7 +4471,7 @@ function vMatches(){
   const rows = list.map(m => {
     const home = m.h === S.club, gf = home ? m.hg : m.ag, ga = home ? m.ag : m.hg;
     const cmp = m.comp === 'League' ? 'lg' : /champions/i.test(m.comp) ? 'ucl' : /europa/i.test(m.comp) ? 'uel' : /conference/i.test(m.comp) ? 'uecl' : 'cup';
-    return '<div class="mblk cmp-' + cmp + (m.md === S.md + 1 && m.hg < 0 ? ' me' : '') + (window._isClasico && window._isClasico(m.h, m.a, m.comp) ? ' clasico' : '') + '"><div class="mtop"><span>' + esc(m.comp === 'League' ? lname() : m.comp.replace(', league phase', '')) + '</span><span>' + (m.cn ? esc(m.cn) + ' \u00B7 ' : '') + esc(mdDateText(m.md)) + '</span>' + (m.hg >= 0 ? resBadge(gf, ga, m.w) : '') + '</div><div class="mrow"><span class="mt">' + clubCrest(m.h, 'md') + '<b>' + esc(cname(m.h)) + '</b></span><span class="msc">' + scoreCell(m.hg, m.ag, m.pens) + '</span><span class="mt">' + (m.a == null ? '<span class="crest md noimg"><i>?</i></span><b>Opponent after the draw</b>' : clubCrest(m.a, 'md') + '<b>' + esc(cname(m.a)) + '</b>') + '</span></div>' + window._bestLine(m.h, m.a, m.md, m.hg, m.ag) + '</div>';
+    return '<div class="mblk cmp-' + cmp + (m.md === S.md + 1 && m.hg < 0 ? ' me' : '') + (window._isClasico && window._isClasico(m.h, m.a, m.comp) ? ' clasico' : '') + '"><div class="mtop"><span>' + esc(m.comp === 'League' ? lname() : m.comp.replace(', league phase', '')) + '</span><span>' + (m.cn ? esc(m.cn) + ' \u00B7 ' : '') + esc(mdDateText(m.md)) + '</span>' + (m.hg >= 0 ? resBadge(gf, ga, m.w) : '') + '</div><div class="mrow"><span class="mt">' + clubCrest(m.h, 'md') + '<b>' + esc(cname(m.h)) + '</b></span><span class="msc">' + scoreCell(m.hg, m.ag, m.pens) + '</span><span class="mt">' + (m.a == null ? '<span class="crest md noimg"><i>?</i></span><b>Opponent after the draw</b>' : clubCrest(m.a, 'md') + '<b>' + esc(cname(m.a)) + '</b>') + '</span></div>' + tieLine(m) + window._bestLine(m.h, m.a, m.md, m.hg, m.ag) + '</div>';
   }).join('');
   return sw + '<div class="mgrid">' + rows + '</div>';
 }
@@ -17429,7 +17446,7 @@ function fill(){
   CACHE.v++;rebuildRosters();
 }
 /* a career keeps the men it has already met, even if a squad on Wikipedia changes later */
-const mine=id=>id>=DATA&&id<GEN+1e7;
+const mine=id=>(id>=DATA&&id<GEN+1e7)||(id>=655000000&&id<656000000);
 const reb=rebuildRosters;
 rebuildRosters=function(){
   if(typeof S!=='undefined'&&S&&S.moves){
