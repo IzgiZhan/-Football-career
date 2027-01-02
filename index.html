@@ -17844,11 +17844,19 @@ document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.close
 (function(){
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const when=(y,md)=>{if(!md)return 'Summer '+y;const d=mdDate(md);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear();};
-const log=logTransfer;logTransfer=function(pid,from,to,fee,kind){log.apply(this,arguments);if(!S)return;const H=S.thist||(S.thist={});(H[pid]=H[pid]||[]).push([when(S.year,S.md),from,to,fee,kind]);};
+const log=logTransfer;logTransfer=function(pid,from,to,fee,kind){log.apply(this,arguments);if(!S)return;const H=S.thist||(S.thist={});(H[pid]=H[pid]||[]).push([when(S.year,S.md),from,to,fee,kind,S.year,seasonTot(pid)]);};
+/* this season's numbers split between the clubs he played them for: [club, [GP, goals, assists, rating sum]] */
+const inSeason=x=>{if(x[5]!=null)return x[5]===S.year;const d=String(x[0]).split(' '),y=+d[d.length-1];return d[0]==='Summer'?y===S.year:y===(MON.indexOf(d[1])>=6?S.year:S.year+1);};
+const home=c=>(DB.clubs[c]||{}).league===S.league;
+const parts=id=>{const total=seasonTot(id),out=[];let prev=[0,0,0,0];
+  const add=(c,upto)=>{const d=prev.map((v,i)=>Math.max(0,upto[i]-v));prev=upto;if(!d[0])return;const r=out.find(q=>q[0]===c);if(r)d.forEach((v,i)=>r[1][i]+=v);else out.push([c,d]);};
+  ((S.thist||{})[id]||[]).filter(inSeason).forEach(x=>{if(x[6])add(x[1],x[6]);else if(home(x[1])&&!home(x[2]))add(x[1],total);/* older saves: only your league's games are counted */});
+  add(pClub(id),total);return out;};
+const row=(c,t)=>[S.year,c,t[0],t[1],t[2],+(t[3]/t[0]/10).toFixed(1)];
 /* the season that ends is written down before its numbers are cleared */
 const dev=developAll;developAll=function(){
   try{const H=S.shist||(S.shist={}),ids={};['L','C','E','F','G'].forEach(k=>Object.keys(S.st[k]||{}).forEach(q=>ids[q]=1));
-    Object.keys(ids).map(Number).filter(id=>P(id)).forEach(id=>{const t=seasonTot(id),l=H[id]||(H[id]=[]);if(!t[0]||l.some(r=>r[0]===S.year))return;l.push([S.year,pClub(id),t[0],t[1],t[2],+(t[3]/t[0]/10).toFixed(1)]);});}catch(e){console.warn('history',e);}
+    Object.keys(ids).map(Number).filter(id=>P(id)).forEach(id=>{const l=H[id]||(H[id]=[]);if(l.some(r=>r[0]===S.year))return;parts(id).forEach(q=>l.push(row(q[0],q[1])));});}catch(e){console.warn('history',e);}
   return dev.apply(this,arguments);};
 const club=c=>c>0&&DB.clubs[c]?'<span class="tn">'+clubCrest(c,'sm')+'<b>'+esc(cname(c))+'</b></span>':'<b>Free agent</b>';
 const league=c=>((DB.L[(DB.clubs[c]||{}).league])||{}).name||'';
@@ -17858,8 +17866,8 @@ boughtLine=function(id){
   let tr=((S.thist||{})[id]||[]).slice();
   if(!tr.length){const old=(S.xfers||[]).filter(x=>x.pid===id).reverse().map(x=>[when(x.y,x.md),x.from,x.to,x.fee,x.kind]),b=(S.bought||{})[id];tr=old.length?old:b?[[String(b.y||''),b.from,b.to,b.fee,b.kind]]:[];}
   const a=tr.reverse().map(x=>'<tr><td class="num">'+esc(x[0])+'</td><td>'+club(x[1])+'</td><td>'+club(x[2])+'</td><td class="r num">'+(x[3]>0?money(x[3]):x[4]==='swap'?'swap':'free')+'</td></tr>').join('');
-  const now=seasonTot(id),ss=((S.shist||{})[id]||[]).filter(r=>r[0]!==S.year);
-  if(now[0])ss.push([S.year,pClub(id),now[0],now[1],now[2],+(now[3]/now[0]/10).toFixed(1)]);
+  const ss=((S.shist||{})[id]||[]).filter(r=>r[0]!==S.year);
+  parts(id).forEach(q=>ss.push(row(q[0],q[1])));
   const b=ss.reverse().map(r=>'<tr><td class="num">'+r[0]+'/'+String(r[0]+1).slice(2)+'</td><td>'+club(r[1])+'</td><td class="small">'+esc(league(r[1]))+'</td><td class="r num">'+r[2]+'</td><td class="r num">'+r[3]+'</td><td class="r num">'+r[4]+'</td><td class="r num">'+r[5].toFixed(1)+'</td></tr>').join('');
   return (a?box('Transfers','<th>Date</th><th>From</th><th>To</th><th class="r">Fee</th>',a):'')+(b?box('Seasons','<th></th><th>Club</th><th>League</th><th class="r">GP</th><th class="r">\u26BD</th><th class="r">A</th><th class="r">\u2605</th>',b):'');
 };
