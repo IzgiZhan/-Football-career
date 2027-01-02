@@ -4823,7 +4823,7 @@ function freeSlot(){ const used = new Set((UI.saves || []).map(s => s.slot)); fo
 /* =====================================================================
    INTERFACE
    ===================================================================== */
-const UI = {screen:'boot', authMode:'in', tab:'home', lgView:'table', pickLeague:null, pickClub:null, selSlot:null, selPid:null, mkt:{q:'', g:'', sp:'', lg:'', st:'', age:'23', min:'', max:'', sort:'pot'},
+const UI = {screen:'boot', authMode:'in', tab:'home', lgView:'table', pickLeague:null, pickClub:null, selSlot:null, selPid:null, mkt:{q:'', g:'', sp:'', lg:'', st:'', age:'', min:'', max:'', sort:'pot'},
   calView:'mine', mdView:null, statComp:'L', statKind:'g', natCup:null, friendly:{h:null, a:null}, bootMsg:'Loading squads…', saves:[], saveText:'', delArm:null};
 
 /* ---------- Club colours (used for avatars and match cards) ---------- */
@@ -6105,13 +6105,16 @@ function vMarketResults(){
   if (q && res.some(id => NR.get(id) > 1)) for (let i = res.length; i--;) if (NR.get(res[i]) < 2) res.splice(i, 1);
   const priced = res.map(_mktRow).filter(x => q || lk_ || m.max === '' || x[1] <= +m.max);
   const SORT = {dear:(a, b) => b[1] - a[1] || b[2] - a[2], ovr:(a, b) => b[2] - a[2] || b[3] - a[3], pot:(a, b) => b[3] - a[3] || b[2] - a[2], price:(a, b) => a[1] - b[1] || b[2] - a[2], age:(a, b) => a[4] - b[4] || b[2] - a[2]};
-  priced.sort(lk_ ? SORT.ovr : q ? (a, b) => NR.get(b[0]) - NR.get(a[0]) || SORT.ovr(a, b) : SORT[m.sort] || SORT.dear);
+  const LEFT=['LB','LWB','LM','LW','GK','CB','SW','CDM','CM','CAM','CF','ST','RB','RWB','RM','RW'],rank=x=>{const i=LEFT.indexOf(P(x[0]).pos);return i<0?99:i;};
+  const COL={pos:rank,age:x=>x[4],ovr:x=>x[2],pot:x=>x[3],price:x=>x[1]};
+  priced.sort(COL[m.col] ? (a, b) => (COL[m.col](a)-COL[m.col](b))*m.dir || b[2]-a[2] : lk_ ? SORT.ovr : q ? (a, b) => NR.get(b[0]) - NR.get(a[0]) || SORT.ovr(a, b) : SORT[m.sort] || SORT.dear);
   const out = priced.slice(0, 80);
   if (!out.length) return lk_ ? '<div class="card muted">No liked players yet</div>' : '<div class="card muted">No players found. Try other filters.</div>';
   const row = x => { const id = x[0], c = pClub(id); return '<tr class="click" data-a="player" data-id="' + id + '" tabindex="0"><td>' + avatar(id) + '</td><td><b>' + esc(P(id).name) + '</b> ' + flag(P(id).nat) + '</td><td class="small">' + (c > 0 ? clubCell(c) : '<span class="tag">' + (c === -2 ? 'free agent' : 'other club') + '</span>') + '</td><td class="pos">' + P(id).pos + '</td><td class="r num">' + pAge(id) + '</td><td class="r">' + ovrBadge(pOvr(id)) + '</td><td class="r num muted">' + pPot(id) + '</td><td class="r num slc">' + window._saleIc(id) + '<b>' + (x[1] ? money(x[1]) : 'free') + '</b></td><td class="lkc">' + (window._heart ? window._heart(id) : '') + '</td></tr>'; };
   /* the first screen at once, the rest while he scrolls */
   window._mktRest = {l:out.slice(14), row};
-  return '<div class="card tscroll"><table class="tbl"><thead><tr><th></th><th>Player</th><th>Club</th><th>Pos</th><th class="r">Age</th><th class="r">OVR</th><th class="r">POT</th><th class="r">Price</th><th></th></tr></thead><tbody id="mktRows">' + out.slice(0, 14).map(row).join('') + '</tbody></table></div>';
+  const bar='<div class="scbar">'+[['pos','Position'],['age','Age'],['ovr','Rating'],['pot','Potential'],['price','Price']].map(c=>'<button type="button" class="sc'+(m.col===c[0]?' on':'')+'" data-sc="'+c[0]+'">'+c[1]+' <i>'+(m.col===c[0]?(m.dir>0?'\u25B2':'\u25BC'):'\u2195')+'</i></button>').join('')+'</div>';
+  return bar+'<div class="card tscroll"><table class="tbl"><thead><tr><th></th><th>Player</th><th>Club</th><th>Pos</th><th class="r">Age</th><th class="r">OVR</th><th class="r">POT</th><th class="r">Price</th>'+'<th></th></tr></thead><tbody id="mktRows">' + out.slice(0, 14).map(row).join('') + '</tbody></table></div>';
 }
 
 function vUclTable(C){
@@ -8480,7 +8483,7 @@ document.addEventListener('change', e => {
   if (f === 'form') { S.autoF = false; S.form = e.target.value; S.lineup = null; UI.selSlot = null; render(); }
   else if (f === 'fh' || f === 'fa') { UI.friendly[f === 'fh' ? 'h' : 'a'] = parseKey(e.target.value); render(); }
   else if (f === 'g') { UI.mkt.g = e.target.value; UI.mkt.sp = ''; render(); }
-  else if (f in UI.mkt) { UI.mkt[f] = e.target.value; const box = $('#mktResults'); if (box) box.innerHTML = vMarketResults(); }
+  else if (f in UI.mkt) { if (f === 'sort') UI.mkt.col = ''; UI.mkt[f] = e.target.value; const box = $('#mktResults'); if (box) box.innerHTML = vMarketResults(); }
 });
 
 /* ---------- Demo data (page opened outside Apps Script) ---------- */
@@ -10763,8 +10766,12 @@ await runMatchdays(1,live);
   const tri=(best,worst)=>[0,1,2].map(i=>i===best?0:i===worst?2:1);
   const planRank=tri(sc[1],[2,2,1][sc[1]]),talkRank=tri(tk[1],[1,0,1][tk[1]]);
   const s0=sta(G()),trainRank=s0<78?[2,1,0]:s0>=93?[0,1,2]:[1,0,2];
-  return new Promise(done=>interview('Press before the match',pickPress(),()=>{window._optChips=TRAIN.map(x=>[['str',x[1]],['s',x[2]]]);ask('Training | stamina '+Math.round(sta(G())),'How do you prepare?',TRAIN.map(x=>x[0]),w=>{window._optChips=PLAN_FX.map(x=>[['m',x[0]],['s',x[1]]]);ask('Scout report',sc[0]+' Your game plan?',PLAN,p=>{window._optChips=SAY_FX.map(x=>(x[0]?[['m',x[0]]]:[]).concat([['mor',x[1],null]]));ask('Team talk',tk[0]+' What do you say?',SAY,t=>{
-    const g=G(),ds=TRAIN[w][2]*(.8+Math.random()*.4)+PLAN_FX[p][1];fitAll(Math.round(ds*.5));sta(g);g.mor=cl(g.mor+(talkRank[t]===0?4+Math.random()*6:talkRank[t]===2?-3-Math.random()*6:Math.random()*5-2));g.tac=PLAN_FX[p][0]==='def'?'def':SAY_FX[t][0]||PLAN_FX[p][0];
+  return new Promise(done=>{window._optChips=TRAIN.map(x=>[['str',x[1]],['s',x[2]]]);ask('Training | stamina '+Math.round(sta(G())),'How do you prepare?',TRAIN.map(x=>x[0]),w=>{
+    const g0=G(),s1=Math.round(sta(g0));fitAll(Math.round(TRAIN[w][2]*(.8+Math.random()*.4)*.5));window._fxPop([['s',Math.round(sta(g0))-s1]]);
+    window._optChips=PLAN_FX.map(x=>[['m',x[0]],['s',x[1]]]);ask('Scout report',sc[0]+' Your game plan?',PLAN,p=>{
+    const s2=Math.round(sta(G()));fitAll(Math.round(PLAN_FX[p][1]*.5));window._fxPop([['s',Math.round(sta(G()))-s2]]);
+    window._optChips=SAY_FX.map(x=>(x[0]?[['m',x[0]]]:[]).concat([['mor',x[1],null]]));ask('Team talk',tk[0]+' What do you say?',SAY,t=>{
+    const g=G(),m0=Math.round(g.mor);g.mor=cl(g.mor+(talkRank[t]===0?4+Math.random()*6:talkRank[t]===2?-3-Math.random()*6:Math.random()*5-2));g.tac=PLAN_FX[p][0]==='def'?'def':SAY_FX[t][0]||PLAN_FX[p][0];window._fxPop([['mor',Math.round(g.mor)-m0]]);
     const v=[1.6,0,-1.6][planRank[p]]+[1,0,-1.2][talkRank[t]]+TRAIN[w][1];
     pre={att:v,def:v*.7};seen=null;
     const res=run.apply(self,args); /* the tactic window opens here */
@@ -10776,7 +10783,7 @@ await runMatchdays(1,live);
         render();done();
       },450);
     });
-  },talkRank);},planRank);},trainRank);}));
+  },talkRank);},planRank);},trainRank);});
 };
 /* ---- the same evening before a national team match: press, training, scout report, team talk, tactic ---- */
 function natQuestion(g){
@@ -10810,12 +10817,14 @@ window._natPrep=async function(g){
     const sc=rnd(SCOUT),l=J.mg.last||[],p=l[l.length-1],T=[TALK[0]];if(p===1)T.push(TALK[1]);if(l.filter(v=>v<0).length>=2)T.push(TALK[2]);if(p==null||p===0)T.push(['The anthem is in ten minutes. Everybody is looking at you.',2]);const tk=rnd(T);
     const tri=(best,worst)=>[0,1,2].map(i=>i===best?0:i===worst?2:1),planRank=tri(sc[1],[2,2,1][sc[1]]),talkRank=tri(tk[1],[1,0,1][tk[1]]),
       q=(t,x,o,r,c)=>new Promise(ok=>{window._optChips=c;ask(t,x,o,ok,r);});
-    await new Promise(ok=>interview('Press before the match',natQuestion(g),ok));
     const s0=J.sta,w=await q('Training | stamina '+Math.round(s0),'How do you prepare?',TRAIN.map(x=>x[0]),s0<78?[2,1,0]:s0>=93?[0,1,2]:[1,0,2],TRAIN.map(x=>[['str',x[1]],['s',x[2]]]));
+    window._fxPop([['s',Math.round(Math.max(30,Math.min(100,s0+TRAIN[w][2]*.5)))-Math.round(s0)]]);
+    J.sta=Math.max(30,Math.min(100,J.sta+TRAIN[w][2]*(.8+Math.random()*.4)*.5));
     const pl=await q('Scout report',sc[0]+' Your game plan?',PLAN,planRank,PLAN_FX.map(x=>[['m',x[0]],['s',x[1]]]));
+    const s1=Math.round(J.sta);J.sta=Math.max(30,Math.min(100,J.sta+PLAN_FX[pl][1]*.5));window._fxPop([['s',Math.round(J.sta)-s1]]);
     const t=await q('Team talk',tk[0]+' What do you say?',SAY,talkRank,SAY_FX.map(x=>(x[0]?[['m',x[0]]]:[]).concat([['mor',x[1],null]])));
-    J.sta=Math.max(30,Math.min(100,J.sta+(TRAIN[w][2]*(.8+Math.random()*.4)+PLAN_FX[pl][1])*.5));const m=J.mg;
-    m.mor=cl(m.mor+(talkRank[t]===0?4+Math.random()*6:talkRank[t]===2?-3-Math.random()*6:Math.random()*5-2));m.tac=PLAN_FX[pl][0]==='def'?'def':SAY_FX[t][0]||PLAN_FX[pl][0];
+    const m=J.mg,m0=Math.round(m.mor);
+    m.mor=cl(m.mor+(talkRank[t]===0?4+Math.random()*6:talkRank[t]===2?-3-Math.random()*6:Math.random()*5-2));m.tac=PLAN_FX[pl][0]==='def'?'def':SAY_FX[t][0]||PLAN_FX[pl][0];window._fxPop([['mor',Math.round(m.mor)-m0]]);
     if(window._pickTac)await window._pickTac(()=>0);
     const v=[1.6,0,-1.6][planRank[pl]]+[1,0,-1.2][talkRank[t]]+TRAIN[w][1],b=(m.mor-60)/8+(J.sta-88)/6+(m.mor-60)/20,tc=m.tac==='att'?[2.5,-2]:m.tac==='def'?[-2,2.5]:[0,0];
     J.bon={att:v+b+tc[0],def:v*.7+b*.8+tc[1]};
@@ -17737,6 +17746,26 @@ html body .wnx-c .wnx-l.rce .fm5{height:20px;margin:0}
 html body .wnx-c .wnx-l.rce .fm5 .crest,html body .wnx-c .wnx-l.rce .fm5 .crest img{width:20px!important;height:20px!important;min-width:0!important;border-radius:5px}
 html body .wnx-c .wnx-l.rce .fm5 .crest img{width:16px!important;height:16px!important}
 </style>
+<style id="fx-sort-css">.scbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.scbar .sc{cursor:pointer;border:1px solid transparent;border-radius:10px;padding:9px 13px;background:var(--surface);color:var(--text);font:700 14px/1 var(--body)}.scbar .sc i{font-style:normal;font-size:11px;opacity:.5}.scbar .sc.on{border-color:#ff6a1a;color:#ff6a1a}.scbar .sc.on i{opacity:1}
+#fxpop{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483647;display:flex;gap:8px;pointer-events:none}
+#fxpop span{display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;background:#0b2733;color:#22c55e;font:800 19px/1 var(--body);box-shadow:0 8px 24px #0008;white-space:nowrap}#fxpop span.dn{color:#fb7185}</style>
+<script id="fx-sort">
+(function(){
+const svg=(n,d)=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="'+n+'"><path d="'+d+'"/></svg>';
+const IC={s:svg('Stamina','M13 2L4 14h6l-1 8 9-12h-6z'),mor:svg('Spirit','M12 21C7 21 5 17.5 6 14c1-3 4-4 4-11 5 3 9 7 8.5 12-.4 4-3 6-6.500 6z'),board:svg('Board','M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M3 10l9-7 9 7z'),rep:svg('Reputation','M12 3l2.800 5.700 6.200.900-4.500 4.400 1 6.200-5.500-2.900-5.500 2.900 1-6.200L3 9.600l6.200-.900z'),money:svg('Budget','M12 2v20M17 6H10a3 3 0 000 6h4a3 3 0 010 6H6')};
+let t=0;
+window._fxPop=list=>{list=list.filter(x=>x[1]);if(!list.length)return;let el=document.getElementById('fxpop');if(!el){el=document.createElement('div');el.id='fxpop';document.body.appendChild(el);}
+  el.insertAdjacentHTML('beforeend',list.map(x=>'<span class="'+(x[1]<0?'dn':'')+'">'+IC[x[0]]+' '+(x[1]>0?'+':'\u2212')+(x[0]==='money'?money(Math.abs(x[1])):Math.abs(x[1]))+'</span>').join(''));
+  clearTimeout(t);t=setTimeout(()=>el.remove(),2200);};
+/* the other questions of the manager: show what the answer changed */
+const ch=window.mgChoose;
+if(ch)window.mgChoose=function(){const snap=()=>{const g=G();return{s:g.sta,mor:g.mor,board:g.board,rep:g.rep,money:S.budget};},a=snap(),r=ch.apply(this,arguments),b=snap();
+  window._fxPop(Object.keys(a).map(k=>[k,k==='money'?b[k]-a[k]:Math.round(b[k]||0)-Math.round(a[k]||0)]));return r;};
+const go=h=>{const m=UI.mkt,c=h.dataset.sc;if(m.col===c)m.dir=-m.dir;else{m.col=c;m.dir=1;}const box=document.getElementById('mktResults');if(box)box.innerHTML=vMarketResults();};
+document.addEventListener('click',e=>{const h=e.target.closest('[data-sc]');if(h)go(h);});
+document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('[data-sc]');if(h&&h.tagName!=='BUTTON'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(h);}});
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
