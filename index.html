@@ -17262,7 +17262,7 @@ window._natPages=(k,y)=>{
 };
 window._natGroups=E=>{
   const nt=nThird(E),qn=2,done=E.m.every(q=>q[4]>=0),any=E.m.some(q=>q[4]>=0),th=nt?thirds(E):[],inT=nt&&any?new Set(th.slice(0,nt).map(r=>r.id)):new Set(),gd=r=>(r.gf-r.ga>0?'+':'')+(r.gf-r.ga);
-  const tb=(l,cls,first)=>'<table><thead><tr><th class="n">#</th><th class="c">'+(first||'Team')+'</th><th>P</th><th class="x">W</th><th class="x">D</th><th class="x">L</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+l.map((r,i)=>'<tr><td class="n"><i class="'+cls(r,i)+'">'+(i+1)+'</i></td><td class="c"><span class="cl">'+clubCrest(r.id,'sm')+'<b>'+esc(natName(r.id))+'</b></span></td><td>'+r.p+'</td><td class="x">'+r.w+'</td><td class="x">'+r.d+'</td><td class="x">'+r.l+'</td><td>'+gd(r)+'</td><td class="p">'+r.pts+'</td></tr>').join('')+'</tbody></table>';
+  const tb=(l,cls,first)=>'<table><thead><tr><th class="n">#</th><th class="c">'+(first||'Team')+'</th><th>P</th><th class="x">W</th><th class="x">D</th><th class="x">L</th><th>GD</th><th data-ic="1">Pts</th></tr></thead><tbody>'+l.map((r,i)=>'<tr><td class="n"><i class="'+cls(r,i)+'">'+(i+1)+'</i></td><td class="c"><span class="cl">'+clubCrest(r.id,'sm')+'<b>'+esc(natName(r.id))+'</b></span></td><td>'+r.p+'</td><td class="x">'+r.w+'</td><td class="x">'+r.d+'</td><td class="x">'+r.l+'</td><td>'+gd(r)+'</td><td class="p">'+r.pts+'</td></tr>').join('')+'</tbody></table>';
   const next=E.k==='WC'?'Round of 32':E.k==='EURO'?'Round of 16':'Quarter-finals';
   return '<div class="cx-gs">'+E.g.map((g,i)=>'<section class="cx-g"><h3 data-ic="1">Group '+String.fromCharCode(65+i)+'</h3>'+tb(groupTable(E,i),(r,j)=>j<qn?'a':j===2&&nt?(any&&!inT.has(r.id)?'c':'b'):'c')+'</section>').join('')+'</div>'+(nt&&any?'<section class="cx-g cx-th"><h3 data-ic="1">Third-placed teams</h3>'+tb(th,(r,j)=>j<nt?'b':'c')+'</section>':'')+
     '<div class="cx-key"><span><i style="background:#17a34a"></i>'+next+'</span>'+(nt?'<span><i style="background:#e0a100"></i>'+nt+' best third-placed teams</span>':'')+'<span><i style="background:#dc2626"></i>Out</span></div>';
@@ -19682,7 +19682,7 @@ function ko(C,k){
 }
 function phase(C){
   const t=table(C),half=Math.ceil(t.length/2),gd=r=>(r.gf-r.ga>0?'+':'')+(r.gf-r.ga);
-  const part=(l,s)=>'<table><thead><tr><th class="n">#</th><th class="c">Club</th><th>P</th><th class="x">W</th><th class="x">D</th><th class="x">L</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+l.map((r,i)=>{const p=s+i;return '<tr'+(r.id===S.club?' class="me"':'')+'><td class="n"><i class="'+(p<8?'a':p<24?'b':'c')+'">'+(p+1)+'</i></td><td class="c"><span class="cl">'+clubCrest(r.id,'sm')+'<b>'+esc(cname(r.id))+'</b></span></td><td>'+r.p+'</td><td class="x">'+r.w+'</td><td class="x">'+r.d+'</td><td class="x">'+r.l+'</td><td>'+gd(r)+'</td><td class="p">'+r.pts+'</td></tr>';}).join('')+'</tbody></table>';
+  const part=(l,s)=>'<table><thead><tr><th class="n">#</th><th class="c">Club</th><th>P</th><th class="x">W</th><th class="x">D</th><th class="x">L</th><th>GD</th><th data-ic="1">Pts</th></tr></thead><tbody>'+l.map((r,i)=>{const p=s+i;return '<tr'+(r.id===S.club?' class="me"':'')+'><td class="n"><i class="'+(p<8?'a':p<24?'b':'c')+'">'+(p+1)+'</i></td><td class="c"><span class="cl">'+clubCrest(r.id,'sm')+'<b>'+esc(cname(r.id))+'</b></span></td><td>'+r.p+'</td><td class="x">'+r.w+'</td><td class="x">'+r.d+'</td><td class="x">'+r.l+'</td><td>'+gd(r)+'</td><td class="p">'+r.pts+'</td></tr>';}).join('')+'</tbody></table>';
   return '<div class="cx-two">'+part(t.slice(0,half),0)+part(t.slice(half),half)+'</div><div class="cx-key"><span><i style="background:#17a34a"></i>Round of 16</span><span><i style="background:#e0a100"></i>Play-off</span><span><i style="background:#dc2626"></i>Out</span></div>';
 }
 const people=(st,k,h)=>{const l=topList(st,k,10);return l.length?'<table><thead><tr><th class="n">#</th><th class="c">'+h+'</th><th></th></tr></thead><tbody>'+l.map((x,i)=>{const c=pClub(x.id);return '<tr class="click'+(c===S.club?' me':'')+'" data-a="player" data-id="'+x.id+'" tabindex="0"><td class="n">'+(i+1)+'</td><td class="c"><span class="cl">'+avatar(x.id)+(c>0?clubCrest(c,'sm'):'')+'<b>'+esc(pShort(x.id))+'</b></span></td><td class="p">'+x.a[k]+'</td></tr>';}).join('')+'</tbody></table>':'<p class="cx-no">'+h+': no data yet</p>';};
@@ -20087,10 +20087,10 @@ vHome=function(){
   window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length&&!natGroups()?1:0;}catch(e){}
   let out;window._nn=!!S&&S.phase!=='end';try{out=home.apply(this,arguments);}finally{window._nn=false;}if(!S)return out;
   try{
-    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const a=new Set(S.phase==='end'?lastNews():news_());for(let d=S.md;d>0&&a.size<=6*((window._np||0)+1);d--)build(d).forEach(h=>a.add(h));return [...a];})(),NP=Math.min(window._np||0,Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
+    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const a=new Set(S.phase==='end'?lastNews():news_());for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));return [...a];})(),NP=Math.min(window._np||0,Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
     t.content.querySelectorAll('.wnews').forEach(e=>e.remove());
     const gb_=natGroups();if(!l.length&&!gb_&&!NP){if(old)old.remove();return t.innerHTML;}
-    const s=document.createElement('section');s.className='wnx';const nb=(d,t_,off)=>'<button type="button" class="btn sm ghost" data-np="'+d+'"'+(off?' disabled':'')+'>'+t_+'</button>';s.innerHTML='<h3 data-ic="1">Latest news</h3>'+(all.length>6?'<div class="npg">'+nb(NP-1,'‹ Newer',!NP)+'<span>Page '+(NP+1)+'</span>'+nb(NP+1,'Older ›',(NP+1)*6>=all.length)+'</div>':'')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
+    const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,Math.ceil(all.length/6)-1);s.innerHTML='<h3 data-ic="1">Latest news</h3>'+(all.length>6?'<div class="npg">'+nb(0,'M18 6l-6 6 6 6M11 6l-6 6 6 6',!NP,'First page')+nb(NP-1,'M15 6l-6 6 6 6',!NP,'Newer')+'<span>'+(NP+1)+' / '+(PL+1)+'</span>'+nb(NP+1,'M9 6l6 6-6 6',NP>=PL,'Older')+nb(PL,'M6 6l6 6-6 6M13 6l6 6-6 6',NP>=PL,'Last page')+'</div>':'')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
     if(old)old.replaceWith(s);else t.content.append(s);
     return t.innerHTML;
   }catch(e){console.error('world news',e);return out;}
@@ -22396,4 +22396,61 @@ window._hardTackle=function(mt,s,man,victim){
   }
   mt.evs.splice(mt.evI,0,...add);mt.r.ev.push(...add);mt.r.ev.sort((a,b)=>a.m-b.m);
 };
+</script>
+<style id="pager-quali">.npb{width:44px;height:40px;border:0;border-radius:12px;background:#2563eb;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.npb[disabled]{background:var(--surface-2);color:var(--muted);cursor:default}.npb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.npb::before,.npb::after{content:none!important}.npg{gap:8px!important}.npg span{min-width:64px;text-align:center;font-weight:800}.cnt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:10px}.cnt>article{flex:1 1 260px;max-width:380px;margin:0!important}
+.qg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:10px}.qg table td,.qg table th{padding:5px 4px;font-size:13px;text-align:center}.qg td:nth-child(2){text-align:left;white-space:nowrap}.qg tr.d td:first-child{box-shadow:inset 4px 0 #17a34a}.qg tr.p td:first-child{box-shadow:inset 4px 0 #e0a100}.qg .card{overflow-x:auto;min-width:0}</style>
+<script id="qualifiers">
+/* World Cup and Euro qualifying: drawn once, each round is played when its date has passed (new save field S.qualif) */
+(function(){
+const U='France,Spain,England,Portugal,Netherlands,Germany,Italy,Belgium,Croatia,Switzerland,Denmark,Austria,Turkey,Norway,Ukraine,Poland,Sweden,Serbia,Scotland,Wales,Czechia,Hungary,Greece,Romania,Ireland,Slovakia,Slovenia,Russia,Iceland,Albania,Georgia,Finland,Bosnia and Herzegovina,North Macedonia,Israel,Montenegro,Northern Ireland,Bulgaria,Kosovo,Armenia,Luxembourg,Belarus,Kazakhstan,Azerbaijan,Estonia,Cyprus,Faroe Islands,Latvia,Lithuania,Moldova,Malta,Andorra,Gibraltar,Liechtenstein,San Marino'.split(',');
+const DAY=[[2,22],[2,26],[5,8],[5,12],[8,5],[8,9],[9,10],[9,14],[10,13],[10,17]],MN={2:'March',5:'June',8:'September',9:'October',10:'November'};
+const nat=n=>natByKey('N:'+n),str=n=>(nat(n)&&nat(n).str)||Math.max(45,82-U.indexOf(n)*.7);
+const goals=l=>{let k=0,p=1,L=Math.exp(-l);do{k++;p*=Math.random();}while(p>L);return k-1;};
+function draw(k){
+  const n=k==='WC'?12:10,t=(k==='WC'?U.slice().sort((a,b)=>str(b)-str(a)).slice(0,48):U.slice().sort((a,b)=>str(b)-str(a))),g=Array.from({length:n},()=>[]);
+  t.forEach((x,i)=>{const r=Math.floor(i/n),c=i%n;g[r%2?n-1-c:c].push(x);});return {g,r:{}};
+}
+function fixtures(g){
+  const a=g.slice();if(a.length%2)a.push(null);const n=a.length,o=[];
+  for(let r=0;r<n-1;r++){const m=[];for(let i=0;i<n/2;i++){const h=a[i],w=a[n-1-i];if(h&&w)m.push(r%2?[w,h]:[h,w]);}o.push(m);a.splice(1,0,a.pop());}
+  return o.concat(o.map(m=>m.map(p=>[p[1],p[0]])));
+}
+const now=()=>S.phase==='end'?Date.UTC(S.year+1,5,30):S.md?+new Date(mdDate(S.md)):Date.UTC(S.year,7,1);
+function state(k,y){
+  const Q=S.qualif||(S.qualif={});let q=Q[k+y],ch=0;if(!q){q=Q[k+y]=draw(k);ch=1;}
+  q.g.forEach((g,gi)=>fixtures(g).forEach((m,ri,all)=>{const d=DAY[ri+10-all.length],key=gi+'.'+ri;
+    if(q.r[key]||Date.UTC(y-1,d[0],d[1])>now())return;
+    q.r[key]=m.map(([h,a])=>{const x=Math.max(-1,Math.min(1,(str(h)-str(a))/25));return [h,a,goals(1.3*Math.exp(x*.8)+.15),goals(1.1*Math.exp(-x*.8))];});ch=1;}));
+  if(ch)saveCareer(false);return q;
+}
+function table(q,gi){
+  const T={};q.g[gi].forEach(n=>T[n]={n,p:0,w:0,d:0,l:0,f:0,a:0,pts:0});
+  Object.keys(q.r).filter(k=>+k.split('.')[0]===gi).forEach(k=>q.r[k].forEach(([h,a,x,y])=>{[[T[h],x,y],[T[a],y,x]].forEach(([t,f,c])=>{t.p++;t.f+=f;t.a+=c;t[f>c?'w':f<c?'l':'d']++;t.pts+=f>c?3:f===c?1:0;});}));
+  return Object.values(T).sort((a,b)=>b.pts-a.pts||(b.f-b.a)-(a.f-a.a)||b.f-a.f||str(b.n)-str(a.n));
+}
+function view(){
+  const k=UI.qk==='EURO'?'EURO':'WC',y=nextTourYear(k);if(!y)return '';
+  const q=state(k,y),T=q.g.map((g,i)=>table(q,i)),D=k==='WC'?1:2;
+  /* Euro play-off: the best of the rest by the last Nations League, then by strength */
+  const E=(S.nt||{}).UNL,nl=n=>{let p=0;((E&&E.m)||[]).forEach(m=>{if(m[4]<0)return;[[m[2],m[4]-m[5]],[m[3],m[5]-m[4]]].forEach(([t,df])=>{if(t==='N:'+n)p+=df>0?3:df?0:1;});});return p*100+str(n);};
+  const PO=new Set(k==='WC'?T.map(t=>t[1].n):T.flatMap(t=>t.slice(2)).map(t=>t.n).sort((a,b)=>nl(b)-nl(a)).slice(0,12));
+  const months=k==='WC'?'September – November':'March, June, September – November';
+  const b=(v,t)=>'<button type="button" class="btn sm '+(k===v?'primary':'ghost')+'" data-ic="1" data-qk="'+v+'">'+t+'</button>';
+  return '<section style="margin-top:18px"><h2>Qualifying for '+(k==='WC'?'World Cup ':'Euro ')+y+'</h2><div class="row" style="gap:8px">'+b('WC','World Cup')+b('EURO','Euro')+'</div><p class="muted small">'+months+' '+(y-1)+'. Green: qualified directly. Yellow: play-off.</p><div class="qg">'+
+    T.map((t,gi)=>'<div class="card"><h3>Group '+String.fromCharCode(65+gi)+'</h3><table class="tbl compact"><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th data-ic="1">Pts</th></tr></thead><tbody>'+
+    t.map((r,i)=>'<tr class="'+(i<D?'d':PO.has(r.n)?'p':'')+'"><td>'+(i+1)+'</td><td>'+(nat(r.n)?clubCrest('N:'+r.n,'sm')+' ':'')+esc(r.n)+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.f+'</td><td>'+r.a+'</td><td>'+(r.f-r.a)+'</td><td><b>'+r.pts+'</b></td></tr>').join('')+'</tbody></table></div>').join('')+'</div></section>';
+}
+const cups=vCups;vCups=function(){let h=cups.apply(this,arguments);try{if(S)h+=view();}catch(e){console.warn('qualifying',e);}return h;};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qk]');if(b){UI.qk=b.dataset.qk;render();}});
+window._quali={state,table};
+/* the days left before a tournament or a final stand in the news */
+const home=vHome;vHome=function(){
+  const out=home.apply(this,arguments);
+  try{const t=document.createElement('template');t.innerHTML=out;
+    const l=[...t.content.querySelectorAll('article.nsc')].filter(a=>/Days left/.test(a.textContent)),w=t.content.querySelector('.wnx');
+    if(!l.length||!w)return out;const d=document.createElement('div');d.className='cnt';l.forEach(a=>{const s=a.parentElement;d.appendChild(a);if(s&&s.tagName==='SECTION'&&s!==w&&!s.querySelector('article'))s.remove();});
+    w.querySelector('h3').after(d);return t.innerHTML;
+  }catch(e){console.warn('countdown',e);return out;}
+};
+})();
 </script>
