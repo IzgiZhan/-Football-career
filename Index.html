@@ -10612,7 +10612,13 @@ const demo=LOCAL.getData;
 const mail=l=>{l=String(l||'').trim().toLowerCase();return l.includes('@')?l:clean(l)+'@fc-game.app';};
 const num=s=>+String(s).replace(/\D/g,'');
 Object.assign(LOCAL,{
-  async getData(){try{for(let n=0;n<2;n++){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const r=await fetch('data.json',{cache:'no-cache',signal:c.signal});if(r.ok)return await r.text();}catch(e){}finally{clearTimeout(t);}}}catch(e){}return demo();},
+  /* the saved copy of data.json opens the game at once; the fresh one is kept for the next start */
+  async getData(){
+    let box=null,old=null;
+    try{box=await caches.open('fc-data');const h=await box.match('data.json');if(h)old=await h.text();}catch(e){}
+    const net=async()=>{for(let n=0;n<2;n++){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const r=await fetch('data.json',{cache:'no-cache',signal:c.signal});if(r.ok){const x=await r.text();JSON.parse(x);try{if(box)await box.put('data.json',new Response(x));}catch(e){}return x;}}catch(e){}finally{clearTimeout(t);}}return null;};
+    if(old){net();return old;}
+    return (await net())||demo();},
   async register(l,p,e){e=String(e||'').trim().toLowerCase();if(!e.includes('@'))throw new Error('Enter your real email.');const m=mail(e),u=String(l||'').trim().toLowerCase();l=m.split('@')[0];const d=ok(await db.auth.signUp({email:m,password:p,options:{data:{nick:u}}}));know(m,u);if(!d.session)throw new Error('Check your email to confirm the account, then log in.');return me(l,u);},
   async login(l,p){const u=String(l||'').trim().toLowerCase(),byMail=u.includes('@');let found='',lost=false;
     if(!byMail){try{const q=await db.rpc('login_email',{p_nick:u,p_pass:p});found=q.data||'';lost=!!q.error;}catch(e){lost=true;}}
