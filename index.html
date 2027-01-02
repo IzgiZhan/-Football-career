@@ -6665,6 +6665,11 @@ function* mtGAttack(mt, s, shooter, assister, pref){
     const v = ball.hold; for (let i = 0; i < 16 && Math.hypot(starter.x - v.x, starter.y - v.y) > 3.6; i++) { starter.go = mtG(v.x, v.y); yield 0.1; }
     starter.go = null; mtFx(mt, 'hit', v.x, v.y); mtHold(mt, starter); yield 0.35;
   }
+  /* already in front of goal: finish from here, never take the ball out wide */
+  if (own_ && Math.abs(goalV - own_.y) < 24 && Math.abs(own_.x - MT_W / 2) < 17) {
+    if (own_ !== shooter) { mtBallTo(mt, shooter.x, shooter.y, 0.35, 0.2, shooter); yield 0.4; }
+    return;
+  }
   let style = pref; const back_ = own_ && own_ !== shooter && Math.abs(goalV - own_.y) < 40 && Math.abs(goalV - shooter.y) > Math.abs(goalV - own_.y) - 1;
   if (!style && back_ && !shooter.gk && (!assister || assister === own_)) style = 'through'; /* the scorer runs past the man with the ball, nobody plays it back to him */
   if (!style) {
@@ -15138,8 +15143,9 @@ mtFigure=function(g,x,y,h,o){
   const hip=j.hip||[0,-.36],L=[hip[0]-.055,hip[1]+.02],R=[hip[0]+.055,hip[1]+.02],sh=[-.13,-.61],sr=[.13,-.61];
   /* legs and shoes */
   limb([L,j.kL,j.fL],o.shorts||'#14181f',.085);limb([R,j.kR,j.fR],o.shorts||'#14181f',.085);
-  if(ref)[[j.kL,j.fL],[j.kR,j.fR]].forEach(q=>{const m=f=>[q[0][0]+(q[1][0]-q[0][0])*f,q[0][1]+(q[1][1]-q[0][1])*f];if(o.ref){limb([m(-.1),m(.35)],o.skin,.07);limb([m(.42),q[1]],'#14181f',.075);{g.lineCap='butt';g.beginPath();[m(.5),m(.66)].forEach((q,i)=>i?g.lineTo(q[0]*h,q[1]*h):g.moveTo(q[0]*h,q[1]*h));g.strokeStyle=o.ref[0];g.lineWidth=.072*h;g.stroke();g.lineCap='round';}}else limb([m(.5),q[1]],'#14181f',.075);});
+  if(ref)[[j.kL,j.fL],[j.kR,j.fR]].forEach(q=>{const m=f=>[q[0][0]+(q[1][0]-q[0][0])*f,q[0][1]+(q[1][1]-q[0][1])*f];if(o.ref){limb([m(-.1),m(.35)],o.skin,.07);limb([m(.42),q[1]],o.ref[1],.075);{g.lineCap='butt';g.beginPath();[m(.5),m(.66)].forEach((q,i)=>i?g.lineTo(q[0]*h,q[1]*h):g.moveTo(q[0]*h,q[1]*h));g.strokeStyle=o.ref[0];g.lineWidth=.072*h;g.stroke();g.lineCap='round';}}else limb([m(.5),q[1]],'#14181f',.075);});
   [[j.fL,-1],[j.fR,1]].forEach(q=>{const a=at(q[0]);g.beginPath();g.ellipse(a[0]+q[1]*h*.022,a[1]-h*.008,h*.062,h*.032,0,0,7);g.fillStyle=ref?o.ref?'#f8fafc':'#fff':'#05070b';g.fill();g.strokeStyle=ink;g.lineWidth=lw;g.stroke();});
+  if(o.ref)[[sh,j.eL],[sr,j.eR]].forEach(q=>limb(q,o.sleeve||o.shirt,.075));
   /* body */
   g.beginPath();[[-.15,-.64],[.15,-.64],[.135,hip[1]+.05],[-.135,hip[1]+.05]].forEach((p,i)=>{const a=at([p[0]+(i>1?hip[0]:0),p[1]]);i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]);});g.closePath();g.fillStyle=o.shirt;g.fill();g.strokeStyle=ink;g.lineWidth=lw;g.stroke();
   if(o.full){if(o.num!=null){g.fillStyle=mtInk(o.shirt);g.font='900 '+Math.round(h*.13)+'px Roboto,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(o.num),0,-h*.49);}}else if(o.long){g.beginPath();g.moveTo(-.07*h,-.64*h);g.lineTo(.07*h,-.64*h);g.lineTo(0,-.46*h);g.closePath();g.fillStyle='#fff';g.fill();if(o.tie){g.beginPath();g.moveTo(0,-.62*h);g.lineTo(0,-.47*h);g.strokeStyle=o.tie;g.lineWidth=.036*h;g.stroke();}}
@@ -15152,7 +15158,7 @@ mtFigure=function(g,x,y,h,o){
   else{g.beginPath();g.moveTo(-.05*h,-.64*h);g.lineTo(0,-.57*h);g.lineTo(.05*h,-.64*h);g.strokeStyle='#111';g.lineWidth=.03*h;g.stroke();}
   /* arms and hands */
   const sl=o.sleeve||o.shirt;
-  [[sh,j.eL,j.hL],[sr,j.eR,j.hR]].forEach(q=>{if(ref){limb([q[1],q[2]],o.skin,.052);limb([q[0],q[1]],sl,.075);if(o.ref&&q[0]===sh){const m=f=>[q[1][0]+(q[2][0]-q[1][0])*f,q[1][1]+(q[2][1]-q[1][1])*f];g.lineCap='butt';g.beginPath();[m(.66),m(.84)].forEach((q,i)=>i?g.lineTo(q[0]*h,q[1]*h):g.moveTo(q[0]*h,q[1]*h));g.strokeStyle='#10151d';g.lineWidth=.07*h;g.stroke();g.lineCap='round';}}else limb(q,sl,.072);hand(q[2],q[1],o.gloves||o.skin,o.gloves?1.08:1);});
+  [[sh,j.eL,j.hL],[sr,j.eR,j.hR]].forEach(q=>{if(ref){limb([q[1],q[2]],o.skin,.052);if(!o.ref)limb([q[0],q[1]],sl,.075);else{g.beginPath();[q[0],q[1]].forEach((v,i)=>i?g.lineTo(v[0]*h,v[1]*h):g.moveTo(v[0]*h,v[1]*h));g.strokeStyle=sl;g.lineWidth=.075*h;g.stroke();}if(o.ref&&q[0]===sh){const m=f=>[q[1][0]+(q[2][0]-q[1][0])*f,q[1][1]+(q[2][1]-q[1][1])*f];g.lineCap='butt';g.beginPath();[m(.66),m(.84)].forEach((q,i)=>i?g.lineTo(q[0]*h,q[1]*h):g.moveTo(q[0]*h,q[1]*h));g.strokeStyle='#10151d';g.lineWidth=.07*h;g.stroke();g.lineCap='round';}}else limb(q,sl,.072);hand(q[2],q[1],o.gloves||o.skin,o.gloves?1.08:1);});
   /* head */
   const hx=(j.head[0]||0)*h,hy=(j.head[1]+.02)*h;
   if(o.head&&o.head.complete&&o.head.naturalWidth)g.drawImage(o.head,hx-h*.205,hy-h*.245,h*.41,h*.465);
@@ -15211,7 +15217,7 @@ LAW.exit=1.6;
 refDraw=function(g,mt,at,rad){
   const r=mt.ref,key=(mt.kits||[]).map(k=>k.c1+k.gk).join();if(!r.kit||r.kitK!==key){r.kit=pickKit(mt);r.kitK=key;}
   if(r.who==null)r.who=(mt.seed?hash('ref'+mt.seed):Math.floor(Math.random()*997))%24;
-  const back=window._refVar(mt)>.6;if(r.var&&r.var.mon&&!r.tvd){r.tvd=1;window._refSig(mt,'tv');}if(!r.var)r.tvd=0;
+  const back=false;if(r.var&&r.var.mon&&!r.tvd){r.tvd=1;window._refSig(mt,'tv');}if(!r.var)r.tvd=0;
   const G=back?null:gesture(mt,r);
   /* he grows a little while he shows something, so that everybody sees it */
   const want=G&&G.card!==undefined?1.5:G&&!G.whistle?1.25:1,now=mt.t;r.big=r.big==null?1:r.big+(want-r.big)*Math.min(1,Math.max(0,now-(r.bt||now))*7);r.bt=now;
@@ -15220,7 +15226,7 @@ refDraw=function(g,mt,at,rad){
   r.run=v>(r.run?1.2:2.2);const L=lookOf('coach Referee '+r.who),run=r.run&&!(G&&G.card!==undefined),clk=mt.last||0,dr=Math.max(0,Math.min(.05,clk-(r.ck==null?clk:r.ck)));r.ck=clk;r.ph=(r.ph||0)+dr*Math.min(.85,.45+v/22);
   const fl=!!(G&&G.flip),pose=figPose(run?'run':null,r.ph),tg=G&&G.arms||pose;if(r.fl!==undefined&&r.fl!==fl&&r.am){const a=r.am,m=p=>[-p[0],p[1]];r.am={eL:m(a.eR),hL:m(a.hR),eR:m(a.eL),hR:m(a.hL)};}r.fl=fl;
   r.am=r.am?mixA(r.am,tg,1-Math.exp(-dr*(G&&G.card!==undefined?16:10))):mixA(tg,tg,0);if(G)G.arms=r.am;
-  mtFigure(g,x,y,h,{ref:r.kit,num:'',pose:run?'run':null,arms:r.am,flip:fl,back,t:r.ph,shirt:r.kit[0],sleeve:r.kit[0],shorts:'#14181f',skin:L.sk,hair:L.hc||'#3a2a1c',head:back?null:mtHead('Referee '+r.who,'neutral')});
+  mtFigure(g,x,y,h,{ref:r.kit,num:'',pose:run?'run':null,arms:r.am,flip:fl,back,t:r.ph,shirt:r.kit[0],sleeve:r.kit[0],shorts:r.kit[1],skin:L.sk,hair:L.hc||'#3a2a1c',head:back?null:mtHead('Referee '+r.who,'neutral')});
   if(!G)return;const k=G.flip?-1:1;
   if(G.card){const red=G.card==='r',cx=x+k*G.arms.hR[0]*h,cy=y+(G.arms.hR[1]-.075)*h,w=h*.17,H=h*.235;
     g.save();if(G.up>.9){const q=(mt.t*1.1)%1;g.strokeStyle=(red?'rgba(255,60,80,':'rgba(255,224,60,')+(1-q)*.9+')';g.lineWidth=h*.025;g.beginPath();g.arc(cx,cy,h*(.16+q*.2),0,7);g.stroke();}
@@ -20419,7 +20425,7 @@ window._openPlay=function(mt){
   const pass=(t,k)=>{const d=mtDist(t,h),T=window._fly(d);mt.seq=(mt.seq||0)+1;mtFx(mt,'kick',h.x,h.y);mtBallTo(mt,t.x,t.y,T,k!=null?k:d>24?2.6:.3,t);mt.pt=T+.3+R()*.2;};
   const off=Math.abs(h.x-mid);
   /* in front of goal: shoot. Out wide near the box: cross, the man in the middle shoots */
-  if(!h.gk&&dist<24&&off<17&&(dist<19||!ahead||R()<.5))return strike(mt,h);
+  if(!h.gk&&dist<24&&off<17)return strike(mt,h);
   if(!h.gk&&dist<27&&off>=13){
     const t=mates.filter(p=>Math.abs(p.x-mid)<14&&far(p)<24&&far(p)<dist+4).sort((p,q)=>mtOpen(mt,h,q)-mtOpen(mt,h,p)-(far(q)-far(p))*.02)[0];
     if(t){if(R()<.3+bias&&lose(foes[0],t))return;return pass(t,3);}
@@ -20630,7 +20636,7 @@ const upd=mtUpdate;mtUpdate=function(mt){if(mt.redDo&&!mt.act&&!mt.over){mt.redD
     let cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;cx+=Math.max(-w*.13,Math.min(w*.13,gl[0]-cx));cy+=Math.max(-h*.08,Math.min(h*.08,gl[1]-cy));
     cy+=h*.1;const x=mtClamp(cx-w/2,0,cv.width-w),y=mtClamp(cy-h/2,0,Math.max(0,cv.height-h));
     g.fillStyle='#25703a';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,x,y,w,h,0,0,c.width,c.height);
-    const k=c.width/w;g.strokeStyle='#ffd400';g.lineWidth=5;g.setLineDash([14,9]);g.beginPath();g.arc((a[0]-x)*k,(a[1]-y)*k,MT_RAD*mt.sc*k*1.75,0,7);g.stroke();g.setLineDash([]);
+    
   }
   function box(mt,o){
     let el=document.getElementById('lvVar');
@@ -20641,13 +20647,13 @@ const upd=mtUpdate;mtUpdate=function(mt){if(mt.redDo&&!mt.act&&!mt.over){mt.redD
     const g=mtGoalV(o.s),top=(mt.swap?MT_L-g:g)<MT_L/2;
     el.classList.toggle('low',!mt.land&&top);
     const D=o.men[1],face=(p,c)=>p?'<span class="'+c+'">'+avatar(p.id)+'<i>'+esc(pShort(p.id))+'</i></span>':'<span></span>';
-    el.className=o.no?'vr no':o.ok?'vr ok':'vr';el.innerHTML='<div class="vr-h"><b>VAR</b><span>'+(o.off?'Offside check':'Penalty check')+'</span><u></u></div><div class="vr-s"><canvas width="640" height="360"></canvas><i></i><i></i><i></i><i></i><s></s>'+(o.no?'<div class="vr-d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'+(o.off?'Offside':'No penalty')+(o.off?'':'<em></em>')+'</div>':o.ok?'<div class="vr-d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L20 7"/></svg>'+(o.off?'Goal':'Penalty')+'</div>':'')+'</div><div class="vr-p">'+face(o.men[0],'a')+(o.off?'<svg viewBox="0 0 60 26" aria-hidden="true"><path d="M20 2v22" stroke="#ff2d48"/><path d="M38 2v22" stroke="#3aa0ff"/><path d="M4 13h10M10 9l4 4-4 4" stroke="#fff"/></svg>':'<svg viewBox="0 0 60 26" aria-hidden="true"><path d="M30 3v12M30 21v.5" stroke="#ffd400"/></svg>')+face(D,'b')+'</div>';
+    el.className=o.no?'vr no':o.ok?'vr ok':'vr';el.innerHTML='<div class="vr-s"><canvas width="640" height="360"></canvas>'+(o.no?'<div class="vr-d">'+(o.off?'Offside':'No penalty')+'</div>':o.ok?'<div class="vr-d">'+(o.off?'Goal':'Penalty')+'</div>':'')+'</div>';
   }
   function* walk(mt,o){
     let el=document.getElementById('lvVar');if(el)el.remove();const ov=document.getElementById('lvOv');
-    if(ov){el=document.createElement('div');el.id='lvVar';el.className='go';el.innerHTML='<div class="vr-w"><b>VAR</b><svg viewBox="0 0 34 24" aria-hidden="true"><rect x="2" y="2" width="30" height="16" rx="2.500"/><path d="M12 22h10M17 18v4"/></svg><em><u></u><u></u><u></u></em></div>';ov.appendChild(el);}
+    if(ov){el=document.createElement('div');el.id='lvVar';el.className='go';el.innerHTML='<div class="vr-w"><b>VAR</b></div>';ov.appendChild(el);}
     const r=mt.ref;r.var=mtG(mt.swap?-2.200:MT_W+2.200,MT_L/2);r.var.mon=1;const aw=[0,1].flatMap(i=>mt.pl[i]).filter(p=>p.state==='on'&&!p.lie&&!p.exit&&!o.men.includes(p)&&Math.abs(p.y-MT_L/2)<12&&(mt.swap?p.x:MT_W-p.x)<11);
-    for(let i=0;i<60&&Math.hypot(r.x-r.var.x,r.y-r.var.y)>.8;i++){aw.forEach(p=>{if((mt.swap?p.x:MT_W-p.x)<13){p.x+=mt.swap?.7:-.7;if(p.go)p.go=mtG(p.x,p.y);}});yield .1;}yield .35;if(el)el.remove();
+    for(let i=0;i<60&&Math.hypot(r.x-r.var.x,r.y-r.var.y)>.8;i++){aw.forEach(p=>{if((mt.swap?p.x:MT_W-p.x)<13){p.x+=mt.swap?.7:-.7;if(p.go)p.go=mtG(p.x,p.y);}});yield .1;}yield .9;if(el)el.remove();
   }
   function* back(mt,p){const r=mt.ref;r.var=mtG(mtClamp(p.x+(p.x<MT_W/2?7:-7),6,MT_W-6),mtClamp(p.y,6,MT_L-6));for(let i=0;i<40&&Math.hypot(r.x-r.var.x,r.y-r.var.y)>2;i++)yield .1;r.tx=r.var.x;r.ty=r.var.y;r.var=null;}
   function* go(p,to,near){p.go=to;for(let i=0;i<45&&Math.hypot(p.x-to.x,p.y-to.y)>near;i++){p.go=to;yield .15;}}
@@ -20663,13 +20669,13 @@ const upd=mtUpdate;mtUpdate=function(mt){if(mt.redDo&&!mt.act&&!mt.over){mt.redD
     yield* mtGAttack(mt,s,sh,null,'through');
     /* he is behind the last defender: the line stays higher than he does */
     clear(mt,s,[sh],19);yield .4;clear(mt,s,[sh],19);
-    yield* go(sh,mtG(mtCX(MT_W/2+(sh.x<MT_W/2?-5:5)),goalV-dir*9.5),1);
-    for(let i=0;i<60&&foes(mt,s).some(p=>dep(p)<dep(sh)+5);i++){if(i%8===4)clear(mt,s,[sh],19);yield .15;}
     mtBallTo(mt,MT_W/2+2,goalV,.45,.5,null);mt.fx.push({k:'kick',t:0,x:sh.x,y:sh.y});yield .9;
     const last=foes(mt,s).sort((a,b)=>dep(a)-dep(b))[0];
     mtFree(mt);mt.stop=true;mt.varMen=[last,sh];mtSfx('whistle');
+    /* the picture must show the offside: defenders step up while VAR is on screen */
+    foes(mt,s).forEach(p=>{if(dep(p)<dep(sh)+2.5)p.go=mtG(p.x,goalV-dir*(dep(sh)+2.5));});
     const o={s,pid:e.pid,men:[sh,last],off:true,q:'Is it a goal?',t:'Checking offside…',sub:pShort(e.pid)};
-    yield* walk(mt,o);box(mt,o);yield 2.4;
+    yield* walk(mt,o);box(mt,o);yield 1.2;
     window._refSig(mt,'off');box(mt,Object.assign(o,{t:'OFFSIDE · NO GOAL',sub:pShort(e.pid)+' is past the last defender ('+pShort(last.id)+')',no:1}));yield 1.9;
     box(mt);mt.varMen=null;yield* back(mt,sh);mtFree(mt);
   };
@@ -20681,14 +20687,14 @@ const upd=mtUpdate;mtUpdate=function(mt){if(mt.redDo&&!mt.act&&!mt.over){mt.redD
     mtFree(mt);mtSfx('whistle');[0,1].forEach(i=>mtOn(mt,i).forEach(p=>{if(p!==sh&&p!==last&&p.state==='on'&&!p.lie&&!p.exit)p.go=mtG(p.x,p.y);}));if(dep(sh)<7)sh.go=mtG(sh.x,goalV-dir*8);
     if(dep(last)>Math.max(7,dep(sh))-2.2)last.go=mtG(mtCX(Math.abs(last.x-sh.x)<6?sh.x+(last.x<sh.x?-7:7):last.x),goalV-dir*Math.max(2.5,Math.max(7,dep(sh))-3));
     const o={s,pid:e.pid,men:[sh,last],off:true};
-    yield* walk(mt,o);mt.stop=true;mt.varMen=[last,sh];box(mt,o);yield 2.4;
+    yield* walk(mt,o);mt.stop=true;mt.varMen=[last,sh];box(mt,o);yield 1.2;
     box(mt,Object.assign(o,{ok:1}));mtSfx('whistle');yield 1.7;
     box(mt);mt.varMen=null;mt.stop=false;mt.ref.var=null;mtFree(mt);
   };
   /* the foul in the area is checked first, then the penalty is given */
   window._varPen=function*(mt,e,p,d){
     const o={s:e.s,pid:p.id,men:[p,d].filter(Boolean)};mt.stop=true;
-    yield* walk(mt,o);box(mt,o);yield 2.4;box(mt,Object.assign(o,{ok:1}));yield 1.7;box(mt);mt.ref.var=null;mt.stop=false;
+    yield* walk(mt,o);box(mt,o);yield 1.2;box(mt,Object.assign(o,{ok:1}));yield 1.7;box(mt);mt.ref.var=null;mt.stop=false;
   };
   window._varDive=function*(mt,e){
     const s=e.s,p=mtPlayer(mt,s,e.pid),goalV=mtGoalV(s),dir=s===0?-1:1;
@@ -20703,7 +20709,7 @@ const upd=mtUpdate;mtUpdate=function(mt){if(mt.redDo&&!mt.act&&!mt.over){mt.redD
     yield .9;
     mt.stop=true;
     const o={s,pid:e.pid,men:[p,d].filter(Boolean),q:'Penalty or not?',t:'Checking the foul…',sub:pShort(e.pid)+' fell in the penalty area'};
-    yield* walk(mt,o);box(mt,o);yield 2.4;
+    yield* walk(mt,o);box(mt,o);yield 1.2;
     box(mt,Object.assign(o,{t:'NO PENALTY',sub:'Nobody touched '+pShort(e.pid)+'. He dived: yellow card',no:1}));yield 1.9;
     box(mt);mt.stop=false;p.lie=0;yield* window._cardGo(mt,p,null);p.card={k:'y',t:0};yield* window._cardUp(mt,p,'y',1.9);
     mtEvCard(mt,{kind:null,c:'#ffd400',ink:'#1b1600',title:'YELLOW CARD',pid:e.pid,m:e.m,s:e.s,line:''});yield 1.7;
@@ -22374,33 +22380,16 @@ function need(n){
   const c=cups().find(c=>c.left===0&&c.in<=Math.max(1,n||1)&&!dec[c.key]);
   return c?{key:c.key,cup:c}:null;
 }
+/* no question before a final: the manager's own lineup plays */
 function must(q){
-  if(document.getElementById('nsmust')||(typeof LIVE!=='undefined'&&LIVE))return;
-  const el=document.createElement('div');el.id='nsmust';
-  const name=q.nat?q.nat.J.name+' '+q.nat.J.y:q.cup.name+' final';
-  const opts=q.nat?[['best',ic('star')+' Best XI'],['def',ic('shirt')+' 5-3-2'],['keep','✓ My XI']]:[['best',ic('star')+' Best XI'],['keep','✓ My XI'],['self',ic('users')+' Choose']];
-  el.innerHTML='<div class="card nsc" role="dialog" aria-modal="true"><h3>'+esc(name)+'</h3><div class="nsr">'+emblem(q.nat?q.nat.J.name:q.cup.name,q.nat?q.nat.J.y:S.year+1)+clubCrest(q.nat?q.nat.J.team:S.club,'xl')+'</div>'+opts.map(o=>'<button class="btn primary" data-ic="1" data-o="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
-  el.onclick=e=>{
-    const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
-    try{
-      if(q.nat){const J=q.nat.J,sq=natByKey(J.team).squad;
-        if(o==='best'){J.xi=bestXI(sq,J.form);}
-        if(o==='def'){J.form=FORMS.includes('5-3-2')?'5-3-2':J.form;J.xi=bestXI(sq,J.form);}
-      }else{
-        if(o==='best'){ACT.autoXI();}
-        if(o==='keep'){S.lineup=userXI().slice();}
-        if(o==='self'){S.lineup=userXI().slice();UI.tab='squad';}
-      }
-    }catch(x){console.error('decision',x);}
-    N().dec[q.key]=o;el.remove();saveCareer(false);render();
-  };
-  document.body.appendChild(el);
+  try{if(!q.nat)S.lineup=userXI().slice();}catch(x){console.error('decision',x);}
+  N().dec[q.key]='keep';
 }
 const run=runMatchdays;
-runMatchdays=async function(n,live){const q=S&&need(n);if(q){must(q);return;}return run.apply(this,arguments);};
-if(window._natLive){const nl=window._natLive;window._natLive=async function(){const q=S&&need(1);if(q){must(q);return;}return nl.apply(this,arguments);};}
+runMatchdays=async function(n,live){const q=S&&need(n);if(q)must(q);return run.apply(this,arguments);};
+if(window._natLive){const nl=window._natLive;window._natLive=async function(){const q=S&&need(1);if(q)must(q);return nl.apply(this,arguments);};}
 const ns=ACT.nextSeason;
-ACT.nextSeason=function(){const q=S&&need(1);if(q){must(q);return;}return ns.apply(this,arguments);};
+ACT.nextSeason=function(){const q=S&&need(1);if(q)must(q);return ns.apply(this,arguments);};
 
 /* ---- sponsors ---- */
 function sync(){
