@@ -17682,9 +17682,18 @@ html body .wnx .nph{display:flex!important;align-items:center;justify-content:sp
 html body .wnx .nph>div{display:flex;gap:6px;flex:none}
 html body .wnx .nph h3{margin:0!important;border:0!important;padding:0!important;text-align:center}
 html body .wnx .nph h3 span{display:inline-block;font:700 13px var(--body);color:var(--muted);min-width:64px;vertical-align:middle}
+html body .wnx>h3,html body .wnx .nph h3{color:var(--text)!important;font:700 28px/1.1 'T-Oswald',var(--display)!important;text-transform:uppercase;letter-spacing:.04em!important}
+html body .wnx .nph h3 span{margin-left:10px;padding:5px 10px;min-width:0;border-radius:999px;background:rgba(255,255,255,.1);color:var(--text);font:700 15px/1 var(--body);letter-spacing:0;text-transform:none}
+@media(max-width:600px){html body .wnx>h3,html body .wnx .nph h3{font-size:21px!important}html body .wnx .nph h3 span{display:block;width:max-content;margin:4px auto 0;font-size:13px}}
 html body .wnx-c.xn .wnx-m img{width:56px;height:56px;object-fit:contain}
 html body .wnx-c.xn .spn{width:96px!important;height:56px!important;display:grid!important;place-items:center;border-radius:12px;overflow:hidden;font-style:normal;font-weight:800;font-size:14px}
 html body .wnx-c.xn .wnx-m>strong{text-align:center}
+html body .wnx-c.xn .spn .brd{zoom:1!important;font-size:16px!important;line-height:1.1;white-space:normal!important;text-align:center;max-width:90px}
+html body .wnx-c.xn .spn .brd.k-qatar,html body .wnx-c.xn .spn .brd.k-rwanda{font-size:14px!important;letter-spacing:0}
+html body .wnx-c.xn .spn .brd.k-nike,html body .wnx-c.xn .spn .brd.k-puma,html body .wnx-c.xn .spn .brd.k-pepsi{font-size:24px!important}
+html body .wnx-c.xn .cdn{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;border:1px dashed currentColor;border-radius:10px;white-space:nowrap;line-height:1.15}
+html body .wnx-c.xn .cdn em{font:normal 600 12px/1.2 var(--body);text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+html body .wnx-c.xn .cdn b{font:700 18px/1.2 var(--body)}
 html body .wnx-c.xn .wnx-m>strong small{display:block;font-size:13px}
 html body .wnx .rce li.rch{display:flex!important;justify-content:flex-end;gap:22px;font-size:11px;opacity:.75;min-height:0!important;padding-block:2px!important}
 html body .wnx .rce li.rch>span:first-child{margin-right:auto}
@@ -20104,8 +20113,8 @@ function abroad(md){
   DB.leagues.filter(l=>TOP[l.code]>=2&&l.code!==S.league).sort((x,y)=>TOP[y.code]-TOP[x.code]).forEach((l,k)=>{try{
     const W=worldLeague(l.code),n0=mdOf(W,a-1),n1=mdOf(W,md);if(!W||n1-n0<2)return;
     const T={};W.fx.forEach(f=>{if(f[0]<=n0||f[0]>n1)return;[[f[1],f[3],f[4]],[f[2],f[4],f[3]]].forEach(q=>{const t=T[q[0]]||(T[q[0]]=[0,0,0]);t[0]++;t[1]+=q[1];t[2]+=q[1]>q[2]?3:q[1]===q[2]?1:0;});});
-    let best=null;worldScorers(l.code,60).forEach(x=>{const t=T[x.club];if(!t||!P(x.id))return;const tot=W.fx.filter(f=>f[0]<=n1).reduce((s,f)=>s+(f[1]===x.club?f[3]:f[2]===x.club?f[4]:0),0)||1,r=rngSeed('pm'+S.year+'|'+m+'|'+x.id);
-      const g=Math.min(x.g+1,Math.max(3,t[1]+1),Math.round(x.g*t[1]/tot*(1.7+r()*.9)+.6)),as=Math.min(x.a+1,Math.round(x.a*t[1]/tot*(1.4+r()*1.2)));if(g+as<3)return;
+    let best=null;worldScorers(l.code,60).forEach(x=>{const t=T[x.club];if(!t||!P(x.id))return;const tot=W.fx.filter(f=>f[0]<=worldMd(W)).reduce((s,f)=>s+(f[1]===x.club?f[3]:f[2]===x.club?f[4]:0),0)||1,r=rngSeed('pm'+S.year+'|'+m+'|'+x.id);
+      const g=Math.min(x.g,t[1],Math.ceil(t[0]*1.4),Math.round(x.g*t[1]/tot*(1.5+r()*.7)+.4)),as=Math.max(0,Math.min(x.a,t[1]-g,Math.ceil(t[0]*.8),Math.round(x.a*t[1]/tot*(1.3+r()*.7))));if(g+as<3)return;
       const v=(g+as)*4+g+(t[2]/t[0]-1.4)*.4;if(!best||v>best.v)best={v,id:x.id,tx:window._sumText(x.id,g,as,null)+', rating '+Math.min(8.9,7.05+(g*.5+as*.34)/t[0]*1.35+r()*.25).toFixed(1)};});best=window._pomBack(l.code,W,n0,n1,T,best,m);
     if(best)out.push([69-k,face('#a16207','Player of the month',MONTHS_EN[m]+', '+l.name,best.id,best.tx,'',md)]);
   }catch(e){console.warn('pom',e);}});
@@ -22414,7 +22423,7 @@ window._extraNews=()=>{
       const y=window._natDue(t.key);if(!y)return;const E=(S.nt||{})[t.key];if(E&&E.y===y&&E.w!=null)return;
       const q=window._natPlan(t.key,y)[E&&E.y===y?E.i:0];if(!q)return;const d=days(q.a);if(d>45)return;
       const mine=S.ntj&&S.ntj.k===t.key&&S.ntj.y===y;
-      out.push(ncard('#1d4ed8',t.name+' '+y,d?'Coming soon':'On now',emblem(t.name,y),d+'<small>days</small>',team(mine?S.ntj.team:S.club)));
+      out.push(ncard('#1d4ed8',t.name+' '+y,d?'Coming soon':'On now',emblem(t.name,y),d?'<span class="cdn"><em>Starts in</em><b>'+d+(d===1?' day':' days')+'</b></span>':'<span class="cdn"><b>Live</b></span>',team(mine?S.ntj.team:S.club)));
     });
     if((S.md||0)<=3){
       const r=rngSeed('spo'+S.year+S.slot),pool=Object.values(DB.clubs).filter(c=>c.id!==S.club).sort((a,b)=>(b.str||0)-(a.str||0)||clubStr(b.id)-clubStr(a.id)).slice(0,30),used=[];
