@@ -8683,7 +8683,7 @@ const SPONSORS={gspon:[['Adidas',20],['Nike',22],['Puma',16],['Emirates',25],['S
   spon:[['Coca-Cola',14],['Pepsi',12],['Samsung',15]]};
 /* плитка бренда: фирменный цвет; сюда же можно вставить файл логотипа (data: или ссылка) */
 const BRAND_COLOR=window._brandC={'Adidas':'#000000','Nike':'#111111','Puma':'#c8102e','Emirates':'#d71921','Qatar Airways':'#5c0632','Spotify':'#1db954','Red Bull':'#001e50','Coca-Cola':'#f40009','Pepsi':'#004b93','Heineken':'#007a33','Samsung':'#1428a0','Visit Rwanda':'#00704a','TikTok':'#000000'};
-const LG_=(p,n)=>'https://thumb.wikimedia.org/wikipedia/commons/thumb/'+p+'/'+n+'/250px-'+n+'.png',BRAND_LOGO=window._brandL={'Adidas':LG_('2/20','Adidas_Logo.svg'),'Nike':LG_('a/a6','Logo_NIKE.svg'),'Puma':LG_('a/ae','Puma-logo-%28text%29.svg'),'Emirates':LG_('d/d0','Emirates_logo.svg'),'Spotify':LG_('2/26','Spotify_logo_with_text.svg'),'Coca-Cola':LG_('c/ce','Coca-Cola_logo.svg'),'Pepsi':LG_('0/0f','Pepsi_logo_2014.svg'),'Red Bull':'https://www.google.com/s2/favicons?domain=redbull.com&sz=128','Qatar Airways':'https://www.google.com/s2/favicons?domain=qatarairways.com&sz=128','Heineken':'https://www.google.com/s2/favicons?domain=heineken.com&sz=128','TikTok':'https://www.google.com/s2/favicons?domain=tiktok.com&sz=128','Visit Rwanda':'https://www.google.com/s2/favicons?domain=visitrwanda.com&sz=128','Samsung':LG_('6/61','Samsung_old_logo_before_year_2015.svg')};
+const LG_=(p,n)=>'https://thumb.wikimedia.org/wikipedia/commons/thumb/'+p+'/'+n+'/250px-'+n+'.png',BRAND_LOGO=window._brandL={'Etihad Airways':'https://logotyp.us/file/etihad-airways.svg','Adidas':LG_('2/20','Adidas_Logo.svg'),'Nike':LG_('a/a6','Logo_NIKE.svg'),'Puma':LG_('a/ae','Puma-logo-%28text%29.svg'),'Emirates':LG_('d/d0','Emirates_logo.svg'),'Spotify':LG_('2/26','Spotify_logo_with_text.svg'),'Coca-Cola':LG_('c/ce','Coca-Cola_logo.svg'),'Pepsi':LG_('0/0f','Pepsi_logo_2014.svg'),'Red Bull':'https://logotyp.us/file/red-bull.svg','Qatar Airways':'https://logotyp.us/file/qatar-airways.svg','Heineken':'https://logotyp.us/file/heineken.svg','TikTok':LG_('a/a9','TikTok_logo.svg'),'Samsung':LG_('6/61','Samsung_old_logo_before_year_2015.svg')};
 window.brandTile=n=>{const l=BRAND_LOGO[n];return l?'<i class="spn"><img src="'+l+'" alt="'+n+'" title="'+n+' (Wikimedia Commons)" referrerpolicy="no-referrer" onerror="this.parentNode.textContent=this.alt" style="max-width:82%;max-height:82%;object-fit:contain"></i>':'<i class="spn" style="background:'+(BRAND_COLOR[n]||'#fff')+'!important;color:'+(BRAND_COLOR[n]?'#fff':'#111')+'!important;text-align:center">'+n+'</i>';};
 function sponsor(ev){
   if(ev&&SPONSORS[ev.k]&&!ev.brand){const g=G(),l=SPONSORS[ev.k].filter(q=>q[0]!==g.spB&&!(g.deal&&g.deal.left>0&&g.deal.b===q[0])),x=pick(l.length?l:SPONSORS[ev.k]),z=Math.max(.08,Math.min(1.1,(clubStr(S.club)-60)/25));ev.brand=x[0];ev.sum=Math.max(1,Math.round(x[1]*z));g.spB=x[0];g.spL=S.year*100+S.md;g['y_'+ev.k]=S.year;}
@@ -16366,6 +16366,62 @@ html body .wnx-g.wnx-g>:nth-child(4):nth-last-child(2),html body .wnx-g.wnx-g>:n
 html body .wnx-g.wnx-g>:only-child{grid-column:1/-1}
 }
 </style>
+<script id="club-stars-results">
+(function(){
+/* the club rating changes with results (only your club, stored in the save) */
+const base=clubStarVal;
+clubStarVal=function(id){
+  const v=base.apply(this,arguments),d=typeof S!=='undefined'&&S&&S.mg&&S.mg.stars&&S.mg.stars[id];
+  return d?Math.max(.5,Math.min(5,v+d)):v;
+};
+const end=endSeason;
+endSeason=function(){
+  let exp=0,id=null,n0=0;
+  try{id=S.club;n0=(S.history||[]).length;exp=leagueClubs(S.league).slice().sort((a,b)=>clubRating(b)-clubRating(a)).indexOf(id)+1;}catch(e){console.warn('stars',e);}
+  const r=end.apply(this,arguments);
+  try{
+    const h=(S.history||[])[S.history.length-1];
+    if(exp&&h&&S.history.length>n0&&h.club===id){
+      /* sponsor rewards: 25% of the season's money for each trophy, 15% for each award won by your player */
+      const sp=S.mg&&S.mg.deal;
+      if(sp&&sp.b&&(sp.until!=null?sp.until>=S.year:sp.y===S.year||sp.left>0)){
+        const pay=(what,share)=>{const m=Math.max(1,Math.round(sp.each*share));S.budget=Math.round((S.budget+m)*10)/10;addNews('Sponsor '+sp.b+' paid '+money(m)+' for '+what+'.');toast(sp.b+': '+money(m)+' for '+what);};
+        (S.trophies||[]).filter(t=>t.y===S.year).forEach(t=>pay(t.name,.25));
+        ((S.season&&S.season.awards)||[]).filter(w=>w[1]!=null&&P(w[1])&&pClub(w[1])===S.club).forEach(w=>pay(w[0]+' ('+P(w[1]).name+')',.15));
+        saveCareer(false);
+      }
+      /* the sponsor reacts to the season: a bonus for a surprise, the end of the contract for a bad one */
+      const d=S.mg&&S.mg.deal;
+      if(d&&d.b&&(d.until!=null?d.until>=S.year:d.y===S.year||d.left>0)){
+        if(h.pos===1||exp-h.pos>=5){
+          const bonus=Math.max(1,Math.round(d.each*.5));
+          S.budget=Math.round((S.budget+bonus)*10)/10;
+          addNews('Sponsor '+d.b+' is impressed and paid a bonus of '+money(bonus)+'.');toast(d.b+' bonus: '+money(bonus));saveCareer(false);
+        }else if((h.pos>h.n-3||h.pos-exp>=5)&&(d.until!=null?d.until>S.year:d.left>0)){
+          /* a poor season: the brand usually pays less, sometimes it walks away */
+          if(Math.random()<1/3){
+            (S.mg.deals||[]).forEach(r=>{if(r.b===d.b&&r.y===d.y)r.until=S.year;});
+            delete S.mg.deal;
+            addNews('Sponsor '+d.b+' ended the contract after a poor season.');toast(d.b+' ended the contract');
+          }else{
+            const old=d.each;d.each=Math.max(1,Math.round(old*.7));
+            addNews('Sponsor '+d.b+' cut the payment after a poor season: '+money(old)+' → '+money(d.each)+'.');toast(d.b+' now pays '+money(d.each));
+          }
+          saveCareer(false);
+        }
+      }
+      const step=h.pos===1||exp-h.pos>=5?.5:h.pos>h.n-3||h.pos-exp>=5?-.5:0;
+      if(step){
+        const g=S.mg||(S.mg={}),m=g.stars||(g.stars={}),old=clubStarVal(id);
+        const now=Math.max(.5,Math.min(5,old+step));
+        if(now!==old){m[id]=(m[id]||0)+now-old;addNews('Club rating '+(step>0?'up':'down')+': '+old+' → '+now+' stars.');saveCareer(false);}
+      }
+    }
+  }catch(e){console.warn('stars',e);}
+  return r;
+};
+})();
+</script>
 </body>
 </html>
 <style id="evrow-css">
@@ -19959,7 +20015,7 @@ html body section.newsbox .mres .mvprow{max-width:100%;box-sizing:border-box;jus
 (function(){
 /* key in the game: [official spelling, lettering class, size in the tile] */
 const B={'Adidas':['adidas','adidas',26],'Nike':['NIKE','nike',34],'Puma':['PUMA','puma',30],'Emirates':['Emirates','emirates',22],'Qatar Airways':['QATAR AIRWAYS','qatar',18],'Spotify':['Spotify','spotify',25],'Red Bull':['Red Bull','redbull',32],
- 'Coca-Cola':['Coca\u2011Cola','cola',21],'Pepsi':['pepsi','pepsi',32],'Heineken':['Heineken','heineken',20],'Samsung':['SAMSUNG','samsung',18],'Visit Rwanda':['VISIT RWANDA','rwanda',24],'TikTok':['TikTok','tiktok',32]};
+ 'Coca-Cola':['Coca\u2011Cola','cola',21],'Pepsi':['pepsi','pepsi',32],'Heineken':['Heineken','heineken',20],'Samsung':['SAMSUNG','samsung',18],'Etihad Airways':['ETIHAD','rwanda',24],'TikTok':['TikTok','tiktok',32]};
 const brd=(k,px)=>'<span class="brd k-'+B[k][1]+'"'+(px?' style="font-size:'+px+'px"':'')+'>'+B[k][0]+'</span>';
 const cash=x=>{const m=x.match(/^([+-]?\u20AC)\s?([\d.,]*\d)\s?([MKB]?)$/);return m?'<x-u>'+m[1]+'</x-u>'+m[2]+(m[3]?'<x-u>'+m[3]+'</x-u>':''):x;};
 const RE=/[+-]?\u20AC\s?[\d.,]*\d\s?[MKB]?(?![A-Za-z])/g,BR=new RegExp('(?:'+Object.keys(B).join('|')+')(?![A-Za-z])','g');
@@ -20893,13 +20949,13 @@ render=function(){
 /* уровни брендов: [название, цвет, деньги за сезон (M), сезонов, бренды] */
 const LV={1:['Level 1 · Elite','#ffd34d',30,4,['Adidas','Nike','Emirates','Qatar Airways']],
   2:['Level 2 · Premium','#cfd8e3',19,3,['Puma','Spotify','Red Bull','Coca-Cola','Heineken']],
-  3:['Level 3 · Standard','#e0a070',10,2,['Samsung','Pepsi','TikTok','Visit Rwanda']]};
+  3:['Level 3 · Standard','#e0a070',10,2,['Samsung','Pepsi','TikTok','Etihad Airways']]};
 const WEEKS=[6,4,2];
 const G_=()=>S.mg||(S.mg={});
 const active=()=>{const d=G_().deal;return !!d&&(d.until!=null?S.year<=d.until:d.left>0||d.y===S.year);};
 const need=()=>!!(S&&S.club!=null&&!S.fired&&S.phase!=='end'&&S.md===0&&!active());
 function makeOffers(){
-  const str=clubStr(S.club),top=str>=81?1:str>=74?2:3,k=Math.max(.15,Math.min(1.1,(str-60)/25)),used=[];
+  const str=clubStr(S.club),v=clubStarVal(S.club),top=v>=5?1:v>=4?2:3,k=Math.max(.15,Math.min(1.1,(str-60)/25)),used=[];
   /* три предложения: ниже уровнем, уровень клуба, и ещё одно (иногда выше) */
   return [Math.min(3,top+1),top,Math.random()<.35?Math.max(1,top-1):top].map(lv=>{
     const L=LV[lv],free=L[4].filter(b=>!used.includes(b)),b=free[Math.floor(Math.random()*free.length)];used.push(b);
@@ -20908,21 +20964,41 @@ function makeOffers(){
 function state(){const g=G_();if(!g.pre||g.pre.y!==S.year)g.pre={y:S.year,i:0,wait:false,offers:makeOffers()};return g.pre;}
 function card(o,head){
   return '<h3>'+head+'</h3><div class="sprow">'+clubCrest(S.club,'xl')+'<b>×</b>'+window.brandTile(o.b)+'</div><div class="spstar" title="'+LV[o.lv][0]+'">'+'★'.repeat(4-o.lv)+'</div>'+
-    '<div class="spnums"><span><b>'+money(o.sum)+'</b><small>/ season</small></span><span><b>'+o.yrs+'</b><small>seasons</small></span><span><b>'+money(o.sum*o.yrs)+'</b><small>total</small></span></div>';
+    '<div class="spnums"><span><b>'+money(o.sum)+'</b><small>/ season</small></span><span><b>1–'+o.yrs+'</b><small>seasons, you choose</small></span></div>';
 }
+/* the player picks how many seasons to sign for */
+const terms=(o,act)=>Array.from({length:o.yrs},(_,i)=>i+1).map(n=>'<button data-x="'+act+n+'">✓ '+n+(n>1?' seasons':' season')+' · '+money(o.sum*n)+' total</button>').join('');
+const term=(o,x)=>Object.assign({},o,{yrs:+x.slice(-1)});
 function close(){const e=document.getElementById('spdeal');if(e)e.remove();}
+const renew=()=>!!(S&&S.club!=null&&!S.fired&&S.phase!=='end'&&S.md===0&&active()&&G_().deal.y!==S.year&&G_().skip!==S.year);
+function showNew(){
+  const g=G_(),d=g.deal;
+  if(!g.extra||g.extra.y!==S.year){const all=makeOffers(),o=all.find((q,i)=>i>0&&q.b!==d.b)||all.find(q=>q.b!==d.b);g.extra={y:S.year,o};saveCareer(false);}
+  const o=g.extra.o,el=document.createElement('div');el.id='spdeal';
+  el.innerHTML='<div class="spbox">'+card(o,'New offer')+'<p>Now: <b>'+d.b+'</b>, '+money(d.each)+' / season. If you switch, this season\u2019s '+money(d.each)+' goes back.</p>'+terms(o,'switch')+'<button class="alt" data-x="keep">Keep '+d.b+'</button></div>';
+  el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+    const x=b.dataset.x;
+    if(x.startsWith('switch')){
+      if(S.budget-d.each+o.sum<0){toast('Not enough money to switch');return;}
+      S.budget=Math.round((S.budget-d.each)*10)/10;
+      (g.deals||[]).forEach(r=>{if(r.b===d.b&&r.y===d.y)r.until=S.year-1;});
+      sign(term(o,x),0);
+    }else g.skip=S.year;
+    saveCareer(false);close();render();};
+  document.body.appendChild(el);
+}
 function show(){
-  close();if(!need())return;
+  close();if(renew()){showNew();return;}if(!need())return;
   const p=state(),o=p.offers[p.i],w=WEEKS[p.i],last=p.i===2,el=document.createElement('div');el.id='spdeal';
   let h;
   if(p.wait)h='<h3>'+ic('clock')+' '+w+' weeks</h3><button data-ic="1" data-x="next">▶ Offer '+(p.i+1)+'/3</button>';
-  else h=card(o,'Offer '+(p.i+1)+'/3')+'<p>'+ic('clock')+' '+w+' weeks'+(last?' · last offer':'')+'</p><button data-ic="1" data-x="sign">✓ Sign</button>'+(last?'':'<button class="alt" data-ic="1" data-x="no">✕ Refuse</button>');
+  else h=card(o,'Offer '+(p.i+1)+'/3')+'<p>'+ic('clock')+' '+w+' weeks'+(last?' · last offer':'')+'</p>'+terms(o,'sign')+(last?'':'<button class="alt" data-ic="1" data-x="no">✕ Refuse</button>');
   el.innerHTML='<div class="spbox">'+h+'</div>';
   el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const x=b.dataset.x;
     if(x==='next')p.wait=false;
     else if(x==='no'){p.i++;p.wait=true;}
-    else sign(o,w);
-    saveCareer(false);close();if(x==='sign')render();else show();};
+    else sign(term(o,x),w);
+    saveCareer(false);close();if(x.startsWith('sign'))render();else show();};
   document.body.appendChild(el);
 }
 function sign(o,w){
@@ -20937,7 +21013,7 @@ const home=vHome;
 vHome=function(){
   let h=home.apply(this,arguments);
   try{
-    if(need()){setTimeout(show,0);return h;}
+    if(need()||renew()){setTimeout(show,0);return h;}
     close();
   }catch(e){console.error('sponsor',e);}
   return h;
@@ -20963,7 +21039,7 @@ body.natmode .card.roles{display:none}
 /* tournament news, compulsory decisions, sponsor news and page, national-team mode.
    New save fields live only inside S.mg (nws, deals, spEv): old saves load unchanged. */
 (function(){
-const LV={1:['Level 1 · Elite','#ffd34d',['Adidas','Nike','Emirates','Qatar Airways']],2:['Level 2 · Premium','#cfd8e3',['Puma','Spotify','Red Bull','Coca-Cola','Heineken']],3:['Level 3 · Standard','#e0a070',['Samsung','Pepsi','TikTok','Visit Rwanda']]};
+const LV={1:['Level 1 · Elite','#ffd34d',['Adidas','Nike','Emirates','Qatar Airways']],2:['Level 2 · Premium','#cfd8e3',['Puma','Spotify','Red Bull','Coca-Cola','Heineken']],3:['Level 3 · Standard','#e0a070',['Samsung','Pepsi','TikTok','Etihad Airways']]};
 const lvOf=b=>[1,2,3].find(k=>LV[k][2].includes(b))||3;
 const G=()=>S.mg||(S.mg={});
 const N=()=>{const g=G();return g.nws||(g.nws={dec:{}});};
@@ -21069,6 +21145,8 @@ const ncard=(c,title,sub,l,mid,r,more)=>'<article class="wnx-c xn" style="--c:'+
 const team=id=>clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b>';
 const brand=b=>window.brandTile(b);
 document.head.insertAdjacentHTML('beforeend','<style>html body .wnx-c.xn .spn img{width:auto!important;height:auto!important;max-width:90px!important;max-height:56px!important;object-fit:contain!important;margin:auto!important}html body .wnx-c.xn .spn img[alt=Pepsi]{height:52px!important;width:52px!important}html body .wnx-c.xn .spn:has(img){display:flex!important;align-items:center;justify-content:center;overflow:visible!important}html body .wnx-c.xn .spn img[alt="Red Bull"],html body .wnx-c.xn .spn img[alt="Qatar Airways"],html body .wnx-c.xn .spn img[alt="Heineken"],html body .wnx-c.xn .spn img[alt="TikTok"],html body .wnx-c.xn .spn img[alt="Visit Rwanda"]{background:#fff;border-radius:10px;padding:6px 8px;box-sizing:content-box;max-width:80px!important;max-height:48px!important}</style>');
+// клубы меньше 4 звёзд: в новостях о спонсорах берём только известные
+const POPULAR=/everton|west ham|leeds|leicester|wolverhampton|sevilla|valencia|celta|lazio|fiorentina|torino|marseille|lyon|monaco|ajax|feyenoord|psv|porto|benfica|sporting (cp|clube)|celtic|rangers|galatasaray|fenerbahce|besiktas|boca|river plate|flamengo|palmeiras|santos|inter miami|hamburg|schalke|werder/i;
 // цвет шапки по уровню: 1 золотой, 2 синий, 3 бронзовый
 const deal=(c,title,id,b,lv,sum,yrs)=>ncard(['#8a6a00','#2f5f9e','#8f4a24'][lv-1]||c,title,LV[lv][0],team(id),money(sum)+'<small>'+(yrs?yrs+(yrs>1?' seasons':' season'):'')+'</small>',brand(b));
 window._extraNews=()=>{
@@ -21090,7 +21168,7 @@ window._extraNews=()=>{
     if((S.md||0)<=3){
       const r=rngSeed('spo'+S.year+S.slot),clubs=Object.values(DB.clubs).filter(c=>c.id!==S.club).sort((a,b)=>clubStr(b.id)-clubStr(a.id)),used=mine.map(m=>m[3]),ago=[3,6,9,13,17,22],start=+mdDate(1),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       [1,2,3].forEach(lv=>{
-        const byStar=c=>{const v=clubStarVal(c.id);return v>=5?1:v>=4?2:3;},pool=clubs.filter(c=>byStar(c)===lv).slice(0,30);
+        const byStar=c=>{const v=clubStarVal(c.id);return v>=5?1:v>=4?2:3;},all=clubs.filter(c=>byStar(c)===lv),known=all.filter(c=>POPULAR.test(String(c.name).normalize('NFD').replace(/[\u0300-\u036f]/g,''))),pool=(lv===3&&known.length>=2?known:all).slice(0,30);
         // уровень считается по звёздам клуба
         // если на уровне меньше 2 клубов, добираем самыми сильными из следующих
         if(pool.length<2)pool.push(...clubs.filter(c=>byStar(c)>lv).slice(0,2-pool.length));
@@ -21175,6 +21253,7 @@ liveApplySub=function(){
 };
 })();
 </script>
+<style id="brand-white">html body .wnx-c.xn .spn{background:#fff!important;color:#111!important;width:108px!important;height:92px!important;border-radius:16px!important;display:flex!important;align-items:center;justify-content:center;text-align:center;margin:0 auto!important;box-sizing:border-box!important}html body .wnx-c.xn .spn .brd{font-size:20px!important;white-space:normal;line-height:1.05}html body .wnx-c.xn .spn:has(img){background:#fff!important;width:108px!important;height:92px!important;border-radius:16px!important;padding:8px!important;margin:0 auto!important;box-sizing:border-box!important}html body .wnx-c.xn .spn:has(img) img{background:none!important;padding:0!important;box-sizing:border-box!important;max-width:100%!important;max-height:100%!important}</style>
 <style id="brand-fit">.spn img{width:82%!important;height:82%!important;max-width:82%!important;max-height:82%!important;object-fit:contain!important;border-radius:0!important}.spnums b{white-space:nowrap}</style>
 <script id="nat-popup-kits">
 /* in a national team match the pictures of the questions wear the national shirts */
