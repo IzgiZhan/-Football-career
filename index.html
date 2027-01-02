@@ -4435,11 +4435,11 @@ function miniTable(hl){
   return '<div class="card tscroll"><h3 class="row">' + ic('trophy') + 'Standings</h3><table class="tbl compact"><thead><tr><th>#</th><th>Club</th><th class="r">P</th><th class="r">GD</th><th class="r">Pts</th></tr></thead><tbody>' +
     tbl.map((x, i) => '<tr class="' + (x.id === S.club ? 'me' : (hl || []).indexOf(x.id) >= 0 ? 'inmatch' : '') + '"><td class="num" style="box-shadow:inset 3px 0 0 ' + (_zc(i, n)) + '">' + (i + 1) + '</td><td>' + clubCell(x.id, 'sm') + '</td><td class="r num">' + x.p + '</td><td class="r num">' + (x.gf - x.ga > 0 ? '+' : '') + (x.gf - x.ga) + '</td><td class="r num"><b>' + x.pts + '</b></td></tr>').join('') + '</tbody></table>' + _zl(n) + '</div>';
 }
-/* under the second leg: the total score, who goes through and whether the tie was turned round */
+/* under the second leg: the total score and who goes through */
 function tieLine(m){
   const t = m.tie; if (!t) return '';
   const through = t.w === S.club;
-  return '<div class="small" style="text-align:center;margin-top:6px;font-weight:700">Aggregate ' + t.agg + (m.pens ? ', penalties ' + m.pens : '') + ' \u00B7 <span style="color:' + (through ? '#22c55e' : '#ff5a6e') + '">' + (through ? 'Through' : 'Out') + '</span>' + (t.back ? ' \u00B7 \uD83D\uDD04 Comeback by ' + esc(cname(t.w)) : '') + '</div>';
+  return '<div class="small" style="text-align:center;margin-top:6px;font-weight:700">Aggregate ' + t.agg + (m.pens ? ', penalties ' + m.pens : '') + ' \u00B7 <span style="color:' + (through ? '#22c55e' : '#ff5a6e') + '">' + (through ? 'Through' : 'Out') + '</span>' + '</div>';
 }
 function vMatches(){
   const sw = '<div style="max-width:320px;margin-bottom:14px">' + seg([['mine', 'My matches'], ['md', 'All matches']], UI.calView, 'calView') + '</div>';
@@ -4457,9 +4457,9 @@ function vMatches(){
       if (t[0] !== S.club && t[1] !== S.club) return;
       const l = r.l1 && C.sched2 && r.l1[ti];
       if (!l) { list.push({md:C.sched[ri], comp:C.name + ', ' + koFr(r.name), h:t[0], a:t[1], hg:t[2], ag:t[3], pens:t[4], w:t[5]}); return; }
-      const pn = t[4] ? String(t[4]).split('-').reverse().join('-') : '', lead = l[0] > l[1] ? t[0] : l[1] > l[0] ? t[1] : null;
+      const pn = t[4] ? String(t[4]).split('-').reverse().join('-') : '';
       list.push({md:C.sched[ri], comp:C.name + ', ' + koFr(r.name) + ', 1st leg', h:t[0], a:t[1], hg:l[0], ag:l[1]});
-      list.push({md:C.sched2[ri], comp:C.name + ', ' + koFr(r.name) + ', 2nd leg', h:t[1], a:t[0], hg:t[3] - l[1], ag:t[2] - l[0], pens:pn, tie:{agg:t[3] + '-' + t[2], w:t[5], back:lead != null && lead !== t[5]}});
+      list.push({md:C.sched2[ri], comp:C.name + ', ' + koFr(r.name) + ', 2nd leg', h:t[1], a:t[0], hg:t[3] - l[1], ag:t[2] - l[0], pens:pn, tie:{agg:t[3] + '-' + t[2], w:t[5]}});
     }));
     /* the first leg of the tie that is being played now */
     if (C.l1 && C.sched2 && C.winner == null) { const i = (C.next || []).indexOf(S.club) & ~1, l = i >= 0 && C.l1[i / 2]; if (l) list.push({md:C.sched[C.rounds.length], comp:C.name + ', ' + koFr(koRoundName(C)) + ', 1st leg', h:C.next[i], a:C.next[i + 1], hg:l[0], ag:l[1]}); }
@@ -18627,8 +18627,10 @@ window._whenLine=t=>t?'<p class="vsd" style="margin:0 0 6px;text-align:center;fo
 window._stg=x=>String(x||'').replace(/Quarter-finals?/gi,'1/4 final').replace(/Semi-finals?/gi,'1/2 final').replace(/Round of (\d+)/gi,(q,n)=>'1/'+n/2+' final');
 const head=(c,t,s,md,eu)=>'<article class="wnx-c'+(myNews(s,t)?' myl':'')+'" style="--c:'+c+'"><header>'+(NIC[t.split(' + ')[0]]?'<i class="wnx-i wnx-g2"><svg viewBox="0 0 24 24" aria-hidden="true">'+NIC[t.split(' + ')[0]]+'</svg></i>':logo(s)||logo(t))+'<span><b>'+esc(window._stg(t))+'</b>'+(s?'<small>'+esc(window._stg(s))+'</small>':'')+'</span>'+(myNews(s,t)?'<i class="mylh" title="My league or group"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.500 11.500H5.500V21h5v-6h3v6h5v-9.500h3z" fill="currentColor"/></svg></i>':'')+'<time>'+(/^Player of the month/.test(t)&&md>0?eom(s,md):day(md))+'</time></header><div class="wnx-b">';
 const end='</div></article>';
+/* a two-legged tie turned round: one club won the first leg, the other went through */
+const tieBack=f=>{if(!/2nd leg/.test(f.lab||''))return '';let out='';[S.cup,S.lcup,S.scup,S.usc,S.euro,S.uel,S.uecl].forEach(C=>{if(!C||f.lab.indexOf(C.name+', ')!==0)return;(C.rounds||[]).forEach(r=>r.ties.forEach((t,i)=>{const l=r.l1&&r.l1[i];if(!l||t[0]!==f.a||t[1]!==f.h)return;const lead=l[0]>l[1]?t[0]:l[1]>l[0]?t[1]:null;out=lead!=null&&lead!==t[5]?'1st leg '+l[1]+':'+l[0]:'';}));});return out;};
 const match=(c,t,f,md)=>{const pn_=f.pn?String(f.pn).split('-'):null,ag_=f.nat?(f.agg?String(f.agg).split('-').map(Number):null):/2nd leg/.test(f.lab||'')?(x=>x?[x[3],x[2]]:null)([S.euro,S.uel,S.uecl].filter(Boolean).flatMap(C=>(C.rounds||[]).flatMap(r=>r.ties)).filter(x=>x[0]===f.a&&x[1]===f.h).pop()):null,w=pn_?(+pn_[0]>+pn_[1]?1:-1):ag_&&ag_[0]!==ag_[1]?Math.sign(ag_[0]-ag_[1]):Math.sign(f.gh-f.ga),side=(id,lo)=>'<div'+(lo?' class="lo"':'')+'>'+clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b></div>';
-  DAY=dayOf(f);const hd=head(c,t,f.lab,md,f.eu&&f.h!==S.club&&f.a!==S.club);DAY=0;return hd+'<div class="wnx-m">'+side(f.h,w<0)+'<strong>'+f.gh+':'+f.ga+(ag_?'<small class="agg">(agg <b>'+ag_[0]+'-'+ag_[1]+'</b>)</small>':'')+(pn_?'<small>('+pn_.join('-')+' pens)</small>':'')+(/Comeback/.test(t)&&(cb_=>typeof cb_==='string'&&cb_?'<small class="cbk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 13.500"/></svg>'+cb_+'</small>':'')(f.nat?f.cb:window._cbk(f,md))||'')+'</strong>'+side(f.a,w>0)+'</div><div class="wnx-k">'+[f.h,f.a].map(q=>'<span>'+coachFace(q)+'<small>'+esc(coachOf(q))+'</small></span>').join('')+'</div>'+(f.mvp&&P(f.mvp.id)?'<div class="wnx-v">'+(f.nat&&window._inNat?window._inNat(f.mvp.id,'N:'+P(f.mvp.id).nat):window._clubShirt(f.mvp.id,f,w))+'<span>'+esc(P(f.mvp.id).name)+'</span>'+(f.mvp.rt!=null?'<em class="rt" title="Match rating">'+f.mvp.rt.toFixed(1)+'</em>':'')+'</div>':'')+end;};
+  DAY=dayOf(f);const hd=head(c,t,f.lab,md,f.eu&&f.h!==S.club&&f.a!==S.club);DAY=0;return hd+'<div class="wnx-m">'+side(f.h,w<0)+'<strong>'+f.gh+':'+f.ga+(ag_?'<small class="agg">(agg <b>'+ag_[0]+'-'+ag_[1]+'</b>)</small>':'')+(pn_?'<small>('+pn_.join('-')+' pens)</small>':'')+(/Comeback/.test(t)&&(cb_=>typeof cb_==='string'&&cb_?'<small class="cbk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.600 10A8 8 0 1 1 4 13.500"/></svg>'+cb_+'</small>':'')(f.nat?f.cb:tieBack(f)||window._cbk(f,md))||'')+'</strong>'+side(f.a,w>0)+'</div><div class="wnx-k">'+[f.h,f.a].map(q=>'<span>'+coachFace(q)+'<small>'+esc(coachOf(q))+'</small></span>').join('')+'</div>'+(f.mvp&&P(f.mvp.id)?'<div class="wnx-v">'+(f.nat&&window._inNat?window._inNat(f.mvp.id,'N:'+P(f.mvp.id).nat):window._clubShirt(f.mvp.id,f,w))+'<span>'+esc(P(f.mvp.id).name)+'</span>'+(f.mvp.rt!=null?'<em class="rt" title="Match rating">'+f.mvp.rt.toFixed(1)+'</em>':'')+'</div>':'')+end;};
 const team=(id,lo)=>'<div'+(lo?' class="lo"':'')+'>'+clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b></div>';
 /* a man and two clubs: the clubs across the whole card, the man below, like a match card */
 const pair=(c,t,s,id,h,mid,a,badge,md,lo)=>head(c,t,s,md)+'<div class="wnx-m">'+team(h,lo<0)+'<strong>'+mid+'</strong>'+team(a,lo>0)+'</div>'+(typeof badge==='number'?'<div class="wnx-tc">'+[h,a].map(c=>'<span>'+(typeof c==='number'&&coachOf(c)?coachFace(c)+esc(coachOf(c)):'')+'</span>').join('')+'</div>':'')+'<div class="wnx-v wnx-big">'+avatar(id)+(typeof badge==='number'?'<span>'+esc(P(id).name)+'<small class="wnx-i3">'+flag(P(id).nat)+' '+esc(P(id).nat||'')+' \u00B7 '+P(id).pos+' \u00B7 '+pAge(id)+' y.o.</small></span>':'<span>'+esc(P(id).name)+'</span>')+(badge?(typeof badge==='number'?'<em class="ov" title="Player rating">':'<em class="rt" title="Match rating">')+badge+'</em>':'')+'</div>'+end;
@@ -18777,7 +18779,7 @@ function build(m_){  const md=m_==null?S.md:m_,out=[],used=new Set(),clubs={};
     const G=games(md);
     const FN=G.filter(f=>f.fin);said(md).filter(x=>!(x[1].includes('>Champions<')&&S.kom&&S.kom.y===S.year&&Object.values(S.kom.m).some(l=>l.some(q=>q[1]==='Final'&&x[1].includes('<small>'+esc(q[0])+'<'))))).forEach(x=>out.push(x));
     const kinds=(t,f)=>{const cb=window._cbk(f,md),d=Math.abs(f.gh-f.ga),fam=famous(f),sh=!fam&&(f.shock||window._drawSh(f.gh,f.ga,f.ph,f.pa,cb,f.pn)||cb&&f.gh!==f.ga&&f.gap>=2.5&&f.big>=80),L=[];
-      if(f.fin)L.push(['Final','#8a6a00',96]);if(sh)L.push(['Sensation','#a3123a',88]);if(f.pn)L.push(['Penalties','#0e7490',86]);if(f.hat)L.push([f.hat.n>3?f.hat.n+' goals':'Hat-trick','#b45309',78]);if(cb)L.push(['Comeback','#7c3aed',77]);
+      if(f.fin)L.push(['Final','#8a6a00',96]);if(sh)L.push(['Sensation','#a3123a',88]);if(f.pn)L.push(['Penalties','#0e7490',86]);if(f.hat)L.push([f.hat.n>3?f.hat.n+' goals':'Hat-trick','#b45309',78]);if(tieBack(f))L.push(['Comeback','#7c3aed',89]);else if(cb)L.push(['Comeback','#7c3aed',77]);
       if(d>=3)L.push(t==='Big defeat'?['Big defeat','#9f2d20',75]:['Big win','#c2410c',62]);if(d<=1&&f.gh+f.ga>=5)L.push(['Thriller','#be185d',64]);if(!sh&&!f.fin&&(Math.min(f.ph,f.pa)>=81||fam))L.push(['Big match','#1d4ed8',60]);
       return L.sort((a,b)=>b[2]-a[2]).slice(0,2);};
     const ORD=['Final','Big match','Big win','Big defeat','Thriller','Penalties','Comeback'],ord=t=>{const i=ORD.indexOf(t);return i<0?t==='Sensation'?9:8:i;};
@@ -18793,6 +18795,7 @@ function build(m_){  const md=m_==null?S.md:m_,out=[],used=new Set(),clubs={};
     if(rout)show(62,'#c2410c','Big win',rout);
     const own=G.find(f=>(f.h===S.club||f.a===S.club)&&!used.has(key(f)));
     if(own){const won=own.h===S.club?own.gh>own.ga:own.ga>own.gh,eq=own.gh===own.ga;if(Math.min(own.ph,own.pa)>=81||famous(own)||own.shock||Math.abs(own.gh-own.ga)>=3)show(75,won?'#15803d':'#9f2d20',won?'Win':'Big defeat',own);}
+    G.filter(f=>!used.has(key(f))&&tieBack(f)).sort((a,b)=>b.k-a.k).slice(0,2).forEach(f=>show(87,'','',f));
     G.filter(f=>!used.has(key(f))&&!f.hat&&window._cbk(f,md)).sort((a,b)=>b.k-a.k).slice(0,1).forEach(f=>show(77,'','',f));
     window._raceCards(md,head,end).forEach(x=>out.push(x));
     leaders(md).slice(0,1).forEach(x=>take(80,head('#6d28d9','New leaders',x.l.name,md)+'<div class="wnx-l">'+clubCrest(x.t[0].id,'lg')+'<div><ol class="ld">'+x.t.map((r,i)=>'<li><i>'+(i+1)+'</i>'+clubCrest(r.id,'sm')+'<span>'+esc(cname(r.id))+'</span><b>'+r.pts+'</b></li>').join('')+'</ol></div></div>'+end));
