@@ -4733,8 +4733,16 @@ function statClub(c){
 function compStatsHtml(id){
   if (!S) return '';
   const names = {L: lname(), C: (S.cup && S.cup.name) || CUP_NAMES[S.league] || 'Cup', E: 'Champions League', F: 'Europa League', G: 'Conference League'};
-  const rows = ['L', 'C', 'E', 'F', 'G'].map(k => { const a = (S.st[k] || {})[id]; if (!a || !a[0]) return ''; const em = (k === 'L' && DB.L[S.league] && DB.L[S.league].emblem) || (window._compLogo && window._compLogo(names[k])) || ''; return '<tr><td><span class="tn">' + (em ? '<img src="' + esc(em) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<b>' + esc(names[k]) + '</b></span></td><td class="r num">' + a[0] + '</td><td class="r num">' + a[1] + '</td><td class="r num">' + a[2] + '</td><td class="r num">' + (a[3] / a[0] / 10).toFixed(1) + '</td></tr>'; }).join('');
-  return rows ? '<div class="card flat pcomp"><h3 class="row" style="margin:0 0 6px">' + 'Tournaments</h3><div class="tscroll"><table class="tbl compact"><thead><tr><th></th><th class="r" title="Games">GP</th><th class="r" title="Goals">\u26BD</th><th class="r" title="Assists"><b class="asA">🅰️</b></th><th class="r" title="Average match rating">\u2605</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' : '';
+  const line = (name, em, a) => '<tr><td><span class="tn">' + (em ? '<img src="' + esc(em) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<b>' + esc(name) + '</b></span></td>' + (a ? [a[0], a[1], a[2], (a[3] / a[0] / 10).toFixed(1)] : ['\u2014', '\u2014', '\u2014', '\u2014']).map(v => '<td class="r num">' + v + '</td>').join('') + '</tr>';
+  const clubs = window._byClub ? window._byClub(id) : [];
+  return clubs.map(q => {
+    const c = q[0], L = DB.L[(DB.clubs[c] || {}).league];
+    let rows = q[2] && L ? line(L.name, L.emblem, q[2]) : '';
+    if (q[1]) rows += ['L', 'C', 'E', 'F', 'G'].map((k, i) => { const a = q[1][i]; if (!a[0]) return ''; const em = (k === 'L' && DB.L[S.league] && DB.L[S.league].emblem) || (window._compLogo && window._compLogo(names[k])) || ''; return line(names[k], em, a); }).join('');
+    else if (!rows && L) rows = line(L.name, L.emblem, null);
+    if (!rows || !DB.clubs[c]) return '';
+    return '<div class="card flat pcomp"><h3 class="row" style="margin:0 0 6px">' + clubCrest(c, 'sm') + esc(cname(c)) + '</h3><div class="tscroll"><table class="tbl compact"><thead><tr><th></th><th class="r" title="Games">GP</th><th class="r" title="Goals">\u26BD</th><th class="r" title="Assists"><b class="asA">🅰️</b></th><th class="r" title="Average match rating">\u2605</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }).join('');
 }
 /* the most you can offer is the money you have */
 const maxOffer = () => Math.max(0, Math.floor(S.budget * 10 + 1e-6) / 10);
@@ -7028,7 +7036,7 @@ const BTN_IC = {
   tab: b => TAB_IC[b.dataset.v], calView: b => TAB_IC[b.dataset.v], adminTab: b => TAB_IC[b.dataset.v],
   toMenu: b => 'menu'
 };
-const HEAD_IC = [['injuries','injury'],['substitutes','bench'],['reserves','layers'],['your club','shield'],['trophies','trophy'],['tournaments','globe'],['table','list'],['squad','users'],['season','calendar'],['offers','mail'],['news','news'],['my saves','save'],
+const HEAD_IC = [['injuries','injury'],['substitutes','bench'],['reserves','layers'],['your club','shield'],['trophies','trophy'],['tournaments','trophy'],['table','list'],['squad','users'],['season','calendar'],['offers','mail'],['news','news'],['my saves','save'],
   ['matchday','calendar'],['last results','clock'],['friendly match','ball'],['forgot','lock'],['champions league','star'],['best players','star'],['awards','medal'],['admin panel','settings'],['admin login','lock']];
 const LABEL_IC = [['player name','search'],['position','flag'],['league','trophy'],['max age','calendar'],['min ovr','star'],['max price','coins'],['formation','shirt'],['username','user'],['email','mail'],['password','lock'],['code','lock'],['coach name','user'],['football-data','lock'],['api-football','lock']];
 const TH_IC = {age:'calendar', ovr:'star', pot:'trend', fit:'pulse', goals:'ball', value:'coins', price:'coins', status:'injury', assists:'assist', rating:'star', games:'shirt', pts:'trophy', form:'pulse', club:'shield', player:'user', pos:'target', competition:'trophy', score:'ball'};
@@ -16262,7 +16270,8 @@ const away=id=>{try{const c=DB.clubs[pClub(id)];if(!S||!c||c.league===S.league||
     if(n<=0)return null;const k=n/Math.max(1,f[0]-o[0]);return [n,Math.round(Math.max(0,f[1]-o[1])*k),Math.round(Math.max(0,f[2]-o[2])*k),Math.round(n*f[3]/f[0])];}catch(e){console.warn('abroad stats',e);return null;}};
 /* some deals move the man before they are logged, so his numbers are taken before the move */
 const pre={},move=movePlayer;movePlayer=function(id,to){pre[id]={from:pClub(id),a:away(id)};return move.apply(this,arguments);};
-const log=logTransfer;logTransfer=function(pid,from,to,fee,kind){log.apply(this,arguments);if(!S)return;const H=S.thist||(S.thist={}),a=pClub(pid)===from?away(pid):pre[pid]&&pre[pid].from===from?pre[pid].a:null;delete pre[pid];(H[pid]=H[pid]||[]).push([when(S.year,S.md),from,to,fee,kind,S.year,seasonTot(pid),a]);};
+const compNow=id=>['L','C','E','F','G'].map(k=>((S.st[k]||{})[id]||[0,0,0,0]).slice(0,4));
+const log=logTransfer;logTransfer=function(pid,from,to,fee,kind){log.apply(this,arguments);if(!S)return;const H=S.thist||(S.thist={}),a=pClub(pid)===from?away(pid):pre[pid]&&pre[pid].from===from?pre[pid].a:null;delete pre[pid];(H[pid]=H[pid]||[]).push([when(S.year,S.md),from,to,fee,kind,S.year,seasonTot(pid),a,compNow(pid)]);};
 /* this season's numbers split between the clubs he played them for: [club, [GP, goals, assists, rating sum]] */
 const inSeason=x=>{if(x[5]!=null)return x[5]===S.year;const d=String(x[0]).split(' '),y=+d[d.length-1];return d[0]==='Summer'?y===S.year:y===(MON.indexOf(d[1])>=6?S.year:S.year+1);};
 const home=c=>(DB.clubs[c]||{}).league===S.league;
@@ -16272,6 +16281,13 @@ const parts=id=>{const total=seasonTot(id),out=[];let prev=[0,0,0,0];
   ((S.thist||{})[id]||[]).filter(inSeason).forEach(x=>{if(x[6])add(x[1],x[6]);else if(home(x[1])&&!home(x[2]))add(x[1],total);/* older saves: only your league's games are counted */if(x[7])put(x[1],x[7].slice());});
   add(pClub(id),total);return out;};
 const row=(c,t)=>[S.year,c,t[0],t[1],t[2],+(t[3]/t[0]/10).toFixed(1)];
+/* clubs abroad he left this season: [club, [GP, goals, assists, rating sum]], or null when an older save did not keep the numbers */
+const gone=window._gone=id=>{let l=(S.thist||{})[id]||[];if(!l.length)l=(S.xfers||[]).filter(x=>x.pid===id&&x.y===S.year).reverse().map(x=>[when(x.y,x.md),x.from,x.to,x.fee,x.kind,x.y]);
+  return l.filter(inSeason).filter(x=>DB.clubs[x[1]]&&DB.L[DB.clubs[x[1]].league]&&!home(x[1])&&(x[7]||!x[6]&&home(x[2]))).map(x=>[x[1],x[7]||null]);};
+/* this season by club, newest first: [club, [GP, goals, assists, rating sum] for L, C, E, F, G (null if not saved), the same for a league abroad] */
+window._byClub=id=>{let prev=[0,1,2,3,4].map(()=>[0,0,0,0]);const out=[],less=(a,b)=>a.map((v,i)=>v.map((n,j)=>Math.max(0,n-b[i][j])));
+  ((S.thist||{})[id]||[]).filter(inSeason).forEach(x=>{if(x[8]){out.push([x[1],less(x[8],prev),x[7]||null]);prev=x[8];}else out.push([x[1],null,x[7]||null]);});
+  out.push([pClub(id),less(compNow(id),prev),away(id)]);return out.reverse();};
 /* the season that ends is written down before its numbers are cleared */
 const dev=developAll;developAll=function(){
   try{const H=S.shist||(S.shist={}),ids={};['L','C','E','F','G'].forEach(k=>Object.keys(S.st[k]||{}).forEach(q=>ids[q]=1));
@@ -16288,7 +16304,8 @@ boughtLine=function(id){
   const a=tr.reverse().map(x=>'<tr><td class="num">'+esc(x[0])+'</td><td>'+club(x[1])+'</td><td>'+club(x[2])+'</td><td class="r num">'+(x[3]>0?money(x[3]):x[4]==='swap'?'swap':'free')+'</td></tr>').join('');
   const ss=((S.shist||{})[id]||[]).filter(r=>r[0]!==S.year);
   parts(id).forEach(q=>ss.push(row(q[0],q[1])));
-  const b=ss.reverse().map(r=>'<tr><td class="num">'+r[0]+'/'+String(r[0]+1).slice(2)+'</td><td>'+club(r[1])+'</td><td class="small">'+esc(league(r[1]))+'</td><td class="r num">'+r[2]+'</td><td class="r num">'+r[3]+'</td><td class="r num">'+r[4]+'</td><td class="r num">'+r[5].toFixed(1)+'</td></tr>').join('');
+  const lost=gone(id).filter(q=>!q[1]).map(q=>'<tr><td class="num">'+S.year+'/'+String(S.year+1).slice(2)+'</td><td>'+club(q[0])+'</td><td class="small">'+esc(league(q[0]))+'</td>'+'<td class="r num" title="Not saved">\u2014</td>'.repeat(4)+'</tr>').join('');
+  const b=ss.reverse().map(r=>'<tr><td class="num">'+r[0]+'/'+String(r[0]+1).slice(2)+'</td><td>'+club(r[1])+'</td><td class="small">'+esc(league(r[1]))+'</td><td class="r num">'+r[2]+'</td><td class="r num">'+r[3]+'</td><td class="r num">'+r[4]+'</td><td class="r num">'+r[5].toFixed(1)+'</td></tr>').join('')+lost;
   return (a?box('Transfers','<th>Date</th><th>From</th><th>To</th><th class="r">Fee</th>',a):'')+(b?box('Seasons','<th></th><th>Club</th><th>League</th><th class="r">GP</th><th class="r">\u26BD</th><th class="r">A</th><th class="r">\u2605</th>',b):'');
 };
 })();
