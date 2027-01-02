@@ -2335,7 +2335,7 @@ function logTransfer(pid, from, to, fee, kind){
 const ownDeal = x => !!S && (x.from === S.club || x.to === S.club);
 function ownFee(x){ const v = x.kind === 'swap' ? (x.from === S.club ? x.pay || 0 : 0) : x.from === S.club ? x.fee : -x.fee, t = v ? '<em class="gm ' + (v < 0 ? 'm' : 'p') + '" style="margin:0">' + (v < 0 ? '\u2212' : '+') + money(Math.abs(v)) + '</em>' : ''; return x.kind === 'swap' ? 'swap' + (t ? ' ' + t : '') : t || 'free'; }
 function xferRow(x){
-  const id = x.pid, p = P(id); if (!p) return '';
+  const id = x.pid, p = P(id); if (!p || (!DB.clubs[x.to] && !ownDeal(x))) return ''; /* no such club: nothing to show */
   const to = x.to, from = x.from, coach = coachOf(to);
   const flow = (from > 0 && DB.clubs[from] ? clubCrest(from, 'sm') : '<span class="tag">' + (from === -2 ? 'free agent' : 'other club') + '</span>') + '<span class="xarr">\u2192</span>' + clubCrest(to, 'sm') + '<b>' + esc(cname(to)) + '</b>' + (coach ? '<span class="xf-co">' + coachFace(to) + esc(coach) + '</span>' : '');
   return '<div class="xf click' + (ownDeal(x) ? ' own' : '') + '" data-a="player" data-id="' + id + '" tabindex="0"><div class="xfav">' + avatar(id) + '</div><div class="xfm"><div><b>' + esc(p.name) + '</b> <span class="pos">' + p.pos + '</span></div><div class="xfr">' + flow + '</div>' +
