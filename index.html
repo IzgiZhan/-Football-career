@@ -8683,7 +8683,7 @@ const SPONSORS={gspon:[['Adidas',20],['Nike',22],['Puma',16],['Emirates',25],['S
   spon:[['Coca-Cola',14],['Pepsi',12],['Samsung',15]]};
 /* плитка бренда: фирменный цвет; сюда же можно вставить файл логотипа (data: или ссылка) */
 const BRAND_COLOR=window._brandC={'Adidas':'#000000','Nike':'#111111','Puma':'#c8102e','Emirates':'#d71921','Qatar Airways':'#5c0632','Spotify':'#1db954','Red Bull':'#001e50','Coca-Cola':'#f40009','Pepsi':'#004b93','Heineken':'#007a33','Samsung':'#1428a0','Visit Rwanda':'#00704a','TikTok':'#000000'};
-const LG_=(p,n)=>'https://thumb.wikimedia.org/wikipedia/commons/thumb/'+p+'/'+n+'/250px-'+n+'.png',BRAND_LOGO=window._brandL={'Adidas':LG_('2/20','Adidas_Logo.svg'),'Nike':LG_('a/a6','Logo_NIKE.svg'),'Puma':LG_('a/ae','Puma-logo-%28text%29.svg'),'Emirates':LG_('d/d0','Emirates_logo.svg'),'Spotify':LG_('2/26','Spotify_logo_with_text.svg'),'Coca-Cola':LG_('c/ce','Coca-Cola_logo.svg'),'Pepsi':LG_('0/0f','Pepsi_logo_2014.svg'),'Samsung':LG_('6/61','Samsung_old_logo_before_year_2015.svg')};
+const LG_=(p,n)=>'https://thumb.wikimedia.org/wikipedia/commons/thumb/'+p+'/'+n+'/250px-'+n+'.png',BRAND_LOGO=window._brandL={'Adidas':LG_('2/20','Adidas_Logo.svg'),'Nike':LG_('a/a6','Logo_NIKE.svg'),'Puma':LG_('a/ae','Puma-logo-%28text%29.svg'),'Emirates':LG_('d/d0','Emirates_logo.svg'),'Spotify':LG_('2/26','Spotify_logo_with_text.svg'),'Coca-Cola':LG_('c/ce','Coca-Cola_logo.svg'),'Pepsi':LG_('0/0f','Pepsi_logo_2014.svg'),'Red Bull':'https://logotyp.us/file/red-bull.svg','Qatar Airways':'https://logotyp.us/file/qatar-airways.svg','Heineken':'https://logotyp.us/file/heineken.svg','TikTok':'https://logotyp.us/file/tiktok.svg','Samsung':LG_('6/61','Samsung_old_logo_before_year_2015.svg')};
 window.brandTile=n=>{const l=BRAND_LOGO[n];return l?'<i class="spn"><img src="'+l+'" alt="'+n+'" title="'+n+' (Wikimedia Commons)" referrerpolicy="no-referrer" onerror="this.parentNode.textContent=this.alt" style="max-width:82%;max-height:82%;object-fit:contain"></i>':'<i class="spn" style="background:'+(BRAND_COLOR[n]||'#fff')+'!important;color:'+(BRAND_COLOR[n]?'#fff':'#111')+'!important;text-align:center">'+n+'</i>';};
 function sponsor(ev){
   if(ev&&SPONSORS[ev.k]&&!ev.brand){const g=G(),l=SPONSORS[ev.k].filter(q=>q[0]!==g.spB&&!(g.deal&&g.deal.left>0&&g.deal.b===q[0])),x=pick(l.length?l:SPONSORS[ev.k]),z=Math.max(.08,Math.min(1.1,(clubStr(S.club)-60)/25));ev.brand=x[0];ev.sum=Math.max(1,Math.round(x[1]*z));g.spB=x[0];g.spL=S.year*100+S.md;g['y_'+ev.k]=S.year;}
@@ -18688,7 +18688,7 @@ const ownX=x=>x.from===S.club||x.to===S.club?1:0;
 const swapCard=(x,md)=>{return head('#6d28d9','Swap deal','',x.md)+window._swapBody(x)+end;};
 NIC['Quiet deal']=NIC['Good transfer'];
 const deal=x=>{const o=pOvr(x.pid),a=pAge(x.pid),p=P(x.pid),v=pValue(x.pid);
-  const m=x.fee>=150?['Boom transfer','#be123c']:!(x.fee>0)?['Free transfer','#475569']:x.fee>=75?['Good transfer','#17734a']:v>=8&&x.fee<=v*.78?['Bargain','#15803d']:['Quiet deal','#0f766e'];
+  const m=x.fee>125?['Boom transfer','#be123c']:!(x.fee>0)?['Free transfer','#475569']:x.fee>50?['Good transfer','#17734a']:['Quiet deal','#0f766e'];
   const k=window._riv(x.from,x.to)?'Rival':a<=21&&pPot(x.pid)>=86?'Wonderkid':a>=33&&o>=79?'Last dance':p.club===x.to&&p.club!==x.from?'Homecoming':'';
   return [m[0]+(k?' + '+k:''),m[1]];};
 const myNews=(s,t)=>{try{if(!S)return 0;s=String(s||'');const p=s.split(', '),J=S.ntj&&S.ntj.team;
@@ -21068,8 +21068,9 @@ const vsList=(ids,name,when)=>{const q=[];for(let i=0;i+1<(ids||[]).length;i+=2)
 const ncard=(c,title,sub,l,mid,r,more)=>'<article class="wnx-c xn" style="--c:'+c+'"><header><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span></header><div class="wnx-b"><div class="wnx-m"><div>'+l+'</div><strong>'+mid+'</strong><div>'+r+'</div></div></div>'+(more||'')+'</article>';
 const team=id=>clubCrest(id,'lg')+'<b>'+esc(cname(id))+'</b>';
 const brand=b=>window.brandTile(b);
-document.head.insertAdjacentHTML('beforeend','<style>html body .wnx-c.xn .spn img{width:auto!important;height:auto!important;max-width:90px!important;max-height:56px!important;object-fit:contain!important;margin:auto!important}html body .wnx-c.xn .spn img[alt=Pepsi]{height:52px!important;width:52px!important}html body .wnx-c.xn .spn:has(img){display:flex!important;align-items:center;justify-content:center;overflow:visible!important}</style>');
-const deal=(c,title,id,b,lv,sum,yrs)=>ncard(c,title,LV[lv][0],team(id),money(sum)+'<small>'+(yrs?yrs+(yrs>1?' seasons':' season'):'')+'</small>',brand(b));
+document.head.insertAdjacentHTML('beforeend','<style>html body .wnx-c.xn .spn img{width:auto!important;height:auto!important;max-width:90px!important;max-height:56px!important;object-fit:contain!important;margin:auto!important}html body .wnx-c.xn .spn img[alt=Pepsi]{height:52px!important;width:52px!important}html body .wnx-c.xn .spn:has(img){display:flex!important;align-items:center;justify-content:center;overflow:visible!important}html body .wnx-c.xn .spn img[alt="Red Bull"],html body .wnx-c.xn .spn img[alt="Qatar Airways"],html body .wnx-c.xn .spn img[alt="Heineken"],html body .wnx-c.xn .spn img[alt="TikTok"]{background:#fff;border-radius:10px;padding:6px 8px;box-sizing:content-box;max-width:80px!important;max-height:48px!important}</style>');
+// цвет шапки по уровню: 1 золотой, 2 синий, 3 бронзовый
+const deal=(c,title,id,b,lv,sum,yrs)=>ncard(['#8a6a00','#2f5f9e','#8f4a24'][lv-1]||c,title,LV[lv][0],team(id),money(sum)+'<small>'+(yrs?yrs+(yrs>1?' seasons':' season'):'')+'</small>',brand(b));
 window._extraNews=()=>{
   const out=[];
   try{
