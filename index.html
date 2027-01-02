@@ -16633,11 +16633,23 @@ const finals=md=>{const o=[];
   [['euro','Champions League',99.5],['uel','Europa League',95.5],['uecl','Conference League',90],['cup','',95],['lcup','',92]].forEach(([k,n,w])=>{const C=S[k];if(!C||C.winner!=null||(C.next||[]).length!==2||koRoundName(C)!=='Final')return;const d=(C.sched||[]).slice(-1)[0];if(d>md&&d-md<=2)o.push({n:n||C.name,a:C.next[0],b:C.next[1],d,w,R:C.rounds});});
   DB.leagues.forEach(l=>{if(l.code===S.league||!['PL','PD','SA','BL1','FL1'].includes(l.code)||leagueClubs(l.code).length<8||!CUP_NAMES[l.code])return;try{const C=worldCup(l.code,''),i=C.rounds.length-1,d=window._wcDays(l.code,'',C.rounds.length)[i],t=C.rounds[i].ties;if(d>md&&d-md<=1&&t.length===1)o.push({n:CUP_NAMES[l.code],a:t[0][0],b:t[0][1],d,w:74,R:C.rounds.slice(0,i)});}catch(e){}});
   return o.sort((x,y)=>(y.a===S.club||y.b===S.club)-(x.a===S.club||x.b===S.club)||y.w-x.w);};
+/* few matches left in a round: who plays whom */
+const pairs=(md,head,end)=>{
+  const out=[],card=(w,col,title,stage,ids,name)=>{const q=[];for(let i=0;i+1<ids.length;i+=2)q.push([ids[i],ids[i+1]]);if(!q.length||q.length>4)return;
+    out.push([w,head(col,title,stage,md)+'<div class="wnx-l nrt npr"><ol class="ld">'+q.map(x=>'<li><span class="r">'+esc(name(x[0]))+'</span>'+clubCrest(x[0],'sm')+'<i>vs</i>'+clubCrest(x[1],'sm')+'<span>'+esc(name(x[1]))+'</span></li>').join('')+'</ol></div>'+end]);};
+  ['euro','uel','uecl','cup','lcup'].forEach((k,n)=>{try{const C=S[k];if(!C||C.winner!=null||C.stage==='lp'||!(C.next||[]).length)return;const r=koRoundName(C);
+    /* a final that is very close already has its own card */
+    if(r==='Final'&&finals(md).some(f=>f.a===C.next[0]&&f.b===C.next[1]))return;
+    card(89-n/10,'#1d4ed8',C.name,r,C.next,cname);}catch(e){console.warn('pairs',k,e);}});
+  ['WC','EURO','COPA','UNL'].forEach((k,n)=>{try{const E=(S.nt||{})[k];if(!E||E.y!==S.year+1||E.w!=null||!E.nx||!window._natPlan)return;const L=window._natPlan(k,E.y),x=L[E.i];
+    if(!x||!x.ko||x.ko==='Third place'||k==='UNL'&&L.some((q,i)=>(E.at||{})[i]===S.year+'|'+md))return;
+    card(88-n/10,'#0f766e',TOUR[k].name+' '+E.y,x.ko,E.nx.flatMap(q=>[q[0],q[1]]),natName);}catch(e){console.warn('pairs',k,e);}});
+  return out;};
 window._favCards=(md,head,end)=>{
   if(md!==S.md||S.phase==='end')return [];
   const star=c=>(ROSTER[c]||[]).filter(i=>P(i)&&!isOut(i)).sort((x,y)=>pOvr(y)-pOvr(x))[0];
-  return finals(md).slice(0,4).map(f=>{const p=pct(duel(f.a,f.b,f.R)),P2=[p,100-p],w=p>=50?0:1;
-    return [f.a===S.club||f.b===S.club?100:f.w,head('#8a6a00','Who is the favourite?',f.n+' final',f.d)+'<div class="wnx-m">'+[f.a,f.b].map((c,i)=>'<div'+(i!==w?' class="lo"':'')+'>'+clubCrest(c,'lg')+'<b>'+esc(cname(c))+'</b></div>').join('<strong>VS</strong>')+'</div><div class="fvb"><b class="'+(w?'':'on')+'">'+P2[0]+'%</b><i><u style="width:'+P2[0]+'%"></u></i><b class="'+(w?'on':'')+'">'+P2[1]+'%</b></div><div class="wnx-k fvk">'+[f.a,f.b].map(c=>{const s=star(c);return s==null?'<span></span>':'<span>'+avatar(s)+'<small>'+esc(P(s).name)+'</small>'+ovrBadge(pOvr(s))+'</span>';}).join('')+'</div>'+end];});
+  return pairs(md,head,end).concat(finals(md).slice(0,4).map(f=>{const p=pct(duel(f.a,f.b,f.R)),P2=[p,100-p],w=p>=50?0:1;
+    return [f.a===S.club||f.b===S.club?100:f.w,head('#8a6a00','Who is the favourite?',f.n+' final',f.d)+'<div class="wnx-m">'+[f.a,f.b].map((c,i)=>'<div'+(i!==w?' class="lo"':'')+'>'+clubCrest(c,'lg')+'<b>'+esc(cname(c))+'</b></div>').join('<strong>VS</strong>')+'</div><div class="fvb"><b class="'+(w?'':'on')+'">'+P2[0]+'%</b><i><u style="width:'+P2[0]+'%"></u></i><b class="'+(w?'on':'')+'">'+P2[1]+'%</b></div><div class="wnx-k fvk">'+[f.a,f.b].map(c=>{const s=star(c);return s==null?'<span></span>':'<span>'+avatar(s)+'<small>'+esc(P(s).name)+'</small>'+ovrBadge(pOvr(s))+'</span>';}).join('')+'</div>'+end];}));
 };
 /* the rest of the season is played 400 times with the strength of the clubs: who wins, who gets into the top four, who goes down */
 const last5=(all,id)=>all.filter(f=>(f[1]===id||f[2]===id)&&f[3]!=null&&f[3]>=0).sort((a,b)=>a[0]-b[0]).slice(-5).map(f=>{const d=(f[3]-f[4])*(f[1]===id?1:-1);return d>0?3:d<0?0:1;});
@@ -16645,11 +16657,12 @@ const odds=(tbl,fx,key,played)=>{const r=rngSeed('race'+S.year+S.slot+key),n=tbl
   for(let k=0;k<N;k++){const p=tbl.map((q,i)=>q.pts+(q.gf-q.ga)*.004+r()*.01);F.forEach(f=>{const x=r();if(x<f[2])p[f[0]]+=3;else if(x<f[2]+f[3]){p[f[0]]++;p[f[1]]++;}else p[f[1]]+=3;});
     const l=p.map((v,i)=>[v,i]).sort((x,y)=>y[0]-x[0]);l.forEach((q,i)=>{if(!i)o[q[1]][0]++;if(i<4)o[q[1]][1]++;if(i>=n-dn)o[q[1]][2]++;});}
   return o.map(q=>q.map(v=>v/N));};
-const board=(head,end,md,w,c,t,sub,rows)=>[w,head(c,t,sub,md)+'<div class="wnx-l nrt rce"><ol class="ld"><li class="rch"><span>Last 5 · next</span><span>Pts</span><span>'+(rows[0].safe?'Stay up':'Chance')+'</span></li>'+rows.map(x=>'<li'+(x.id===S.club?' class="me"':'')+'><i>'+x.p+'</i>'+clubCrest(x.id,'sm')+'<span>'+esc(cname(x.id))+'<span class="fm5">'+x.f.map(p=>'<u class="p'+p+'"></u>').join('')+(x.nx!=null?clubCrest(x.nx,'sm'):'')+'</span></span><b>'+x.pts+'</b><em class="'+(x.safe?'safe':'')+'"><u style="width:'+Math.max(3,x.c)+'%"></u><s>'+x.c+'%</s></em></li>').join('')+'</ol></div>'+end];
+const board=(head,end,md,w,c,t,sub,rows)=>[w,head(c,t,sub,md)+'<div class="wnx-l nrt rce"><ol class="ld">'+rows.map(x=>'<li'+(x.id===S.club?' class="me"':'')+'><i>'+x.p+'</i>'+clubCrest(x.id,'sm')+'<span>'+esc(cname(x.id))+'<span class="fm5">'+x.f.map(p=>'<u class="p'+p+'"></u>').join('')+(x.nx!=null?clubCrest(x.nx,'sm'):'')+'</span></span><b>'+x.pts+'</b><em class="'+(x.safe?'safe':'')+'"><u style="width:'+Math.max(3,x.c)+'%"></u><s>'+x.c+'%</s></em></li>').join('')+'</ol></div>'+end];
 const race=(tbl,left,key,lab,kind,rnd,tot,head,end,md,w,played)=>{
   const o=odds(tbl,left,key+kind,played),j={title:0,top4:1,down:2}[kind],l=tbl.map((q,i)=>({id:q.id,p:i+1,pts:q.pts,c:pct(o[i][j]),f:last5(played||[],q.id),nx:(x=>x&&(x[1]===q.id?x[2]:x[1]))(left.filter(f=>f[1]===q.id||f[2]===q.id).sort((a,b)=>a[0]-b[0])[0])}));let q=l.filter(x=>x.c>=(kind==='title'?2:kind==='down'?1:4)&&(kind==='title'||x.c<=(kind==='down'?99:96)));
   if(kind==='title'&&(q[0]&&q.length<2||l.some(x=>x.c>=97))||q.length<2)return null;
   q=kind==='down'?q.sort((a,b)=>b.c-a.c).slice(0,4).sort((a,b)=>a.p-b.p):q.sort((a,b)=>b.c-a.c).slice(0,4).sort((a,b)=>a.p-b.p);
+  if(kind==='title')q=l.slice(0,3);else if(kind==='down')q=l.slice(-3);
   q=q.map(x=>Object.assign(x,{c:Math.max(1,Math.min(99,kind==='down'?100-x.c:x.c)),safe:kind==='down'}));
   return board(head,end,md,w,{title:'#6d28d9',top4:'#1d4ed8',down:'#9f2d20'}[kind],{title:'Title race',top4:'Top 4 race',down:'Fight to stay up'}[kind],lab+', '+rnd+'/'+tot,q);};
 window._raceCards=(md,head,end)=>{
