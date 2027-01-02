@@ -3306,6 +3306,10 @@ function headSvg(c1, id){
     '<clipPath id="hclip' + uid + '"><circle cx="32" cy="32" r="32"/></clipPath></defs><g clip-path="url(#hclip' + uid + ')"><rect width="64" height="64" fill="url(#' + g + ')"/>' + face + '</g></svg>';
 }
 const KITS = [
+  // рисунки традиционных домашних форм (стоят первыми, чтобы сработали раньше общих строк)
+  [/rayo/, '#ffffff', '#e53027', 'd'], [/river plate/, '#ffffff', '#e30613', 'd'], [/\bparma\b/, '#ffffff', '#111111', 'k'], [/brescia/, '#0057b8', '#ffffff', 'v'], [/bordeaux/, '#0a1f44', '#ffffff', 'v'],
+  [/groningen/, '#ffffff', '#00863d', 'c'], [/motherwell/, '#f2b01e', '#7a1f33', 'w'], [/sampdoria/, '#1b5faa', '#ffffff', 'w'], [/boca juniors/, '#0a3a7a', '#fdd207', 'w'], [/blackburn/, '#009ee0', '#ffffff', 'h'],
+  [/queens park rangers|\bqpr\b/, '#ffffff', '#1d5ba4', 'z'], [/sheffield wed/, '#0e4c92', '#ffffff', 's'], [/sheffield united|sheffield utd/, '#ee2737', '#ffffff', 's'], [/stoke/, '#e03a3e', '#ffffff', 's'], [/west brom/, '#122f67', '#ffffff', 's'],
   [/augsburg/, '#ffffff', '#ba3733'], [/elversberg/, '#ffffff', '#111111'], [/hamburg/, '#ffffff', '#0a3f86'], [/koln|cologne/, '#ffffff', '#ed1c24'], [/paderborn/, '#005ca9', '#111111'], [/schalke/, '#004d9d', '#ffffff'],
   [/\bangers\b/, '#111111', '#ffffff', 's'], [/auxerre/, '#ffffff', '#1f4fa3'], [/brest/, '#e30613', '#ffffff'], [/havre/, '#8fc7ee', '#14305f', 'h'], [/le mans/, '#c8102e', '#fcc200'], [/lorient/, '#f58113', '#111111'], [/paris fc/, '#0a1f44', '#6cb4e4'], [/strasbourg/, '#009fe3', '#ffffff'], [/toulouse/, '#582c83', '#ffffff'], [/troyes/, '#0055a4', '#ffffff'],
   [/guimaraes/, '#ffffff', '#111111'], [/famalicao/, '#ffffff', '#0b4ea2'], [/rio ave/, '#00843d', '#ffffff', 's'], [/estoril/, '#fde100', '#0b4ea2'], [/casa pia/, '#111111', '#ffffff'], [/arouca/, '#fde100', '#0b4ea2'], [/moreirense/, '#00843d', '#ffffff', 's'], [/santa clara/, '#d71920', '#ffffff'], [/maritimo/, '#00843d', '#d71920', 's'], [/gil vicente/, '#d71920', '#0b4ea2'],
@@ -3358,7 +3362,7 @@ const hexDist = (a, b) => { const x = kitRgb(a), y = kitRgb(b); return Math.sqrt
 let KITSIDE = {};
 const _away = (h, a) => {
   const nat = typeof h === 'string' || typeof a === 'string', onl = typeof LIVE !== 'undefined' && LIVE && LIVE.items && LIVE.items[LIVE.i] && LIVE.items[LIVE.i].online, d = (x, y) => hexDist(x.c1, y.c1), H = kitOf(h), A = kitOf(a), W = kitOf(a, true);
-  if (nat || onl) { const look = k => k.pat ? [0, 1, 2].map(i => Math.round((kitRgb(k.c1)[i] + kitRgb(k.c2)[i]) / 2)) : kitRgb(k.c1), g = (x, y) => { const p = look(x), q = look(y); return Math.min(d(x, y), Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); }; return g(H, A) < 110 && g(H, W) > g(H, A); }
+  if (nat || onl) { const look = k => k.pat && !k.thin ? [0, 1, 2].map(i => Math.round((kitRgb(k.c1)[i] + kitRgb(k.c2)[i]) / 2)) : kitRgb(k.c1), g = (x, y) => { const p = look(x), q = look(y); return Math.min(d(x, y), Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); }; return g(H, A) < 110 && g(H, W) > g(H, A); }
   return !(d(W, H) < 95 && d(A, H) >= 95);
 };
 function awayWears(h, a){ if (typeof h !== 'number' || typeof a !== 'number') return false; return hexDist(kitOf(h).c1, kitOf(a).c1) < 95; }
@@ -3779,6 +3783,14 @@ function kitOverlay(k){
   if (k.pat === 'h') return f + '<rect x="32" y="41" width="34" height="32"/></g>';
   if (k.pat === 'c') return f + '<rect x="27" y="41" width="10" height="32"/></g>';
   if (k.pat === 'g') { let d = ''; for (let y = 43, r = 0; y < 76; y += 6, r++) for (let x = (r % 2 ? 3 : 0); x < 68; x += 6) d += 'M' + x + ' ' + (y - 2.4) + 'l2.4 2.4l-2.4 2.4l-2.4 -2.4Z'; return '<g fill="' + (k.tn || k.c2) + '"><path d="' + d + '"/></g>'; }
+  const ln = (d, w) => '<path d="' + d + '" fill="none" stroke="' + k.c2 + '" stroke-width="' + w + '"/>';
+  if (k.pat === 'p') return ln([8, 16, 24, 32, 40, 48, 56].map(x => 'M' + x + ' 39V74').join(''), 1.2);
+  if (k.pat === 'v') return ln('M0 48L32 62L64 48', 5) + ln('M0 56L32 70L64 56', 1.8);
+  if (k.pat === 'w') return ln('M0 53H64', 5) + ln('M0 60H64', 1.8);
+  if (k.pat === 'e') return ln('M16 39V74M48 39V74', 3) + ln('M20.5 39V74M43.5 39V74', 1);
+  if (k.pat === 't') return ln('M25 39V74M39 39V74', 3.2);
+  if (k.pat === 'x') return ln('M52 39L14 76', 4.5) + ln('M59 39L21 76', 1.8);
+  if (k.pat === 'k') return ln('M32 39V74M0 54H64', 7);
   if (k.pat === 'z') return f + [47, 55, 63, 71].map(y => '<rect x="0" y="' + y + '" width="64" height="4"/>').join('') + '</g>';
   return '';
 }
@@ -9642,8 +9654,8 @@ const SIT = (function(){
       stadium: (home != null && venueOf(home)) || (c ? c.short : ''), name: c ? c.short : '', crest: c ? c.crest : ''};
   }
   const stops = (c1, c2, at) => { let h = '', on = 0, last = 0; at.concat(1).forEach(p => { const c = on ? c2 : c1; h += '<stop offset="' + last + '" stop-color="' + c + '"/><stop offset="' + p + '" stop-color="' + c + '"/>'; last = p; on = 1 - on; }); return h; };
-  const PAT = {d:[.43, .57], s:[.2, .4, .6, .8], z:[.2, .4, .6, .8], h:[.5], c:[.35, .65]};
-  const kitDef = (id, k) => PAT[k.pat] ? '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (k.pat === 'z' ? 0 : 1) + '" y2="' + (k.pat === 'z' || k.pat === 'd' ? 1 : 0) + '">' + stops(k.c1, k.c2, PAT[k.pat]) + '</linearGradient>' : '';
+  const PAT = {d:[.43, .57], s:[.2, .4, .6, .8], z:[.2, .4, .6, .8], h:[.5], c:[.35, .65], p:[.18,.22,.38,.42,.58,.62,.78,.82], e:[.22,.29,.71,.78], t:[.34,.41,.59,.66], w:[.46,.58,.64,.68], x:[.38,.48,.54,.58]};
+  const kitDef = (id, k) => PAT[k.pat] ? '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (k.pat === 'z' || k.pat === 'w' ? 0 : 1) + '" y2="' + (k.pat === 'z' || k.pat === 'd' || k.pat === 'w' || k.pat === 'x' ? 1 : 0) + '">' + stops(k.c1, k.c2, PAT[k.pat]) + '</linearGradient>' : '';
   const fill = (id, k) => PAT[k.pat] ? 'url(#' + id + ')' : k.c1;
   const inkOn = c => lum(c) > 0.55 ? '#111' : '#fff';
   const badge = (x, y, w) => X.crest ? '<image href="' + esc(X.crest) + '" x="' + (x - w / 2) + '" y="' + (y - w / 2) + '" width="' + w + '" height="' + w + '" onerror="this.remove()"/>' : C(x, y, w / 2, X.us.c1, 'stroke="' + X.us.c2 + '" stroke-width="2"');
@@ -18895,10 +18907,10 @@ vHome=function(){
   window._wide=0;try{window._wide=S&&S.phase!=='end'&&!news_().length&&!natGroups()?1:0;}catch(e){}
   let out;window._nn=!!S&&S.phase!=='end';try{out=home.apply(this,arguments);}finally{window._nn=false;}if(!S)return out;
   try{
-    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}const ex=S.phase!=='end'&&window._extraNews?window._extraNews():[];const al=ex.concat(allC.v).reverse(),pre=h=>+((/<article data-pre="(\d+)"/.exec(h)||[])[1]??-1);window._newsAll=al.filter(h=>pre(h)<0).concat(al.filter(h=>pre(h)>=0).sort((a,b)=>pre(b)-pre(a)));window._newsAll=byDate(window._newsAll);return window._newsAll;})(),NP=Math.min((k=>(window._npk!==k&&(window._npk=k,window._np=1e9),window._np||0))([S.slot,S.club,S.year,S.md,S.phase].join('|')),Math.max(0,Math.ceil(all.length/6)-1)),l=all.slice(NP*6,NP*6+6);
+    const t=document.createElement('template');t.innerHTML=out;const old=t.content.querySelector('.newsbox'),all=(()=>{const fresh=S.phase==='end'?lastNews():news_(),k=[nm_.k,S.slot,S.club,S.year,S.md,S.phase].join('|');if(allC.k!==k){const a=new Set(fresh);for(let d=S.md;d>0&&d>S.md-60;d--)build(d).forEach(h=>a.add(h));allC={k,v:[...a]};}const ex=S.phase!=='end'&&window._extraNews?window._extraNews():[];const al=allC.v.slice().reverse(),pre=h=>+((/<article data-pre="(\d+)"/.exec(h)||[])[1]??-1);window._newsAll=al.filter(h=>pre(h)<0).concat(al.filter(h=>pre(h)>=0).sort((a,b)=>pre(b)-pre(a)));window._newsAll=ex.concat(byDate(window._newsAll));window._newsPages=ex.length?[ex]:[];for(let i=ex.length;i<window._newsAll.length;i+=6)window._newsPages.push(window._newsAll.slice(i,i+6));return window._newsAll;})(),NP=Math.min((k=>(window._npk!==k&&(window._npk=k,window._np=1e9),window._np||0))([S.slot,S.club,S.year,S.md,S.phase].join('|')),Math.max(0,window._newsPages.length-1)),l=window._newsPages[NP]||[];
     t.content.querySelectorAll('.wnews').forEach(e=>e.remove());
     const gb_=natGroups();if(!l.length&&!gb_&&!NP){if(old)old.remove();return t.innerHTML;}
-    const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,Math.ceil(all.length/6)-1);s.innerHTML=(all.length>6?'<div class="npg nph"><div>'+nb(0,'M18 6l-6 6 6 6M11 6l-6 6 6 6',!NP,'Oldest news')+nb(NP-1,'M15 6l-6 6 6 6',!NP,'Older')+'</div><h3 data-ic="1">News <span>'+(NP+1)+' / '+(PL+1)+'</span></h3><div>'+nb(NP+1,'M9 6l6 6-6 6',NP>=PL,'Newer')+nb(PL,'M6 6l6 6-6 6M13 6l6 6-6 6',NP>=PL,'Latest news')+'</div></div>':'<h3 data-ic="1">News</h3>')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
+    const s=document.createElement('section');s.className='wnx';const nb=(d,p_,off,t_)=>'<button type="button" class="npb" data-ic="1" aria-label="'+t_+'" data-np="'+d+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="'+p_+'"/></svg></button>',PL=Math.max(0,window._newsPages.length-1);s.innerHTML=(PL?'<div class="npg nph"><div>'+nb(0,'M18 6l-6 6 6 6M11 6l-6 6 6 6',!NP,'Oldest news')+nb(NP-1,'M15 6l-6 6 6 6',!NP,'Older')+'</div><h3 data-ic="1">News <span>'+(NP+1)+' / '+(PL+1)+'</span></h3><div>'+nb(NP+1,'M9 6l6 6-6 6',NP>=PL,'Newer')+nb(PL,'M6 6l6 6-6 6M13 6l6 6-6 6',NP>=PL,'Latest news')+'</div></div>':'<h3 data-ic="1">News</h3>')+(S.phase==='end'?'':gb_)+(l.length?'<div class="wnx-g">'+l.join('')+'</div>':'')+(S.phase==='end'?gb_:'');
     if(old)old.replaceWith(s);else t.content.append(s);
     return t.innerHTML;
   }catch(e){console.error('world news',e);return out;}
@@ -21064,19 +21076,27 @@ window._extraNews=()=>{
     if(sp&&sp.y===S.year&&S.md<=2)out.push(deal('#15803d','New contract',S.club,sp.o.b,sp.o.lv,sp.o.sum,sp.o.yrs));
     const e=G().spEv;
     if(e&&e.y===S.year&&(S.md||0)-e.md<=2)out.push(deal('#15803d',G().ev&&G().ev.k===e.k?'Sponsor offer':'Sponsor news',S.club,e.b,lvOf(e.b),e.sum,0));
-    cups().forEach(c=>out.push(ncard('#a3123a',c.name,['Final','1/2 final','1/4 final'][c.left]+' is close',emblem(c.name,S.year+1)+'<b>In '+c.in+(c.in>1?' matchdays':' matchday')+'</b>',(d=>'<span class="cdn">'+(d>0?'<em>Final in</em>'.replace('Final',c.left?'Match':'Final')+'<b>'+d+(d===1?' day':' days')+'</b>':'<b>Today</b>')+'</span>')(days(mdDate(c.md))),team(S.club),vsList(c.next,cname,window._when(mdDate(c.md))))));
+    const left=d=>d<=0?'Today':d===1?'1 day':d<7?d+' days':d<=10?'1 week':'2 weeks';
+    cups().filter(c=>days(mdDate(c.md))<=14).forEach(c=>out.push(ncard('#a3123a',c.name,['Final','1/2 final','1/4 final'][c.left]+' is close',emblem(c.name,S.year+1)+'<b>In '+c.in+(c.in>1?' matchdays':' matchday')+'</b>',(d=>'<span class="cdn">'+(d>0?'<em>Final in</em>'.replace('Final',c.left?'Match':'Final')+'<b>'+left(d)+'</b>':'<b>Today</b>')+'</span>')(days(mdDate(c.md))),team(S.club),vsList(c.next,cname,window._when(mdDate(c.md))))));
     if(window._natDue&&window._natPlan)TOURNAMENTS.forEach(t=>{
       const y=window._natDue(t.key);if(!y)return;const E=(S.nt||{})[t.key];if(E&&E.y===y&&E.w!=null)return;
-      const q=window._natPlan(t.key,y)[E&&E.y===y?E.i:0];if(!q)return;const d=days(q.a);if(d>45)return;
+      const q=window._natPlan(t.key,y)[E&&E.y===y?E.i:0];if(!q)return;const d=days(q.a);if(d>14)return;
       const mine=S.ntj&&S.ntj.k===t.key&&S.ntj.y===y;
-      out.push(ncard('#1d4ed8',t.name+' '+y,(()=>{const E=(S.nt||{})[t.key],n=E&&E.y===y&&E.i&&window._natPlan(t.key,y)[E.i];return n?(n.md?'Group stage, matchday '+n.md:window._stg?window._stg(n.ko):n.ko):d?'Coming soon':'On now';})(),emblem(t.name,y),d?'<span class="cdn"><em>Starts in</em><b>'+d+(d===1?' day':' days')+'</b></span>':'<span class="cdn"><b>Live</b></span>',team(mine?S.ntj.team:S.club),E&&E.y===y&&E.nx&&q.ko&&q.ko!=='Third place'?vsList(E.nx.flatMap(z=>[z[0],z[1]]),natName,window._natSpan(q)+' '+q.a.getUTCFullYear()):''));
+      out.push(ncard('#1d4ed8',t.name+' '+y,(()=>{const E=(S.nt||{})[t.key],n=E&&E.y===y&&E.i&&window._natPlan(t.key,y)[E.i];return n?(n.md?'Group stage, matchday '+n.md:window._stg?window._stg(n.ko):n.ko):d?'Coming soon':'On now';})(),emblem(t.name,y),d?'<span class="cdn"><em>Starts in</em><b>'+left(d)+'</b></span>':'<span class="cdn"><b>Live</b></span>',team(mine?S.ntj.team:S.club),E&&E.y===y&&E.nx&&q.ko&&q.ko!=='Third place'?vsList(E.nx.flatMap(z=>[z[0],z[1]]),natName,window._natSpan(q)+' '+q.a.getUTCFullYear()):''));
     });
     if((S.md||0)<=3){
-      const r=rngSeed('spo'+S.year+S.slot),pool=Object.values(DB.clubs).filter(c=>c.id!==S.club).sort((a,b)=>(b.str||0)-(a.str||0)||clubStr(b.id)-clubStr(a.id)).slice(0,30),used=[];
-      for(let i=0;i<3&&pool.length;i++){
-        const c=pool.splice(Math.floor(r()*pool.length),1)[0],str=clubStr(c.id),lv=str>=81?1:str>=74?2:3,L=LV[lv],free=L[2].filter(b=>!used.includes(b)),b=free[Math.floor(r()*free.length)],[pay,yrs]={1:[30,4],2:[19,3],3:[10,2]}[lv];
-        used.push(b);out.push(deal('#0f766e','Sponsor deal',c.id,b,lv,Math.max(1,Math.round(pay*Math.max(.15,Math.min(1.1,(str-60)/25)))),yrs));
-      }
+      const r=rngSeed('spo'+S.year+S.slot),clubs=Object.values(DB.clubs).filter(c=>c.id!==S.club).sort((a,b)=>clubStr(b.id)-clubStr(a.id)),used=[],ago=[3,6,9,13,17,22],start=+mdDate(1),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],deals=[];
+      [1,2,3].forEach(lv=>{
+        const pool=clubs.filter(c=>{const s=clubStr(c.id);return (s>=81?1:s>=74?2:3)===lv;}).slice(0,30);
+        // если на уровне меньше 2 клубов, добираем самыми сильными из следующих
+        if(pool.length<2)pool.push(...clubs.filter(c=>{const s=clubStr(c.id);return s<(lv===1?81:lv===2?74:999)&&!pool.includes(c);}).slice(0,2-pool.length));
+        for(let i=0;i<2&&pool.length;i++){
+          const c=pool.splice(Math.floor(r()*pool.length),1)[0];clubs.splice(clubs.indexOf(c),1);const str=clubStr(c.id),free=LV[lv][2].filter(b=>!used.includes(b)),b=free[Math.floor(r()*free.length)],[pay,yrs]={1:[30,4],2:[19,3],3:[10,2]}[lv];
+          used.push(b);const n=ago.splice(Math.floor(r()*ago.length),1)[0],d=new Date(start-n*864e5);
+          deals.push([n,deal('#0f766e','Sponsor deal',c.id,b,lv,Math.max(1,Math.round(pay*Math.max(.15,Math.min(1.1,(str-60)/25)))),yrs).replace('</header>','<time>'+d.getUTCDate()+' '+M[d.getUTCMonth()]+'</time></header>')]);
+        }
+      });
+      deals.sort((a,b)=>b[0]-a[0]).forEach(x=>out.push(x[1]));
     }
   }catch(x){console.warn('extra news',x);}
   return out;
@@ -21188,9 +21208,9 @@ window._shirtIn=function(id,h,a,w){
 };
 window._clubShirt=function(id,f,w){return window._shirtIn(id,f.h,f.a,w<0?f.a:f.h);};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(!b||b.disabled)return;window._np=Math.max(0,+b.dataset.np);
-  const w=b.closest('.wnx'),g=w&&w.querySelector('.wnx-g'),all=window._newsAll;if(!g||!all){render();return;}
-  const last=Math.max(0,Math.ceil(all.length/6)-1),n=Math.min(window._np,last),bt=w.querySelectorAll('.npg .npb'),to=[0,n-1,n+1,last],off=[!n,!n,n>=last,n>=last];
-  window._np=n;g.innerHTML=all.slice(n*6,n*6+6).join('');w.querySelector('.npg span').textContent=(n+1)+' / '+(last+1);
+  const w=b.closest('.wnx'),g=w&&w.querySelector('.wnx-g'),all=window._newsPages;if(!g||!all){render();return;}
+  const last=Math.max(0,all.length-1),n=Math.min(window._np,last),bt=w.querySelectorAll('.npg .npb'),to=[0,n-1,n+1,last],off=[!n,!n,n>=last,n>=last];
+  window._np=n;g.innerHTML=(all[n]||[]).join('');w.querySelector('.npg span').textContent=(n+1)+' / '+(last+1);
   bt.forEach((x,i)=>{x.dataset.np=Math.max(0,to[i]);x.disabled=off[i];});
 });
 </script>
